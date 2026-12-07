@@ -1,11 +1,20 @@
-# Loushang Rust — 设计文档
+# Loushang — 设计文档
 
-本分支 `rust/design-docs` 用于从零完成 Loushang Rust 的产品、架构及工程设计，不存放实现代码。
+本分支 `rust/design-docs` 用于独立设计 Loushang，不存放实现代码。共同设计面向 Python、Rust 等语言实现；语言专属设计目前先面向 Rust。
 
-唯一项目参考：[Python 版 Loushang（zhnt/loushang）](https://github.com/zhnt/loushang)。借鉴其设计思想和合理机制，不参考或复用现有 Rust 实现。
+## 文档组织
 
-## 文档
+| 位置 | 内容 |
+| --- | --- |
+| `docs/` | 产品、领域、架构、机制及公共合同等共同设计 |
+| `docs/implementations/<语言>/` | 按需建立的语言专属技术、工程及实施设计 |
+| `work/` | 参考项目分析、差异对照和讨论记录，可整体删除 |
+| `AGENTS.md` | Agent 的工作规范 |
 
-- [设计工作路线](docs/roadmap.md)：正式设计阶段、工作重点、产出及完成条件。
+正式设计可独立阅读，不依赖工作记录。语言专属设计遵循共同设计，避免重复定义。
+
+## 入口
+
+- [设计工作路线](docs/roadmap.md)：八个阶段的工作重点、产出及完成条件。
 - [设计文档索引](docs/README.md)：正式设计成果入口。
-- [AGENTS.md](AGENTS.md)：设计工作的 Agent 规范。
+- [AGENTS.md](AGENTS.md)：工作范围、参考依据及设计纪律。
