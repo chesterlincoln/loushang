@@ -22,4 +22,4 @@
 
 ## 相关设计
 
-本项目的共同设计见[产品定义](../../../loushang-design-docs/product-definition.md)和[设计哲学](../../../loushang-design-docs/design-philosophy.md)。具体目标用户、适用范围、产品形态及能力优先级按工作路线继续细化。
+本项目的共同设计见[产品定义](../../../loushang-design-docs/02-product-definition.md)和[设计哲学](../../../loushang-design-docs/01-design-philosophy.md)。具体目标用户、适用范围、产品形态及能力优先级按工作路线继续细化。
