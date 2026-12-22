@@ -4,9 +4,9 @@
 
 ## 适用范围
 
-本文档是当前 `loushang.method` 的 canonical architecture note。
+本文是当前 `loushang.method` 的权威架构说明。
 
-历史 design specs 和 experimental methodology 文档可以提供背景和演进理由，但当它们与当前代码、测试或本文件冲突时，优先以当前代码、测试和本文件为准。
+历史设计规范和实验性方法论文档可用于了解背景及演进原因。若与当前代码、测试或本文冲突，以当前代码、测试和本文为准。
 
 ## 定义
 
@@ -15,11 +15,11 @@ Method 是面向一类任务的结构化工作契约。
 它定义：
 
 - 何时适用
-- agent 应扮演什么角色
+- Agent 应承担什么角色
 - 工作处于哪个阶段
-- 应按什么 workflow 推进
-- 需要遵守哪些 constraints、audit points 和 gates
-- 应产出什么 work products 与 acceptance results
+- 应按什么工作流程推进
+- 需要遵守哪些约束、审计要求和阶段准入条件
+- 应交付哪些工作成果和验收结果
 
 换成运行时语义：
 
@@ -91,7 +91,7 @@ Work 的权威事实以及 Loushang substrate 的权限、证据、持久化和�
 - 工作日志持久化
 - 原生 TUI 渲染或回放
 
-Current Coding 特有的方法用法通过 `loushang.coding.domain` 进行桥接。这是一个兼容外观层超过共享的 Method 运行时，而不是单独的长期 DomainApp 执行层。在 V3.1 目标中，Coding Product 工作准备器消耗 Method 计划，其 Product 工作执行器将每个被接纳的步骤绑定到 Harness。方法执行后，`loushang.harnesswork` 拥有由此产生的运行，计划，步骤，结果，事件 -log，回放，交付物引用和偏差事实。
+Current Coding 特有的方法用法通过 `loushang.coding.domain` 进行桥接。这是一个兼容外观层超过共享的 Method 运行时，而不是单独的长期 DomainApp 执行层。在 V3.1 目标中，Coding Product 工作准备器消耗 Method 计划，其 Product 工作执行器将每个被接纳的步骤绑定到 Harness。方法执行后，`loushang.harnesswork` 拥有由此产生的运行，计划，步骤，结果，事件 -log，回放，制品引用和偏差事实。
 
 ## 与 Agent、Harness 及产品的关系
 
@@ -107,7 +107,7 @@ Current Coding 特有的方法用法通过 `loushang.coding.domain` 进行桥接
 
 Method 定义了预期的交付物：结构化的工作流程或方法步骤应该产生什么。
 
-`loushang.harnesswork` 记录实际交付物引用：哪些生产，在哪里生产，哪些运行或步骤生产，与预期的交付物有何关系。
+`loushang.harnesswork` 记录实际制品引用：哪些生产，在哪里生产，哪些运行或步骤生产，与预期的交付物有何关系。
 
 Coding，Research，PPT 等产品型，Cowork 拥有具体交付物型，内容型，加载型，渲染型，校验型和物化。
 
@@ -115,9 +115,9 @@ Coding，Research，PPT 等产品型，Cowork 拥有具体交付物型，内容�
 
 ## 能力边界
 
-Method 资源可以描述一个不透明 Product 能力需求，但他们不选择一个 Harness 工具包，注册可执行文件工具或者授予运行时决定权。Product 工作准备器在领域中解释要求，并携带到运行特定 Work 契约中；的 Product 执行器，然后通过 Product 的允许的能力目录解决，然后引用 Harness。
+Method 资源可以声明一个由 Product 解释的不透明能力需求，但不选择 Harness 工具包、不注册可执行工具，也不授予运行时权限。Product 的工作准备组件按领域语义解释需求，将其写入本次运行的 Work 契约。随后，Product 执行器通过已准入的能力目录解析需求，再调用 Harness。
 
-`MethodApplicability.capabilities` 仍然是可适用性和匹配的事实。它决不能静默地变成一个运行时授权或 ToolPack 激活字段。仅应用消耗它的 Product/Work 投影来添加一个稳定的执行要求模式。
+`MethodApplicability.capabilities` 仍然是可适用性和匹配的事实。它决不能静默变成一个运行时授权或 ToolPack 激活字段。仅应用消耗它的 Product/Work 投影来添加一个稳定的执行要求模式。
 
 ## 字段映射
 
@@ -125,11 +125,11 @@ Method 资源可以描述一个不透明 Product 能力需求，但他们不选�
 
 | 契约轴 | Current 陈述 |
 | --- | --- |
-| 工作流程 | `MethodPlan.mode`、 `MethodPlan.steps`、 `MethodStep.constraint`、 `MethodStep.audit` |
-| 什麽 | `MethodDescriptor.name`、 `description`、 `content`、 `element_type`、 `domain`、 `applicability` |
-| 角色 | `MethodDescriptor.meta_role`、 `MethodStep.role_variant`、 `MethodProjection.meta_role` |
-| 任务 | `MethodDescriptor.element_type="task"`、 `MethodApplicability.task_types`、 `MethodContext.task`、 `MethodPlan.task` |
-| 阶段 | `MethodDescriptor.phase`、 `MethodPlan.phase`、 `MethodApplicability.lifecycle` |
+| 工作流程 | `MethodPlan.mode`、`MethodPlan.steps`、`MethodStep.constraint`、`MethodStep.audit` |
+| 什麽 | `MethodDescriptor.name`、`description`、`content`、`element_type`、`domain`、`applicability` |
+| 角色 | `MethodDescriptor.meta_role`、`MethodStep.role_variant`、`MethodProjection.meta_role` |
+| 任务 | `MethodDescriptor.element_type="task"`、`MethodApplicability.task_types`、`MethodContext.task`、`MethodPlan.task` |
+| 阶段 | `MethodDescriptor.phase`、`MethodPlan.phase`、`MethodApplicability.lifecycle` |
 | 约束 | `MethodStep.constraint`，预计策略元数据 |
 | 关卡 | `MethodProjection.approval_gates`，目前大多为保留 |
 | 技能 | `MethodProjection.allowed_skills`，目前为未来步骤本地技能绑定预留 |

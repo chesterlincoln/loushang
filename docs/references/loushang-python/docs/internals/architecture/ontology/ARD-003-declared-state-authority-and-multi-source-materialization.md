@@ -4,15 +4,15 @@
 
 ## 状态归属
 
-[FactStore](ARD-001-factstore-semantic-authority.md) 拥有被接受的语义记录。状态职责归属决定哪个系统可以接受一个变更到某个特定的值。映射的来源可以保留该决定权。
+[FactStore](ARD-001-factstore-semantic-authority.md) 保存已接受的语义记录。业务状态的归属决定了哪个系统有权接受对某个具体值的修改。经映射的数据源可以继续保有这项权限。
 
-区别很重要。ERP 可以保持记录系统，用于预算项目，而 Ontology 则保留了该预算的选定调控声明。反之，来源支撑的属性在不可变，版本映射的来源输入能够用足够的沿袭关系复制时，不需要获得完整的 Fact 消息封装。
+例如，ERP 可以继续作为项目预算的权威记录系统，同时由 Ontology 保存与该预算相关的某项监管声明。反过来，如果一份不可变、带版本的映射源输入足以重建属性值并追溯其来源，就无须为该属性再构造完整的 Fact 封装。
 
 ## 设计决策
 
 ### 1. 区分三个相互独立的维度
 
-架构对状态职责归属，断言生产以及价值线条分别使用名称。
+架构分别命名业务状态的归属、断言的产生方式和值的来源链。
 
 ```text
 StateAuthority
@@ -25,9 +25,9 @@ ValueOrigin
   source | fact | schema-default
 ```
 
-`StateAuthority` 回答谁拥有一个业务状态，谁写契约可能写变更。对于 `derived`，负责方是已公布的计算契约，而不是一个可写入存储系统。`AssertionKind` 解答了如何产生语义论论。不可变输入生成预测值的 `ValueOrigin` 答案。
+`StateAuthority` 说明业务状态归谁管理、哪种写入契约可以修改该状态。对于 `derived`，管理权归已发布的计算契约，不归可写存储系统。`AssertionKind` 说明语义断言是如何产生的。`ValueOrigin` 说明投影值来自哪份不可变输入。
 
-共享的单词 `derived` 不会崩溃前两个维度。与 `derived` StateAuthority 的瞬态值没有 `AssertionKind`，因为它不是 Fact。如果该值作为 Fact 发布，Fact 必须使用 `AssertionKind.DERIVED`。反之，衍生的 Fact 不声明它所描述的状态的 `StateAuthority`；模式声明仍然独立地这样做。
+前两个维度都使用 `derived` 一词，但含义不同。StateAuthority 为 `derived` 的临时值不属于 Fact，因此没有 `AssertionKind`。若将该值发布为 Fact，该 Fact 必须使用 `AssertionKind.DERIVED`。反过来，派生 Fact 并不声明它所描述状态的 `StateAuthority`，后者仍由模式单独声明。
 
 FactStore 仍然是其申报的作用域内记录的语义记录决定权。它不改名为 `StateAuthority` 或与之混淆。
 
@@ -44,7 +44,7 @@ FactStore 仍然是其申报的作用域内记录的语义记录决定权。它�
 决定权三个类别具有这些最小含义：
 
 - `source-backed`：一个外部系统拥有状态。来源刷新可以替换映射的基值。未来的 Action 不能像来源所证实的那样，提交为本地值；它需要单独申报的来源写入或管理下的编辑策略。
-- `ontology-owned`：没有外部来源拥有状态。接受变更是通过 Ontology 的语义写契约而承诺的，幸存来源刷新。
+- `ontology-owned`：没有外部来源拥有状态。接受变更是通过 Ontology 的语义写契约而提交的，幸存来源刷新。
 - `derived`：已公布的逻辑计算状态。它不能直接编辑；调用方变更其输入或发布新的逻辑版本。
 
 以来源为后端的动作的订单，确认，重叠和核对语义被推迟到后期的 Action 回写 ARD。此决策不要求每个来源备份编辑到调用一个外部系统，也不引入一个管理的编辑存储。
@@ -82,7 +82,7 @@ Product 或部署集成负责保留或重新获得所安装的切数所命名的
 FactStore 仍适用于：
 
 - 本体拥有的状态；
-- 重要的人类、Agent 或规则 -- -- 已公布的语义学声明；
+- 重要的人类、Agent 或规则 -- -- 已公布的语义声明；
 - 需要独立的双时态有效性、证据、更正机制或监管追溯记录的条目；
 - 具有独立语义生命周期的声明衍生物或推断物；
 - 后来的决策和结果语义记录中，他们自己的 ARDs 选择了这个持久化模型。

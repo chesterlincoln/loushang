@@ -4,9 +4,9 @@
 
 ## 背景
 
-Mapped 来源对象和链接已经携带规范 Ontology 对象 UUIDs，但 ARD-003 故意将轮次来源记录键的契约推迟至该 UUID。固定的 ERP 引用适配器先前在适配器代码内生成 UUIDs。这是确定性，但它静默地使一个适配器成为企业标识决策的负责方，不能表示模糊。
+映射后的源对象和链接已携带规范的 Ontology 对象 UUID，但 ARD-003 尚未规定如何将源记录键解析为 UUID。此前，固定的 ERP 参考适配器在内部生成 UUID。结果虽可重复，却让单个适配器在没有显式授权的情况下决定企业标识，也无法表示匹配结果有歧义的情况。
 
-标识匹配，评审队列以及掌握的标识符因 Product 和部署而异。把这些能力带入 Ontology 内核将在其持久化，评审和治理要求已知之前创建第二个记录的操作系统。第一个需要的边界更小：一个适配器必须消耗一个明示的，不可变标识提供商结果，并且必须拒绝猜测该结果何时缺失或模糊。
+标识匹配、评审队列和主数据标识随 Product 和部署而异。将这些能力纳入 Ontology 内核，会在尚未明确持久化、评审及治理需求时就引入第二个业务记录系统。当前只需明确一项约束：适配器必须使用由标识提供方显式给出的不可变结果，结果缺失或有歧义时不得自行推断。
 
 ## 设计决策
 
@@ -43,15 +43,15 @@ source_record_key
 
 同一供应商键可能出现在不同的数据库实例，绑定或记录类型中；不得忽略其中任何一个方面。显示值不是标识键。备用键发现和实体匹配仍为提供商职责。
 
-### 3. 明确区分已确认、缺失和有歧义的情况
+### 3. 明确区分已确认、缺失和有歧义的结果，不允许猜测
 
-每个 `IdentityResolution` 都有一个状态：
+每个 `IdentityResolution` 有且只有以下三种状态中的一种。
 
-- `confirmed`：包含一个规范 UUID 和一个非空决策引用；
-- `unresolved`：不包含规范 UUID 和候选项；
-- `conflict`：包含至少两个候选项 UUIDs，一个决策引用，没有选中的 UUID。
+- `confirmed` 包含一个规范 UUID 和非空的决策引用。
+- `unresolved` 既不包含规范 UUID，也不包含候选项。
+- `conflict` 包含至少两个候选 UUID 和一个决策引用，未选定任何 UUID。
 
-只有 `confirmed` 才能成为对象 ID。`require_confirmed_identity(...)` 返回 UUID 或提出稳定的失败代码：`identity_missing`，`identity_unresolved`，`identity_conflict`或 `identity_source_mismatch`。候选项顺序不能影响选择，因为辅助函数从不选择候选项。
+只有 `confirmed` 才能作为对象 ID。`require_confirmed_identity(...)` 返回该 UUID，或抛出稳定错误码 `identity_missing`、`identity_unresolved`、`identity_conflict` 或 `identity_source_mismatch`。该辅助函数从不替使用方选择候选项，因此排列顺序不会影响结果。
 
 决策引用为不透明。它可以指：由 Product 负责的主数据记录，评审 case，审批或另一个持久化解释，而不使 Ontology 理解这个系统。
 
