@@ -4,20 +4,20 @@
 
 ## 设计决策
 
-`loushang.harness.transcript.export` 拥有当前原生 Agent 会话记录配置的可移植导出：
+`loushang.harness.transcript.export` 负责将当前原生 Agent 会话记录按以下规则导出为可移植格式。
 
-- 选定分支的 JSONL 导出独立，父级链接线性化；
-- 自封的 HTML 文档装配，会话 JSONL header/record 编码，会话记录树，标准会话记录 -kind 渲染，ANSI 和 Markdown 渲染以及默认工具 call/result 呈现；
-- `TranscriptExportRequest`，活 Product 会话与导出商之间的严格快照契约；
-- `TranscriptHtmlExportProfile`，它绑定由 Product 负责的主题，自定义应用消息渲染器和工具定义渲染器。
+- 将选定分支单独导出为 JSONL，按线性顺序重排父记录链接。
+- 生成自包含的 HTML 文档，编码 Conversation JSONL 的头部与记录，构建会话记录树，渲染标准记录类型、ANSI 和 Markdown，并提供工具调用与结果的默认展示方式。
+- `TranscriptExportRequest` 规定运行中的 Product 会话与导出器之间的严格快照契约。
+- `TranscriptHtmlExportProfile` 绑定 Product 提供的主题、自定义应用消息渲染器及工具定义渲染器。
 
-这是可选的 Agent/AI 配置。`harness.conversation` 保持中性，不使用导入 Agent 或 AI 类型。导出运行时可能消耗稳定的 Agent 消息值和现有的 Harness 工具呈现契约，但并不调用模型，发现提供方，解析认证或打开一个 Product 存储。
+这是一个可选的 Agent/AI 配置。`harness.conversation` 保持中立，不导入 Agent 或 AI 类型。导出运行时可使用稳定的 Agent 消息值及现有 Harness 工具展示契约，但不调用模型、不发现提供商、不解析认证信息，也不打开 Product 存储。
 
 ## 绑定契约
 
-一个 Product 首先从其活跃的会话记录状态中生成一个不可变 `TranscriptExportRequest`。请求包含当前头，所有记录，所选的分支，叶，上下文消息，可序列统计，系统提示词，工具元数据以及一个输出安全的工作目录。Harness 然后拥有文件写入和文档编码。
+Product 先根据当前会话记录状态生成不可变的 `TranscriptExportRequest`。请求包含当前头部、全部记录、选定分支、叶节点、上下文消息、可序列化的统计信息、系统提示词、工具元数据和可安全输出的工作目录。文件写入及文档编码随后由 Harness 负责。
 
-Product 只提供一个 `TranscriptHtmlExportProfile`，只要它有真正的语义：
+只有确实需要表达产品特有语义时，Product 才提供 `TranscriptHtmlExportProfile`，具体包括以下内容。
 
 - 视觉主题值；
 - 自定义应用程序消息渲染器；

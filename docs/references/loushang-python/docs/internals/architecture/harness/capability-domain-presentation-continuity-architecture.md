@@ -4,15 +4,15 @@
 
 ## 问题
 
-第一个 `/resume` 实现在名义上共享的选择器中暴露了 Coding 的假设：
+最初的 `/resume` 实现虽然使用共享选择器，却隐含了以下 Coding 专用假设。
 
-- `current`、`repository` 和 `all` 作用域假设为文件系统和 Git；
-- `Ctrl+W worktrees` 和 branch/worktree 标签假定为 Coding；
-- 在第一个帧之前，所有行都急切地实现；
-- 选择器接收现成的字符串，所以另一个通道无法重用字段的含义；
-- 激活假设每个选中的项目都可以在已经活动的 Coding 运行时内还原。
+- `current`、`repository` 和 `all` 作用域都以文件系统和 Git 为前提。
+- `Ctrl+W worktrees` 以及分支和工作树标签都假定当前产品是 Coding。
+- 首帧显示之前就已生成全部行。
+- 选择器只收到格式化后的字符串，其他渠道无法复用字段语义。
+- 激活逻辑假定每个选中项都能在当前已激活的 Coding 运行时内恢复。
 
-把这些假设移入 Harness 会使得 PPT，设计，Research 和产品组成一个混合 OEM 配置假装为 Coding。将整个选择器移动到 Coding 中，每产品个会重复搜索，页码，焦点，预览和激活机制。
+将这些假设移到 Harness 会迫使 PPT、Design、Research 以及采用混合 OEM 配置装配的产品模拟 Coding。把整个选择器移入 Coding，则每个产品都要重新实现搜索、分页、焦点、预览和激活机制。
 
 因此，设计需要回答一个更广泛的问题：
 
@@ -22,7 +22,7 @@
 
 ## 四个独立维度
 
-" 能力 " 一词不得带有四个无关的含义。架构型机车使用四个显式轴。
+“能力”一词不应同时指代四个互不相关的概念。架构分别从以下四个维度加以描述。
 
 ### 领域
 
@@ -78,7 +78,7 @@ continuity unit ──may reference──> several domain artifacts
 
 多能力 OEM 必须明确选择其连续性语义：
 
-- **独立**：Coding、PPT 和设计各缴纳其应偿还单位；
+- **相互独立**。Coding、PPT 和 Design 分别提供各自可恢复的单元。
 - **统一**：OEM 提供一个工作室连续性提供商，以恢复汇总；
 - **hybrid**：两者都出现，分别具有明显的提供商和目标标识。
 
@@ -148,7 +148,7 @@ OEM / Product composition root
 - `harnesstui` 导入中性 Harness list/continuity 记录和终端原语。它不发现会话或解释产品字段。
 - Product 连续性适配器项目领域数据进入固定公用 summary/preview 契约。Product 特有历史 UI 如果以后需要，则是一个单独的接口，而不是一个插件到普通的恢复页。
 - Product/OEM 连续性提供方可能拥有权威发现，查询翻译，编辑预览，目标校验和候选项准备。5B 阶段为后来被允许的 Plugin Provider 冻结了较窄的便携式导入契约，但不注册或执行。
-- Product/OEM 宿主号机车完全拥有激活策略，序列化，提交，运行时型转向架，通道型机车重新绑定。
+- 激活策略、串行化、提交、运行时切换和渠道重新绑定均由 Product/OEM 宿主独占管理。
 - OEM/Product 装配根是唯一一个组装提供方，策略和通道的地方。
 
 ## 复用现有能力运行时
@@ -176,9 +176,9 @@ continuity.provider_packs slot
   -> ContinuityHub
 ```
 
-每个绑定包都可能暴露一个或一个以上的提供方。这一点很重要，因为当前有序的槽位解析器调试了相同的 implementation/version；不得将多个提供方作为配置的重复选择加以走私。一个经验装配只消耗绑定的包结果，无法命名或解决另一个提供商工厂。
+每个绑定包都可能暴露一个或多个的提供方。这一点很重要，因为当前有序的槽位解析器调试了相同的 implementation/version；不得将多个提供方作为配置的重复选择加以走私。一个经验装配只消耗绑定的包结果，无法命名或解决另一个提供商工厂。
 
-Runtime 配置槽位继续录用 Product - 和 OEM-sourced 提供商包。[阶段5B 基金会](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/plugin/continuity-provider-phase5b-contract.md) 型机车增加了可移植只读契约型机车和一台 Product 型机车——拥有的激活型机车。[阶段 5C 生命周期](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/plugin/continuity-provider-phase5c-contract.md) 单独组成负责方接收安装的 Plugin 提供方通过该桥而无需给予插件或扩展的配置槽位本身。任意 Extension 层和 Plugin 变更仍然不支持。
+运行时配置槽位仍只接受源自 Product 和 OEM 的提供方包。[阶段5B 基金会](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/plugin/continuity-provider-phase5b-contract.md) 增加可移植的只读契约和由 Product 负责的激活桥接。[阶段 5C 生命周期](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/plugin/continuity-provider-phase5c-contract.md) 通过该桥接装配已安装且分别通过各自负责方准入的 Plugin 提供方，但不向 Plugin 或 Extension 开放配置槽位本身。仍不支持任意扩展层或插件变更。
 
 连续性摘要和预览声明是固定的 JSON-safe 数据契约，而不是可执行文件决定权。V1 没有自定义列表列，过滤器，也没有渲染器贡献接口。这故意避免发明渲染器准入和回退策略，只是为了执行恢复。
 
@@ -278,7 +278,7 @@ class ContinuityProvider(Protocol):
 
 Provider 描述符声明：
 
-- 一个稳定的提供商 ID，经验 ID，一个或更多领域 IDs，可选的初级领域 ID 以及用户的标签；
+- 一个稳定的提供商 ID，经验 ID，一个或多个领域 IDs，可选的初级领域 ID 以及用户的标签；
 - 支持常见类型；
 - 是否支持启动和位置激活；
 - 恢复所需的提供商 implementation/profile 版本数据。
@@ -297,7 +297,7 @@ continuity.prepare
 
 ### 联合查询中心
 
-`ContinuityHub` 是一个 Harness 机制，超过已经录取的提供方：
+`ContinuityHub` 是一个 Harness 机制，超过已获准的提供方：
 
 - 装配期间验证每个 Provider 已申报的 `experience_id` 是否与活动的 `ExperienceComposition` 匹配；不匹配为 admission/composition 诊断，绝不是运行时路由选择；
 - 仅向选定的提供方播放查询；
@@ -321,9 +321,9 @@ continuity.prepare
 
 `index_generation` 在 rebuild/generation 互换上识别了已公布的索引代次和变更，而不是在每个普通的上升上识别。Provider 游标中还包含一个查询 snapshot/watermark，所以查询开始后写的记录不会动摇这个曲面。枢纽严格将记录的代次与 Provider 当前的代次进行比较；不匹配返回一个明确重新启动的结果。这些项目决定权新鲜度仍为 `ContinuityTarget.revision`，而不是代次页。
 
-一个更改的查询，过期的代次，更改的快照契约或更改的 Provider 设置返回一个明确的重启结果，而不是静默地继续。失败的 Provider 保留其先前的游标，页面被标记为部分。在默认严格排序模式中，该页可能显示临时候选项，但不含规范 `next_cursor`；重试从先前的复合游标开始，因为失败的 Provider 可能包含一个更早的项目。未来的最好成绩模式可能仅与 `ordering_complete=False` 一起继续，并且不能按全球订单呈现其结果。穿越进程或信任边界的光标必须经过认证；仅局部光标可能经过结构验证，但仍有严格的大小，筑巢和页数限制。
+一个更改的查询，过期的代次，更改的快照契约或更改的 Provider 设置返回一个明确的重启结果，而不是静默继续。失败的 Provider 保留其先前的游标，页面被标记为部分。在默认严格排序模式中，该页可能显示临时候选项，但不含规范 `next_cursor`；重试从先前的复合游标开始，因为失败的 Provider 可能包含一个更早的项目。未来的最好成绩模式可能仅与 `ordering_complete=False` 一起继续，并且不能按全球订单呈现其结果。穿越进程或信任边界的光标必须经过认证；仅局部光标可能经过结构验证，但仍有严格的大小，筑巢和页数限制。
 
-Hub 的粉丝们同时在宿主下出场总体供给，每 Provider 截止时间和并发限制。查询和预览请求携带代次令牌；旧的代次的结果后期被丢弃，即使根本的屏蔽任务无法取消。搜索解跳，预览解跳以及承诺的激活有单独的取消作用域。
+Hub 的粉丝们同时在宿主下出场总体供给，每 Provider 截止时间和并发限制。查询和预览请求携带代次令牌；旧的代次的结果后期被丢弃，即使根本的屏蔽任务无法取消。搜索解跳，预览解跳以及提交的激活有单独的取消作用域。
 
 可移植页契约使部分和索引状态可观察到：
 
@@ -360,7 +360,7 @@ ContinuityPreview(
 )
 ```
 
-Provider 拥有编辑和内容策略。终端，Web，plain 和 SDK 通道制成了相同的固定区段类型。Product 特有信息可能作为文本，key/value 或交付物引用出现，但常见的 UI 既不知道也不执行 Product 渲染器。
+Provider 拥有编辑和内容策略。终端，Web，plain 和 SDK 通道制成了相同的固定区段类型。Product 特有信息可能作为文本，key/value 或制品引用出现，但常见的 UI 既不知道也不执行 Product 渲染器。
 
 ## 摘要、投影、与索引
 
@@ -421,7 +421,7 @@ try_query_index_page(query, *, cursor, limit)
 - missing/stale 指数可逐步重建；
 - 打开 `/resume` 不同步重建所有根目录；
 - 在背景修复完成之前，第一页是绑定和可用的；
-- 预览只装入选中的目标，当选择变更时为 debounced/cancelled。
+- 预览只加载选定目标。选中项改变时，对预览请求做防抖处理或将其取消。
 
 现有的 Coding APIs 尚未满足此契约：
 
@@ -456,7 +456,7 @@ design/continuity.py       # canvas session -> common summary/preview
 
 常见的页面没有 branch/worktree/model，幻灯片-count/owner 或 canvas/team/type 列，过滤器，自定义渲染器或 Product 快捷键。因此，不需要 UI 贡献项注册表，不需要导入 Product UI 贡献项。Product 特有的事实可能作为普通的受约束的 key/value 预览行出现；普通渲染器不解释它们的语义。
 
-如果一个 Product 后来需要丰富的历史浏览器，它可能会在自己的领域目录之上执行 `coding/ui/history.py`，`presentation/ui/history.py` 或 `design/ui/history.py`。该专用页可能重新使用通用 TUI 原始物，但并非普通恢复契约的扩展，也不扩展跨产品摘要模式。
+如果某个 Product 后续需要更丰富的历史浏览功能，可以在自己的领域目录上实现 `coding/ui/history.py`、`presentation/ui/history.py` 或 `design/ui/history.py`。专用页面可以复用通用 TUI 原语，但不扩展通用恢复契约，也不扩大跨产品摘要的字段范围。
 
 反应常见的终端契约是：
 
@@ -490,9 +490,9 @@ Preview/detail pane (lazy)
 
 "Full-screen"是指一个根目录级页面，接收完整的当前视口，而不是现有的 `bottom-exclusive` 接口，而不是请求进入终端替代屏幕。在启动时可以是 TUI 根目录。会话中，page/modal 宿主挂载在全宽和高度上，并恢复了先前的焦，选择状态和会话视图在关闭上。关闭也会取消未完成的查询并预览任务。Product 宿主一次性决定其 `TerminalSession` 是否使用替代屏幕。
 
-这需要故意 TUI 扩展。如今 `ScreenSurfacePresentation` 只曝光 `bottom`/`bottom-exclusive`，而下框架则曝光 inline/overlay/modal 变体，但没有根目录页。阶段 1 在 `loushang.tui` 和 `harnesstui` 中增加了一个 `page` 呈现(或等同的有类型的页宿主)：它捕捉焦点，接收视口中的 100%，替换而不是部分覆盖会话渲染，并在关闭时恢复之前的视图。它没有通过重新给当前 `bottom-exclusive` 行为贴标签来实施。
+这需要故意 TUI 扩展。如今 `ScreenSurfacePresentation` 只曝光 `bottom`/`bottom-exclusive`，而下框架则曝光 inline/overlay/modal 变体，但没有根目录页。阶段 1 在 `loushang.tui` 和 `harnesstui` 中增加了一个 `page` 呈现(或等同的带类型的页宿主)：它捕捉焦点，接收视口中的 100%，替换而不是部分覆盖会话渲染，并在关闭时恢复之前的视图。它没有通过重新给当前 `bottom-exclusive` 行为贴标签来实施。
 
-搜索为 Provider - 旁置为默认。`harnesstui` 拥有输入，解弹，代次令牌，请求扳机和 loading/error 状态；它不会模糊过滤当前页面，除非 Provider 明确声明本地模式。Search/sort/Domain 变更重置游标型机车。装入另一页附件结果并保存选择 by `ContinuityTarget`，绝不按行号。初始加载，加载更多，过期结果，部分 Provider 失败以及未知的总量都是明显的视图状态。
+默认由提供方执行搜索。`harnesstui` 负责输入、防抖、代次令牌、请求触发和加载及错误状态。除非提供方明确声明本地模式，否则不得对当前页做模糊过滤。更改搜索条件、排序或领域时重置游标。加载下一页时追加结果，并按 `ContinuityTarget` 保留选中项，绝不使用行号。首次加载、追加加载、结果过期、部分提供方失败和总数未知分别对应不同的视图状态。
 
 共同交互使用动作 IDs 解决了现有的按键绑定机制。页脚帮助来自解析的绑定而不是硬编码的 `Space`，`Tab` 或控制键。V1 在普通页面中曝出无 Product 特有的动作或快捷键。
 
@@ -565,12 +565,12 @@ resolve provider-qualified target
 失败状态被阶段分类：
 
 - **prepare/pre 提交**：以前的会话仍为时态，候选项租约中止；
-- **commit/invalidation**：当前值可能是 `None`；的会话不可用或部分处理，而从未公布的候选项则中止。Product 进入有类型的 recovery/fatal 状态，而不是假装会话健康；
+- **commit/invalidation**：当前值可能是 `None`；的会话不可用或部分处理，而从未公布的候选项则中止。Product 进入带类型的 recovery/fatal 状态，而不是假装会话健康；
 - **post-提交**：候选项是当前值，而 activation/rebind 失败则产生由 Product 定义的退化状态和诊断。
 
 当前的 `SessionTransitionHost` 切换是不可逆的：它在发布候选项，然后运行 activate/rebind 之前清除并处置了以前的会话。它没有承诺恢复以前的会话。候选项回滚只在成为当前值之前才适用。
 
-所有激活都是宿主序列化的。修订版本不匹配生成一个有类型的过期目标结果并刷新选中的行。开始更新搜索或预览时，从未取消输入提交的激活。
+所有激活都是宿主序列化的。修订版本不匹配生成一个带类型的过期目标结果并刷新选中的行。开始更新搜索或预览时，从未取消输入提交的激活。
 
 在编制会话局部目标之前，Product 适配器将其提供商合格决定权引用与当前的会话引用。选择当前决定权返回一个不变的操作结果，而不是在同一存储键上构造第二个运行时。
 

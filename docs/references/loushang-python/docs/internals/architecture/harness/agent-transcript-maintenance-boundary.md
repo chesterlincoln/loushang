@@ -4,14 +4,14 @@
 
 ## 设计决策
 
-`loushang.harness.transcript` 拥有一个开口 Agent 会话记录周围的标准维护机制：
+`loushang.harness.transcript` 负责维护已经打开的 Agent 会话记录，提供以下标准机制。
 
 - 上下文令牌从稳定的 Agent/AI 消息值提取和估计；
 - 上下文窗口核算，reserve/percentage 阈值，过期检查点检测和阈值决策；
 - 标准压缩结果、计划、准备、状态、生命周期、检查点提交、常见运行时事件和溢出恢复保护机制；
 - Agent 消息序列化 + 标准压缩，轮次前缀和分支概括执行通过公共 AI 完成接口；
 - 分支增量选择、分支 -- -- 简易正常化，取消和会话记录 -- -- 简易事件订单；
-- 重试分类，retry/backoff/cancellation/waiter 生命周期，活式失败辅助清除，常见重试事件。
+- 对重试进行分类，管理重试、退避、取消和等待方的生命周期，从活动消息中移除失败的助手消息，并发送通用重试事件。
 
 实现保持了这些职责的物理凝聚力：`transcript.context_usage` 拥有 Agent 消息和检查点感知上下文核算，`transcript.maintenance` 拥有压缩决策和生命周期，`transcript.retry_runtime` 拥有 Agent 消息重试适配器。一般使用值和预算算术在 `harness.context` 中保留。公众 `loushang.harness.transcript` 导出仍然是稳定的面向 Product 的 API。
 
@@ -35,7 +35,7 @@ AgentTranscriptRetryRuntime
 
 同一可选的 Agent 会话记录配置拥有分支增量准备和摘要执行。分支摘要是正常可见的会话记录记录，而非压缩检查点，Product 只提供它的 prompt/profile，领域细节装饰和呈现。
 
-重试运行时型机车消耗一台 `RetryPolicy` 型机车和一台实时消息状态端口型机车。它在后退后返回明显的自动重试结果；然后，Session 运行时向活动重试生命周期提供它所拥有的继续执行调度器。会话记录运行时不捕捉 Session 构造状态，发现凭据，选择一个模型或分发 Product UI 事件。
+重试运行时使用 `RetryPolicy` 和当前消息状态端口。退避结束后，它返回明确的自动重试结果，随后由 Session 运行时向当前的重试流程提供自己管理的续执行调度器。会话记录运行时不捕获 Session 构造状态、不发现凭据、不选择模型，也不分发 Product UI 事件。
 
 ## 产品绑定
 
@@ -43,7 +43,7 @@ AgentTranscriptRetryRuntime
 
 - 压缩策略默认值和由运行时选定的设置；
 - 会话记录准备选择，prompt/profile，模型和凭据选择概要以及任何 Product - 具体交付物的细节；
-- 扩展 before/after 拦截翻译和诊断信息措辞；
+- 转换扩展的前置和后置拦截结果，并确定诊断信息的措辞。
 - 上下文应用程序、Agent 继续执行驱动器和 Product 呈现；
 - 模型目录、认证、提供商行为和审批策略。
 
@@ -53,7 +53,7 @@ Coding 直接将压缩端口绑在 `AgentSession` 中；重试运行时也已经
 
 `harness.transcript.context_usage`，`harness.transcript.maintenance`和 `harness.transcript.retry_runtime` 可能公开导入的 Agent 消息别名和稳定的 `loushang.ai.types`。相邻的可选 `harness.transcript.summarization` 模块可能额外使用公共 `loushang.ai` 完成接口。这些模块中没有一个可以导入 Coding，AI 提供商注册表，提供商执行，认证解析，Product 配置或 UI/RPC 类型。Product 专用的 prompt/profile，完成选择，交付物装饰，外溢分类通过显值或回调注入。
 
-钩子取消提高有类型的 `CompactionAborted` 异常；具有类似文本的普通异常是失败，而不是取消。压缩始末事件曝光生命周期阶段，Product 和会话识别器，经过毫秒，已知 before/after 令牌计数，承诺检查点记录 ID。未知的检查点令牌后使用量仍为 `None`，而不是作为观测值估算。
+钩子取消时抛出类型明确的 `CompactionAborted` 异常。即使错误文本相似，普通异常仍按失败处理。压缩开始和结束事件公开生命周期阶段、Product 和会话标识、耗时毫秒数、已知的压缩前后令牌数量以及已提交的检查点记录 ID。若检查点之后的令牌用量未知，则保留 `None`，不得把估算结果当作观测值。
 
 已解决的运行时能力配置仍为每个字段的权威。Product 压缩设置使用 `None` 来继承能力的值，而具体活化设置则只覆盖其相应的字段。
 

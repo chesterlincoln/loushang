@@ -4,9 +4,9 @@
 
 ## 设计决策
 
-Loushang 将运行时配置绑定形状与行为变体语义。这些契约彼此正交，不得合并为一个枚举或一条解析规则。
+运行时配置的绑定方式与行为变体的语义相互独立，不得把两者合并为同一个枚举或同一条解析规则。
 
-每个 `RuntimeCapabilitySlot` 宣布一个绑定形状，允许贡献来源，生命周期作用域，刷新边界和选择冲突行为：
+每个 `RuntimeCapabilitySlot` 都要声明绑定方式、允许的贡献来源、生命周期作用域、刷新边界以及选择冲突的处理方式。
 
 | 绑定结构 | 选择规则 |
 | --- | --- |
@@ -62,7 +62,7 @@ discover -> admit -> resolve -> bind -> dispose
 - **Bind**从狭义的不可变上下文构造了有瞄准镜的活体。它不能将完整的运行时作为服务定位器交给一个 Plugin。
 - **处理** 以绑定顺序倒置的方式释放提供方。进程 -，Product -，Session -，工作区和文档范围职责归属必须明确。
 
-发现顺序不是选择策略。在边界定义行为时，优先权可以命令被获准的集合或拦截器条目，但优先权不得静默地在模棱两可的排他性提供方之间作出选择。
+发现顺序不是选择策略。在边界定义行为时，优先权可以命令被获准的集合或拦截器条目，但优先权不得静默在模棱两可的排他性提供方之间作出选择。
 
 ## 安全替换前后的保护措施
 
@@ -111,7 +111,7 @@ Product-selected provider
 Extension 可以促进一个被宣布的面，如 LSP 服务端定义，架构分析器，工具包或侧式问题提供商。Extension 和贡献不是关系图节点。一个完整的包厢替换是一个单独的，更高的决定权接口，必须被能力负责方明确承认。
 
 粗能力标识不拓宽决定权。依赖类
-`coding.lsp -> harness.workspace` 只能请求受限的读取或进程启动分面视图。要求的方块仍然是准入和有类型的注入元数据，而不是额外的节点。
+`coding.lsp -> harness.workspace` 只能请求受限的读取或进程启动分面视图。要求的方块仍然是准入和带类型的注入元数据，而不是额外的节点。
 
 ## 标准运行时能力语义目录
 
@@ -129,8 +129,8 @@ Extension 可以促进一个被宣布的面，如 LSP 服务端定义，架构�
 | `skill.activation` | 带有 Harness 资源机制的 Product 激活策略 | `single`; Session; 轮次; Product/OEM/Extension/会话 | 完全替换 | 一个选中的策略转换已接受的资源绑定 | 可执行文件：完全一个激活运行时绑定。|
 | `tool.packs` | Product 工具策略与 Harness 包装配 | `single`; Session; 轮次; Product/OEM/Extension | 完全替换输入编辑器 | 接受的 `CapabilityPack` 值的贡献 | 对应：完全一个输入编辑器绑定，而被允许的软件包仍然是定购的聚合物。|
 | `command.packs` | Product 命令策略与 Harness 包装配 | `single`; Session; 轮次; Product/OEM/Extension | 完全替换输入编辑器 | 接受的 `CapabilityPack` 值的贡献 | 对应：完全一个输入编辑器绑定，而被允许的软件包仍然是定购的聚合物。|
-| `interaction.side_question` | Product 交互端口和 Harness Session 绑定 | 可选 `single`; Session; 密封；Product/OEM/Extension | 完全替换 | 无 | 可执行文件：Coding 在发现，配置优先选择一个工厂后承认活跃的 Extension 声明，Session 拥有它的 cancellation/disposal。|
-| `continuity.provider_packs` | Harness 连续性装配 | 可选 `ordered`; 进程; 密封；Product/OEM | 聚合贡献 | 每包贡献一个或一个以上的连续性提供方 | 可执行文件：所有按配置顺序组成的解包和重复的提供商标识均被拒绝。5B 阶段在不打开槽位的情况下添加便携式导入契约，输入 Extension。|
+| `interaction.side_question` | 绑定到 Harness Session 的 Product 交互端口 | 可选 `single`，作用域为 Session，绑定后封存，来源为 Product、OEM 或 Extension | 独占替换 | 无 | 可执行。Coding 在发现后对已启用扩展的声明进行准入，由配置优先级选出唯一工厂，Session 负责取消与释放。 |
+| `continuity.provider_packs` | Harness 连续性装配 | 可选 `ordered`; 进程; 密封；Product/OEM | 聚合贡献 | 每包贡献一个或多个的连续性提供方 | 可执行文件：所有按配置顺序组成的解包和重复的提供商标识均被拒绝。5B 阶段在不打开槽位的情况下添加便携式导入契约，输入 Extension。|
 
 目前没有标准运行时槽位被归类为有序拦截。Extension 路由拦截器链是一个单独的可执行文件接口，必须保留自己的订单，错误和委派契约，而不是借用 `ordered` 运行时槽位的语义。
 
@@ -138,7 +138,7 @@ Extension 可以促进一个被宣布的面，如 LSP 服务端定义，架构�
 
 没有标准槽位宣布自动提供商回退。Product 默认是基线选择；被获准的较高优先级的独占替代物可以替换，但绑定失败并非沉默的重试基线。采用这种回退需要单独申报失败策略、持久化来源信息和生命周期测试。
 
-Live Extension 刷新没有热置换一个关系图负责的 Provider。Product 通过最初使用的相同的纯准入和解析规则对候选项声明快照进行预测。候选项发现或激活之前，使用有类型的重启需要的诊断的更改有效的关系图 Provider 输入失败；不变的投影继续通过现有的 Extension/Resource 代次事务而不改变挂载代次。附属闭合重置仍然是单独的，未执行的契约。Coding 因此拒绝一个最初挂载的由 Extension 负责的资源 Provider，而不是假装一个后来的删除，可以在没有初始的 Product 解析器输入的情况下被验证。
+Live Extension 刷新没有热置换一个关系图负责的 Provider。Product 通过最初使用的相同的纯准入和解析规则对候选项声明快照进行预测。候选项发现或激活之前，使用带类型的重启需要的诊断的更改有效的关系图 Provider 输入失败；不变的投影继续通过现有的 Extension/Resource 代次事务而不改变挂载代次。附属闭合重置仍然是单独的，未执行的契约。Coding 因此拒绝一个最初挂载的由 Extension 负责的资源 Provider，而不是假装一个后来的删除，可以在没有初始的 Product 解析器输入的情况下被验证。
 
 ## 在 Coding 语言服务中的应用
 
@@ -154,7 +154,7 @@ Live Extension 刷新没有热置换一个关系图负责的 Provider。Product 
 
 Coding 装配根将所选语言提供商绑定为执行作用域绑定的 `AuthorizedProcessLauncher`。Harness 从不导入的提供商或解释 LSP 方法。
 
-当前的进程 Hosting 边界型机车故意不公开 `ProcessBackend` 型，传输 API 型或具体宿主。此决策绝不能用来推断这样的扩展点。后期的后端扩展接口则需要自己的边界决策和信任模型。
+当前进程托管边界有意不公开 `ProcessBackend`、传输 API 或具体宿主。不得根据本决策推断出此类扩展点。若后续需要开放后端接口，应另行确定边界和信任模型。
 
 ## 后果和不在范围内的事项
 

@@ -4,7 +4,7 @@
 
 ## 设计目的
 
-`loushang.harness.transcript.lifecycle` 拥有一个可选 Agent 会话记录的可重复使用的生命周期组装。`AgentTranscriptLifecycle` 创建，还原，解析，叉，并处置一个 `AgentTranscriptSessionStore`，而不知道一个 Product 的配置选择，根目录选择或恢复策略。
+`loushang.harness.transcript.lifecycle` 为单份可选的 Agent 会话记录提供可复用的生命周期装配。`AgentTranscriptLifecycle` 负责创建、恢复、分离、分叉和释放 `AgentTranscriptSessionStore`，无须了解 Product 如何选择配置、根目录或恢复策略。
 
 中性 `harness.conversation` 和 `harness.storage` 核心仍为 Agent 和 AI 的独立。此可选 Agent/AI 配置可能使用当前会话 JSONL 会话记录辅助函数，但不会使用导入 Coding 或其他 Product。
 
@@ -16,15 +16,15 @@ Product 首先决定其标题元数据，`cwd`，持久化模式，选定 `Conve
 - `AgentTranscriptRuntimeBinding` 供应一个密封的 `ConversationStore[ConversationHeader, AgentTranscriptRecord]`，它的键，会话记录配置，不透明 Product 绑定和异步处置器。标准以配置为后端的产品也提供规范 Runtime 配置快照和动态选择的压缩端口。现有通用 Product 绑定可省略这些添加字段；AgentProduct 采用后冻结了快照和旧 Session 装配路径使用的同样 default/custom 压缩选择的明显旧版。
 - `AgentTranscriptLifecycleSession` 返回绑定的会话记录，标准标签索引，并在会话的持续时间内返回 Product 绑定。
 
-运行时绑定器是唯一的 Product 回调型机车。它可能绑定标准原生文件提供商，内存，SQL，Redis 或者另一个符合提供商的。生命周期既不选择也不执行这些提供方，在建造后它从不选择变更所选择的绑定。
+运行时绑定器是唯一的 Product 回调。它可以绑定标准原生文件提供方、内存、SQL、Redis 或其他符合契约的提供方。生命周期组件既不选择也不实现提供方，构造完成后不得改动已选定的绑定。
 
 `default_jsonl_session_file()` 只是会话 JSONL 文件名的辅助函数。Coding 调用在选择其原生文件策略后；数据库或 Redis Product 不为调用，可能使用无文件路径的持久化上下文。
 
 ## 生命周期语义
 
-`create()`，保留首字母记录，通过绑定的存储使它们长期存在。一个持久化空创建是默认的临时的：它将运行时绑定起来，并在不调用 `ConversationStore.create()` 的情况下构建内存中仓库。行政记录可以在该仓库中进行。第一个用户 Agent 消息或应用程序消息以原子方式调用存储与标题一起创建，全部是阶段记录以及实现消息。处置一个仍然暂时性的会话记录只释放其绑定，所以不存在空的决定权或索引行可以删除。
+当 `create()` 保留初始记录时，通过已绑定的存储将其持久化。创建空的持久化会话时，默认只进行临时初始化，即绑定运行时、构建内存仓库，暂不调用 `ConversationStore.create()`。此时可将管理记录暂存到仓库。收到首条用户 Agent 消息或应用消息时，才调用 Store 的创建操作，以原子方式写入头部、全部暂存记录和触发持久化的消息。若会话记录仍处于临时状态，释放时只需解除绑定，无须删除空的权威记录或索引行。
 
-显式 `defer_materialization=False` 转而通过相同的存储产生甚至一个空的会话记录。因此，产品可以在第一个消息之前发布一个持久化标识，而不引入第二个决定权。生命周期上下文号机车在保留所选的文件叶的同时，将父级目录进行配位，将无尾强制执行留给存储。普通路径发现和明确约束的来源恢复仍然截然不同。
+显式指定 `defer_materialization=False` 时，即使会话记录为空也通过同一 Store 创建。这样 Product 就能在首条消息到达之前发布持久化标识，无须引入第二个权威来源。生命周期上下文规范化父目录并保留选定的文件名，由 Store 强制执行不跟随符号链接的限制。常规路径发现与从显式绑定的来源恢复仍是两种独立操作。
 
 `restore()` 加载一个已经实现的持久化存储，而非持久化则在任何新的记录可以写入之前将快照的当前会话 JSONL 来源还原到选定的已分离的存储中。已分离的因此还原了它的来源文件从未变更。
 

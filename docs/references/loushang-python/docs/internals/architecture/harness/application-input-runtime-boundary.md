@@ -4,16 +4,16 @@
 
 ## 设计决策
 
-`loushang.harness.session.ApplicationInputRuntime` 拥有一个 `ApplicationMessage` 通用的交付协调。这是一个可选的 Agent 会话记录配置组件。Product 将自己的扩展，SDK，RPC 或 UI 输入形状调整为标准消息，并供应提交，队列，轮次和投影端口。
+`loushang.harness.session.ApplicationInputRuntime` 为 `ApplicationMessage` 协调通用消息投递，属于 Agent 会话记录配置的可选组件。Product 将来自扩展、SDK、RPC 或 UI 的输入转换为标准消息，并提供提交、排队、轮次执行及投影端口。
 
-Harness 拥有以下交付模式：
+Harness 负责以下投递模式。
 
-| 模式 | Runtime 动作 | 持久化提交负责方 |
+| 模式 | 运行时操作 | 持久化提交负责方 |
 | --- | --- | --- |
-| `direct` | 提交，然后引用注入的直接投影器 | `TranscriptCommitter` |
-| `trigger_turn` | 引用注入的 Agent 轮次 | Agent 事件路由器 -> `TranscriptCommitter` |
-| `next_turn` | 附加到下一个轮次队列 | Agent 事件路由器 -> `TranscriptCommitter` |
-| `steering` | 排列可见的引导项目 | Agent 事件路由器 -> `TranscriptCommitter` |
+| `direct` | 先提交，再调用注入的直接投影器 | `TranscriptCommitter` |
+| `trigger_turn` | 调用注入的 Agent 轮次执行接口 | Agent 事件路由器 → `TranscriptCommitter` |
+| `next_turn` | 追加到下一轮队列 | Agent 事件路由器 → `TranscriptCommitter` |
+| `steering` | 将一条可见的引导消息放入队列 | Agent 事件路由器 → `TranscriptCommitter` |
 | `follow_up` | 排列一个可见的后续项目 | Agent 事件路由器 -> `TranscriptCommitter` |
 
 没有控制器，队列或事件路由器拥有第二个 ApplicationMessage 日志附加路径。持久化记录 id 仍然与稳定的 `application_message_id` 区分开来。
@@ -44,7 +44,7 @@ Coding 保存：
 
 Coding 的扩展消息控制器不再导入 `SessionManager` 或附加一个 ApplicationMessage 本身。
 
-可选 `harness.extensions.agent.input` 配置是这个运行时中的使用方，而不是第二个交付引擎。它接受已经常态化的有类型的扩展 application/user 输入并引用注入交付并准备队列端口。它不导入 `harness.session`。Coding 的扩展适配器执行 Pi-兼容参数解析，在调用配置前选择有类型的交付模式。特别是，配置不接收原始的扩展字典，也不解析 `customType`，`deliverAs` 或 `triggerTurn`；这些是 Product 传输契约关注的问题。
+可选 `harness.extensions.agent.input` 配置是这个运行时中的使用方，而不是第二个交付引擎。它接受已经常态化的带类型的扩展 application/user 输入并引用注入交付并准备队列端口。它不导入 `harness.session`。Coding 的扩展适配器执行 Pi-兼容参数解析，在调用配置前选择带类型的交付模式。特别是，配置不接收原始的扩展字典，也不解析 `customType`，`deliverAs` 或 `triggerTurn`；这些是 Product 传输契约关注的问题。
 
 ## 依赖边界
 
