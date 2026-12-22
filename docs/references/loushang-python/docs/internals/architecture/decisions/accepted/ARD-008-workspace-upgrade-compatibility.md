@@ -1,39 +1,17 @@
-# ARD-008: Preserve Workspace Compatibility Across Upgrades
+# ARD-008：升级时保持工作区兼容性
 
 > Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/decisions/accepted/ARD-008-workspace-upgrade-compatibility.md)
 
-## Problem And Requirements
+## 问题与要求
 
-The ordinary Coding startup required a new Plugin store fence and refused any
-unfenced workspace with prior settings, lifecycle journals or Package members.
-Normal earlier use of built-in Plugins creates those members. Upgrading could
-therefore prevent an otherwise valid workspace from starting.
+普通 Coding 启动要求新的 Plugin 存储隔离标记（fence），并拒绝任何没有该标记但已存在设置、生命周期日志或 Package 成员的工作区。早期正常使用内置 Plugin 就会创建这些成员。因此，升级可能导致原本有效的工作区无法启动。
 
-`WS-COMPAT-001`: New releases must preserve ordinary startup and continued use
-of valid existing workspaces, settings, Plugin choices and Session history.
-An internal storage generation must not require users to replace their project,
-clear their private home or delete previous state. Future storage changes must
-provide a compatible reader/writer or a recoverable migration before replacing
-the previous ordinary route. Internal generation names are not user decisions.
+`WS-COMPAT-001`：新版本必须保障有效的现有工作区正常启动及继续使用，保留现有设置、Plugin 选择和 Session 历史。内部存储代次不得要求用户替换项目、清除私人主目录或删除历史状态。未来的存储变更必须提供兼容读写机制或可恢复的迁移，然后才能替换之前的普通路径。内部代次名称并不是由用户决定的事项。
 
-`WS-COMPAT-002`: Preserve one storage authority per operation. A published new
-store fence must never cause fallback to an old writer, including when that
-fence is corrupt or the new store fails to open. Existing permission, corruption,
-concurrency and execution-admission checks remain applicable.
+`WS-COMPAT-002`：每项操作保留唯一的存储权威职责方。新的存储隔离标记一经发布，绝不能回退到旧写入方，包括标记损坏或新存储打开失败的情况。现有的权限、损坏、并发及执行准入检查仍然适用。
 
-## Decision
+## 设计决策
 
-Coding selects its existing compatible Session route when an unfenced workspace
-has prior Plugin settings, lifecycle state or Package members. Detection reads
-canonical and effective settings and accounts for effective in-memory overrides.
-Fresh workspaces keep automatic Product initialization; fenced workspaces keep
-their exact Product owner. Existing source-package CLI commands retain their
-old route. Product Wheel installation and explicit fresh-only cutover remain
-separate operations; this decision does not convert an old store or enable a
-new Worker execution route.
+当一个没有新隔离标记的工作区已包含旧 Plugin 设置、生命周期状态或 Package 成员时，Coding 选择已有的兼容 Session 路径。检测过程读取规范设置和生效设置，并考虑有效的内存覆盖。全新工作区保留 Product 自动初始化；已有新隔离标记的工作区保留其精确的 Product 职责方。现有源码包 CLI 命令保留旧路径。Product Wheel 安装和显式的仅限全新工作区的切换仍是独立操作；本决策不转换旧存储，也不启用新的 Worker 执行路径。
 
-Resume records which storage route was selected. For a compatible workspace it
-observes the workspace identity, selected state/data roots and absence of a new
-fence without writes. An external cutover invalidates that observation. This
-fingerprint is a dependency check; the existing Plugin owner and its pre-fence
-process registration still enforce actual execution and cutover exclusion.
+Resume 记录选定的存储路径。对于兼容工作区，它以无写入的方式观测工作区标识、选定的状态与数据根目录以及不存在新隔离标记的事实。外部发生切换会使该观测失效。该指纹用于依赖检查；现有 Plugin 职责方及其隔离标记发布前的进程注册仍然负责实际执行与切换的互斥。

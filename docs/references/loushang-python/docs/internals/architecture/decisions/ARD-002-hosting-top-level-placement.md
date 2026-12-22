@@ -1,107 +1,73 @@
-# ARD-002: Hosting Top-Level Placement And Scope
+# ARD-002：Hosting 的顶层位置及职责范围
 
 > Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/decisions/ARD-002-hosting-top-level-placement.md)
 
-## Context
+## 背景
 
-Harness currently contains reusable local process mechanics alongside the
-Policy, Approval, Authorization, Sandbox, Worker, Plugin, Capability, and
-Product-adapter semantics that consume them. PLC9C1–PLC9C4 made the distinction
-visible: process lifetime, inherited peer-endpoint lifetime, Worker protocol lifetime,
-and domain publication lifetime are separate authorities.
+Harness 当前包含可复用的本地进程机制，以及使用这些机制的 Policy、Approval、Authorization、Sandbox、Worker、Plugin、Capability 和产品适配器语义。PLC9C1–PLC9C4 使这种区分更加清晰：进程生命周期、继承式对等端点生命周期、Worker 协议生命周期及领域发布生命周期分别拥有独立的权威职责。
 
-Keeping every OS-facing mechanism inside Harness is viable for the current
-single consumer, but it makes the neutral mechanism appear to own Harness
-security/domain meaning and makes future trusted hosts depend on Harness for a
-process/IPC primitive. Moving it to Foundation would instead place stateful OS
-side effects beneath a package intended for small pure foundations.
+将所有面向操作系统的机制保留在 Harness 中，对于当前唯一的消费方而言是可行的，但这使中立机制看起来负责 Harness 的安全及领域含义，也使未来可信的宿主仅为了一个进程或 IPC 基础构件而依赖 Harness。若将它移至 Foundation，则会把有状态的操作系统副作用放进本应提供小型纯粹基础能力的包中。
 
-The decision must separate three questions:
+本决策必须区分三个问题：
 
-1. What Architecture Scope owns the mechanism?
-2. What Python import package carries it?
-3. When, if ever, should it become a separately distributed project?
+1. 哪个架构范围负责该机制？
+2. 由哪个 Python 导入包承载？
+3. 如果需要成为独立分发的项目，应在何时进行？
 
-## Decision
+## 设计决策
 
-### 1. Establish `hosting` as a top-level Architecture Scope
+### 1. 将 `hosting` 建立为顶层架构范围
 
-Hosting owns bounded local process, inherited peer endpoint, and joint child-session
-lifetime. It is a sibling consumed initially by Harness:
+Hosting 负责有界的本地进程、继承式对等端点及组合子会话的生命周期。它是同级范围，最初由 Harness 使用：
 
 ```text
 Harness -> Hosting -> local OS
 Hosting -/-> Harness
 ```
 
-The scope qualifies for promotion because it owns independent lifecycle,
-state, portability, trust-boundary mechanics, failures, required/provided
-ports, several stable components, and a separate conformance surface.
+该范围符合提升为顶层模块的条件，因为它具有独立的生命周期、状态、可移植性、信任边界机制、失败语义、所需及所提供的端口、多个稳定组件，以及独立的符合性检验接口。
 
-### 2. Use the import package name `loushang.hosting`
+### 2. 使用导入包名 `loushang.hosting`
 
-`hosting` names the responsibility without claiming that process is the only
-resource or that it owns Product runtime semantics.
+`hosting` 能表达其职责，而不暗示进程是唯一资源或它负责 Product 运行时语义。
 
-The names `loushang.plugin`, `loushang.process`, and `loushang.runtime` are not
-used:
+不使用 `loushang.plugin`、`loushang.process` 及 `loushang.runtime` 名称：
 
-- `plugin` would confuse OS hosting with Plugin declarations, author SDK, and
-  domain publication;
-- `process` is too narrow once inherited peer endpoint and atomic child-session
-  ownership are included;
-- `runtime` collides with several existing runtime owners and suggests a
-  universal kernel.
+- `plugin` 会混淆操作系统托管机制与 Plugin 声明、开发者 SDK 和领域发布；
+- 纳入继承式对等端点及原子子会话职责后，`process` 的范围过窄；
+- `runtime` 与多个现有运行时职责方冲突，并暗示它是通用内核。
 
-### 3. Keep one distribution initially
+### 3. 初期保留单一分发包
 
-H0 adds a top-level import package to the existing `loushang` distribution. It
-does not publish `loushang-hosting` as a separate distribution.
+H0 为现有 `loushang` 分发包增加一个顶层导入包。不将 `loushang-hosting` 作为单独的分发包发布。
 
-Distribution extraction requires a second real independent consumer, a stable
-public specification, dependency/versioning evidence, and a separate packaging
-ARD. A hypothetical future consumer is not sufficient.
+独立分发必须具备第二个真实而独立的消费方、稳定的公开规范、依赖和版本管理证据，以及单独的打包 ARD。假设中的未来消费方不构成充分依据。
 
-### 4. Keep security and domain authority outside Hosting
+### 4. 安全及领域权威职责留在 Hosting 之外
 
-Hosting performs the final local OS operation but does not decide whether it is
-allowed. Harness retains Policy, Approval, Authorization, Sandbox meaning,
-Worker protocol/supervision, Plugin/Capability admission, and domain
-publication. Hosting receives exact material and a narrow preparation lease;
-its observations never certify those caller-owned meanings.
+Hosting 执行最终的本地操作系统操作，但不决定操作是否获准。Harness 保留 Policy、Approval、Authorization、Sandbox 语义、Worker 协议及监督、Plugin/Capability 准入及领域发布职责。Hosting 接收精确的输入材料及狭窄的准备租约；其观测结果绝不证明调用方负责的那些语义成立。
 
-### 5. Make process plus inherited peer endpoint one atomic optional aggregate
+### 5. 将进程及继承式对等端点作为一个原子的可选聚合体
 
-Process hosting remains independently usable. A Child Session Host composes a
-process with an inherited peer endpoint when needed and returns both or neither. Worker
-protocol is a consumer of that byte channel, not a Hosting component.
+进程托管仍可独立使用。需要时，Child Session Host 将进程与继承式对等端点组合起来，要么两者都返回，要么两者都不返回。Worker 协议是该字节通道的消费方，而非 Hosting 组件。
 
-### 6. Migrate through compatibility facades
+### 6. 通过兼容外观进行迁移
 
-Current Harness process contracts and behavior remain in place while neutral
-mechanics move by dependency-safe slices. A native Worker activation is a
-later, separate change; extraction alone cannot remove PLC9C default-dark
-guards.
+在中立机制按依赖安全的功能切片迁移时，现有 Harness 进程契约及行为保持原状。原生 Worker 启用属于后续的独立变更；仅仅抽取机制不能移除 PLC9C 默认不启用的保护措施。
 
-## Consequences
+## 影响与取舍
 
-### Positive
+### 收益
 
-- OS resource truth gains one explicit neutral owner.
-- Harness authority remains explicit while reusing a smaller mechanism.
-- process, endpoint, protocol, and domain lifetimes can fail independently
-  without synthesizing one another's evidence.
-- platform conformance and cancellation cleanup become independently testable.
-- a future trusted host can reuse the substrate without importing Harness.
+- 操作系统资源事实获得唯一明确的中立职责方。
+- Harness 在复用更小的机制时，仍保持其权威职责明确。
+- 进程、端点、协议及领域生命周期可以独立失败，而不伪造彼此的证据。
+- 平台符合性与取消后的清理可以独立测试。
+- 未来可信的宿主可以在不导入 Harness 的情况下复用该基础层。
 
-### Costs and risks
+### 成本与风险
 
-- migration temporarily requires compatibility facades and two documented
-  locations for Current versus Target.
-- an early public surface could freeze platform details, so concrete backends
-  and raw handles must remain private.
-- only Harness currently consumes the mechanics; the accepted scope must keep
-  earning its boundary through lifecycle/conformance evidence rather than
-  speculative reuse.
-- Hosting cannot enforce Harness policy by itself. Security claims remain valid
-  only at the Harness composition boundary and must have their own gates.
+- 迁移暂时需要兼容外观，以及分别记录现状（Current）和目标（Target）的两个位置。
+- 过早公开接口可能固化平台细节，因此具体后端及原始句柄必须保持私有。
+- 当前只有 Harness 使用这些机制；已接受的范围必须继续用生命周期和符合性证据证明边界合理性，而不是依靠推测的复用需求。
+- Hosting 自身无法执行 Harness 策略。安全声明仅在 Harness 装配边界成立，并且必须具备各自的验证关卡。

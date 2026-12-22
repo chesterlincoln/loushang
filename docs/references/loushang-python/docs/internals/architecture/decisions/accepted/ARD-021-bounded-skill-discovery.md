@@ -1,68 +1,27 @@
-# ARD-021: Bounded Skill Discovery And Safe Selection
+# ARD-021：有界的 Skill 发现与安全选择
 
 > Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/decisions/accepted/ARD-021-bounded-skill-discovery.md)
 
-## Decision
+## 设计决策
 
-Harness owns Skill discovery policy with a default maximum depth of six, with
-root depth zero. Coding supplies explicit settings and Host boundaries without
-copying the default. Project Skill roots are `.agents/skills` and
-`.loushang/skills`; user roots are `~/.agents/skills` and
-`$LOUSHANG_HOME/skills`. Explicit configured user resource roots retain their
-Skill subdirectories. Project `skills/` is no longer a default discovery root,
-as explicitly requested by the user. A warning supplies a recoverable migration
-route; no files, settings, Plugin storage or history are moved automatically.
+Harness 负责 Skill 发现策略，默认最大深度为六，根目录深度为零。Coding 提供显式设置及 Host 边界，不复制默认值。项目的 Skill 根目录为 `.agents/skills` 和 `.loushang/skills`；用户根目录为 `~/.agents/skills` 和 `$LOUSHANG_HOME/skills`。显式配置的用户资源根目录保留其 Skill 子目录。根据用户的明确要求，项目的 `skills/` 不再作为默认发现根目录。警告会提供可恢复的迁移路径；任何文件、设置、Plugin 存储或历史均不会自动移动。
 
-Ancestor discovery stops at the nearest Git root or explicit Host boundary,
-whichever is reached first. Non-Git discovery without a boundary uses cwd.
-Only the current Session settings owner supplies configuration; ancestor Skill
-roots do not import ancestor settings or other resource kinds.
+向祖先目录发现时，在最近的 Git 根目录或显式 Host 边界停止，以先遇到的为准。没有边界的非 Git 发现使用当前工作目录。只有当前 Session 的设置职责方提供配置；祖先 Skill 根目录不会导入祖先设置或其他资源类型。
 
-Depth is a declared search boundary, rather than a fatal budget failure. Native
-Skills use bounded breadth-first traversal, shared entry and byte budgets,
-shared ignore-work limits, bounded diagnostic detail and immutable inherited
-ignore scopes. A discovered `SKILL.md` ends traversal into that directory.
-Other Native resources retain their separate budget and discovery semantics.
+深度是声明的搜索边界，而不是致命的预算超限。Native Skill 使用有界的广度优先遍历、共享的条目及字节预算、共享的忽略规则处理上限、有界的诊断详情，以及不可变的继承式忽略范围。发现 `SKILL.md` 后停止继续遍历该目录。其他 Native 资源保留各自独立的预算及发现语义。
 
-An incomplete optional Native Skill root has no candidates, bodies, action
-captures or load handles. Its precedence rank suppresses equal and lower rank
-Skills conservatively. Higher complete ranks and ordinary Session operation
-remain usable on first startup. Refresh must be complete before publication;
-failure retains the previous generation. Cancellation, deadlines, identity or
-link changes, authorization failures, unknown I/O failures and required-source
-failures remain fail closed.
+不完整的可选 Native Skill 根目录不产生候选项、正文、动作捕获结果或加载句柄。其优先级保守地抑制相同或更低优先级的 Skill。首次启动时，更高优先级的完整根目录及普通 Session 操作仍然可用。刷新必须完整完成才能发布；失败时保留之前的代次。取消、截止时间、标识或链接变更、授权失败、未知 I/O 失败及必需来源失败仍然以拒绝方式失败。
 
-## Version And Authority Boundary
+## 版本及权威职责边界
 
-New discovery runs publish Catalog selection record v3 through Resources Graph
-v5. Owner-native evidence binds source snapshots, root coverage, policy and the
-selected Catalog fingerprint. `complete=False` retains its discovery meaning;
-it is never rewritten to pass a legacy reader. The same owner evidence gates
-bootstrap, projection, statuses and body consumers. Recursive owner freezing
-includes the evidence. Existing source/body/receipt records retain their v2
-format and exact digest, length, generation and ownership checks.
+新的发现运行通过 Resources Graph v5 发布 Catalog 选择记录 v3。由职责方原生生成的证据绑定来源快照、根目录覆盖情况、策略及选定 Catalog 的指纹。`complete=False` 保持其发现语义；绝不为了通过旧版读取器而重写该值。相同的职责方证据作为引导初始化、投影、状态及正文消费方的关卡。职责方的递归冻结涵盖该证据。已有的来源、正文及回执记录保留其 v2 格式，以及精确的摘要、长度、代次和职责归属检查。
 
-Legacy Native requests without an explicit Skill policy retain the strict v2
-route. Legacy v2/v3/v4 Graph readers reject selection v3, including custom
-captures. New readers also work with complete legacy snapshots. Thus the new
-partial-safe selection rule cannot silently alter an old reader's contract.
+没有显式 Skill 策略的旧版 Native 请求保留严格的 v2 路径。旧版 v2/v3/v4 Graph 读取器拒绝选择记录 v3，包括自定义捕获。新读取器也可以处理完整的旧版快照。因此新的安全处理部分发现结果的选择规则不能静默改变旧读取器的契约。
 
-Old TSV/JSON listings retain absolute paths, fields and five statuses, omitting
-new suppressed records. `report-json` and the SDK report expose coverage,
-observations, suppression and diagnostic summaries without loading bodies.
-An unavailable explicit Skill command is consumed with a typed reason before
-any model request.
+旧版 TSV/JSON 列表保留绝对路径、字段和五种状态，省略新增加的被抑制记录。`report-json` 和 SDK 报告在不加载正文的情况下暴露覆盖情况、观测结果、抑制情况与诊断摘要。不可用的显式 Skill 命令在发起任何模型请求之前便被消费，并给出类型化原因。
 
-## Alternatives And Consequences
+## 备选方案及影响
 
-Increasing only the old depth budget retains startup failure and unbounded
-enumeration hazards. Treating every incomplete root as empty could promote an
-unintended lower-rank Skill. Marking an incomplete Catalog complete would change
-legacy guarantees. Scanning ancestor resource directories would import unrelated
-extensions and settings. These alternatives were rejected.
+仅增加旧的深度预算仍然存在启动失败及无界枚举风险。将每个不完整根目录视为空目录，可能导致非预期的较低优先级 Skill 被选中。将不完整 Catalog 标记为完整会改变旧版保证。扫描祖先资源目录会导入无关的扩展及设置。这些备选方案均被拒绝。
 
-The two Native budgets bound their respective resource kinds independently;
-combined work can reach both limits. Conservative rank barriers can suppress
-Skills in complete lower roots. Reports expose why. No platform execution
-claim follows from path-only tests; native platform verification is recorded
-separately.
+两个 Native 预算分别限制各自的资源类型；合计处理工作量可能达到两项限制。保守的优先级屏障可能抑制完整的低优先级根目录中的 Skill。报告说明其原因。仅基于路径的测试不能得出任何平台执行能力声明；原生平台验证单独记录。
