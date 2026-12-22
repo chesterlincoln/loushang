@@ -1,10 +1,10 @@
-# Harness Product Runtime Core Boundary
+# 产品运行时核心
 
-> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/product-runtime-core-boundary.md)
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/product-runtime-core-boundary.md) · [译前摘编](https://github.com/chesterlincoln/loushang/blob/56a962d392b1cec9377d11419e1b65ee030e8490/docs/references/loushang-python/docs/internals/architecture/harness/product-runtime-core-boundary.md)（机器辅助翻译）
 
-## Ownership Stack
+## 职责归属堆栈
 
-The runtime dependency direction is:
+运行时依赖方向为：
 
 ```text
 Product adapter
@@ -16,45 +16,30 @@ Product adapter
 loushang.harness.session -> loushang.agent -> loushang.ai
 ```
 
-Related data contracts live with their actual lower-layer owner rather than in
-Harness:
+相关数据契约与它们实际的较低层负责方而不是 Harness 存在：
 
-- `loushang.foundation.json` owns the strict cross-layer JSON value algebra;
-- `loushang.ai.json_codec` owns AI message, content-part, usage, and assistant
-  event JSON codecs;
-- `loushang.ai.model.ModelSelection` owns stable model references;
-- `loushang.ai.auth` owns request-ready credential types and credential-to-header
-  resolution;
-- `loushang.agent.json_codec.AgentMessageJsonCodec` composes AI messages with
-  product-registered custom message codecs;
-- `loushang.agent.tool_output.ToolOutputProjector` owns raw tool-result
-  projection into transcript, event, hook, and diagnostic-preview views.
+- `loushang.foundation.json` 拥有严格的十字层 JSON 值代数；
+- `loushang.ai.json_codec` 拥有 AI 消息，内容部件，使用量和助手事件 JSON 编解码器；
+- `loushang.ai.model.ModelSelection` 拥有稳定的模型引用；
+- `loushang.ai.auth` 拥有请求已准备好的凭据型和凭据对头解析型；
+- `loushang.agent.json_codec.AgentMessageJsonCodec` 与产品注册定制消息编解码器组成 AI 消息；
+- `loushang.agent.tool_output.ToolOutputProjector` 拥有生工具结果投影进入会话记录，事件，钩子和诊断预览视图。
 
-AI does not import Agent, Harness, or Product. Agent does not import Harness or
-Product. Harness does not import AI or Product.
+AI 不包含导入 Agent，Harness 或 Product。Agent 不为导入 Harness 或 Product。Harness 不为导入 AI 或 Product。
 
-## Harness Runtime Ownership
+## Harness Runtime 职责归属
 
-`loushang.harness.runtime` owns:
+`loushang.harness.runtime` 负责：
 
-- `ProductRuntimeBindings`, the product-neutral capability record used by
-  extension and host-facing runtime surfaces;
-- `RuntimeBindingState` and generation-scoped `RuntimeBindingLease` objects;
-- `BoundProductRuntimeContext` and `UnboundProductRuntimeContext`, including
-  snake-case/Pi-style aliases, conservative unavailable behavior, opaque UI
-  delegation, tool/source propagation, and optional callback handling;
-- `SessionTransitionHost`, which owns the current opaque session slot,
-  reentrant transition serialization, invalidation/disposal ordering, activation,
-  rebinding, and idempotent current-session disposal;
-- `CoalescingScheduler`, which owns delayed scheduling, pending-request merge,
-  cancellation, synchronous fallback, and deterministic drain behavior.
+- `ProductRuntimeBindings`，扩展和宿主 - facing 运行时接口所使用的产品无关能力记录；
+- `RuntimeBindingState` 和代次作用域 `RuntimeBindingLease` 对象；
+- `BoundProductRuntimeContext` 和 `UnboundProductRuntimeContext`，包括蛇-case/Pi 型别名，保守的不可用行为，不透明 UI 委派，tool/source 传播以及可选的回调处理；
+- `SessionTransitionHost`，拥有当前不透明会话槽位，重排状态转换序列化，invalidation/disposal 排序，激活重装以及幂等的当前会话处置；
+- `CoalescingScheduler`，拥有延迟调度，待请求合并，取消，同步回退和确定性排水行为。
 
-Bindings refresh live within one generation. A captured context sees replacement
-binding values until its state is explicitly invalidated. Invalidation makes
-old contexts fail with the product-supplied stale diagnostic while newly
-captured contexts remain usable.
+绑定刷新位于一个代次内。一个被捕获的上下文看到替换的绑定值，直到其状态被明确无效。无效化使得旧的上下文与产品供给的过期诊断失败，而新捕获的上下文仍然可用。
 
-Session replacement preserves this order:
+Session 替换保留此顺序：
 
 ```text
 prepare candidate
@@ -66,54 +51,31 @@ prepare candidate
   -> rebind product/channel surfaces
 ```
 
-Candidate preparation failure leaves the previous session current. Activation
-or rebind failure propagates after the candidate becomes current, matching the
-accepted Coding contract. Concurrent replacement operations are serialized;
-callbacks may safely re-enter the same transition scope.
+候选项准备失败离开前一个会话流。激活或重组的失败在候选项成为当前值后进行传播，匹配被接受的 Coding 契约。并发替换操作是序列化的；回调可以安全地重新进入相同的状态转换作用域。
 
-A206 places complete Session-owned Product factory delivery, bound release and
-application-owned borrowing in the existing Package Product local Wheel runtime
-family. Coding retains nominal dataclasses and storage/selection policy; the
-fixed factory program directly uses original native factories and selection
-capabilities. See [factory ownership](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/key-designs/session-product-factory-ownership-convergence.md)
-for serial cleanup, Windows registry identity and bounded local validation.
+A206 将完整的由 Session 负责的 Product 工厂交付，绑定的释放和应用程序拥有的借用放在现有的软件包 Product 本地轮运行时家族中。Coding 保留名义数据类别和 storage/selection 策略；固定工厂程序直接使用原原生工厂和选择能力。见 [工厂职责归属](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/key-designs/session-product-factory-ownership-convergence.md) 序列清理，Windows 注册表标识和绑定本地校验。
 
-## Product Ownership
+## 产品职责
 
-Coding and future Product adapters retain:
+Coding 和未来 Product 适配器保留：
 
-- product goals, domain language, completion criteria, prompt and skill content;
-- domain-specific tools and activation of shared tool packs;
-- model choice, provider registration, auth error presentation,
-  risk/approval defaults, and configuration fields/defaults;
-- context salience, exact compaction/summary prompts, and artifact semantics;
-- transcript header/custom record schemas and codecs, session paths, naming,
-  retention, import/clone decisions, and Product query/summary fields; generic
-  repository, tree/fork, replay, catalog, and query mechanics live in Harness;
-- concrete extension events/decisions, diagnostics classification/remediation,
-  commands, controller policy/adapters, UI contexts, and presentation. Shared
-  controller state machines and lifecycle order live in Harness.
+- 产品目标、领域语言、完成标准、提示词和技能内容；
+- 领域共享的工具包的工具和激活特异性；
+- 模型选择、提供商注册、认证错误呈现、risk/approval 默认值和配置 fields/defaults；
+- 上下文显要，准确的 compaction/summary 提示词和交付物语义；
+- 会话记录 header/custom 记录模式和编解码器、会话路径、命名、保留、import/clone 决策和 Product query/summary 字段；通用仓库、tree/fork、回放、目录和查询机制位于 Harness；
+- 具体扩展 events/decisions，诊断信息 classification/remediation，命令，控制器 policy/adapters，UI 上下文和呈现。共享的控制器状态机和生命周期顺序在 Harness 中实时。
 
-Coding's `ExtensionRuntimeBindings` is now only a typed specialization of
-`ProductRuntimeBindings`. Its extension context classes are zero-logic naming
-adapters over Harness contexts. `AgentSessionRuntime` supplies product callbacks
-to `SessionTransitionHost` and navigation transactions while keeping every
-Coding-specific session decision and projection. `AgentTranscriptDirectoryRuntime`
-owns the reusable catalog queries, index refresh, and coalesced refresh
-scheduling that it consumes.
+Coding 的 `ExtensionRuntimeBindings` 现在只有 `ProductRuntimeBindings` 的有类型的专业。其扩展上下文类为零逻辑命名适配器比 Harness 上下文。`AgentSessionRuntime` 供应产品回调到 `SessionTransitionHost` 和导航事务，同时保留每架 Coding 特有会话决策和投影。`AgentTranscriptDirectoryRuntime` 拥有可重复使用的目录查询，索引刷新，并联结其消耗的刷新调度。
 
-## Explicit Non-Goals
+## 不涉及的范围
 
-Harness runtime does not:
+Harness 运行时没有：
 
-- implement a second Agent loop or model/provider registry;
-- read credentials, choose a model, or produce missing-auth guidance;
-- serialize Product transcript records, choose Product storage roots, or select
-  a storage backend;
-- define product prompts, skills, tool defaults, artifacts, commands, or UI;
-- interpret Coding session shutdown/start events, cwd recovery, fork/import
-  options, diagnostics codes, or index contents. Harness may stage an opaque
-  import file, but Product chooses whether and how it becomes a session.
+- 执行第二个 Agent 循环或 model/provider 注册表；
+- 改为凭据，选择一个模型或生成缺失的认证指导；
+- 序列化 Product 会话记录记录，选择 Product 存储根目录或选择存储后端；
+- 定义产品提示词、技能、工具默认值、交付物、命令或 UI；
+- 解释 Coding 会话 shutdown/start 事件，cwd 恢复，fork/import 选项，诊断信息代码或索引内容。Harness 可以进行一个不透明导入文件，但 Product 选择它是否以及如何成为一个会话。
 
-Artifact lifecycle remains a Work concern when generalized. Product artifact
-semantics remain in each Product.
+交付物生命周期在普遍化时仍然是一个 Work 问题。Product 交付物语义仍保留在每个 Product 中。

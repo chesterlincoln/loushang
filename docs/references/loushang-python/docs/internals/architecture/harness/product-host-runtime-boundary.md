@@ -1,25 +1,17 @@
-# Product Host Runtime Boundary
+# 产品宿主的运行时边界
 
-> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/product-host-runtime-boundary.md)
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/product-host-runtime-boundary.md) · [译前摘编](https://github.com/chesterlincoln/loushang/blob/56a962d392b1cec9377d11419e1b65ee030e8490/docs/references/loushang-python/docs/internals/architecture/harness/product-host-runtime-boundary.md)（机器辅助翻译）
 
-## Decision
+## 设计决策
 
-`loushang.harness.host.product_host` owns the reusable lifecycle mechanics for an
-injected Product-facing host. It provides three independent mechanisms:
+`loushang.harness.host.product_host` 拥有一个注入面向 Product 的宿主的可重用生命周期机制。它提供三个独立机制：
 
-- `ProductHostAction` and `ProductHostAdapter` for start, stop, input,
-  event-rendering, idle waiting, session rebinding, state reads, and disposal;
-- `ProductHostRuntime` for asynchronous, line-oriented input until EOF, stop,
-  or one terminal handler failure; and
-- `ProductHostTaskTracker` for draining Product-started background tasks during
-  orderly host shutdown;
-- `ProductHostStreams` and `dispose_product_host(...)` for process stdio
-  binding and explicit Product-selected shutdown fallback.
+- `ProductHostAction` 和 `ProductHostAdapter` 用于启动、停止、输入、事件渲染、闲置等待、会话重新绑定、状态读写和处置；
+- `ProductHostRuntime` 用于同步，面向行的输入，直到 EOF，停止或一个终端处理器故障；与
+- `ProductHostTaskTracker` 用于排水 Product - 在有序宿主关闭期间启动的后台任务；
+- `ProductHostStreams` 和 `dispose_product_host(...)` 为进程 stdio 绑定，并明确 Product 选择关闭回退。
 
-These mechanisms do not define a client wire schema. `ChannelHost` continues
-to own the standard Channel JSONL operation protocol; a Product's legacy RPC
-or terminal host may use the lower-level runtime without becoming a Channel
-operation protocol implementation.
+这些机制没有定义客户端传输模式。`ChannelHost` 继续拥有标准 Channel JSONL 操作协议；Product 的旧版 RPC 或终端宿主可能使用下层的运行时而不成为 Channel 操作协议实现。
 
 ```text
 stdin
@@ -32,44 +24,27 @@ Product tasks
   -> orderly host shutdown
 ```
 
-## Product Binding
+## 产品绑定
 
-A Product supplies:
+一套 Product 用品：
 
-- input parsing and the output/error representation;
-- a state reader for its own Product state projection;
-- session binding, operation admission, prompt/model/tool behavior, and
-  cancellation policy; and
-- all Product command names, argument validation, and response payloads.
+- 输入解析和 output/error 表述；
+- 状态读取器用于其本身的 Product 状态投影；
+- 会话绑定、操作准入、prompt/model/tool 行为和取消策略；与
+- 所有 Product 命令名称，参数校验和响应载荷。
 
-The runtime supplies neither an Agent session protocol nor a generic command
-registry. A Product that needs Agent controls binds its own `SessionControlPort`
-or equivalent outside this package.
+运行时既未提供 Agent 会话协议，也未提供通用命令注册表。一个需要 Agent 控制的 Product 在此软件包之外绑定自己的 `SessionControlPort` 或等效。
 
-## Current Adoption
+## Current 接入
 
-`ModeAction`, `ModeAdapter`, `ModeConfig`, `ModeState`, and
-`dispatch_mode_action` are Harness Host contracts. Coding retains mode
-selection and Product composition but no compatibility definitions.
+`ModeAction`，`ModeAdapter`，`ModeConfig`，`ModeState`和 `dispatch_mode_action` 是 Harness 宿主契约。Coding 保留了模式选择和 Product 装配，但没有兼容性定义。
 
-Coding CLI resolves injected or process stdio through `ProductHostStreams` and
-uses `dispose_product_host(runtime, session)` for the generic shutdown fallback.
-Its `--mode`, `--tui`, `--render-tool-events`, and command flags remain Coding
-grammar: Channel deliberately supplies no universal CLI parser.
+Coding CLI 解决了通过 `ProductHostStreams` 注射或进程 stdio，并在通用关闭回退中使用 `dispose_product_host(runtime, session)`。它的 `--mode`，`--tui`，`--render-tool-events`和命令旗仍然是 Coding 语法：Channel 刻意供应没有通用的 CLI parser。
 
-`ChannelHost` uses `ProductHostRuntime` for Channel-envelope JSONL input.
-`harness.host.rpc.RpcHost` uses the same input runtime and task tracker for the
-separate Product command wire. RPC event and diagnostic vocabulary remain
-injected Product projections; command routing, response framing, extension UI
-correlation, and background-task draining have no Coding compatibility owner.
+`ChannelHost` 为 Channel 消息封装 JSONL 输入使用 `ProductHostRuntime`。`harness.host.rpc.RpcHost` 对单独的 Product 命令传输使用相同的输入运行时和任务跟踪器。RPC 事件和诊断词汇仍然注入 Product 投影；命令路由，响应分帧，扩展 UI 关联和背景任务排水没有 Coding 兼容性负责方。
 
-## Dependency Rule
+## 依赖规则
 
-`harness.host.product_host` may depend only on the Python standard library and
-its sibling stdout guard. It must not import Work, Channel, Agent, AI, Coding,
-Method, or TUI packages.
+`harness.host.product_host` 可能只依赖于 Python 标准库及其同级模块 stdout 保护机制。它决不能是导入 Work，Channel，Agent，AI，Coding，Method 或 TUI 软件包。
 
-The runtime must not acquire sockets, HTTP, WebSockets, authentication,
-capability negotiation, persistent subscriptions, replay/outbox storage,
-session creation, model selection, UI dialogs, or a universal RPC command
-schema.
+运行时不得获取套接字，HTTP，WebSockets，认证，能力谈判，持久化订阅，replay/outbox 存储，会话创建，模型选择，UI 对话框或通用 RPC 命令模式。

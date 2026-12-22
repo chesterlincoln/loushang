@@ -1,66 +1,54 @@
-# Harness Resource Frontmatter Boundary
+# 资源文件头部元数据
 
-> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/resource-frontmatter-boundary.md)
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/resource-frontmatter-boundary.md) · [译前摘编](https://github.com/chesterlincoln/loushang/blob/56a962d392b1cec9377d11419e1b65ee030e8490/docs/references/loushang-python/docs/internals/architecture/harness/resource-frontmatter-boundary.md)（机器辅助翻译）
 
-## Decision
+## 设计决策
 
-Harness owns:
+Harness 负责：
 
 - `ParsedFrontmatter`
 - `FrontmatterParseError`
 - `parse_frontmatter`
 - `strip_frontmatter`
-- newline normalization, delimiter extraction, the supported YAML subset,
-  scalar/list/map parsing, block scalar handling, and parse locations
+- 新线正常化、分隔符提取、支持的 YAML 子集、scalar/list/map 解析、块 scalar 处理和解析位置
 
-The parser remains intentionally bounded. This migration preserves the current
-YAML subset and error messages; it does not add a general YAML dependency or
-expand accepted syntax.
+解析器仍为有意限定。此迁移保留了当前 YAML 子集和错误消息；它不添加一般 YAML 依赖或扩展已接受的语法。
 
-## Canonical Imports
+## 规范导入
 
-The Harness owner is the only Coding import path:
+Harness 负责方是唯一的 Coding 导入路径型机车：
 
 ```python
 from loushang.harness.resources.frontmatter import parse_frontmatter
 from loushang.resource.frontmatter import parse_frontmatter
 ```
 
-`loushang.resource.frontmatter` remains a legacy top-level resource path.
-Coding does not provide a frontmatter import facade. Harness-owned classes
-retain their harness `__module__`; the focused resources symbols are not added
-to top-level `loushang.harness.__all__`.
+`loushang.resource.frontmatter` 仍然是顶级资源路径的旧版。Coding 没有提供文档头部元数据导入外观接口。Harness -- -- 拥有的类保留其 Harness `__module__`；焦点资源符号不添加到顶层 `loushang.harness.__all__`。
 
-## Internal Consumers
+## 内部使用方
 
-In-repository consumers import the owner directly:
+仓库使用方导入中，负责方直接为：
 
 ```text
 loushang.coding.resource_runtime -> loushang.harness.resources.loader -> loushang.harness.resources.frontmatter
 loushang.method        -> loushang.harness.resources.frontmatter
 ```
 
-`loushang.resource` remains only as an accepted compatibility package. New
-shared resource behavior must not be added there.
+`loushang.resource` 仅保留为被接受的兼容性软件包。不可在此添加新的共享资源行为。
 
-## Non-Goals
+## 范围之外
 
-This focused parser migration does not move or redesign:
+此焦点解析器迁移不移动或重新设计：
 
-- coding `SourceInfo` or extension source records
-- resource diagnostics or diagnostics services
-- prompt, skill, extension, or theme descriptors
-- resource search roots, precedence, merge policy, or enablement in this change
-- method resource semantics
-- `AGENTS.md` discovery or prompt assembly behavior in this change
+- Coding `SourceInfo` 或扩展来源记录
+- 资源诊断信息或诊断信息服务
+- 提示词，技能，扩展或主题描述符
+- 资源搜索根目录，优先级，合并策略或在此变更中启用
+- 方法资源语义
+- 此变更中的 `AGENTS.md` 发现或提示词组装行为
 
-The later
-[Platform Resource Layout Boundary](platform-resource-layout-boundary.md)
-assigns platform roots, standard conventions, discovery, and precedence/merge
-mechanisms to Harness while keeping activation and prompt projection in Product.
+后来的 [平台资源布局边界](platform-resource-layout-boundary.md) 将平台根目录，标准约定，发现和 precedence/merge 机制分配到 Harness，同时将激活和提示词投影保留在 Product 中。
 
-## Dependency Rules
+## 依赖规则
 
-`loushang.harness.resources.frontmatter` is self-contained and must not import
-coding, method, work, TUI, AI, or provider packages. Coding and method may depend
-on the harness owner; harness must not depend on either consumer.
+`loushang.harness.resources.frontmatter` 是自成一体的，决不能有导入 Coding，方法，工作，TUI，AI 或提供商软件包。Coding 和方法可能取决于 Harness 负责方；Harness 不得依赖使用方中的任何一种。

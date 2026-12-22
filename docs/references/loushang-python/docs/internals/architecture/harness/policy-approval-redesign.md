@@ -1,11 +1,10 @@
-# Policy And Approval Redesign
+# 权限策略与审批设计
 
-> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/policy-approval-redesign.md)
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/policy-approval-redesign.md) · [译前摘编](https://github.com/chesterlincoln/loushang/blob/56a962d392b1cec9377d11419e1b65ee030e8490/docs/references/loushang-python/docs/internals/architecture/harness/policy-approval-redesign.md)（机器辅助翻译）
 
-## 1. Decision
+## 1. 决策
 
-Use a product-neutral **authorization runtime** instead of Product-local,
-tool-shaped Policy/Approval implementations:
+使用产品无关 **授权运行时** 代替 Product 本地，工具形状 Policy/Approval 执行：
 
 ```text
 Action proposal
@@ -18,8 +17,7 @@ Action proposal
   -> audit events
 ```
 
-The runtime is a composition of focused Harness modules, not a requirement to
-place every concern in one package:
+运行时是焦 Harness 模块的装配，而不是要求，用于将每一个关注放在一个软件包中：
 
 ```text
 loushang.harness.tools             explicit authoring and execution bindings
@@ -29,76 +27,63 @@ loushang.harness.authorization     effective execution-profile intersection
 loushang.harness.tools.workspace   live Gateway and common action adapters
 ```
 
-`Policy` remains the decision mechanism inside this composition. `Approval` is a
-separate consent lifecycle. A sandbox or another executor is the enforcement
-mechanism. These three concepts must not be collapsed:
+`Policy` 仍然是这个装配里面的决策机制。`Approval` 是单独的同意生命周期。沙箱或另一个执行器是强制执行机制。这三个概念绝不能崩溃：
 
-| Concern | Question | Owner |
+| 关切 | 问题 | 负责方 |
 |---|---|---|
-| Policy | May this actor attempt this exact action? | authorization runtime |
-| Approval | Who may grant a bounded exception, and for how long? | approval coordinator |
-| Enforcement | What can the process actually read, write, execute, or reach? | executor/sandbox using the authorized profile |
+| 策略 | 这执行主体尝试能用动作吗？| 授权运行时 |
+| 审批 | 谁可以授予一个有界限的异常，并给予多长时间？| 审批协调器 |
+| 强制执行 | 进程能读、写、执行或到达什么？| executor/sandbox 使用授权的配置 |
 
-`PolicyDecision(allow|deny|ask)` intentionally remains a narrow verdict.
-Action fingerprints, typed effects, actor provenance, grants, approval
-options, and execution profiles are separate immutable values around that
-verdict; they are not optional fields accumulated on one decision object.
-`ApprovalDecision` distinguishes allow, deny, abort, and scoped retention
-metadata for the local/session lifecycle. Timeout, cancellation, and stale
-responses are coordinator transitions that resolve to or reject those bounded
-decisions. Durable ownership and rehydration will add stores and records
-without widening a decision into a runtime container.
+`PolicyDecision(allow|deny|ask)` 故意仍然是狭义的判决。Action 指纹、有类型的效应、执行主体来源信息、授权项、审批选项和执行配置是围绕该判决分开的不可变值；这些字段不能作为可选字段堆积在同一个决策对象上。`ApprovalDecision` 区分允许，否定，中止以及 local/session 生命周期的设定范围保留元数据。超时、取消和过期响应是协调器状态转换，它们决定或拒绝那些受约束的决策。持久化职责归属和还水作用将增加存储和记录，而不将决策拓宽为运行时容器。
 
-## 2. Scope
+## 2. 范围
 
-This architecture governs effectful actions initiated by:
+此架构规范有效的动作由：
 
-- a user or CLI command;
-- a root or child Agent;
-- a Product runtime;
-- an extension;
-- an MCP server or connector;
-- a Method/Work executor;
-- a daemon.
+- 用户或 CLI 命令；
+- 根目录或子 Agent；
+- Product 运行时；
+- 扩展；(中文(简体) )；
+- MCP 服务端或连接器；
+- Method/Work 执行器；
+- 一个守护神。
 
-It covers:
+其范围包括：
 
-- tool calls and process execution;
-- filesystem and workspace effects;
-- network access;
-- Git publication and workspace integration;
-- secret access;
-- child-Agent creation and delegated capabilities;
-- MCP connection and tool invocation;
-- daemon and durable Work control actions;
-- Product-specific effects such as export or upload.
+- 工具调用和进程执行；
+- 文件系统和工作区效应；
+- 网络接入；
+- Git 发布和工作区集成；
+- 敏感信息访问；
+- 子项 Agent 创建和授权能力；
+- MCP 连接和工具调用；
+- 守护进程和持久化 Work 控制动作；
+- Product 导出或上传等特定效果。
 
-It does **not** replace:
+它**不会**替代以下内容
 
-- extension activation policy;
-- package or resource source trust;
-- Product planning policy;
-- model selection policy;
-- Method scheduling semantics.
+- 扩展激活策略；
+- 软件包或资源来源信任；
+- Product 规划策略；
+- 模型选择策略；
+- Method 调度语义。
 
-Those domains may call the authorization runtime before an effect, but they
-retain their own domain models.
+这些域可能在副作用前是调用的授权运行时，但它们保留了自己的领域模型。
 
-## 5. Low-friction Default
+## 5. 尽量减少干扰的默认策略
 
-The target experience is:
+目标经验是：
 
-> Normal coding should run dozens of tool calls without approval. Interrupt the
-> user only for destructive, publishing, privileged, secret-bearing, or
-> externally effectful actions.
+> 普通 Coding 应该有运行的几十个工具调用没有审批。中断
+> 仅用于破坏性、出版、特权、含敏感信息的或
+> 外部效果动作。
 
-This is a hard product requirement, not an optional presentation refinement.
-Approval count is a quality metric.
+这是一个硬产品要求，不是可选的呈现改进。审批计数是一个质量度量。
 
-### 5.1 Approve boundary crossings, not command strings
+### 5.1 根据跨越的边界决定审批要求
 
-Policy should not ask because an argument changed. It should ask only when the
-new action crosses a security boundary.
+策略不应该问，因为一个参数已经改变。只有在新动作跨过安全边界时才应询问。
 
 ```text
 typed action
@@ -109,35 +94,32 @@ typed action
   -> allow or require approval
 ```
 
-The standard Coding profile automatically allows:
+标准 Coding 配置自动允许：
 
-| Action | Default |
+| Action | 默认 |
 |---|---|
-| read, grep, list, inspect | allow |
-| edit/write inside the active workspace | allow |
-| formatting, tests, type checks, compilation | allow |
-| local Git inspection, staging, commits, safe branch deletion, and recoverable integration | allow |
-| cleanup performed internally by admitted build/test tools | allow |
-| public network reads without credentials or execution | allow through the network policy |
+| 读、grep、列表、检查 | 允许 |
+| 活动工作区中的 edit/write | 允许 |
+| 格式化，测试，类型检查，编译 | 允许 |
+| 本地 Git 检查、中转、承诺、安全删除分支和可回收的整合 | 允许 |
+| 被接纳的 build/test 工具内部执行的清理 | 允许 |
+| 公共网络不读凭据或执行 | 允许通过网络策略 |
 
-It requires approval when any of these gates is present:
+当其中任何关卡存在时，它要求审批：
 
-| Gate | Examples |
+| 关卡 | 示例 |
 |---|---|
-| destructive or poorly recoverable | recursive deletion, `git reset --hard`, `git clean -fdx`, overwrite of broad/untracked data |
-| publication or external mutation | `git push`, deploy, publish package, send message, upload artifact |
-| privilege or system escape | `sudo`, system configuration, writes outside admitted roots |
-| secret access | credentials, private keys, protected environment values |
-| external code/effect | package install scripts, downloaded code execution, authenticated POST, remote administration |
+| 破坏性或可回收性差 | 递归删除，`git reset --hard`，`git clean -fdx`，覆盖 broad/untracked 数据 |
+| 发布或外部变更 | `git push`，部署，发布软件包，发送消息，上传交付物 |
+| 特权或系统逃逸 | `sudo`，系统配置，外部写入根目录 |
+| 敏感信息访问 | 凭据，私有键，保护的环境值 |
+| 外部代码/副作用 | 软件包安装脚本，下载代码执行，认证 POST，远程管理 |
 
-This is broader and safer than a rule that prompts only for `rm -rf`.
-Destructive behavior can also be expressed through Git, redirection, Python,
-`find -delete`, `dd`, installer scripts, or Product-specific APIs.
+这比提示词只用于 `rm -rf` 的规则要更广泛和安全。解构行为也可以通过 Git，重定向，Python，`find -delete`，`dd`，安装者脚本或 Product 专用的 APIs 来表示。
 
-### 5.2 The safe coding capsule
+### 5.2 安全的编程操作范围
 
-Most automatic permission comes from containment, not from trusting the
-command name:
+多数自动权限来自封装，而不是信任命令名称：
 
 ```text
 active workspace roots    read/write
@@ -150,37 +132,27 @@ privilege escalation      denied
 external publication      denied
 ```
 
-When enabled and available, the capsule lets an unknown command run without
-approval while preventing the five gated effects. It is a defense-in-depth
-mechanism and a way to reduce approval frequency; it is not a prerequisite for
-ordinary Coding in the default profile. The default configuration does not
-enable an OS sandbox.
+当启用和可用时，胶囊让一个未知的命令运行没有审批，同时防止5个门的效应。这是一种防御深入的机制，也是减少审批频率的一种方法；这不是默认配置中普通 Coding 的先决条件。默认配置无法使用 OS 沙箱。
 
-If the platform sandbox is unavailable, `standard` mode falls back to typed
-action classification and the Product risk rules:
+如果没有平台沙箱，`standard` 模式就回到有类型的动作分类，Product 风险规则：
 
-- recognized routine local coding remains automatically allowed;
-- detected gated effects still require approval;
-- ambiguous actions may require approval, but the session does not fail merely
-  because an OS sandbox backend is absent.
+- 获准的常规本地 Coding 仍自动允许；
+- 探测到的门状效应仍需要审批；
+- 模棱两可的动作可能要求审批，但会话并不仅仅因为 OS 沙箱后端缺席而失败。
 
-The Coding adapter may additionally use Git/checkpoint recovery to make broad
-workspace changes reversible. Recovery reduces unnecessary prompts, but it
-does not authorize publication, privilege escalation, secret access, or
-effects outside the checkpoint.
+Coding 适配器可能额外使用 Git/checkpoint 恢复使宽工作区变更可逆。恢复可以减少不必要的提示词，但并不授权发布，特权升级，敏感信息访问或检查点之外的效果。
 
-### 5.3 Capability grants, not full argument grants
+### 5.3 按能力授权，避免对完整参数授权
 
-“Allow for this session” stores a typed matcher. It does not normally store
-the complete argument vector.
+“为这名会话而战”存储为有类型的匹配器。它通常不存储是完整的参数向量。
 
-For example:
+例如
 
 ```text
 uv run pytest tests/a.py -q
 ```
 
-may propose:
+可提议：
 
 ```text
 capability: process.run_tests
@@ -190,56 +162,44 @@ workspace: <current workspace>
 scope: session
 ```
 
-The grant also covers `pytest tests/b.py`, but it does not cover `uv publish`
-or a process outside the workspace.
+补助金也涵盖 `pytest tests/b.py`，但不涵盖 `uv publish` 或工作区以外的一个进程。
 
-Security-relevant arguments remain part of the matcher:
+与安全有关的参数仍然是配对者的一部分：
 
-| Action family | Parameters retained in the grant |
+| Action 个家庭 | 参数保留在补助金中 |
 |---|---|
-| tests/format/lint | runner identity, workspace, containment profile |
-| Git read/local operations | repository and allowed subcommand family |
-| Git publish | remote, repository, ref scope, force policy |
-| network | scheme, host, port, method, credential and upload policy |
-| filesystem deletion | canonical targets, breadth, recoverability |
-| MCP | server identity, tool identity, schema version |
+| tests/format/lint | 标识，工作区，内装配置 |
+| Git 读取/本地操作 | 仓库和允许的子命令家族 |
+| Git 发布 | 远程，仓库，参考作用域，强制策略 |
+| 网络 | 方案，宿主，端口，方法，凭据并上传策略 |
+| 文件系统删除 | 规范目标、宽度、可回收性 |
+| MCP | 服务端标识、工具标识、模式版本 |
 
-If the adapter cannot safely generalize an action, it offers only “allow
-once”. Raw model-authored prefixes are never persisted directly.
+如果适配器不能安全地概括动作，它只提供“允许一次”。Raw 模型授权前缀从不直接坚持。
 
-### 5.4 Policy-generated approval choices
+### 5.4 由策略生成审批选项
 
-The common surface renders the exact options carried by the Policy result. A
-typical bounded publication prompt may show:
+常见的接口使策略结果携带的选项精确。典型的边框发布提示词可能显示：
 
-1. **Allow once**
-2. **Allow this capability for the session**
-3. **Always allow this typed capability for this project**
-4. **Deny and let the Agent continue**
+1. **一次问起**
+2. **给会话的能力。**
+3. **永远允许此有类型的能力用于此项目**
+4. **德尼和让 Agent 继续**
 
-This is not a fixed four-item menu. A destructive action normally offers only
-allow-once and deny; a safely generalized repository action may add session
-and project choices; a Product may select user scope instead. Escape is not
-another spelling of deny: it resolves the pending request as `abort` and stops
-the active turn. `/permissions` lists and revokes session, project, and user
-permissions.
+这不是固定的四件菜单。破坏性动作通常只提供允许和拒绝；安全通用的仓库动作可添加会话和项目选择；Product 可以选择用户作用域。逃逸不是另一种否定的拼写：它解决了未决的请求作为 `abort`，并停止了活性的轮次。`/permissions` 列出并撤销了会话，项目以及用户权限。
 
-`once` and `session` are Approval scopes. “Always allow” is a separate
-persistent Policy amendment, stored as a typed capability/resource matcher.
-It is never represented as `ApprovalScope("always")` and never persists a raw
-model-authored command prefix.
+`once` 和 `session` 是审批作用域. “永远允许”是单独的持久化策略修正，作为有类型的 capability/resource 匹配器储存。它从未被代表为 `ApprovalScope("always")`，也从未坚持一个原始的模型作者的命令前缀。
 
-The approval summary leads with the crossed boundary:
+审批总结与跨边界领先：
 
 ```text
 Publish commits to origin/main
 External effect: updates a shared remote branch
 ```
 
-The full canonical command remains available in details but is not the
-permission identity shown as “always allow”.
+完整的警衔命令仍然可以提供，但权限身份并非“永远允许”。
 
-### 5.5 Fallback for unclassified commands
+### 5.5 未分类命令的回退处理
 
 ```text
 known safe semantic adapter
@@ -264,87 +224,66 @@ unavailable enforcement when the deployment explicitly requires a sandbox
   -> deny
 ```
 
-This avoids approval fatigue in the default experience while retaining a
-fail-closed enforcement setting for deployments that explicitly require it.
+这避免了默认体验中的审批疲劳，同时保留了失败时拒绝操作强制执行设置，用于明确需要的部署。
 
-### 5.6 Measurable acceptance target
+### 5.6 可测量的验收目标
 
-The Coding playback suite must include representative sessions containing:
+Coding 回放套房必须包括代表会话，其中包含：
 
-- code inspection;
-- several edits;
-- formatter, tests, and type checks;
-- local Git inspection and commit preparation;
-- one destructive action;
-- one publish action.
+- 密码检查；
+- 几经编辑；
+- 格式化器、测试和类型检查；
+- 本地 Git 检查和提交准备检查；
+- 一个破坏性动作；
+- 一个出版动作。
 
-For the standard profile:
+标准配置：
 
-- routine local coding should generate zero approval requests;
-- destructive and publish actions should each generate exactly one request;
-- changing non-security test arguments should not invalidate the session
-  capability grant;
-- changing a remote, target root, credential mode, or effect class must
-  invalidate it.
+- 常规本地 Coding 应生成零审批请求；
+- 破坏力和公布动作应各自产生一个请求；
+- 改变测试参数的非安全性不应使会话能力授权项失效；
+- 更改远程，目标根目录，凭据模式或副作用类必须使其无效。
 
-Telemetry and diagnostics should report approvals per 100 tool calls, grouped
-by action family and matched rule, without storing secrets or full sensitive
-arguments.
+遥测和诊断信息应报告每 100 工具调用的审批，由动写入方族分组，并匹配规则，而不存储敏感信息或全敏感参数。
 
-## 6. Security Invariants
+## 6. 安全不变量
 
-The implementation must enforce these invariants:
+实现必须执行这些不变量：
 
-1. **Every effectful execution has one canonical action snapshot.**
-2. **Hard and managed denies cannot be overridden by approval.**
-3. **A child cannot gain more authority than its delegated envelope.**
-4. **A grant is bounded by actor, action matcher, resource scope, lifetime, and
-   issuing authority.**
-5. **The action executed must match the action approved.**
-6. **A pending approval has at most one accepted terminal resolution.**
-7. **A stale, duplicate, unauthenticated, or mismatched resolution has no
-   effect.**
-8. **Non-interactive execution never waits forever for a presenter.**
-9. **Policy or adapter failure cannot become an implicit allow.**
-10. **Audit data is sufficient to explain the decision without leaking
-    secrets.**
-11. **Approval is not a substitute for an executor sandbox.**
-12. **Persistent grants can only be created from prevalidated proposals, never
-    from arbitrary model-authored rule text.**
+1. **每个有效执行有一个规范动作快照.**
+2. **审批.** 无法推翻受损害和受管理的否认
+3. **子项获得的权力不能超过其授权范围。**
+4. **补助金由执行主体、动作配对者、资源作用域、生命周期和决定权发放。**
+5. **动作已执行的必须与批准的动作相符。**
+6. **待决审批最多有一个接受终端解析.**
+7. **过期，重复的，未经认证的或不匹配的解析没有副作用.**
+8. **非交互式执行从不永远等待介绍者。**
+9. **策略或适配器失败不能成为默示允许。**
+10. **审计数据足以解释决策而不泄露敏感信息.**
+11. **审批不能取代执行器沙箱。**
+12. **持久化授权项只能通过预先审定的提案，而不是任意模型 -- -- 授权的规则案文来创造。**
 
-## 7. Core Domain Model
+## 7. 核心领域模型
 
-The examples below define the durable target shape, not current public Python
-syntax. The local/session implementation uses `PreparedToolAction`,
-`AuthorizedToolAction`, `ToolPolicySubject`, `PolicyDecision`,
-`ApprovalRequest`, `ApprovalDecision`, and `EffectiveExecutionProfile`.
-Names such as `ActorRef`, `ActionRequest`, `PolicyVerdict`, and the durable
-stores below remain design vocabulary until Work/daemon provides their second
-runtime consumer.
+下面的例子定义了持久化目标形状，而不是当前公共的 Python 语法。local/session 实现使用 `PreparedToolAction`，`AuthorizedToolAction`，`ToolPolicySubject`，`PolicyDecision`，`ApprovalRequest`，`ApprovalDecision` 和 `EffectiveExecutionProfile`。`ActorRef`，`ActionRequest`，`PolicyVerdict` 等名称，以下持久化存储等名称仍为设计词汇，直到 Work/daemon 提供其第二运行时使用方。
 
-### 7.0 Terminology Conventions
+### 7.0 术语约定
 
-The implemented policy/approval cluster reuses a small set of words for
-distinct concepts. Documentation, docstrings, and new code must use the
-qualified terms below; the bare words "rule", "permission", and "grant" are
-ambiguous and should not appear without their qualifier.
+已执行的 policy/approval 集群为不同的概念重新使用一小组单词。文档、文件串和新代码必须使用以下限定术语；“规则”、“权限”和“授权项”等词含义模糊，没有限定词就不应出现。
 
-| Qualified term | Meaning | Implemented type(s) | Not to be confused with |
+| 合格任期 | 含义 | 已执行类型 | 不要被混淆与 |
 | --- | --- | --- | --- |
-| **policy rule** | Evaluation input: matches a subject and yields allow/deny/ask | `PolicyRule` (`loushang.harness.policy.evaluators`) | retained approval rule |
-| **retained approval rule** | Persisted rule created when a user chooses "always allow" during approval | `ApprovalPolicyRule` (`loushang.harness.approval.rules`) | policy rule |
-| **permission profile** | Product-selected authority ceiling for a session (e.g. Standard/Cautious/Full Access) | `PermissionProfile` (`loushang.harness.permissions`) | effective execution profile; approval permissions snapshot |
-| **effective execution profile** | Frozen, non-widening authority for one execution attempt | `EffectiveExecutionProfile` (`loushang.harness.authorization`) | permission profile |
-| **approval permissions snapshot** | Read model of pending requests, session grants, and retained rules | `ApprovalPermissionsSnapshot` (`loushang.harness.approval.grants`) | permission profile |
-| **grant proposal** | Proposed, not yet issued session-scoped authority attached to a request | `ApprovalGrantProposal` (`loushang.harness.approval.requests`) | grant |
-| **grant** | Issued session-scoped authority stored for preauthorization | `ApprovalGrant` (`loushang.harness.approval.grants`) | grant proposal |
+| **策略规则** | 输入：匹配一个对象并生成 allow/deny/ask | `PolicyRule` (`loushang.harness.policy.evaluators`) | 保留审批规则 |
+| **保留审批规则** | 当用户在审批期间选择“ 总是允许 ” 时，已设定的规则 | `ApprovalPolicyRule` (`loushang.harness.approval.rules`) | 策略规则 |
+| **权限配置** | Product -- -- 选择会话(e.g)的决定权上限。Standard/Cautious/Full 访问) | `PermissionProfile` (`loushang.harness.permissions`) | 有效执行配置；审批权限快照 |
+| **有效执行配置** | 一个执行尝试的非扩宽决定权冻结 | `EffectiveExecutionProfile` (`loushang.harness.authorization`) | 权限配置 |
+| **审批权限快照** | 请求、会话授权项中的读取模型项，保留规则 | `ApprovalPermissionsSnapshot` (`loushang.harness.approval.grants`) | 权限配置 |
+| **授权项提案** | 拟议，尚未印发会话作用域决定权，附在请求上 | `ApprovalGrantProposal` (`loushang.harness.approval.requests`) | 授权项 |
+| **授权项** | 已发行会话作用域决定权存储，供预先授权 | `ApprovalGrant` (`loushang.harness.approval.grants`) | 提案补助金 |
 
-Public type renames to align the type names with these terms are deliberately
-deferred: the implemented contracts are the compatibility baseline, and any
-rename must follow the deprecation policy once a second Product consumer
-revises the contracts.
+将类型名称与这些术语对齐的公用类型重命名被故意推迟：已执行的契约是兼容性基线，任何重命名都必须在第二次 Product 使用方修改契约后跟随弃用策略。
 
-### 7.1 Actor
+### 7.1 执行主体
 
 ```python
 ActorKind = Literal[
@@ -368,8 +307,7 @@ class ActorRef:
     work_run_id: str | None = None
 ```
 
-Actor identity is explicit. A tool call no longer implies that the root Agent
-is the caller.
+执行主体标识是明确的。工具调用不再意味着根 Agent 是调用方。
 
 ### 7.2 Action
 
@@ -388,13 +326,9 @@ class ActionRequest:
     fingerprint: str
 ```
 
-`action_id` identifies the logical proposal. `revision` increments whenever a
-security-relevant input changes. Each actual run also receives a distinct
-execution-attempt ID in the event stream. An allow-once grant binds to one
-action revision and is consumed by one execution attempt; retries do not
-silently reuse it.
+`action_id` 识别逻辑提案。`revision` 任何与安全有关的输入变更的递增。每个实际运行在事件流中也得到一个不同的执行尝试 ID。一次许可授权项与一个动作修订版本挂钩，由一个执行尝试消耗；重试不要默默地重复使用它。
 
-`ActionKind` is extensible but namespaced:
+`ActionKind` 可扩展但名称空格：
 
 ```text
 tool.call
@@ -414,27 +348,27 @@ daemon.control
 product.export
 ```
 
-An action adapter must:
+动作适配器必须：
 
-- validate and freeze parameters;
-- resolve paths relative to the actual execution directory;
-- identify resources and effects;
-- redact secret-bearing values for presentation and events;
-- produce a deterministic fingerprint over the executable snapshot.
+- 验证和冻结参数；
+- 相对于实际执行目录的路径；
+- 识别资源和效应；
+- 校正敏感信息呈现和事件的含值；
+- 产生一个确定性指纹超过可执行文件快照。
 
-The fingerprint covers security-relevant values such as:
+指纹涵盖与安全有关的价值，例如：
 
-- actor and delegation envelope;
-- action kind;
-- executable/arguments/stdin;
-- resolved cwd and paths;
-- relevant environment names and non-secret values;
-- network host/port/protocol;
-- MCP server identity, tool name, and schema/version;
-- workspace and branch identity;
-- requested permission delta.
+- 执行主体和委派消息封装；
+- 动作类；
+- executable/arguments/stdin；
+- 已解决 cwd 和路径；
+- 相关的环境名称和非敏感信息值；
+- host/port/protocol 网络；
+- MCP 服务端标识、工具名称和 schema/version；
+- 工作区和分支标识；
+- 请求的权限增量。
 
-### 7.3 Resource claims and effects
+### 7.3 资源声明与副作用
 
 ```python
 @dataclass(frozen=True)
@@ -456,12 +390,9 @@ class EffectSet:
     orchestration: frozenset[str]
 ```
 
-Tool-specific semantic adapters are preferred over universal substring rules.
-For example, Coding's Bash adapter may parse command prefixes and pipelines,
-while a PPT adapter describes an external asset upload without pretending it
-is a shell command.
+工具特有的语义适配器比通用的子字符串规则更受欢迎。例如，Coding 的 Bash 适配器可能会解析命令前缀和管道，而一个 PPT 适配器则描述了一个外部资产上传，而不假装是一个 Shell 命令。
 
-### 7.4 Permission profile
+### 7.4 权限配置
 
 ```python
 @dataclass(frozen=True)
@@ -476,19 +407,11 @@ class PermissionProfile:
     mcp: McpPermissions
 ```
 
-This profile is the maximum effective authority passed to execution. Policy
-may narrow it. Approval may select a grant within the applicable ceiling. No
-decision may widen it beyond managed, Product, parent-delegated, or executor
-constraints.
+这个配置是最大有效决定权传递给执行的。策略可能会缩小范围。审批可在适用的最高限额内选择补助金。任何决策都不得将其扩大至超出管理范围，Product，父级授权限制或执行器限制。
 
-`harness.authorization.EffectiveExecutionProfile` carries
-the currently enforceable filesystem roots and network authority, intersects a
-requested profile with its ceiling, adapts current Policy/Approval decisions,
-and projects into `SandboxScopeRequest`. Secret filtering, privilege and
-external-effect permissions remain in the authorization delivery batches; they
-must not be claimed as sandbox enforcement before their gateways migrate.
+`harness.authorization.EffectiveExecutionProfile` 搭载了目前可执行的文件系统根目录和网络决定权，与请求的配置与其上限相交，将当前的 Policy/Approval 决策，项目调整为 `SandboxScopeRequest`。敏感信息过滤、特权和外部副作用权限仍留在授权交付批中；在其网关迁移前，不得声称其为沙箱强制执行。
 
-### 7.5 Policy verdict
+### 7.5 策略判定
 
 ```python
 PolicyDisposition = Literal["allow", "deny", "require_approval"]
@@ -505,35 +428,31 @@ class PolicyVerdict:
     approval_plan: ApprovalPlan | None = None
 ```
 
-`PolicyTrace` records evaluated sources and matched rule IDs. `obligations`
-represent required behavior such as audit, sandboxing, redaction, rate limits,
-or an explicit user reviewer.
+`PolicyTrace` 记录评价了来源，并匹配规则 IDs。`obligations` 代表要求的行为，如审计，沙箱隔离，校对，速率限制或者一个明确的用户审查员。
 
-The old ambiguous `ask` name is replaced by `require_approval`: it is a policy
-verdict, not an instruction to a particular UI.
+旧的模棱两可的 `ask` 名称被 `require_approval` 所取代：它是策略判决，而不是对某个特定的 UI 的指示。
 
-## 8. Policy Model
+## 8. 策略模型
 
-### 8.1 Constraints and decision rules are different
+### 8.1 约束与决策规则的区别
 
-A simple “last rule wins” order is unsafe. The runtime uses two phases:
+一个简单的“最后规则胜”命令是不安全的。运行时采用两个阶段：
 
-1. **Compute the authority ceiling**
-   - hard Harness invariants;
-   - managed/organization constraints;
-   - Product constraints;
-   - executor/sandbox capabilities;
-   - parent-to-child delegation.
-2. **Choose behavior inside the ceiling**
-   - explicit denies;
-   - existing grants;
-   - user/project/session rules;
-   - mode fallback.
+1. **计算决定权上限**
+   - 硬 Harness 不变量键；
+   - managed/organization 制约因素；
+   - Product 制约因素；
+   - executor/sandbox 能力；
+   - 父级对子项委派。
+2. **在上限内选择行为**
+   - 明确否认；
+   - 现有授权项；
+   - user/project/session 规则；
+   - 模式回退。
 
-An allow rule can choose behavior only inside the ceiling. It cannot erase a
-deny in the ceiling.
+一个允许规则只能在上限内选择行为。它不能抹去上限上的否认。
 
-### 8.2 Policy sources
+### 8.2 策略来源
 
 ```text
 hard Harness invariant        immutable
@@ -545,57 +464,43 @@ session policy and grants     ephemeral
 action grant                  one-shot
 ```
 
-For competing behavioral rules at the same legal authority:
+对于在同一个法律决定权上竞争的行为规则：
 
 ```text
 deny > require_approval > allow
 ```
 
-A user may always narrow authority. Project content cannot silently grant
-itself more authority. An extension contributes rules only within the
-extension's registered trust and capability envelope.
+用户可能总是缩小决定权。内容项目不能默默地给予自己更多的决定权。一个扩展只在扩展注册的信任和能力消息封装范围内贡献规则。
 
-### 8.3 Modes
+### 8.3 模式
 
-Modes select fallback behavior; they do not override constraints:
+模式选择回退行为；它们不能超越限制：
 
-| Mode | Default behavior |
+| 模式 | 默认行为 |
 |---|---|
-| `standard` | allow routine local coding and actions without detected gated effects; require approval for broader effects |
-| `plan` | allow bounded reads; deny mutations and publication |
-| `accept_workspace_edits` | allow bounded workspace edits; still gate shell, network, secrets, and publication |
-| `non_interactive` | convert unresolved approval requirements to deny unless a valid grant exists |
-| `unrestricted` | allow up to the configured ceiling; hard invariants remain |
+| `standard` | 允许例行的局部 Coding 和动作而不检测出门效应；需要审批来扩大效果 |
+| `plan` | 允许有界限的读物；拒绝变更和发布 |
+| `accept_workspace_edits` | 允许绑定的工作区编辑；仍为关卡 Shell，网络，敏感信息和发布 |
+| `non_interactive` | 除非存在有效的授权项，否则将未解决的审批要求转换为拒绝 |
+| `unrestricted` | 允许最高达到所配置的上限；硬不变量仍为 |
 
-Products may choose a default mode and presentation labels, but the meanings
-above are common.
+产品可能选择一个默认模式和呈现的标签，但以上含义是常见的。
 
-Sandbox configuration is orthogonal to these modes. With no configuration, the
-OS sandbox is disabled and `standard` relies on semantic Policy. When sandboxing
-is explicitly enabled, `sandbox_requirement=best_effort|required` is separate
-and defaults to `best_effort`; unavailable best-effort enforcement degrades
-gracefully to semantic Policy. A managed deployment may select `required` and
-fail startup or execution when no backend is available. Enabling the Phase A-C
-sandbox alone retains host networking so routine `git`, `gh`, `curl`, and
-dependency discovery keep working. The future effective permission profile,
-not the sandbox enable switch, narrows individual actions to public-read,
-restricted, or denied network access.
+Sandbox 配置与这些模式是正交的。由于没有配置，OS 沙箱被禁用，`standard` 依赖于语义策略。当沙箱隔离被明确启用时，`sandbox_requirement=best_effort|required` 是独立的，默认值是 `best_effort`；不可用的最佳效果强制执行优雅地降解为语义策略。管理好的部署可以在没有后端的情况下选择 `required` 并失败启动或执行。仅启用阶段 A-C 沙箱就保留了宿主的网络，如此例行的 `git`，`gh`，`curl`和依赖发现继续工作。未来有效的权限配置，而不是沙箱允许切换，将个人动作缩小为公共阅读，限制或拒绝网络访问。
 
-### 8.4 Evaluation failures
+### 8.4 评价失败
 
-Each policy contribution declares whether failure means:
+每一份策略贡献项都声明失败是否意味着：
 
-- `deny`;
-- `require_approval`;
-- `abstain`.
+- `deny`；
+- `require_approval`；
+- `abstain`。
 
-Only a trusted, non-mandatory advisory source may abstain. Managed, Product
-constraint, canonicalization, and action-adapter failures fail closed. There is
-no generic exception path that defaults to allow.
+只有受信任的非强制性咨询来源才能弃权。管理，Product 约束，犬科化和动作适配器失败失败时拒绝操作。默认值没有通用的异常路径允许。
 
-## 9. Grants
+## 9. 授权
 
-Approval produces a resolution and may create a grant:
+审批生产一个解析，并可以创建授权项：
 
 ```python
 GrantScope = Literal[
@@ -623,35 +528,33 @@ class AuthorizationGrant:
     revocable: bool = True
 ```
 
-### 9.1 Grant proposals
+### 9.1 授权提案
 
-An approval screen may offer:
+审批屏幕可以提供：
 
-- allow this exact action once;
-- allow this safe matcher for the session;
-- add a validated user/project rule;
-- deny;
-- deny with feedback;
-- abort the owning turn or run.
+- 允许这个动作精确一次；
+- 允许会话的安全匹配器；
+- 添加经验证的 user/project 规则；
+- 否认；
+- 拒绝反馈；
+- 中止为拥有的轮次或运行。
 
-These options are generated by policy and action adapters. The model cannot
-invent a persistence destination or an unbounded matcher.
+这些选项由策略和动作适配器生成。模型不能发明持久化目的地或无约束匹配者。
 
-Examples:
+示例：
 
-- process: allow the exact canonical command once;
-- process: allow a validated executable prefix in this workspace for the
-  session;
-- network: allow one exact host for the session;
-- filesystem: allow writes below one canonical workspace root;
-- MCP: allow one server/tool/schema tuple;
-- child Agent: allow one admitted Agent type below the current parent.
+- 进程：允许精确的规范命令一次；
+- 进程：允许会话在此工作区中有一个经过验证的可执行文件前缀；
+- 网络：为会话允许一个宿主；
+- 文件系统：允许在一规范工作区根目录以下写；
+- MCP：允许一个 server/tool/schema 拖转；
+- 子 Agent：允许当前父级以下一个允许的 Agent 类型。
 
-Persistent proposals require a stricter validator than session grants.
+持久化提案需要比会话更严格的校验器授权项。
 
-## 10. Approval Lifecycle
+## 10. 审批生命周期
 
-### 10.1 Request and resolution
+### 10.1 请求与解析
 
 ```python
 @dataclass(frozen=True)
@@ -687,7 +590,7 @@ class ApprovalResolution:
     resolved_at: datetime
 ```
 
-### 10.2 State machine
+### 10.2 状态机
 
 ```text
 proposed
@@ -704,130 +607,68 @@ pending -------------------------------+
    +-> superseded ---------------------+
 ```
 
-Only `pending` accepts a resolution. The coordinator compares request ID,
-revision, action fingerprint, reviewer authority, and option ID in one atomic
-complete-once operation.
+只有 `pending` 接受一个解析。协调器将请求标识，修订版本，动作指纹，审校决定权和选项 ID 比作一个原子完成操作。
 
-### 10.3 Review channels
+### 10.3 评审通道
 
-The coordinator may expose the same pending request to:
+协调器可能会将同样的待处理请求暴露给：
 
-- local TUI;
-- CLI/RPC client;
-- an authenticated daemon client;
-- a policy hook;
-- a bounded automated reviewer.
+- 本地 TUI；
+- CLI/RPC 客户端；
+- 经认证的守护进程客户端；
+- 策略钩子；
+- 受约束的自动审查员。
 
-The first valid terminal resolution wins. Later responses are recorded as
-stale and ignored. A hook or automated reviewer can decide only within its
-configured ceiling; high-risk actions may require a user reviewer.
+首个有效的终端解析获胜。后来的响应被记录为过期，并被忽略。钩子或自动审查员只能在所配置的上限内作出决定；高风险动作可能要求用户审查员。
 
-### 10.4 Presentation is a projection
+### 10.4 呈现是一个投影
 
-Closing the TUI surface does not mutate authorization state unless the user
-explicitly selects deny or abort. In the implemented session baseline,
-detaching a presenter leaves the request in the live coordinator. A future
-Work/daemon owner may persist that request until expiry or another
-policy-defined terminal transition.
+关闭 TUI 接口不变更授权状态，除非用户明确选择否定或中止。在已执行的会话基线中，解析一个演示人将请求留在实时协调器中。一个未来的 Work/daemon 负责方可能会持续请求直到期或者另一个由策略定义的终态转换。
 
-The presentation model includes:
+呈现模型包括：
 
-- actor and parent/child provenance;
-- human-readable action summary;
-- typed resource/effect summary;
-- risk and matched policy reason;
-- exact available options;
-- expiry and persistence destination;
-- redacted technical details.
+- 执行主体和 parent/child 来源信息；
+- 可读动作摘要；
+- 有类型的 resource/effect 摘要；
+- 风险和符合策略理由；
+- 准确可用的选项；
+- 到期和持久化目的地；
+- 已编辑技术细节。
 
-### 10.5 Ownership and shutdown
+### 10.5 职责归属与关闭
 
-Every request has one continuity owner:
+每个请求有一个连续性负责方：
 
-- `session`: cancellation or replacement of that session cancels pending
-  requests and revokes its session grants;
-- `work_run`: TUI/session detachment does not cancel it; the Work lifecycle
-  resolves cancellation and restart;
-- `daemon`: the daemon store owns expiry and reattachment;
-- `action`: the request ends with the one execution attempt.
+- `session`：取消或替换该会话取消有待请求的授权项并撤销其会话授权项；
+- `work_run`：TUI/session 分遣队不取消；Work 生命周期解决取消并重新启动；
+- `daemon`：守护进程存储拥有到期并重新附着；
+- `action`：请求以一个执行尝试结束。
 
-Closing a child Agent cancels its session-owned pending requests. Closing the
-root session recursively cancels session-owned child requests, but it does not
-delete a request already transferred to a durable Work owner. Persistence is
-therefore an explicit ownership transfer, not an accidental consequence of
-writing a request to disk.
+关闭一个子 Agent 取消它的会话负责等待请求。关闭根会话递归取消由会话负责的子项请求，但不会删除已经转移到持久化 Work 负责方的请求。持久化因此是一种明确的职责归属传输，而不是将一个请求写入磁盘的意外后果。
 
-### 10.6 Exact action confirmation across awaits
+### 10.6 跨异步等待确认同一动作
 
-`InteractiveApprovalResolver.confirm(request)` provides an ephemeral
-`ApprovalConfirmation` for a coordinated Product action. It can reuse a
-currently matching native session grant or retained Policy rule. Without such
-a fact, issuance requires an accepted interactive `handle_result` response;
-a plain allow decision from headless fallback does not issue confirmation.
-Ordinary `resolve` and Tool authorization retain their existing behavior.
+`InteractiveApprovalResolver.confirm(request)` 为协调的 Product 动作提供麻黄 `ApprovalConfirmation`。它可以重新使用目前匹配的原生会话授权项或保留策略规则。没有这种事实，发放需要接受的交互式 `handle_result` 响应；plain 允许来自无头回退的决策不发出确认。普通 `resolve` 和工具授权保留现有的行为。
 
-`require_current_confirmation(confirmation, request=...)` validates the
-issuing resolver's object identity, the exact frozen request and its current
-grant/rule, when applicable. Copying fields or replaying a serialized value
-does not create authority. `allow_once` confirmation remains local to that
-exact coordinated action; it does not become a Tool grant or a reusable
-capability matcher. Products continue to check current actor, Policy and
-execution ceiling separately at each effect boundary.
+`require_current_confirmation(confirmation, request=...)` 验证了发行的解析器对象标识，确切的冻结请求及其当前 grant/rule，如果适用的话。复制字段或回放放序列化值不会创建决定权。`allow_once` 的确认与动作的准确协调一致；它不会成为工具授权项或可重复使用的能力匹配器。产品继续在每个副作用边界分别检查当前执行主体，策略和执行的上限。
 
-The resolver admits at most sixty-four outstanding confirmation actions.
-`release_confirmation` releases or revokes a delivered fact. Actor cancellation
-and actor grant revocation invalidate that actor's delivered facts. Session
-close/dispose invalidates all confirmation facts, including when the same
-resolver is reopened. Existing session-grant retention across presentation
-close remains unchanged. Cancelled/denied waiters leave no confirmation fact.
-Coalesced requests can reuse an accepted session grant; an `allow_once`
-response for one action does not confirm another action.
+解析器最多承认64个未确认的动作。`release_confirmation` 释放或撤销交付的事实。执行主体取消和执行主体批准撤销执行主体交付的事实无效。Session close/dispose 将所有确认事实无效，包括当同一解析器重新开放时。现有的会话呈现近处的授权项留存额保持不变。Cancelled/denied 服务生没有离开确认事实。混合请求可重新使用接受的会话授权项；一个动作的 `allow_once` 响应不能确认另一个动作。
 
-Coding's Resume permission request binds the exact target Session/leaf,
-ancestry, Plan, subject, candidate epoch and owner-observed permission expansion
-to this original owner. This confirmation prerequisite does not compute live
-Policy, settle activation effects or make Resume ready by itself.
+Coding 的恢复权限请求绑定了确切的目标 Session/leaf，祖先，计划，主体，候选项时代和负责方观测到的权限扩张到这个原来的负责方。这个确认先决条件并不计算活策略，解决激活效果或使恢复自行准备。
 
-Resume may additionally bind a native `EffectiveExecutionProfile` to its exact
-confirmation request. The Authorization owner's
-`execution_profile_expansion_codes` compares readable/writable roots, denied
-subtrees and network rank. Missing baseline is explicitly unknown. Comparison
-is bounded to 64 roots per field and is data only: a historical baseline or an
-empty difference does not prove a live subject, Policy or approval.
+恢复可以将原生 `EffectiveExecutionProfile` 附加于其确切确认请求。授权负责方的 `execution_profile_expansion_codes` 比较 readable/writable 根目录，否定子树和网络排名。缺少的基线显然不明。比较以每个字段的 64 根目录为界，只是数据：一个历史基线或空差不能证明一个活主体，策略或审批。
 
-Coding's native Approval request carries reviewable current scope data and a
-fingerprint bounded to 16 KiB, alongside bounded expansion codes. Revalidation
-requires an explicitly supplied current scope matching the confirmed scope,
-then checks the same original resolver's confirmation. Omitting or changing
-that scope cannot borrow the fact. Current actor/Policy producers and effect
-settlement remain separate mandatory gates.
+Coding 的原生审批请求带有可审查的当前作用域数据和一个指纹，与 16 KiB 绑定的扩展码。重排需要一个与确认的作用域匹配的明确提供的作用域流，然后检查相同的原解析器的确认。选择或修改作用域无法借用事实。Current actor/Policy 生产商和副作用收尾仍然是单独的强制关卡。
 
-The original `ScopeBoundProcessLauncher.execution_profile_ceiling` exposes its
-frozen gateway ceiling as read data. It is not a process-start grant or evidence
-of OS containment. In particular, a disabled Sandbox's ExecService may have no
-execution profile while the original process gateway still holds a managed
-ceiling; consumers must inspect the correct owner and Sandbox status separately.
+最初的 `ScopeBoundProcessLauncher.execution_profile_ceiling` 将其冻结的网关上限暴露为读数据。这不是进程启动授权项，也不是 OS 的证据限制。特别是，一个残疾的 Sandbox 的 ExecService 可能没有执行配置，而原来的进程网关仍然有一个管理下的上限；使用方必须分别检查正确的负责方和 Sandbox 状态。
 
-Resume can also bind the current native Policy configuration to that exact
-request. `PolicyEngine.configuration_fingerprint` observes ordered native rule
-inputs, with at most 256 rules per field and 16 KiB of encoded data.
-`PermissionProfilePolicyEvaluator.configuration_fingerprint` includes the live
-requested/effective profile and ceiling plus the selected native rule inputs.
-The default Workspace Policy selection reads managed rules from its original
-settings owner for both observation and evaluation; existing selections thus
-honor newly configured denies. Injected custom policy factories retain their
-existing evaluation contract and require their own observation entry.
+恢复也可以将当前值原生策略配置绑定在这个准确的请求上。`PolicyEngine.configuration_fingerprint` 观测到有序的原生规则输入，每个字段最多有 256 规则，16 KiB 编码数据。`PermissionProfilePolicyEvaluator.configuration_fingerprint` 包括实时 requested/effective 配置和上限加上选定的原生规则输入。默认 Workspace 策略选择从最初的设置负责方读取了管理的规则，用于观测结果和评价；已存在的选择，从而拒绝新配置的荣誉。注射自定义策略工厂保留了现有的评价契约，需要自己的观测结果条目。
 
-A Policy-bound confirmation requires an explicitly supplied current native
-Policy at revalidation. The original Approval owner compares the rebuilt exact
-request with its retained fact, including changes while awaiting confirmation.
-This fingerprint is a configuration dependency, not an actor admission,
-Policy verdict, executable-code identity or external-effect settlement. Those
-owner checks remain required before execution.
+与策略绑定的确认要求重新验证时明确提供流原生策略。原审批负责方将重建的精确请求与其保留事实进行比较，包括变更在等待确认时。此指纹是一个配置依赖，而不是执行主体准入，策略判决，可执行文件编码标识或外部副作用收尾。在执行之前仍然需要这些负责方检查。
 
-## 11. Mandatory Enforcement Gateway
+## 11. 必经的权限执行网关
 
-Every effectful tool or Product operation uses one gateway:
+每个效果的工具或 Product 操作都使用一个网关：
 
 ```python
 result = await authorization.execute(
@@ -836,11 +677,9 @@ result = await authorization.execute(
 )
 ```
 
-The executor consumes the gateway's frozen canonical action, not the original
-mutable tool-call object. Otherwise a caller could obtain approval for one
-snapshot and execute another.
+执行器消耗网关的冻结规范动作，而非原可变的工具调用对象。否则，一个调用方可以为一个快照获得审批，并执行另一个。
 
-The gateway owns this sequence:
+网关拥有此序列：
 
 ```text
 1. validate and canonicalize proposal
@@ -857,14 +696,11 @@ The gateway owns this sequence:
 12. publish terminal audit events
 ```
 
-Step 8–10 prevents time-of-check/time-of-use bugs caused by changed cwd,
-environment, symlinks, MCP schemas, workspace identity, or command material.
+步骤 8 – 10 防止由于改变 cwd，环境，symlinks，MCP 模式，工作区标识或命令材料而导致 check/time-使用时间错误。
 
-Tools retain their executors. They no longer each implement their own approval
-algorithm.
+工具保留其执行者。他们不再各自执行自己的审批算法。
 
-The current Workspace gateway publishes the following concrete Session event
-sequence:
+当前的 Workspace 网关发布如下具体 Session 事件序列：
 
 ```text
 tool_action_frozen
@@ -874,24 +710,13 @@ tool_execution_started
 tool_execution_completed | tool_execution_failed
 ```
 
-A denial ends after the policy or approval event because execution never
-started. A pre-execution revalidation or observation-hook failure publishes
-`tool_execution_failed` with `phase=pre_execution`; an executor failure uses
-`phase=execution`. All events for one attempt carry the same action
-fingerprint.
+拒绝在策略或审批事件之后结束，因为执行从未开始。使用 `phase=pre_execution` 进行执行前的重新验证或观测结果钩子失败发布 `tool_execution_failed`；执行器失败使用 `phase=execution` 键。一台尝试的所有事件都携带同样的动作指纹。
 
-Audit transport failure before `tool_execution_started` is fail-closed and the
-effect is not invoked. After a successful non-idempotent effect, failure to
-publish `tool_execution_completed` is logged but does not turn the committed
-effect into a retryable tool failure. If the executor itself fails, that
-original failure remains primary and a terminal-audit failure is attached as
-diagnostic context.
+`tool_execution_started` 前的审计传输失败为失败时拒绝操作，副作用不引用。在成功非幂等的副作用，失败发布 `tool_execution_completed` 之后被登录，但没有轮次承诺的副作用输入可重试的工具失败。如果执行器本身失败，则原失败仍然为主，一个终端审计失败作为诊断上下文附上。
 
-## 12. Runtime Components And Ports
+## 12. Runtime 组件与端口
 
-This is the conceptual durable composition. The implemented local/session
-composition is the focused module layout in section 15; it deliberately does
-not publish a monolithic `AuthorizationRuntime` object or durable store ports.
+这是持久化装配的概念。已实施的 local/session 装配是 15 节中的重点模块布局；它故意不发布单体 `AuthorizationRuntime` 对象或持久化存储端口。
 
 ```text
 AuthorizationRuntime
@@ -904,7 +729,7 @@ AuthorizationRuntime
   `- PermissionEnforcerPort
 ```
 
-### 12.1 Policy runtime
+### 12.1 策略运行时
 
 ```python
 class PolicyRuntime(Protocol):
@@ -915,10 +740,9 @@ class PolicyRuntime(Protocol):
     ) -> PolicyVerdict: ...
 ```
 
-Evaluation is deterministic for the supplied snapshot. The trace is inspectable
-and testable without a UI or executor.
+对所提供的快照的评价是确定性。追踪型机车无 UI 型或执行器型机车可检查，可试制。
 
-### 12.2 Stores
+### 12.2 存储
 
 ```python
 class GrantStore(Protocol):
@@ -933,10 +757,9 @@ class ApprovalStore(Protocol):
     async def pending(self, query: ApprovalQuery) -> tuple[ApprovalRecord, ...]: ...
 ```
 
-Initial interactive sessions use in-memory implementations. Work/daemon uses a
-durable implementation with the same semantics.
+初始交互会话使用内存中执行。Work/daemon 使用同为语义的持久化实现。
 
-### 12.3 Reviewer port
+### 12.3 评审者端口
 
 ```python
 class ApprovalReviewChannel(Protocol):
@@ -944,10 +767,9 @@ class ApprovalReviewChannel(Protocol):
     async def withdraw(self, request_id: str, revision: int) -> None: ...
 ```
 
-Review channels publish resolutions back to the coordinator. They do not
-return a boolean directly from `publish()`.
+评审通道发布分辨率回协调器。他们不会直接从 `publish()` 返回布尔。
 
-### 12.4 Permission enforcer
+### 12.4 权限执行者
 
 ```python
 class PermissionEnforcerPort(Protocol):
@@ -959,13 +781,11 @@ class PermissionEnforcerPort(Protocol):
     ) -> T: ...
 ```
 
-Coding may bind process and workspace sandboxing. PPT may bind file/export
-constraints. The Harness contract does not pretend that all Products execute
-shell commands.
+Coding 可以绑定进程和工作区沙箱隔离。PPT 可能约束 file/export 约束。Harness 契约并不假装所有产品执行 Shell 命令。
 
-## 13. Events And Audit
+## 13. 事件与审计
 
-Authorization publishes product-neutral events:
+授权出版产品无关事件：
 
 ```text
 authorization.policy_evaluated
@@ -983,61 +803,43 @@ authorization.action_completed
 authorization.action_failed
 ```
 
-Each event carries stable references:
+每个事件携带稳定的引用：
 
-- action/request/grant ID;
-- actor/session/work references;
-- action kind and fingerprint;
-- policy code, rule IDs, and risk;
-- resolution source and scope;
-- redacted resource claims;
-- sequence and timestamp.
+- action/request/grant ID；
+- actor/session/work 引用；
+- 动作型和指纹型；
+- 策略代码、规则 IDs 和风险；
+- 解析来源和作用域；
+- 已编辑的资源声明；
+- 序列和时间戳。
 
-The common event stream records only a structurally redacted action summary:
-the action fingerprint, capability classification, safe command form and
-recognized executable/operation names, argument and command counts, Policy
-code, Approval ID, execution-profile counts/network mode, and outcome. It does
-not contain the complete command, cwd, path or filename, file contents, stdin,
-environment names or values, Policy/Approval free-form reasons, exception
-messages, tokens, or credentials.
+常见的事件流记录只是结构上经编辑的动作摘要：动作指纹，能力分类，安全命令形式和识别 executable/operation 名称，参数和命令计数，策略代码，审批 ID，执行配置 counts/network 模式以及结果。它不包含完整的命令，cwd，路径或文件名，文件内容，stdin，环境名称或值，Policy/Approval 自由形式的原因，异常消息，符号或凭据。
 
-If a deployment needs the original complete command as evidence, it must bind
-an explicitly enabled restricted evidence store with separate access,
-retention, and redaction policy. The generic Session/Work event stream is not
-that store and must never be used as a convenient copy of raw evidence.
+如果部署需要原始完整的命令作为证据，它必须绑定一个明确允许的限制性证据存储，并有单独的访问，保留以及编辑策略。通用的 Session/Work 事件流不是存储，决不能作为生证据的方便拷贝。
 
-Session, Work, daemon, CLI, TUI, and diagnostics project these events rather
-than inventing separate approval lifecycles.
+Session，Work，守护进程，CLI，TUI 和诊断信息对这些事件进行项目，而不是发明单独的审批生命周期。
 
-## 14. Integration With Existing Loushang Systems
+## 14. 与现有 Loushang 系统集成
 
-### 14.1 Workspace tools and Coding
+### 14.1 Workspace 工具与 Coding
 
-Each tool registers an action adapter beside its executor:
+每个工具在其执行器之外注册一个动作适配器：
 
-| Tool/action | Adapter responsibility |
+| 工具/动作 | 适配器职责 |
 |---|---|
-| `read`, `grep`, `ls` | canonical paths and read scope |
-| `write`, `edit` | canonical write set and workspace boundary |
-| `bash` | materialized command, cwd, env, stdin, parsed effects |
-| Git publish | remote/ref/repository and external publication effect |
-| workspace integrate | source workspace, target branch, patch/diff identity |
+| `read`、 `grep`、 `ls` | 规范路径与读取范围 |
+| `write`、 `edit` | 规范写集和工作区边界 |
+| `bash` | 实现命令，cwd，env，stdin，解析效果 |
+| Git 发布 | remote/ref/repository 和外部发布副作用数据 |
+| 工作区集成系统 | 来源工作区，目标分支，patch/diff 标识 |
 
-The Product owns its policy profile, risk copy, and executor binding. Harness
-owns the default semantic adapters and grant proposal contract; a Product may
-contribute additional typed adapters, but it does not fork the approval state
-machine or persist raw command prefixes.
+Product 拥有其策略配置，风险副本以及执行器绑定。Harness 拥有默认语义适配器，并授予提案契约；Product 可能额外贡献有类型的适配器，但不会叉掉审批状态机或坚持原命令前缀。
 
-The active mode and a redacted capability summary may be shown to the model so
-it can avoid futile calls, but prompts and tool descriptions are advisory.
-Enforcement never trusts the model's understanding of its permissions. A
-denied or cancelled action returns a structured tool result tied to the action
-ID; it is not injected as a second synthetic user message.
+活动模式和经过编辑的能力概要可以显示给模型，这样它就可以避免徒劳的调用，但提示词和工具描述是咨询性的。强制执行从来不相信模型对其权限的理解。拒绝或取消的动作返回一个绑在动作 ID 上的结构化工具结果；它不是作为第二合成用户消息注入的。
 
 ### 14.2 Harness TUI
 
-Approval remains a common Harness TUI capability. The current boolean
-`ApprovalSurfaceDecision` becomes a typed option selection:
+审批仍是常见的 Harness TUI 能力。当前布尔 `ApprovalSurfaceDecision` 成为有类型的选项选择：
 
 ```python
 ApprovalSurfaceDecision(
@@ -1048,13 +850,11 @@ ApprovalSurfaceDecision(
 )
 ```
 
-The surface reads pending records and can be reopened after `/agents`, session
-navigation, or client reattachment. Products may add detail projectors, but
-common option semantics and stale-result handling remain Harness-owned.
+接口读取待发记录，可在 `/agents`，会话导航后重新开放或客户端重新接载。产品可能添加细节投影仪，但常见的选项语义和过期结果处理仍然为 Harness 负责。
 
-### 14.3 Multi-agent
+### 14.3 多 Agent
 
-A child receives an explicit delegated `PermissionProfile`:
+子项收到明确授权 `PermissionProfile`：
 
 ```text
 effective child ceiling
@@ -1065,20 +865,18 @@ effective child ceiling
   ∩ workspace/executor limits
 ```
 
-Child approval is sent to the root approval coordinator with:
+子项审批发送到根目录审批协调器时有：
 
-- child `ActorRef` and parent chain;
-- Agent path and run round;
-- tool call/action origin;
-- exact action fingerprint.
+- 子项 `ActorRef` 和父级链；
+- Agent 路径和运行轮；
+- 工具调用/动作来源；
+- 准确的动作指纹。
 
-It is not delivered through the normal model mailbox. Approval does not wake
-the parent model. A parent or user may grant only within the child's delegated
-ceiling.
+它不是通过普通的模型邮箱交付的。审批不唤醒父级模型。父级或用户只能在子项授权的上限内批准。
 
-### 14.4 Work and Method
+### 14.4 Work 与 Method
 
-Work projects authorization events and owns durable waiting:
+Work 项目授权事件并拥有持久化等待：
 
 ```text
 running
@@ -1086,68 +884,53 @@ running
   -> running | denied | cancelled | expired
 ```
 
-`WorkStepRun.approval_ref` points to the shared approval record. Method may
-declare an approval gate, but it does not resolve or persist approval itself.
+`WorkStepRun.approval_ref` 指向共享的审批记录。Method 可以宣布一个审批关卡，但它不能解决或坚持审批本身。
 
-### 14.5 Daemon
+### 14.5 守护进程
 
-The daemon binds a durable `ApprovalStore` and authenticates review clients.
-On restart it:
+守护进程绑定一个持久化 `ApprovalStore`，并认证评审客户端。重新启动时：
 
-1. reloads pending requests;
-2. restores owning Work checkpoints;
-3. republishes still-valid requests;
-4. expires invalid requests;
-5. rejects stale client responses by revision and fingerprint.
+1. 等待请求的重新装入；
+2. 恢复拥有 Work 检查点；
+3. (a) 仍为有效的请求；
+4. 过期无效的请求；
+5. 以修订版本和指纹拒绝过期客户端响应。
 
-A non-interactive daemon defaults unresolved approval to deny or durable wait
-according to the Work profile; it never silently auto-allows.
+非交互式守护进程默认值未解决的审批拒绝或持久化根据 Work 配置等待；它从来没有默默地自动发音。
 
 ### 14.6 MCP
 
-MCP uses two separate actions:
+MCP 使用两个独立的动作：
 
-1. `mcp.connect`: whether this server/connector is trusted and enabled;
-2. `mcp.invoke`: whether this exact server tool call is authorized.
+1. `mcp.connect`：此 server/connector 是否可信并启用；
+2. `mcp.invoke`：是否授权使用此确切的服务端工具调用。
 
-The fingerprint includes server identity, connector identity, tool name, and
-schema/version. Managed allowlists and denylists constrain both actions. A
-server cannot approve its own invocation unless an explicitly trusted policy
-channel permits that narrow behavior.
+指纹包括服务端标识，连接器标识，工具名称和 schema/version。管理许可列表和拒绝列表都制约着动作。服务端不能批准自己的调用，除非明确信任的策略通道允许缩小行为。
 
-### 14.7 Extensions
+### 14.7 扩展
 
-The current “exclusive approval replacement” extension slot is removed.
-Extensions may contribute:
+目前“排他性审批替换”扩展槽位被删除。扩展可贡献：
 
-- typed action adapters for their own actions;
-- bounded decision rules;
-- advisory reviewers;
-- presentation detail projectors.
+- 有类型的动作适配器用于其本身的动作；
+- 范围决策规则；
+- 咨询审查员；
+- 呈现详细投影仪。
 
-They cannot replace `ApprovalCoordinator`, `GrantStore`, or the hard/managed
-constraint phase. Contributions declare trust class and failure behavior.
+它们不能取代 `ApprovalCoordinator`，`GrantStore` 或 hard/managed 约束阶段。贡献项申报为信任类和失败行为类。
 
-### 14.8 Settings and CLI
+### 14.8 设置与 CLI
 
-The first shared implementation exposes three user-facing permission modes:
+首款共享实现曝光3个用户造型权限模式：
 
-| Mode | Approval behavior |
+| 模式 | 审批行为 |
 |---|---|
-| `standard` | Keep the experience-first default: routine workspace work proceeds; gated effects ask |
-| `cautious` | Also ask before direct workspace writes and edits |
-| `full_access` | Skip discretionary `ask` results after explicit confirmation |
+| `standard` | 保持经验第一默认：常规工作区工作收益；门形效果询问 |
+| `cautious` | 在直接的工作区写和编辑前询问 |
+| `full_access` | 在明确确认后跳过自行酌定的 `ask` 结果 |
 
-These modes are live Product preferences, not frozen per-action enforcement
-profiles. Coding selects workspace execution authority for Standard/Cautious
-and host execution authority for Full Access before authorizing each new action.
-`full_access` cannot turn a managed deny into allow or exceed an explicit
-executor ceiling, required workspace sandbox, parent delegation, or
-`AgentTypeSpec` limits. A managed
-`PermissionProfileCeiling` may disable modes; a disabled mode remains visible
-with its reason but cannot be selected.
+这些模式是实时 Product 的偏好，而不是每动作强制执行配置冻结。Coding 在授权每个新动作之前，先为 Standard/Cautious 选择工作区执行权限，为宿主执行权限选择 Full Access。`full_access` 不能在管理下拒绝轮次允许或超过明确的执行器上限，即要求的工作区沙箱，父级委派或 `AgentTypeSpec` 上限。管理中的 `PermissionProfileCeiling` 可禁用模式；已停用的模式随其原因而可见，但无法选中。
 
-The effective mode is resolved in this order:
+有效的模式按以下顺序解决：
 
 ```text
 session choice
@@ -1156,45 +939,25 @@ session choice
   bounded by the managed ceiling
 ```
 
-Project and user defaults are persisted in their existing settings layers;
-session selection is in-memory. An interactive `/permissions` selection always
-applies to the current session immediately. Selecting project or user also
-saves that default, before applying the session override. Saving a default
-must succeed before changing the current session; errors are not reported as
-a successful mode change. This leaves existing project preferences intact
-when saving a user default. New sessions continue to use the precedence above.
-The underlying SettingsManager scoped setter retains its layer-only semantics.
-The Policy wrapper reads the active setting
-for every evaluation, so changing a mode affects the next tool action without
-rebuilding the tool registry.
+项目和用户默认值在现有设置层中持续存在；会话选择是内存中。交互式 `/permissions` 选择总是立即适用于当前会话。选择工程或用户也会在应用会话覆盖之前保存该默认。保存一个默认必须在更改当前会话之前成功；错误没有报告为成功模式变更。这样在保存用户默认时，现有的工程偏好会完好无损。新会话继续使用以上优先。基础的 SettingsManager 范围设定器保留其层只保留语义。策略包装器读取每个评价的活性设置，所以改变一个模式会影响下一个工具动作而不重建工具注册表。
 
-`/permissions` is a common Harness TUI center with two tabs:
+`/permissions` 是一个常见的 Harness TUI 中心，有两个制表符：
 
-- **Mode** selects `standard`, `cautious`, or `full_access` for session,
-  session plus project default, or session plus user default. `full_access`
-  requires a second confirmation when enabling it or saving a persistent
-  default, including when the current session is already Full Access.
-- **Retained** reopens pending requests and revokes session/project/user
-  permissions.
+- **模式** 选择 `standard`，`cautious` 或 `full_access` 为会话，会话 + 项目默认或会话 + 用户默认。`full_access` 在允许它或保存一个持久化默认时，包括当当前的会话已经是 Full Access 时，需要第二次确认。
+- **保留** 在请求之前重新开放，并撤销 session/project/user 权限。
 
-The status line may show the effective mode as `perm=<mode>`. Mode changes
-publish the redacted `session.permission_profile_changed` event with previous,
-requested, effective, and scope fields.
-The refreshed permissions page also retains confirmation of immediate session
-application and the saved default, so reopening the page cannot hide that
-feedback behind the conversation's transient status line.
+状态行可能将有效的模式显示为 `perm=<mode>`。模式变更发布已编辑的 `session.permission_profile_changed` 事件与先前的，请求的，有效的以及作用域字段。刷新后的权限页也保留了即时会话应用程序和保存的默认的确认，因此重新打开的页面无法隐藏在会话的瞬态行后面的反馈。
 
-Settings additionally expose:
+额外曝光设置：
 
-- current authorization mode;
-- effective constraints;
-- user/project/session rules with provenance;
-- active and expired grants;
-- pending requests;
-- managed fields that cannot be edited locally.
+- 当前授权模式；
+- 有效的制约；
+- 带有来源信息的 user/project/session 规则；
+- 活期和过期授权项；
+- 待定请求；
+- 无法本地编辑的管理字段。
 
-CLI and TUI changes are validated before persistence.
-Suggested commands are:
+CLI 和 TUI 变更在持久化之前被验证。建议命令是：
 
 ```text
 /permissions
@@ -1203,71 +966,22 @@ Suggested commands are:
 /permissions revoke <grant-id>
 ```
 
-Products may choose aliases, but they operate on the shared runtime.
+产品可以选择别名，但在共享的运行时上运行。
 
-### 14.9 Recoverable Git Operations Across Shells
+### 14.9 不同 Shell 中可恢复的 Git 操作
 
-Standard mode does not ask merely because Git changes local history or refs.
-The same literal Git classification applies to direct execution, POSIX shells,
-PowerShell and Cmd. It covers normal inspection, staging, commits/amendments,
-branch and tag changes (including force-moving/deleting local refs), merge,
-rebase, cherry-pick, revert, non-hard resets, index-only restore, stash
-operations (including dropping local stash refs), non-force worktree changes,
-remote configuration, fetch/pull, and publication dry runs. Repeated/attached
-`-C`, repository paths, understood data-only `-c` options and literal Git-only
-command chains/pipelines use the same rules.
-Local ref changes leave the Git objects available until pruning; they do not
-promise permanent recovery or a new checkpoint service.
+标准模式不只因为 Git 变更本地历史或参考而问。相同的字形 Git 分类适用于直执行，POSIX 贝壳，PowerShell 和 Cmd。范围包括常规检查、暂存、提交和修改提交、分支与标签变更（含强制移动或删除本地引用）、合并、变基、拣选、回退提交、非硬重置、仅恢复索引、暂存栈操作（含删除本地暂存栈引用）、非强制工作树变更、远端配置、获取和拉取，以及模拟发布。Repeated/attached `-C`，仓库路径，理解仅数据 `-c` 选项和字面 Git 专用命令 chains/pipelines 使用相同的规则。本地 ref 变更离开 Git 对象，直到 pruning；它们不承诺永久恢复或新的检查点服务。
 
-The classifier examines every command in a chain, preserving quoted messages
-as data. It cannot authorize a non-Git tail, dynamic expansion, mixed pipeline,
-redirection, executable config override or unknown Git alias by recognizing
-only the beginning of a script. Such scripts retain the dialect's existing
-fallback. Managed rules and declared effects are evaluated as before.
+分类器检查链中的每个命令，将引用的消息保存为数据。它不能授权一个非 Git 尾部，动态扩展，混合处理流程，重定向，可执行文件配置覆盖或未知的 Git 别名，只需识别一个脚本的起始。这些脚本保留了方言现有的回退。所管理的规则和所宣布的效果会像以前一样得到评价。
 
-Standard still asks for publication, uncommitted/untracked content loss
-(`reset --hard`, forced checkout/switch/rm/mv, worktree restore, `clean`, forced
-worktree removal), recovery-object/reflog
-pruning and explicitly executing additional programs (`rebase --exec`,
-`submodule foreach`, `bisect run`, external diff/merge tools). Full Access
-continues to suppress discretionary asks within existing execution ceilings.
+标准仍然要求发布，uncommitted/untracked 内容损失(`reset --hard`，强制 checkout/switch/rm/mv，工作树还原，`clean`，强制工作树移除)，恢复 object/reflog 普鲁士并明确执行附加程序(`rebase --exec`，`submodule foreach`，`bisect run`，外部 diff/merge 工具)。全面进入继续抑制在现有执行上限内随意提出要求。
 
-Settings precedence remains a storage contract. Interactive application
-is owned by AgentSessionApprovalRuntime; the pre-session Coding Resume adapter
-applies the same selection semantics without granting Resume admission. Git semantic classification remains
-owned by Policy, not by the presenter or approval broker. This revises local
-interaction and classification only; it does not select a new sandbox mode or
-replay persisted approval receipts as authority.
+设置优先级仍为存储契约。交互式应用程序为 AgentSessionApprovalRuntime 所拥有；前会话 Coding 恢复适配器不批准恢复准入则适用相同的选择语义。Git 语义分类仍然由策略拥有，而不是由介绍者或审批经纪人拥有。这只修改了本地的互动和分类；它不选择新的沙箱模式或回放坚持审批回执作为决定权。
 
-#### Full Access execution selection
+#### 完全访问执行选择
 
-Accepted contract: a root Coding session's Full Access selection applies to
-filesystem tools, shell commands and hosted process starts immediately, without
-restarting the session or rebuilding the capability graph. Standard/Cautious
-select the workspace profile; Full selects the host profile, intersected with
-the immutable Product, injected executor and delegated ceilings. Host access
-means POSIX `/`, or Windows drive roots and the workspace UNC share, under the
-existing OS account. It does not grant OS privileges or bypass managed denies.
-A `required` sandbox retains the workspace ceiling and its existing fail-closed
-backend behavior. An enabled `best_effort` sandbox receives the selected scope
-through its existing backend; changing modes does not disable the backend.
+接受契约：根目录 Coding 会话 's Full Access 选择适用于文件系统工具，Shell 命令和托管进程立即启动，不重启会话或重建能力图。Standard/Cautious 选择工作区配置；全程选择宿主配置，与不可变 Product 交叉，注入执行器，并下放上限。宿主访问指的是 POSIX `/`或 Windows 驱动根目录和工作区 UNC 共享，在现有 OS 账户下。它不给予 OS 权限，也不给予绕行管理下的否认。`required` 沙箱保留了工作区上限及其现有的失败时拒绝操作后端行为。启用的 `best_effort` 沙箱通过现有的后端接收选定的作用域；更改模式不禁用后端。
 
-Coding owns live selection through `CodingExecutionAuthority`. Harness provides
-`ExecutionProfileProvider` and `select_execution_profile` to intersect that
-selection with the immutable ceiling. ExecService, workspace operations and
-the hosted-process gateway consult the same owner. Standard/Cautious file
-tools remain confined to the workspace itself; the extra shared Git metadata
-roots needed by linked-worktree processes do not grant file-tool access.
-The persistent output
-adapter forwards the delegate's current profile instead of copying its startup
-value. Settings precedence, user-default persistence and Resume admission
-remain unchanged.
+Coding 拥有实时选择到 `CodingExecutionAuthority`。Harness 提供 `ExecutionProfileProvider` 和 `select_execution_profile`，使选择与不可变的上限相交。ExecService，工作区操作和托管进程网关也参考了相同的负责方。Standard/Cautious 文件工具仍限于工作区本身；链接工作树进程所需的额外共享 Git 元数据根目录不允许文件工具访问。持久化输出适配器转发了代表当前配置，而不是复制其启动值。设置优先级，用户默认持久化和恢复准入保持不变。
 
-Process and Exec gateways freeze selection before their asynchronous Policy
-and Approval work; switching to Full cannot widen that pending authorization.
-Graph-owned filesystem facets read the live selection at their own path
-admission boundary. Switching back to Standard/Cautious restricts new
-operations; it does not terminate an already running process. The sandbox
-scope also intersects any supplied frozen action profile, so an intervening
-mode change cannot expand that action's containment scope. No model tool
-argument selects the trusted provider or raises its maximum.
+进程和 Exec 网关在异步策略和审批工作之前冻结选择；切换到 Full 无法扩展等待的授权。关系图负责的文件系统维度在自己的路径准入边界读取 live 选择。切换到 Standard/Cautious 限制了新的操作；它不会终止已经运行的进程。沙箱作用域也与任何供应的冻结动作配置相交，因此一个介入的模式变更无法扩展动作的封装作用域。无模型工具参数选择可信任的提供商或提高其最大值。

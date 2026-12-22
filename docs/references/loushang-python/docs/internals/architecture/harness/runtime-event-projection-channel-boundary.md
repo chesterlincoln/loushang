@@ -1,23 +1,10 @@
-# Runtime Event Projection And Channel Boundary
+# 运行时事件的投影与通道
 
-> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/runtime-event-projection-channel-boundary.md)
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/runtime-event-projection-channel-boundary.md) · [译前摘编](https://github.com/chesterlincoln/loushang/blob/56a962d392b1cec9377d11419e1b65ee030e8490/docs/references/loushang-python/docs/internals/architecture/harness/runtime-event-projection-channel-boundary.md)（机器辅助翻译）
 
-## Decision
+## 设计决策
 
-`loushang.harness.events` owns event facts, the neutral `RuntimeEvent`
-envelope, the transport-ready `RuntimeEventView` value contract, generic
-selection/projection primitives, and recursive JSON key normalization.
-`loushang.harness.session` owns the Agent-session dictionary types, standard
-session view serialization, tool-render enrichment, and the complete
-RuntimeEvent-to-view path, including delivery hints and correlation IDs.
-`harness.events.recording_policy` owns the neutral decision about which runtime
-facts become transcript records and the shared cancelled-error classifier.
-`loushang.channel` owns the external envelope, JSON codec, and JSONL frame that
-can deliver an already created view. Product code owns only the conversion from
-a Product/runtime source into a session mapping plus any genuinely
-product-specific final presentation policy. The shared runtime event payload
-uses one snake_case vocabulary; Pi/camelCase aliases are not accepted or
-emitted.
+`loushang.harness.events` 拥有事件事实，中性 `RuntimeEvent` 消息封装，传输已准备好的 `RuntimeEventView` 值契约，通用 selection/projection 原始以及递归 JSON 键正常化。`loushang.harness.session` 拥有 Agent 会话字典类型，标准会话视图序列化，工具递增，完整的 RuntimeEvent−至视图路径，包括交付提示和关联 IDs。`harness.events.recording_policy` 拥有中性决策，其中运行时事实变为会话记录记录，共享取消的错误分类器。`loushang.channel` 拥有可以交付一个已经创建的视图的外部消息封装，JSON 编解码器和 JSONL 帧。Product 代码只拥有从一个 Product/runtime 来源转换成一个会话映射的转换，外加任何真实的产品特有最终呈现策略。共享的运行时事件载荷使用一个 snake_case 词汇；Pi/camelCase 别名不被接受或排放。
 
 ```text
 RuntimeEvent (Harness)
@@ -27,37 +14,28 @@ RuntimeEvent (Harness)
   -> client transport
 ```
 
-The Work path remains independent:
+Work 路径仍然为独立：
 
 ```text
 RuntimeEvent -> Work projection -> WorkEvent -> ChannelEnvelope
 ```
 
-Neither path replaces the other. `RuntimeEvent` is a transient observation,
-`RuntimeEventView` is a transient transport representation, `WorkEvent` is a
-normalized work/audit semantic event, and `ConversationRecord` remains the
-durable transcript fact.
+路径两个都不取代另一个。`RuntimeEvent` 是瞬态观测结果，`RuntimeEventView` 是瞬态传输代表，`WorkEvent` 是正态 work/audit 语义事件，`ConversationRecord` 仍然是持久化会话记录事实。
 
-## Runtime Event View Contract
+## Runtime 事件视图契约
 
-`RuntimeEventView` preserves source identity:
+`RuntimeEventView` 保存来源标识：
 
-- `event_id`, `kind`, `stream_id`, `sequence`, and timezone-aware
-  `occurred_at`;
-- optional `session_id`, `run_id`, `source_event_ref`, and `source_record_id`;
-- Product-created `event_type`, `view`, optional `correlation_id`, and
-  delivery hint;
-- a copied strict-JSON object payload.
+- `event_id`，`kind`，`stream_id`，`sequence`和时区认识 `occurred_at`；
+- 可选 `session_id`、`run_id`、`source_event_ref` 和 `source_record_id`；
+- Product 创建了 `event_type`，`view`，可选 `correlation_id` 和交付提示；
+- 复制的严格 - JSON 对象载荷。
 
-The view constructor rejects invalid source metadata, unsafe JSON, and unknown
-delivery hints. The generic selector accepts only exact matches and a trailing
-`*`; aliases such as `assistant.*` are not expanded by any shared runtime
-event path.
+视图构建器拒绝无效的来源元数据，不安全的 JSON 和未知的交付提示。通用选择器只接受精确的匹配和一个后继 `*`；`assistant.*` 等别名不会被任何共享的运行时事件路径所扩展。
 
-## Channel Contract
+## Channel 契约
 
-`ChannelEnvelope(kind="event")` accepts either a `WorkEvent` or a
-`RuntimeEventView`. Existing Work event JSON is unchanged. Runtime views use:
+`ChannelEnvelope(kind="event")` 要么接受 `WorkEvent`，要么接受 `RuntimeEventView`。现有 Work 事件 JSON 不变。Runtime 视图用途：
 
 ```json
 {
@@ -74,12 +52,9 @@ event path.
 }
 ```
 
-`event_family` distinguishes the runtime representation only. Unknown
-additive fields remain ignored by the existing object decoder. Channel does not
-attempt Product event mapping, selector expansion, render enrichment,
-subscription, acknowledgement, replay, or delivery scheduling.
+`event_family` 只区分运行时代表。未知添加剂字段仍然被现有的对象解码器忽略。Channel 不尝试 Product 事件映射，选择器扩展，使浓缩，订阅，确认，回放或交付调度产生。
 
-## Dependency Direction
+## 依赖方向
 
 ```text
 harness.events                      -> protocol
@@ -92,28 +67,12 @@ channel.host                        -> harness.host.product_host
 channel.adapters.runtime_events     -> harness.events + harness.session
 ```
 
-Harness has no Channel import. Channel core imports stable Harness Host and
-event-view contracts; its optional runtime-event adapter imports the standard
-Harness session projection. Channel never imports a Harness event bus,
-publisher, store, Product adapter, Coding, Method, or TUI. This one-way
-direction lets an OEM Channel implementation carry runtime views without
-making its transport part of the Harness runtime.
+Harness 没有 Channel 导入。Channel 核心导入稳定 Harness 宿主和事件视图契约；其可选运行时事件适配器导入标准 Harness 会话投影。Channel 从不导入 Harness 事件总线，发布方，存储，Product 适配器，Coding，Method 或 TUI。这个单向让一个 OEM Channel 实现携带运行时视图而不使其传输成为 Harness 运行时的一部分。
 
-## Coding Adoption
+## Coding 的接入方式
 
-Coding retains its accepted `AgentSessionEvent` import surface and delegates
-standard Agent-session mapping and JSON projection to
-`harness.session.event_types`, `harness.session.event_projection`, and
-`harness.session.runtime_event_views`. `harness.events.recording_policy` owns
-the neutral transcript-write decision. There is no Coding event facade;
-Product/work mapping and final presentation remain in their Product owners.
-The JSON plain host and Harness RPC host subscribe to
-`subscribe_runtime_events()` when the session offers it. The old `subscribe()`
-path remains only for text display and compatibility session doubles.
+Coding 保留其接受的 `AgentSessionEvent` 导入接口，代表标准为 Agent 会话映射和 JSON 投影至 `harness.session.event_types`，`harness.session.event_projection` 和 `harness.session.runtime_event_views`。`harness.events.recording_policy` 拥有中性会话记录 - write 决策。没有 Coding 事件外观接口；Product/work 映射和最后的呈现仍留在他们的 Product 负责方中。JSON 平原宿主和 Harness RPC 宿主在会话提供时订阅 `subscribe_runtime_events()`。旧的 `subscribe()` 路径仍然只用于文本显示和兼容性会话双倍。
 
-## Exclusions
+## 排除项
 
-This wave does not add a transport loop, channel registry, capability
-negotiation, cross-process replay, acknowledgement/outbox, event persistence,
-or a generic Product event language. Those need separate Channel and Host
-contracts.
+此波不增加传输循环，通道注册表，能力谈判，跨进程回放，acknowledgement/outbox，事件持久化或通用 Product 事件语言。这些需要单独的 Channel 和宿主契约。

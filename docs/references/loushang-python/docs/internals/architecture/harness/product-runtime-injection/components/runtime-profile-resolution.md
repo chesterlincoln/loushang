@@ -1,200 +1,105 @@
-# Runtime Profile Resolution And Binding
+# 运行时配置的解析与绑定
 
-> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/product-runtime-injection/components/runtime-profile-resolution.md)
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/product-runtime-injection/components/runtime-profile-resolution.md) · [译前摘编](https://github.com/chesterlincoln/loushang/blob/56a962d392b1cec9377d11419e1b65ee030e8490/docs/references/loushang-python/docs/internals/architecture/harness/product-runtime-injection/components/runtime-profile-resolution.md)（机器辅助翻译）
 
-## Internal Module Ownership
+## 内部模块职责归属
 
-`loushang.harness.runtime.profile` is the stable public facade. Its private
-implementation modules have one-way responsibilities:
+`loushang.harness.runtime.profile` 是稳定的公用外观接口。它的私有实现模块有单向职责：
 
-- `_profile_types` owns declarations, diagnostics, resolved values, and the
-  current snapshot codec;
-- `_profile_admission` owns Product grants, admission results, and admission
-  policy;
-- `_profile_resolution` owns deterministic source/selection ordering and pure
-  plan-to-profile resolution;
-- `_profile_binding` owns factory/disposer types, registries, live creation,
-  rebind, rollback, leases, and disposal;
-- `_profile_standard` owns standard capability slots.
+- `_profile_types` 拥有声明，诊断信息，解析值以及当前快照编解码器；
+- `_profile_admission` 拥有 Product 授权项，准入结果和准入策略；
+- `_profile_resolution` 拥有确定性 source/selection 排序和纯计划 - to-配置解析；
+- `_profile_binding` 拥有 factory/disposer 型，注册表型，实时创作，重组，回滚型，租约型和处置；
+- `_profile_standard` 拥有标准能力槽位。
 
-Admission, resolution, binding, and standard slots may depend on profile types.
-Binding and resolution do not depend on each other, and types do not import the
-higher-level policy or lifecycle modules. Snapshot remains with profile types
-until it develops an independently versioned evolution path.
+准入，解析，绑定和标准槽位可能依赖于配置类型。绑定和解析互不依赖，类型不导入更高层次的策略或生命周期模块。快照仍然与配置类型并存，直到它发展出独立版本的进化路径。
 
-## Data Model
+## 数据模型
 
-`ProductRuntimePlan` contains a Product identifier, declared
-`RuntimeCapabilitySlot` values, and Product baseline
-`RuntimeCapabilitySelection` values. Each slot declares:
+`ProductRuntimePlan` 包含一个 Product 标识符，宣布的 `RuntimeCapabilitySlot` 值以及 Product 基线的 `RuntimeCapabilitySelection` 值。每一槽位声明：
 
-- its stable string key;
-- `single`, `exclusive`, `ordered`, or `append_only` shape;
-- process, tenant, workspace, session, turn, or channel scope;
-- a `sealed` or `turn` refresh boundary; and
-- the allowed sources (`product`, `oem`, `extension`, `session`).
+- 其稳定字符串键；
+- `single`，`exclusive`，`ordered` 或 `append_only` 形状；
+- 进程，租户，工作区，会话，轮次或通道作用域；
+- `sealed` 或 `turn` 刷新边界；与
+- 允许的来源(`product`，`oem`，`extension`，`session`)。
 
-Every selection is pure data: slot, implementation key, positive
-implementation version, integer priority, and strict JSON-object
-configuration. It never contains a callable, a connection, a credential, a
-provider instance, or a Product object.
+每个选择都是纯数据：槽位，实现键，正实现版本，整数优先和严格 JSON 对象配置。它从不包含可调用对象，连接，凭据，提供商实例或 Product 对象。
 
-A `RuntimeCapabilitySlot` is not automatically a top-level Capability graph
-node. Slots such as `prompt.sections`, `tool.packs`,
-`interaction.side_question`, and `context.compaction` are currently useful
-owner-private Binding Facets. Their resolved selections and snapshots remain
-authoritative for factory binding while `harness.resources` or
-`harness.session` projects the aggregate top-level Capability state.
-That future aggregate Mount does not force all of its internal facets into one
-scope or refresh generation: it may hold explicit leases or stable references
-to broader-lived facets, while focused profile generations remain
-authoritative for internal refresh.
+`RuntimeCapabilitySlot` 不是自动的顶级能力图节点。`prompt.sections`，`tool.packs`，`interaction.side_question`，`context.compaction` 等槽位是目前有用的负责方私有绑定 Facets。它们的解析选择和快照仍然是工厂绑定的权威，而 `harness.resources` 或 `harness.session` 则预测总的顶级能力状态。未来的挂载总和并不迫使其所有内部方面都变成一个作用域或刷新代次：它可能具有明确的租约或稳定的引用到较宽寿命的方面，而焦配置代次仍然是刷新内部的权威。
 
-The first shared vocabulary is deliberately limited to these neutral slot
-identifiers:
+第一个共享词汇被刻意限制在这些中立的槽位标识器上：
 
-| Slot | Shape | Variation semantic | Refresh | Intended contract owner |
+| 槽位 | 结构 | 变位语义 | 刷新 | 预定契约负责方 |
 | --- | --- | --- | --- | --- |
-| `conversation.store` | single | Exclusive Replacement | sealed | `harness.storage` |
-| `agent.transcript_profile` | single | Exclusive Replacement | sealed | `harness.transcript` |
-| `context.compaction` | single | Exclusive Replacement | turn | `harness.context` |
+| `conversation.store` | 单人 | 完全替换 | 密封 | `harness.storage` |
+| `agent.transcript_profile` | 单人 | 完全替换 | 密封 | `harness.transcript` |
+| `context.compaction` | 单人 | 完全替换 | 轮次 | `harness.context` |
 
-The vocabulary does not import or prescribe an implementation. A Product can
-bind a memory, file, database, or OEM store factory only when its plan and
-policy allow it. Database, Redis, and index providers remain non-authoritative
-until their own storage contracts are accepted (PDRI-006, PDRI-007).
+词汇表没有导入，也没有规定一个实现。Product 只能在其计划和策略允许的情况下绑定一个内存，文件，数据库或 OEM 存储工厂。数据库，Redis 和指数提供方在接受自己的存储契约(PDRI-006，PDRI-007)之前，仍然是非权威。
 
-## Resolution And Authority
+## 解析与权限
 
-`RuntimeProfileResolver` receives a Product plan plus layers that the Product
-has already authorized. It applies a fixed source order:
+`RuntimeProfileResolver` 接收 Product 已经授权的 Product 计划+层。它使用固定的来源命令：
 
 ```text
 product -> oem -> extension -> session
 ```
 
-Within a source, layers sort by integer priority and then `layer_id`; selections
-sort by priority, implementation key, version, and canonical JSON
-configuration. The resolver never uses discovery order or factory side
-effects.
+在来源中，按整数优先排序层，然后按 `layer_id` 排序；按优先级、实现键、版本和规范 JSON 配置排序选择。解析器从未使用发现顺序或工厂副作用。
 
-- A `single` or `exclusive` slot retains only the final authorized selection
-  under the declared source/layer/selection precedence. When its variation
-  semantic is Exclusive Replacement, that selected implementation is the only
-  active provider.
-- An `ordered` slot replaces an earlier selection with the same
-  `(implementation, version)` identity while retaining a deterministic
-  sequence for distinct identities.
-- An `append_only` slot retains every authorized selection, including repeated
-  identities, in deterministic order.
-- An undeclared slot, forbidden source, duplicate source/layer identity, or
-  ambiguous single selection fails with `RuntimeProfileDiagnostic` values.
-- Missing required slots and failed bindings fail rather than falling back
-  implicitly.
+- `single` 或 `exclusive` 槽位只保留宣布的 source/layer/selection 优先级下最后授权的选择。当它的变更语义是独占替换时，所选择的实现是唯一活动的提供商。
+- 一个 `ordered` 槽位用相同的 `(implementation, version)` 标识取代一个较早的选择，同时保留一个确定性序列，用于区分标识。
+- `append_only` 槽位按确定性顺序保留了每个经授权的选择，包括重复的标识。
+- 未申报的槽位，禁止的来源，重复的 source/layer 标识或模糊的单张选择与 `RuntimeProfileDiagnostic` 值失败。
+- 缺少需要的槽位和失败的绑定失败，而不是暗中退缩。
 
-`RuntimeCapabilitySlot.variation_semantic` separately declares
-`aggregate_contribution`, `ordered_interception`, or `exclusive_replacement`.
-Non-Product or multi-value surfaces must provide it, and the slot constructor
-rejects shape/semantic combinations that cannot be executed by the generic
-resolver and binder.
+`RuntimeCapabilitySlot.variation_semantic` 单独宣布为 `aggregate_contribution`，`ordered_interception` 或 `exclusive_replacement`。非 Product 或多值接口必须提供，槽位构造器拒绝通用解析器和绑定器无法执行的 shape/semantic 组合。
 
-The resolver accepts `RuntimeProfileLayer` data; it does not decide whether a
-particular extension is trusted. Extension manifests, permissions, dependency
-checks, OEM trust, and Product policy must complete before a layer is passed
-to the resolver (PDRI-003, PDRI-009).
+解析器接受 `RuntimeProfileLayer` 数据；它不决定是否信任特定的扩展。Extension 清单，权限，依赖检查，OEM 信任和 Product 策略必须在层传递到解析器(PDRI-003，PDRI-009)之前完成。
 
-The resolver also does not turn Product, OEM, Package, Plugin, or Extension
-identities into graph nodes. Candidate acceptance, rejection, deterministic
-loss, and selection belong in a structured resolution trace. Only the final
-Capability dependencies enter the plan DAG, and only successfully bound
-Capability instances enter the live Mount Graph.
+解析器也不使用轮次 Product，OEM，软件包，Plugin 或 Extension 标识进入关系图节点。候选项验收，拒绝，确定性损失和选择属于结构化的解析追踪。只有最终的能力依赖进入计划 DAG，并且仅成功约束能力实例进入实时挂载关系图。
 
-## Snapshot And Resume
+## 快照与恢复
 
-`ResolvedRuntimeProfile.snapshot()` produces `RuntimeProfileSnapshot` schema
-version 1. The JSON form records the Product, slot shape/scope/refresh boundary,
-variation semantic, selected implementation key/version/configuration, and
-source-layer provenance. The variation field is an additive schema-v1 field:
-legacy snapshots without it remain readable and Product resume validation
-normalizes them against the current declared slot contract.
-`RuntimeProfileSnapshot.from_json()` validates that the payload is strict JSON
-and rejects boolean or malformed version values.
+`ResolvedRuntimeProfile.snapshot()` 生产 `RuntimeProfileSnapshot` 模式版本 1。JSON 形式为记录，Product，槽位 shape/scope/refresh 边界，变更语义，选用实现 key/version/configuration，来源层来源信息。变更场是一个添加剂的模式 v1 场：遗留的快照没有保留可读性，Product 恢复校验使其与目前宣布的槽位契约正常化。`RuntimeProfileSnapshot.from_json()` 验证载荷是严格 JSON，并拒绝布尔值或畸形的版本值。
 
-The snapshot is evidence of what a current Loushang session used; it is not a
-factory registry and is not an implicit compatibility importer. Native load
-continues to accept the current Loushang format only. Pi, Claude Code, Codex,
-or historical Loushang formats require explicit external or native migration
-paths rather than permissive profile fallback (PDRI-008).
+快照是当前 Loushang 会话使用的证据；它不是工厂注册表，也不是暗含的兼容性导入商。原生载荷继续只接受当前的 Loushang 格式。Pi，Claude Code，Codex 或历史 Loushang 格式要求明确外部或原生迁移路径，而不是允许配置回退(PDRI-008)。
 
-## Binding Lifecycle
+## 绑定生命周期
 
-`RuntimeCapabilityRegistry` registers exact `(slot, implementation, version)`
-factories. `RuntimeProfileBinder` creates an entire profile in declared slot
-order, disposes already-created values in reverse order when a later factory
-fails, and exposes values only through `RuntimeProfileBinding`.
+`RuntimeCapabilityRegistry` 注册了准确的 `(slot, implementation, version)` 工厂。`RuntimeProfileBinder` 在已声明的槽位顺序中创建了完整的配置，在后期工厂失败时按照反向顺序处理已经创建的值，并且只通过 `RuntimeProfileBinding` 来曝光值。
 
-For a turn-safe rebind, the binder creates every replacement before disposing
-the previous values. A creation failure leaves the previous binding current.
-After a successful swap, `RuntimeBindingState` invalidates prior leases, so a
-stale callback cannot access a new session binding accidentally.
+对于轮次安全重置，绑定器在处理前的值之前创建每个替换值。一个创建失败离开之前的绑定流。在成功互换后，`RuntimeBindingState` 会使先前的租约失效，因此一个过期回调不能意外地访问新的会话绑定。
 
-`sealed` slots, including the initial store and transcript slots, cannot be
-rebound during a session. `exclusive` slots are always sealed. `turn` slots
-may only rebind through the explicit turn-boundary operation. If a disposer
-itself fails after replacement creation, the binder reports the error and
-does not publish the new profile; a capability-specific factory must make its
-own disposer idempotent because a partially disposed external resource cannot
-be made transactionally atomic by this generic layer (PDRI-005, PDRI-006,
-PDRI-010).
+`sealed` 槽位，包括初始存储和会话记录槽位，在会话期间无法反弹。`exclusive` 槽位总是被封存。`turn` 槽位只能通过明确的轮次边界操作进行重组。如果处置者本身在替换生成后失败，则绑定器报告错误，而不公布新的配置；能力特定工厂必须自行制造幂等的，因为部分处置的外部资源不能通过通用层(PDRI-005，PDRI-006，PDRI-010)进行事务原子。
 
-Declared scope describes ownership and future pooling boundaries. This first
-implementation binds an explicit resolved profile and intentionally does not
-add a process-global cache or automatic cross-tenant reuse.
+宣布的作用域描述了职责归属和未来的集合边界。这第一种实现绑定了明确解决的配置，并故意不添加进程-Global 缓存或自动交叉租户再利用。
 
-## Accepted Mount-Graph Finalization Target
+## 已接受挂载关系图定稿 Target
 
-The current binder creates an explicit profile in full and its `rebind`
-operation supports only declared turn-safe changes. It must not be described as
-the future Mount-graph finalizer: sealed-slot protection is correct after
-publication, while construction finalization occurs before the Session graph
-is published or sealed.
+当前的绑定器完全创建了明确的配置，其 `rebind` 操作支持的只是已声明的轮次安全变更。决不能将其描述为未来的挂载关系图定稿器：发布之后的封槽位保护是正确的，而构建定稿则在 Session 关系图发布或封存之前进行。
 
-The accepted target adds separate owners above the focused profile machinery:
+所接受的目标在重点配置机械上增加了单独的负责方：
 
-| Owner | Target responsibility |
+| 负责方 | Target 职责 |
 | --- | --- |
-| graph planner | pure Capability dependency closure, topology, phase/scope validation, and diagnostics |
-| graph binder | bootstrap-closure bind, binding-signature reconciliation, delta creation, rollback, and reverse disposal |
-| graph runtime | live Mounted Capability generations and leases |
-| graph projector | redacted snapshots, explanations, dependencies, dependents, and impact paths |
+| 关系图规划器 | 纯能力依赖闭合，地形学，phase/scope 校验和诊断信息 |
+| 关系图绑定器 | 初始化闭合绑定，绑定签署核对，增量创建，回滚和反向处置 |
+| 关系图运行时 | 运行的能力代次和租约 |
+| 关系图投影器 | 编辑快照，解释，依赖，依附者以及影响路径 |
 
-Bootstrap binds only the transitive closure required for data-only discovery.
-After Extension declarations are admitted and internal facets resolve, final
-construction reuses every unchanged binding signature and creates only new or
-changed nodes. It publishes and seals the final graph atomically. An unchanged
-Capability must not bind twice merely because discovery occurs between
-bootstrap and Session construction.
+初始化只绑定仅用于数据发现的过渡性闭合。在 Extension 声明被承认和内部层面解决后，最终构造再利用每一个不变的绑定签名，只创建新的或更改的节点。它出版并封印最终的关系图在解剖上。一个不变的能力不能仅仅因为发现发生在初始化和 Session 构造之间而两次绑定。
 
-The Runtime Profile snapshot is necessary selection evidence but is not by
-itself a complete reusable-node signature. The graph binder must also include
-compatible contract versions, selected factory identity/version, dependency
-requirements, relevant provenance, and an owner-supplied deterministic
-fingerprint of binding-context inputs such as persistence mode, Session path,
-workspace identity, and referenced-runtime generation. If those inputs cannot
-be completely fingerprinted, the target binder must construct a new node.
+Runtime 配置快照是必需的选择证据，但本身并不是完整的可重复使用的节点签名。关系图绑定器还必须包括兼容契约版本，选定工厂 identity/version，依赖要求，相关来源信息以及持久化模式，Session 路径，工作区标识等绑定上下文输入的负责方提供确定性指纹，并引用运行时代次。如果这些输入不能完全指纹，目标绑定器必须构建一个新的节点。
 
-Failure or cancellation before atomic publication preserves the previous
-generation and reverse-disposes the newly created delta. Once abort cleanup
-begins, another cancellation request cannot skip owned cleanup.
+原子发布之前的失败或取消保留了之前的代次，并逆向处理新创建的增量。中止清理一旦开始，另一个取消请求就不能跳过拥有的清理。
 
-Selection diagnostics, graph-plan diagnostics, and binding lifecycle facts are
-separate projections. A global mutable DAG manager or a graph-wide arbitrary
-object lookup remains prohibited.
+选择诊断信息，关系图计划诊断信息和绑定生命周期事实是独立的投影。全球可变 DAG 管理器或关系图宽任意对象查找仍然被禁止。
 
-## Non-Goals
+## 范围之外
 
-- No plugin discovery, trust evaluation, permission granting, or OEM loader.
-- No dynamic migration or hot swap of durable stores/transcript schemas.
-- No universal memory, compaction prompt, artifact, model, auth, or
-  presentation policy.
-- No persistence of callables, live clients, credentials, or provider state.
+- 无插件发现，信任评价，权限给予或 OEM 加载器。
+- 没有动态迁移或热交换持久化 stores/transcript 模式。
+- 没有通用记忆，压缩提示词，交付物，模型，认证或呈现策略。
+- 调用器的持久化没有，有实时客户端，凭据或提供商状态。
