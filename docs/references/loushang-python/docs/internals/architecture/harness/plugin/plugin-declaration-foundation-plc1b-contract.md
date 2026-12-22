@@ -20,7 +20,7 @@ Index/IR v2 仅允许能力和连续性提供方使用 `in_process`，仅允许�
 | `sourceGroupFingerprint` | 发布 package/dependency 摘要，描述符指纹，接受 Product/scope/policy/instance/trust 上下文，确切的预定闭合，有效的配置映射和决定权上限 | 否 | 宿主一个接受的来源组的计算语义标识 |
 | `sourceGroupId` | `preflightUseId` 以及 `sourceGroupFingerprint` | 否 | 尝试声明，证据和终端校验使用的特定组标识 |
 
-描述符指纹型从未包括软件包内容摘要型，经核实的修订版本型，Product/scope 事实型，配置型重叠型，一组，证据型或被接受使用的非 ce 型。因此，它可以安全地出现在存储在内容地址软件包内的索引或声明中。宿主只计算标识组在发布之后。`PluginDeclarationDocument` 既不包含标识组，也不包含证据组。此规则防止声明文档需要包含包含该文档的软件包树的哈希值。
+描述符指纹绝不包含包内容摘要、已验证的修订版、Product 或作用域信息、配置覆盖层、组、证据或获准使用时的一次性随机数。因此，按内容寻址的包中可以安全地保存含该指纹的索引或声明。Host 只在发布后计算组标识。`PluginDeclarationDocument` 既不含组标识，也不含证据。这一规则避免了声明文档必须记录其所在包目录树哈希值的循环依赖。
 
 规则适用于每个软件包内部定位器，包括能力提供方工厂和处置器引用。软件包内部定位器仅是规范修订版本根相对于目录的 JSON 字符串外加在适用情况下的符号和贡献运行时执行模型标签。它包含没有内容摘要，经核实的修订版本标识，来源决定权，信任事实，Product 事实或被接受的用途标识。宿主在发布之后才将该相对定位器与 `PublishedPluginPackage`/`VerifiedRevisionHandle` 结合，并将软件包摘要附加于由宿主负责的组，候选项，证据，并解决符号视图。不含软件包字节的声明含有它的软件包树的摘要。
 
@@ -416,7 +416,7 @@ Product 配置负责方执行所有默认值，OEM/Product 的超载，删除，
 - 准确的尝试绑定的 SourceGroups；
 - 仅含 `sourceGroupId` 和 `sourceGroupFingerprint` 引用的单用途保留。
 
-被接受的 SourceGroup 完全拥有其 `data_only` 或 `execution_preflight` 关卡。稳定组指纹不包括尝试非 ce；ID，证据，批次和候选项组将尝试绑定。最终化要求每个证据 `preflightUseId` 和 `sourceGroupId` 都要匹配当前的 ACTIVE_OPEN 令牌，以原子方式标记这些证据使用终端。错配失败 `plugin_declaration_evidence_attempt_mismatch`。
+获准的 SourceGroup 独占其 `data_only` 或 `execution_preflight` 门控项。稳定的组指纹不包含本次尝试的一次性随机数，但组 ID、证据、Batch 和 Candidate 都绑定到本次尝试。完成操作要求每份证据的 `preflightUseId` 和 `sourceGroupId` 都与当前 ACTIVE_OPEN 令牌匹配，并以原子方式将这些证据的使用记录标记为终态。若不匹配，操作失败并返回 `plugin_declaration_evidence_attempt_mismatch`。
 
 ## 合计声明和终端协议
 

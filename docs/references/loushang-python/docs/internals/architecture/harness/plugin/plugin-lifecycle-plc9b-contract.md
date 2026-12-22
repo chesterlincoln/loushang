@@ -41,7 +41,7 @@ PluginPackageLifecycleLedger <- narrow retention evidence port
 | --- | --- | --- |
 | 软件包生命周期 ingress/classification 决定权 | 将一个带类型的请求归类为 `plugin_bound`、`non_plugin` 或 `indeterminate`；绑定决策到负责方修订版本和一个输入指纹 | 运输不能分类、提交布尔、检查归档或选择回退 |
 | 来源权限端口 | 认证一个根目录或依赖来源并返回版本来源信息，可用时预期为内容标识以及一个边框字节流 | 无法选择文件系统路径，提取、解析依赖，发布、绑定、启用或删除 |
-| PLC9B 软件包生命周期负责方 | 自行隔离，每个预算，inspect/extract 执行，验证每个轮子和递归节点，协调 pins/staging/commit，日志阶段，发布最终回执 | 无法执行软件包代码，变更想要的启用，发明来源来源信息或删除 live 修订版本 |
+| PLC9B 包生命周期负责方 | 管理隔离区、执行各项预算限制、检查和解包、验证每个 wheel 包及递归节点、协调版本固定和暂存及提交、将各阶段写入日志，并签发最终回执 | 不得执行包代码、修改期望的启用状态、编造来源信息或删除仍在使用的修订版 |
 | 通用制品存储进化 | 仅为惰性依赖树消耗已校验的绑定值候选项能力并发布 `VerifiedArtifactRefV1` 值 | 无法存储或指定 Plugin 根目录，提交关系图，认证来源，验证闭合，决定期望状态或返回一个可选择的实时的句柄 |
 | `PluginRevisionStore` 进化 | 使用指定的根目录候选项并发布 one `PluginRevisionRefV1` 绑定在 Installation/Plugin 标识上 | 当前 digest/source 专用 `reopen` 和 final- 命名空间 `publish` 不满足软件包提交准入；存储不拥有依赖、提交的套件、来源认证、闭合或期望状态 |
 | 闭合 v2 证据负责方 | 将每个递归节点绑在它的来源上，获取，轮子验证和发布证据加上准确的解析环境 | v1 回放记录不升级或重新解释为递归证据 |

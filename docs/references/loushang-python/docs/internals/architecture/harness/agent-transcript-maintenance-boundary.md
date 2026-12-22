@@ -33,7 +33,7 @@ AgentTranscriptRetryRuntime
 
 压缩运行时通过现有的 `AgentTranscriptSession` 操作：它读取活动分支，得到一个由 Product 选择的准备策略和摘要绑定，附加标准压缩检查点只有在成功执行之后，才在引用最佳 Product 后提交观察者之前刷新上下文，并发布常见的生命周期事件。自动检查返回明确的结果；Session 运行时，而不是会话记录运行时，拥有继续执行调度。`harness.transcript.summarization` 拥有可重复使用的模型调用和消息序列化机制；它接受 Product 提示词配置，完成选择以及 JSON-safe 的简要装饰。它不拥有提示词措辞，提供商发现，凭据，模型策略或一个扩展 API。对于一个拆分的轮次，一个 Product 可以提供一个组合的提示词配置。执行器在来源合身，结果通过 Product 的校验节时，使用一个定界摘要调用；否则它会使用现有的独立的历史和轮次前缀调用。Product 在普通的阈值检查后可能选择采用早期容量探测器。探测器使用与执行相同的请求限制，而会话记录运行时则拥有稳定的快照检查和检查点提交。此选项已被默认禁用。
 
-同一可选的 Agent 会话记录配置拥有分支增量准备和摘要执行。分支摘要是正常可见的会话记录记录，而非压缩检查点，Product 只提供它的 prompt/profile，领域细节装饰和呈现。
+同一份可选的 Agent 会话记录配置也负责准备分支增量并执行摘要操作。分支摘要是正常可见的会话记录，不作为压缩检查点。Product 只提供提示词或配置、补充领域细节并负责展示。
 
 重试运行时使用 `RetryPolicy` 和当前消息状态端口。退避结束后，它返回明确的自动重试结果，随后由 Session 运行时向当前的重试流程提供自己管理的续执行调度器。会话记录运行时不捕获 Session 构造状态、不发现凭据、不选择模型，也不分发 Product UI 事件。
 
@@ -59,7 +59,7 @@ Coding 直接将压缩端口绑在 `AgentSession` 中；重试运行时也已经
 
 ## Linux 会话记录删除职责归属
 
-`delete_agent_transcript_jsonl` 中的 Linux 调用方和基座 `ProductTranscriptSession.delete_session` 必须提供 `maintenance_owner`。申请程序现有 `AgentTranscriptSessionFactory.delete_transcript` 的 `TranscriptDeletionOwner` 协议代表；它不构造一个临时的工厂，也不通过寻找锁文件来决定决定权。
+在 Linux 上，调用 `delete_agent_transcript_jsonl` 和基础 `ProductTranscriptSession.delete_session` 时必须提供 `maintenance_owner`。职责单一的 `TranscriptDeletionOwner` 协议将工作委托给应用已有的 `AgentTranscriptSessionFactory.delete_transcript`，不创建临时工厂，也不靠查找锁文件判断权限归属。
 
 ```python
 deleted = await delete_agent_transcript_jsonl(
@@ -73,4 +73,4 @@ deleted = await delete_agent_transcript_jsonl(
 
 这是一个有意的 Linux 低级 API 兼容性变更：没有负责方，调用在访问路径前加高，即使文件不存在。普通的 Linux Coding 应用程序运行时使用其原拥有的工厂进行删除。其绑定的 SessionManager 拒绝不同的负责方。非 Linux 未拥有的行为不变；这不是这些平台上共享的 Linux 写入方保护的声明。
 
-拥有删除删除的会话记录在被接纳的写入方决定权中被删除。它使附着可回收，用于明确的维修；成功删除会话记录并不意味着所有关联的存储都已恢复。
+删除会话记录时，必须使用已获准的写入权限。附件仍可通过显式维护操作恢复。成功删除会话记录并不意味着相关存储空间已全部回收。

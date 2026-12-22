@@ -11,7 +11,7 @@ Harness: layer, transact, decode, scope, notify, resolve, order, report
 Product: define, validate, locate, authorize, activate, diagnose, present
 ```
 
-Harness 提供配置机制，也可提供可由产品显式选择的跨产品配置。各 Product 自行定义具体配置，并管理受配置变更影响的服务。
+Harness 提供配置机制，也可以提供由产品显式选择的跨产品配置方案。它不为所有 Product 规定统一配置，也不负责管理受配置变更影响的服务。
 
 ## Harness 的职责
 
@@ -45,7 +45,7 @@ Harness 提供配置机制，也可提供可由产品显式选择的跨产品配
 
 `loushang.harness.config.agent` 构成现有的配置组件；这不是另一个配置引擎。其 `SettingsManager` 代表作包括所有分层，持久化，作用域事务，发布，快照，并向 `SettingsRuntime`，`ScopedConfigRuntime` 和 `LayeredConfig` 发行集。
 
-配置拥有由 Agent 支持的产品共享的设置：模型和思考选择，队列模式，压缩和重试，资源和软件包，工具和审批偏好，terminal/presentation 偏好以及方法选择。它还拥有他们的标准获得器，定器，收集变更器，编解码器和跨产品默认值。Product 在需要额外的领域字段时，可以使用配置不变或绑定不同的配置配置。
+该配置方案管理基于 Agent 的产品共用的设置，包括模型与思考选项、队列模式、压缩与重试、资源与包、工具与审批偏好、终端与展示偏好，以及方法选择。它也负责提供标准的读取和设置方法、集合修改操作、编解码器及跨产品默认值。Product 可以直接沿用该方案，需要额外的领域字段时也可以绑定其他配置方案。
 
 这个可选的配置可能依赖于稳定的 Agent 和 AI 值类型。`config.agent` 以外的中性 `loushang.harness.config` 核心仍然没有 Agent 和 AI 导入，完整的配置软件包仍然没有 Product 导入。
 

@@ -75,4 +75,4 @@
 - 只将状态连接到 `StreamingTextBuffer` 渲染
 - 当安全性不确定时，返回当前全剖面
 
-Claude Code 的 React 组件拆分没有复制。Loushang 保留其现有的助手铬和终端规划器，精确的平面渲染作为正确性甲骨文。
+Loushang 未照搬 Claude Code 的 React 组件拆分方式，保留了现有的助手消息界面元素和终端规划器，并以完整平铺渲染的精确结果作为正确性校验基准。

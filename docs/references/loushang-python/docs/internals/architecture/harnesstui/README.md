@@ -147,7 +147,7 @@ Coding 仍然拥有 `_coding_line` 和 `_coding_lines` 中的 glyph 和 rail 转
 - `loushang.harnesstui.conversation.application_host` 拥有制备的平原和屏幕运行测序，订阅生命周期，历史安装以及干净的退出回调；
 - `loushang.harnesstui.conversation.plain_app` 由中性平原生命周期，路由，status/settings 视图，信息呈现和结果呈现组成，来自注入产品端口；
 - `loushang.harnesstui.conversation.plain_prompt_host` 拥有一发和多发轮次平原提示词循环，超过准备的回调；
-- `loushang.harnesstui.conversation.history` 发送持久化中性 `ConversationRecord` 载荷进入呈现准备中的会话记录记录；
+- `loushang.harnesstui.conversation.history` 将持久化保存且与展示无关的 `ConversationRecord` 载荷分派并转换为可直接展示的会话记录；
 - `loushang.harnesstui.conversation.transcript_display` 拥有通用显示器的变换，如重复命令压制，渲染-width 选择和绝对路径压缩；
 - `loushang.harnesstui.conversation.startup`，`.resume`，`.runtime_view` 和 `.debug_action` 拥有小型的呈现准备的视图模型和确定性 UI-side 顺序。
 

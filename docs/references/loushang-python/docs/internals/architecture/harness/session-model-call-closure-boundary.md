@@ -65,7 +65,7 @@ Session 状态转换在不可逆处置开始后不需要一个对象的交叉存
 
 AI 仍然准备最终提供商载荷，引用提交器，检查取消，并开始传输。Harness 从不重建提供商载荷，AI 从不重建导入 Harness。
 
-当前的配置指纹由 Session 装配根在每次采样边界时明确提供。无法从 `MountGraphSnapshot.profile_fingerprint` 中推断出：配置事实用于组装已提交的挂载的挂载字段记录，并可能合法地落后于后轮次边界配置刷新。挂载和注册必须仍然引用相同关系图 ID，运行时 ID 以及挂载代次或 Model 输入的创建在会话记录写入和传输之前失败。诊断信息报告 Profile/Mount skew；写入方从不编造替换的挂载代次来隐藏它。
+每次到达采样边界时，会话组装根都必须显式提供当前 Profile 的指纹，不能从 `MountGraphSnapshot.profile_fingerprint` 推断。该 Mount 字段记录的是组装已提交的 Mount 时使用的 Profile 信息，而 Profile 可能已在之后的轮次边界刷新，因此该字段可以滞后。Mount 和 Registration 仍须引用相同的图 ID、运行时 ID 和 Mount 代次，否则模型输入的创建必须在写入会话记录和传输之前失败。诊断信息会报告 Profile 与 Mount 的偏差。写入方不得虚构新的 Mount 代次来掩盖偏差。
 
 一个 AI 提供商重试保留其 `invocation_id` 和增量 `PreparedModelRequest.attempt`；同样的每个样本提交器记录每人准备尝试。AI 重试环线终止后，提交者记录一个单独的隐藏逻辑结果，与完全命令的尝试序列相关联；它从不会把终态写回准备好的快照中。Product 级重试或较后 Tool/queue 继续执行是一种新的逻辑采样调用，带有新的提交器和调用 ID。
 

@@ -63,7 +63,7 @@ JSONL 记录代表是：
 | `LabelEntry` | `record.annotation_patch` |
 | `SessionInfoEntry` | `conversation.metadata_patch` |
 
-这些名称是会话记录记录类型，而不是 Python 模块，Agent 消息角色或者事件名称。`agent.message` 直接携带一个支持的现有 Agent 消息。Model 和思维记录带有稳定值快照；它们不得使模型注册表对象、Provider 配置或凭据长期存在。
+这些名称表示会话记录的类型，与 Python 模块、Agent 消息角色或事件名称无关。`agent.message` 直接携带现有的受支持 Agent 消息。模型和思考记录保存稳定的值快照，不得持久化模型注册表对象、Provider 配置或凭据。
 
 `command.execution` 将现有的 Harness `CommandExecutionRecord`. 包起来。Harness 提供可重复使用的默认模型上下文投影，而 Product 则可能凌驾于措辞，能见度或呈现之上。
 
@@ -146,7 +146,7 @@ current Loushang Session format (version 3)
 
 未知的未来会话 JSONL 版本被明确拒绝，并且不能输入空会话恢复。部分尾巴可能使用文件记载的日志恢复策略，但未知的配置载荷是有效的不透明记录，可能不会由 `invalid_record="skip"` 处理。
 
-Pi，Claude Code，Codex 等生态系统格式均为外部数据。他们的未来导入商将是只读来源适配器，通过规范写入方和记录来源来源信息+导入诊断信息发出会话 JSONL 模式。外部导入商从这一波被推迟，不属于会话 JSONL 读取器。
+Pi、Claude Code、Codex 等生态系统的格式均视为外部数据。未来的导入器只读访问来源，通过标准写入方输出符合 Conversation JSONL 模式的数据，并记录来源信息和导入诊断。本阶段暂不实现外部导入器，这项职责也不属于 Conversation JSONL 读取器。
 
 ## 依赖边界
 

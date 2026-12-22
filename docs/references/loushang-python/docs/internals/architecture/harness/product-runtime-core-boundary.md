@@ -74,7 +74,7 @@ Harness 运行时没有：
 
 - 执行第二个 Agent 循环或 model/provider 注册表；
 - 改为凭据，选择一个模型或生成缺失的认证指导；
-- 序列化 Product 会话记录记录，选择 Product 存储根目录或选择存储后端；
+- 序列化 Product 的会话记录、选择 Product 存储根目录或指定存储后端；
 - 定义产品提示词、技能、工具默认值、交付物、命令或 UI；
 - 解释 Coding 会话 shutdown/start 事件，cwd 恢复，fork/import 选项，诊断信息代码或索引内容。Harness 可以进行一个不透明导入文件，但 Product 选择它是否以及如何成为一个会话。
 

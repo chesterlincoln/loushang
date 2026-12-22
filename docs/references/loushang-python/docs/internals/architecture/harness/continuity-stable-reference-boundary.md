@@ -48,9 +48,9 @@ ContinuityObservationDescriptor (frozen dataclass)
 
 1. **Session 作用域先退役。** 当 Session 范围持有人存在时，在 Session 关闭期间，在 Session 关系图处置完成之前释放其 `StableContinuityReference`。释放是合作记账；决定权的正确性不能依赖它。
 2. **决定权关闭。** `CodingContinuityComposition.shutdown()` 首先等待 `ContinuityHub.close()`。关闭，在一个取消原子和幂等的操作中：
-   - 标记决定权关闭，立即将每个未完成的引用标记(新动词与 `StaleContinuityReferenceError` 失败)；
-   - 使用现有的幂等的中止语义中止每个已发行但未消费的 `PreparedActivationLease`，因此在绑定处置后没有激活消费运行；
-   - 加入进行中引用守护操作精确一次。
+   - 将授权方标记为正在关闭，立即使所有尚未释放的引用失效（新操作返回 `StaleContinuityReferenceError`）；
+   - 按现有的幂等中止语义，逐一中止已签发但尚未消费的 `PreparedActivationLease`，确保绑定释放后不会再消费激活凭证；
+   - 对每个正在执行且受引用保护的操作，只等待其结束一次。
 3. **绑定处置。** 只有在接近完成后，关闭才通过绑定器处置配置绑定。绑定在引用护卫的操作进行中或激活租约仍可消耗时从未处置过。
 
 **关闭时的记录重组。** 当前的 `CodingContinuityComposition.shutdown()` 在等待处置前设置 `_shutdown = True`(mark-when-execution)。这个切片重组它：装配记录关闭只有在 `ContinuityHub.close()` 和绑定处理都成功后才能完成。一个失败或取消的关闭会让装配没有被记录，所以下面所呼出的重试实际上是可以到达的。

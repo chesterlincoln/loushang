@@ -155,7 +155,7 @@ Hosting -/-> application or protocol semantics
 | 资源 | 单曲负责方 | 生命周期/ 地点 |
 | --- | --- | --- |
 | 端点 record/key/reservation | AppServer 本地资源负责方 | 注入的运行时子项; 精确实例发布/停用 |
-| 套接字，认证非 ce，帧队列 | AppServer 连接负责方 | 一个连接 |
+| 套接字、认证用一次性随机数、帧队列 | AppServer 连接负责方 | 单个连接 |
 | 逻辑作用域，控制器，邮箱 | AppService | 附着/控制生命周期 |
 | 已接受的操作和待清理事项 | AppService 应用负责方 | 收尾，独立，客户端实际数 |
 | Session execution/transcript/assets | Product/Harness 负责方 | 规范 Session 生命周期 |

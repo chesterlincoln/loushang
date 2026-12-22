@@ -21,7 +21,7 @@ Harness 导出 API 接受：
 
 ## 标准产品组合包
 
-`loushang.harness.diagnostics.export_diagnostics_bundle` 供应标准 `$LOUSHANG_HOME/state/diagnostics` 输出，`loushang-diag-*` 名称，README，camelCase 清单，最新 debug/trace 快照以及标准诊断序列化。会话会话记录和提示词草案被排除在外。
+`loushang.harness.diagnostics.export_diagnostics_bundle` 提供标准的 `$LOUSHANG_HOME/state/diagnostics` 输出、`loushang-diag-*` 名称、README、使用小驼峰命名的清单、最新调试和跟踪快照，以及标准诊断序列化功能。不包含会话记录和提示词草稿。
 
 标准 CLI 操作创建了一个短寿命 `RuntimeResourceOwner`，只接收其 `ArtifactSnapshotStore` 投影。负责方将运行租约和具体 ArtifactStore 组成一个应用生命周期。CLI 装配根将已解析的调试和追踪目录绑定在该投影中，因此叶导出国不能选择或拓宽文件系统根目录。可观测性输入必须首先成为以可移植来源信息为界限的 `redact` 交付物；档案通过 ArtifactStore 完整性检查读取它们，并且从不直接与一个活接收端竞态。操作通过其 `RuntimeScope` 拥有的同样已解析的 `PlatformPaths`，因此没有叶导出国重新解释环境变量中操作。默认管理的归档家族在成功发布后应用年龄，计数和总字节保留，同时保留新的输出。明确输出路径是调用方拥有的，从未包括在自动保留中。
 
