@@ -1,134 +1,61 @@
-# Plugin Capability Admission PAP4 Contract
+# PAP4 · 插件能力准入
 
-> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/plugin/plugin-capability-admission-pap4-contract.md)
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/plugin/plugin-capability-admission-pap4-contract.md) · [译前摘编](https://github.com/chesterlincoln/loushang/blob/56a962d392b1cec9377d11419e1b65ee030e8490/docs/references/loushang-python/docs/internals/architecture/harness/plugin/plugin-capability-admission-pap4-contract.md)（机器辅助翻译）
 
-## Ownership And Non-Effect Boundary
+## 职责归属与无副作用边界
 
-`CapabilityProviderOwnerAuthority` is an immutable authority for exactly one
-owner-qualified Capability and one `CapabilityProviderOwnerPolicy`. It is not a
-global mutable owner registry. Only that authority constructs
-`CapabilityProviderEligibilityGrant`, `CapabilityProviderAdmissionRecord`, and
-the current `CapabilityProviderOwnerSnapshot`; their public constructors fail.
+`CapabilityProviderOwnerAuthority` 是一个不可变决定权，用于一个带负责方限定能力和一个 `CapabilityProviderOwnerPolicy`。它不是一个全球性的可变负责方注册表。只有决定权构造 `CapabilityProviderEligibilityGrant`，`CapabilityProviderAdmissionRecord` 和当前的 `CapabilityProviderOwnerSnapshot`；他们的公共构造器失败了。
 
-`ProductCapabilityProviderResolver` owns only Product selection over those
-already-admitted records. It cannot construct or import the Owner authority or
-policy and cannot manufacture, renew, widen, or revoke owner records. The
-existing `RuntimeCapabilityGraphPlanner` remains the only graph validator and
-receives only the resolver's already-unique Provider metadata tuple.
+`ProductCapabilityProviderResolver` 拥有的只有 Product 选择，而不是那些已经获得获准的记录。它不能建造或导入负责方决定权或策略，也不能制造、更新、扩大或撤销负责方记录。现存的 `RuntimeCapabilityGraphPlanner` 仍然是唯一的关系图校验器，只接收解析器已经独一无二的 Provider 元数据图案。
 
-Neither module imports a factory, resolves a symbol, opens package bytes,
-constructs a live Provider, binds a Graph, creates a Registration Scope,
-publishes a generation, changes a Runtime Profile, or adds an MCP surface.
+模块导入工厂都没有解析一个符号，打开一个软件包字节，构造一个实时的 Provider，绑定一个关系图，创建一个注册作用域，发布一个代次，变更 Runtime 配置或者添加一个 MCP 接口。
 
-## Finalized Candidate Preparation
+## 最后确定的候选项准备
 
-The internal upper-layer
-`plugin_authoring.provider_admission.prepare_capability_provider_candidate()`
-bridge accepts only one `PluginContributionCandidate` contained in the exact
-finalized `PluginSelection`. It reuses the single strict
-`CapabilityProviderDeclarationPayload.from_dict()` decoder and rechecks:
+内部的上层 `plugin_authoring.provider_admission.prepare_capability_provider_candidate()` 大桥只接受精确敲定的 `PluginSelection` 中包含的一个 `PluginContributionCandidate`。它重新使用单一的严格 `CapabilityProviderDeclarationPayload.from_dict()` 解码器并重新检查：
 
-- selected Plugin/contribution identity and the published reservation envelope;
-- Provider Capability, Plugin-derived source, and declaration selection rule;
-- requested authorities and contribution execution model;
-- Product-effective configuration against inert binding inputs;
-- package content/dependency-lock digests, declaration/evidence fingerprints;
-- Product, scope, policy, source-trust and Plugin-instance revision facts; and
-- the selected Product authority ceiling.
+- 选定的 Plugin/contribution 标识和已公布的保留消息封装；
+- Provider 能力、Plugin - 衍生的来源和声明选择规则；
+- 要求的权限和贡献项执行模型；
+- Product 有效的配置对惰性绑定输入；
+- 软件包 content/dependency 锁摘要、declaration/evidence 指纹；
+- Product、作用域、策略、来源信任与 Plugin 实例修订版本事实；与
+- 选定的 Product 决定权上限。
 
-The Capability layer never imports `plugin_authoring`; the bridge projects the
-validated result into its pure records, preserving the acyclic dependency
-direction. The adjacent candidate fingerprint canonically covers the complete Capability
-Definition, Provider metadata and requirements, binding spec, declaration and
-evidence fingerprints, package/dependency identities, Product/scope/policy,
-source trust, instance revision and authority ceiling. The older semantic
-fingerprint remains diagnostic only and is not admission identity.
+能力层从不导入 `plugin_authoring`；该桥将验证过的结果投射到其纯记录中，保留了循环依赖方向。相邻的候选项指纹 canonically 涵盖了完整的能力定义，Provider 元数据和要求，绑定 spec，声明和证据指纹，package/dependency 标识，Product/scope/policy，来源信任，实例修订版本和决定权的上限。较古老的语义指纹仅保留诊断，而非准入标识。
 
-`CapabilityProviderBindingSpec` contains only immutable package-local
-factory/disposer locators projected into the lower Capability data type, exact
-package and dependency digests, the Plugin and contribution identities, and
-frozen non-secret JSON binding inputs. It contains no callable or upper-layer
-authoring object.
+`CapabilityProviderBindingSpec` 只包含不可变软件包本地 factory/disposer 定位器，投射到下能力数据类型，精确软件包和依赖摘要，Plugin 和贡献标识，并冻结非敏感信息 JSON 绑定输入。它不包含可调用对象或上层作者对象。
 
-## Owner Eligibility And Final Admission
+## 负责方资格和最后准入
 
-The explicit policy fixes one Capability/owner, policy revision, revocation
-epoch, allowed Provider IDs, allowed source-trust classes and authority
-ceiling. Eligibility rejects a different owner, Provider or trust class,
-untrusted source, incompatible contract, facets outside the Definition, or
-authorities outside either Definition/Product/owner ceiling.
+明确的策略修正了一个 Capability/owner，策略修订版本，撤销时代，允许 Provider IDs，允许来源信任类和决定权上限。资格拒绝不同的负责方，Provider 或信任类，未信任的来源，不兼容的契约，定义以外的方面或 Definition/Product/owner 上限以外的权限。
 
-The eligibility record binds the exact candidate fingerprint, allowed facets
-and authorities, source-trust policy revision, owner policy revision,
-revocation epoch and half-open issue/expiry interval. It is not final admission
-or Product selection.
+资格记录绑定了准确的候选项指纹，允许的方位和权限，来源信任策略修订版本，负责方策略修订版本，吊销时代和半开 issue/expiry 间隔。它不是最终的准入或 Product 选择。
 
-Final admission exact-matches the same candidate and eligibility. It cannot
-widen facets or authorities, outlive the eligibility interval, cross the owner
-policy revision/revocation epoch, or start at/after eligibility expiry. Its
-record binds the complete candidate, eligibility fingerprint, effective
-facets/authorities and its own half-open issue/expiry interval.
+最终准入精确比对相同候选项和资格。它不能扩展方位或权限，超过资格间隔，跨越负责方策略 revision/revocation 时代或开始 at/after 资格到期。它的记录绑定了完整的候选项，合格指纹，有效的 facets/authorities 和自己的半开 issue/expiry 间隔。
 
-## Product Closure Selection
+## Product 闭合选择
 
-`ProductCapabilityProviderSelectionPlanV1` contains Product ID, mandatory roots,
-Product policy revision and explicit choices over Capability ID, Provider ID
-and exact candidate fingerprint. Starting at every root, the resolver:
+`ProductCapabilityProviderSelectionPlanV1` 包含 Product ID，强制根目录，Product 策略修订版本和对能力标识，Provider ID 和准确候选项指纹的明确选择。从每根目录开始，解析器：
 
-1. requires exactly one explicit choice;
-2. requires exactly one matching owner admission and current Definition;
-3. exact-matches Product ID, owner policy revision and revocation epoch;
-4. rejects a not-yet-current or expired admission;
-5. follows every required Provider requirement;
-6. follows an optional requirement only when the Product supplied a choice and
-   records either the satisfied or unsatisfied decision; and
-7. rejects every choice outside the resulting transitive closure.
+1. 要求作出明确选择；
+2. 需要完全匹配负责方准入和当前定义；
+3. 精确比对 Product ID，负责方策略修订版本和吊销时代；
+4. 拒绝一个非当前或过期的准入；
+5. 跟踪每个需要的 Provider 要求；
+6. 仅在 Product 提供选择时和记录提供满意或未满意的决策时才遵循可选要求；与
+7. 拒绝在产生的转录闭合以外的任何选择。
 
-Unselected admitted alternatives are inert inputs and do not become closure
-members. Cycles are retained as metadata for the existing Graph Planner to
-diagnose; this resolver does not become a second graph validator.
+未选择的替代品是惰性投入，不会成为闭合成员。现有关系图规划器诊断周期作为元数据保留；此解析器不成为第二个关系图校验器。
 
-`ResolvedCapabilityProviderSet` is Resolver-constructed, immutable and strictly
-serializable. It contains one sorted Definition/Provider/binding/admission/
-choice entry per closed Capability, sorted optional decisions, Product
-provenance and one deterministic closure fingerprint. Its `providers` property
-is the sole metadata tuple handed to the existing Graph Planner.
+`ResolvedCapabilityProviderSet` 为解析器——构型，不可变并严格可序列。它包含一个排序的 Definition/Provider/binding/admission / 选择条目每关闭的能力，排序的可选决策，Product 来源信息和一个确定性闭合指纹。它的 `providers` 财产是唯一交给现存的关系图规划器的元数据 Tuple。
 
-## PAP4R/PAP5 Implemented Boundary
+## PAP4R/PAP5 已执行边界
 
-`OwnerContributionAuthority` admits exact `resource_item`, `tool_pack`, and
-`command_pack` candidates without becoming a global owner registry.
-`ProductCompositionCompiler` preserves every admitted Consumer requirement and
-its provenance, compiles mandatory and explicitly satisfied optional roots,
-and performs no Graph planning or live publication. Compilation requires one
-non-optional Product/scope/policy/time context plus current exact-owner and
-source-trust snapshots; public Tool/Command identities conflict across owners,
-not merely within one owner.
+`OwnerContributionAuthority` 承认准确的 `resource_item`，`tool_pack` 和 `command_pack` 候选项没有成为全球的负责方注册表。`ProductCompositionCompiler` 保存每个被接纳的使用方要求及其来源信息，编译强制和明确满足的可选根目录，不执行关系图规划或实时发布。编译要求一个非可选的 Product/scope/policy/time 上下文加当前精确的负责方和来源信任快照；跨负责方的公交 Tool/Command 标识冲突，不仅仅是在一个负责方之内。
 
-`CapabilityComponentHost` exact-matches the resolved admission, current Product,
-owner and trust readers, published content/dependency lock, and one-shot activation
-decision. Durable decisions support consume-versus-revoke linearization and
-strict immutable replay; Host bootstrap recovers incomplete uses. It uses the
-same verified Python loader as Definition evaluation and
-returns `PreparedCapabilityComponent`; it never owns a Planner, Binder,
-Projector, Session, or Registration Scope. The lazy factory first runs inside
-the existing Binder, reaches durable `STARTED`, and reaches `COMMITTED` only
-after Graph publication. A failed disposer or invalid-Bundle cleanup retains
-the exact value/disposer for retry rather than reporting false success.
+`CapabilityComponentHost` 精确比对解析的准入，当前 Product，负责方和信任读取器，发布 content/dependency 锁和一发激活决策。持久化决策支持消耗相对于撤销的线性化和严格的不可变回放；宿主初始化回收了不完整的用途。它使用与定义评价和返回 `PreparedCapabilityComponent` 相同的经核实的 Python 加载器；它从未拥有规划器，绑定器，投影器，Session 或注册作用域。懒惰的工厂先在现有的绑定器内部的运行达到持久化 `STARTED`，在关系图发布之后才达到 `COMMITTED`。失败的处置者或无效的-Bundle 清理保留重试的准确 value/disposer，而不是报告虚假的成功。
 
-`SessionCapabilityCompositionInputs` remains beside the existing staged
-Resource candidate. `AgentProductSession` merges built-ins and selected Plugin
-Providers into one plan and one existing Binder call, captures every satisfied
-external Consumer view, stages exact Tool/Command owner generations, and only
-then exposes the Session. Staging rechecks current scope/policy/owner/trust/time
-authority and preserves any generation whose rollback fails. Built-in/prebound
-Providers may satisfy Plugin Provider dependencies but never enter Component
-Host activation. Unload reverses owner generations before Provider
-disposal. A changed or disabled sealed composition returns
-`restart_required`; it does not hot-swap the active Session. Re-evaluating the
-same semantic composition at another observation time remains `no_change`.
+`SessionCapabilityCompositionInputs` 仍保留在现有阶段的资源候选项之外。`AgentProductSession` 将内置合并，并选定 Plugin 提供方为一个计划和一个现有的绑定器调用，捕捉每个满意的外部使用方视图，阶段精确 Tool/Command 负责方代次，然后才曝光 Session。显示重检查当前 scope/policy/owner/trust/time 决定权并保存任何代次其回滚失败。已建成的- in/prebound 提供方可能满足 Plugin Provider 依赖，但从未输入组件宿主激活。在 Provider 处置前卸载负责方代次反向。更改或禁用密封的装配返回 `restart_required`；它不热扫射活动 Session。在另一个观测结果时间重新评价同一个语义装配仍然是 `no_change`。
 
-The next adopter may add the explicit `coding.lsp` owner policy and Provider
-implementation. It must reuse these records and hosts rather than folding
-Product policy, owner admission, loading, Graph binding, or tool publication
-into an LSP-specific runtime.
+下一个采用人可以添加明确的 `coding.lsp` 负责方策略和 Provider 实现。它必须重新使用这些记录和宿主，而不是将 Product 策略，负责方准入，加载，关系图绑定或工具发布折叠成 LSP-specific 运行时。

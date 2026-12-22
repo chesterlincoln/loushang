@@ -1,61 +1,29 @@
-# HAR-PLUG-ARD-001: Retire The Unbound Legacy Restore Execution Stack
+# HAR-PLUG-ARD-001 · 停用缺少绑定的旧版恢复路径
 
-> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/plugin/decisions/accepted/HAR-PLUG-ARD-001-retire-unbound-legacy-restore.md)
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/plugin/decisions/accepted/HAR-PLUG-ARD-001-retire-unbound-legacy-restore.md) · [译前摘编](https://github.com/chesterlincoln/loushang/blob/56a962d392b1cec9377d11419e1b65ee030e8490/docs/references/loushang-python/docs/internals/architecture/harness/plugin/decisions/accepted/HAR-PLUG-ARD-001-retire-unbound-legacy-restore.md)（机器辅助翻译）
 
-## Problem And Options
+## 问题与方案
 
-The source audit found two different legacy concerns. Ordinary unfenced
-workspaces still use the materializer and fence-aware Session owner, including
-the three current local development directories checked read-only. They are
-covered by [ARD-008](../../../../decisions/accepted/ARD-008-workspace-upgrade-compatibility.md).
-The global local-data inventory also contains test namespaces; its directory
-count is not a count of real users or active workspaces.
+来源审计发现了两个不同的旧版问题。一般无栅栏的工作区仍然使用物化器和隔离标记感知的 Session 负责方，包括当前三个本地开发的目录检查的只读。其范围为 [ARD-008](../../../../decisions/accepted/ARD-008-workspace-upgrade-compatibility.md)。全球地方数据清册中还载有测试命名空间；其目录计数不是真实用户或活动工作区的计数。
 
-Separately, the internal offline-restore coordinator, POSIX/Windows restore
-materializers and Linux/Windows isolated legacy-runtime activation adapters
-have no production composition. All construction/import consumers of their
-execution APIs are tests; none is a Product, CLI, SDK, example or script route.
-Snapshot publication and verification *are* production dependencies of fresh
-initialization, migration review, backup inspection and pre-fence registration.
+另外，内部的离线还原协调器，POSIX/Windows 恢复实现器和 Linux/Windows 隔离的旧版运行时激活适配器没有生产装配。其执行 APIs 的所有 construction/import 使用方为测试；无为 Product，CLI，SDK，例或脚本路由。快照发布和核查*是新初始化的依赖生产，迁移评审，备份检查和隔离标记注册前。
 
-| Option | Compatibility and reduction |
+| 选项 | 兼容性和减少量 |
 | --- | --- |
-| Remove the ordinary old materializer immediately | Breaks existing workspaces and Git/Python source behavior; rejected for this slice |
-| Keep all legacy code pending a universal migration | Preserves an unbound execution stack with no current Product consumer |
-| Retire only the unbound restore execution stack | Removes one complete inactive capability while preserving current startup and snapshot contracts; selected |
+| 立即删除普通的物化器 | 打破现有的工作区和 Git/Python 来源行为；拒绝此切片 |
+| 在通用迁移之前保留所有遗留代码 | 保存一个没有当前 Product 使用方的未绑定的执行堆栈 |
+| 仅保留未绑定的还原执行堆栈 | 在保留当前启动和快照契约的同时，删除一个完全不活动的能力；已选定 |
 
-## Accepted Change
+## 已接受变更
 
-Remove `PackageOfflineRestoreOwner`, its request/materialization/activation/
-result records and ports, the two restore materializers, and both sandbox
-legacy-runtime modules. Remove their exclusive tests and the two corresponding
-current adversarial manifest rows. The paused Windows full route loses its
-explicit retired test-file and manifest-case arguments; triggers, jobs and
-platforms are unchanged.
+删除 `PackageOfflineRestoreOwner`，其 request/materialization/activation / 结果记录和端口，两个恢复实现者以及沙箱的旧版运行时模块。删除它们的独家测试和两个对应的当前对抗清单行。暂停的 Windows 全路由失去其明确退休的测试文件和清单案例参数；触发器、任务和平台不变。
 
-Retain snapshot records in `snapshot_records.py`, rooted platform helpers in
-`posix_snapshot_io.py` and `windows_snapshot_io.py`, and update their consumers.
-Retained records keep their existing names, version, field sets, fingerprint
-algorithm and canonical bytes. Retained I/O operations keep their existing
-native calls, identity checks, budgets and exception behavior. No forwarding
-modules preserve the removed internal execution APIs.
+在 `snapshot_records.py` 中保留快照记录，在 `posix_snapshot_io.py` 和 `windows_snapshot_io.py` 中根植平台辅助函数，并更新其使用方。保留记录保留其现有名称，版本，字段集，指纹算法和规范字节。保留 I/O 操作保留现有的原生调用，标识检查，预算和异常行为。没有转发模块保留已删除的内部执行 APIs。
 
-Ordinary workspace selection, materialization, settings compatibility,
-Plugin choices, transcripts, epoch fencing, pre-fence registration and
-existing backup files retain their owners and behavior. No real workspace is
-converted, rewritten or deleted by this delivery. General automatic conversion
-of arbitrary old workspaces remains outside the accepted implementation.
+普通工作区选择，物化，设置兼容性，Plugin 选项，会话记录，划时代的栅栏，前隔离标记注册和现有的备份文件保留他们的负责方和行为。此交付无法转换、重写或删除真正的工作区。任意的工作区的一般自动转换仍然在被接受的实现之外。
 
-## Consequences And Historical Contracts
+## 后果与历史契约
 
-The PLC9B4c3a/b/c and PLC9B4c5 execution portions of the old PLC9B contract are
-retired by this decision. Their prior implementation and native results remain
-historical evidence in Git; they no longer describe a shipped restore API.
-Snapshot evidence/publication obligations from those slices remain effective.
-Existing `offline_restore` diagnostic enum values remain wire-compatible and
-do not advertise an executable Product command.
+旧 PLC9B 契约的 PLC9B4c3a/b/c 和 PLC9B4c5 执行部分由这个决策退役。其先前的实现和原生结果仍然是 Git 的历史证据；它们不再描述一个运出的 API 还原。这些部分的快照 evidence/publication 义务仍然有效。现有的 `offline_restore` 诊断 enum 值仍为传输兼容性，不发布可执行文件 Product 命令广告。
 
-Reintroducing isolated old-runtime execution would require an actual Product
-use case, ownership and a separate accepted design. A universal old-workspace
-migration must first cover existing sources, settings, interrupted operations,
-concurrency and recoverability before replacing ARD-008's ordinary old owner.
+重新引入孤立的老运行时执行将需要一个实际的 Product 使用例，职责归属和一个单独的被接受的设计。一个通用的旧工作区迁移必须首先覆盖现有的来源，设置，中断的操作，并发和可回收性，然后才能替换 ARD-008 的普通的旧负责方。

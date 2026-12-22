@@ -1,85 +1,47 @@
-# Plugin Execution Trust PLC3 Contract
+# PLC3 · 插件执行的信任边界
 
-> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/plugin/plugin-execution-trust-plc3-contract.md)
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/plugin/plugin-execution-trust-plc3-contract.md) · [译前摘编](https://github.com/chesterlincoln/loushang/blob/56a962d392b1cec9377d11419e1b65ee030e8490/docs/references/loushang-python/docs/internals/architecture/harness/plugin/plugin-execution-trust-plc3-contract.md)（机器辅助翻译）
 
-## Ownership And Non-Effect Boundary
+## 职责归属与无副作用边界
 
-`loushang.harness.approval.plugin_execution.PluginExecutionDecisionJournal`
-remains the sole durable authority added by PLC3-1/2 and consumed by PLC3-3.
-One journal belongs to
-exactly one `installation` or `workspace` scope and survives Session close.
-The existing Session grant store is not reused, and Plugin management,
-selection, authoring, Product adapters and UI do not own peer decision state.
+`loushang.harness.approval.plugin_execution.PluginExecutionDecisionJournal` 仍然是 PLC3-1/2 添加，PLC3-3 消耗的唯一持久化决定权。一个日志完全属于一个 `installation` 或 `workspace` 作用域，在 Session 近处生存。现有的 Session 授权项存储不重复使用，Plugin 管理，选择，作者，Product 适配器和 UI 不拥有对等决策状态。
 
-`PluginSelectionResolver` alone owns the PLC3-2 in-memory aggregate start
-permit. It linearizes a claimed executable source group against aggregate
-close, but owns no Approval decision, execution-use state or receipt. The
-permit type and issuing method are internal and are not package exports.
+`PluginSelectionResolver` 单独拥有 PLC3-2 内存中总开机许可。它将一个声称可执行源组线性化，对照聚合近似，但拥有没有审批决定，执行使用状态或收受。许可证类型和签发的方法是内部的，不是软件包导出。
 
-The module is internal and is not re-exported by `loushang.harness.approval`.
-The Approval module records authority, use state and inert receipts only. It
-does not:
+模块型机车为内燃机车，不由 `loushang.harness.approval` 型机车再导出。审批模块记录决定权型机车仅使用状态型和惰性回执型机车。它没有：
 
-- issue or validate the aggregate-owned start permit;
-- load, import or invoke a Definition/Builder;
-- read or reopen a package path or `VerifiedRevisionHandle`;
-- create, enter, clean or replace an import realm;
-- bind, register, publish or dispose a contribution;
-- change a Session, Capability Graph, Resource generation or Model Input; or
-- add an MCP server, tool or integration path.
+- 发放或验证总拥有的启动许可证；
+- 装入、导入或引用一个 Definition/Builder；
+- 读取或重新打开软件包路径或 `VerifiedRevisionHandle`；
+- 创建、输入、清理或替换导入域；
+- 约束、注册、公布或处置贡献项；
+- 变更 Session，能力图，资源代次或 Model 输入；或
+- 添加一个 MCP 服务端，工具或集成路径。
 
-The Coordinator accepts executable groups only when its internal construction
-receives the PLC3-3 evaluator. A `PluginDeclarationHost` constructed without
-one continues to reject every executable group as `execution_not_consumed`.
-Subsequent PLC5.1 delivery made the private `coding.lsp.default` Product
-composer the first production caller: it explicitly constructs a
-`PluginDefinitionEvaluator` and `PluginImportRealm` and injects the evaluator
-into the Host. This does not create default executable ingress or a public SDK.
-A durable approved decision remains necessary but not sufficient execution
-authority.
+协调器只在其内部架构接收 PLC3-3 评估器时才接受可执行文件组。一个没有 `PluginDeclarationHost` 的构造继续拒绝每个可执行文件组作为 `execution_not_consumed`。之后的 PLC5.1 交付使私家 `coding.lsp.default` Product 输入编辑器成为第一次生产调用方：它明确构造了 `PluginDefinitionEvaluator` 和 `PluginImportRealm`，并将评估器注入宿主。这不会造成默认可执行文件入侵或公共 SDK。核准的持久化决策仍有必要，但还不够执行权限。
 
-## Scope And Approval Subject
+## 范围与审批主体
 
-Every issue, query and consume operation receives the already-frozen
-`PluginExecutionApprovalSubject` v2. The subject is still derived by inert
-preflight from the exact package digest, dependency lock, entrypoint, source
-trust, Product/scope, configuration, authority closure, reservation closure and
-`PluginInstanceRevisionRef`. The journal never parses a manifest or constructs
-that subject.
+每期查询和消耗操作都收到已冻结的 `PluginExecutionApprovalSubject` v2. 该主题仍由惰性预检从准确的软件包摘要，依赖锁，入口，来源信任，Product/scope，配置，决定权闭合，保留闭合和 `PluginInstanceRevisionRef` 中衍生出来。日志从不剖析一个清单或构造该主题。
 
-The journal's exact `scopeId` must match the subject. A mismatch fails before
-decision lookup or use creation. `scopeKind` is explicit because an identical
-string identifier must not silently convert installation authority into
-workspace authority or vice versa.
+日志的精确 `scopeId` 必须匹配对象。在决策查找或使用创建前不匹配失败。`scopeKind` 是明示的，因为一个相同的字符串标识符决不能默默地将安装决定权转换成工作区决定权，反之亦然。
 
-## Aggregate Start Permit
+## 聚合启动许可
 
-After `_claim_group` has made one source group in-flight, the same resolver may
-issue one opaque `PluginExecutionStartPermit`. The permit identifies only the
-exact `preflightUseId`, `sourceGroupId` and `hostBootId`; its claim/permit
-tokens remain private. It carries no decision, package path, Definition,
-contribution or runtime object.
+`_claim_group` 在进行中制作出一个来源组后，同一解析器可能发行一个不透明 `PluginExecutionStartPermit`。许可证只指明 `preflightUseId`、`sourceGroupId` 和 `hostBootId` 的确切数字；其 claim/permit 令牌仍为私用。它不携带决策，软件包路径，定义，贡献或运行时对象。
 
-Permit issuance and aggregate close contend on the resolver condition lock:
+解析器条件锁的许可证发放和汇总关闭时竞争：
 
-- permit wins: the group stays in-flight and close waits for its settle;
-- close or exact deadline wins: permit issuance fails as `preflight_closing`;
-- a second issuance for the same claim fails as
-  `plugin_execution_start_permit_consumed`; and
-- a document group fails as `plugin_execution_start_not_applicable`.
+- 许可胜负：该组留在层面上，等待其解决；
+- 接近或准确的截止时间胜负：许可发放失败，如 `preflight_closing`；
+- 与 `plugin_execution_start_permit_consumed` 相同的声明的第二次签发失败；与
+- 文档组失败为 `plugin_execution_start_not_applicable`。
 
-No Approval, Product, loader or owner callback runs while the aggregate lock is
-held. A rejected permit does not settle the claim; the worker must still settle
-so close can finish. This is an internal race primitive, not permission to
-import a Definition.
+审批，Product，加载器或负责方回调运行均不使用，而总和锁则持有。被拒绝的许可证不能解决声明；工作进程必须安顿下来如此接近就能完成。这是一个内部竞态原始，而不是权限到导入的定义。
 
-## Verified Definition Evaluator And Import Realm
+## 经验证的定义评估器与导入域
 
-PLC3-3 adds one internal `PluginDefinitionEvaluator` and one caller-owned,
-process-wide `PluginImportRealm`. Neither is a package export. The generic Host
-does not construct either implicitly; the named private Coding LSP Product
-composer now constructs them explicitly and injects the evaluator. A
-Coordinator with that explicit injection performs the exact sequence:
+PLC3-3 增加了一个内部 `PluginDefinitionEvaluator` 和一个调用方负责，进程宽 `PluginImportRealm`。也不是软件包导出型层面。通用宿主不隐含地构造；命名的私有 Coding LSP Product 输入编辑器现在明确构建它们并注入评估器。带有该显式注入的协调器执行精确的序列：
 
 ```text
 claim group
@@ -97,32 +59,15 @@ claim group
 -> join every Batch and finalize once
 ```
 
-There is no await, mutable package-path reopen or Product callback between the
-verified handle read and loader invocation. The evaluator does not change
-`sys.path`, does not register its transient module in `sys.modules`, and does
-not load a local helper by mutable path. Direct source imports may use the
-standard library, the narrow Harness authoring API and exact installed
-distribution files named by the immutable dependency lock. Relative imports
-are rejected in this first evaluator arm. Imports reached through another
-module's globals or transitive imports use ordinary Python semantics and are
-not claimed as an enforceable closure. The lock is a compatibility contract,
-not a security sandbox: an in-process Definition is explicitly host-equivalent
-trusted and still requires the complete Approval Subject; stronger isolation
-requires an isolated worker.
+在已核实的句柄读取和加载器调用之间没有等待、可变的软件包路径重新打开或 Product 回调读取。评估器不变更 `sys.path`，在 `sys.modules` 中不注册其瞬态模块，不通过可变路径加载本地辅助函数。Direct 来源导入可能使用标准库，狭义的 Harness 作者 API 以及不可变依赖锁命名的精确安装的分布式文件。相对的导入在此首个评估器臂中被拒绝。导入通过另一个模块的 Globals 或中转导入达到，使用普通的 Python 语义，不作为可执行的闭合主张。锁是兼容性契约，不是安全沙箱：进程内定义是明确宿主——等同可信，仍需要完整的审批主题；强隔离需要一个孤立的工作进程。
 
-One realm binds one `hostBootId`, serializes one active import, and accumulates
-compatible exact distribution versions. A different locked version fails
-before import. Any loader exception or uncertainty after start permanently
-marks that realm `polluted`; no cache cleanup or in-process retry is attempted.
-If realm reservation or the durable `STARTING` transition loses before loader
-entry, the evaluator best-effort persists `CANCELLED_BEFORE_START`. Recovery
-remains the authority for any ambiguous not-started record.
+一个域绑定一个 `hostBootId`，序列化一个活动导入，并积累兼容的精确分布版本。不同的锁定的版本在导入之前失败。任何加载器异常或开始后的不确定性永久标记这个领域 `polluted`；没有尝试缓存清理或进程内重试。如果域保留或持久化 `STARTING` 状态转换在加载器条目之前输掉，则评估器最佳效果持续 `CANCELLED_BEFORE_START`。恢复仍然是决定权，用于任何模糊的未启动的记录。
 
-## Durable Records
+## 持久化记录
 
 ### `PluginApprovalAuthorizationV1`
 
-The discriminated authorization record contains:
+受歧视的授权记录包含：
 
 ```text
 actorId
@@ -132,14 +77,11 @@ source
 [authorityId]
 ```
 
-`authorizationVersion` is `1`. `authorizationKind` is `direct`,
-`retained_grant`, or `policy_rule`. Only the latter two arms contain the
-required `authorityId`. Actor/source are structural provenance, not Product UI
-wording. Secret material and raw policy objects are forbidden.
+`authorizationVersion` 是 `1`。`authorizationKind` 为 `direct`，`retained_grant` 或 `policy_rule`。只有后两支启用载有所需的 `authorityId`。Actor/source 是结构来源信息，而不是 Product UI 措辞。敏感信息物质和生策略物品被禁止。
 
 ### `PluginApprovalDecisionRecordV1`
 
-The durable Approval-owner record contains exactly:
+持久化审批负责方记录包含的正是：
 
 ```text
 authorization
@@ -163,31 +105,20 @@ subjectKind
 subjectSchemaVersion
 ```
 
-`recordVersion` is `1`; `subjectKind` is exact
-`plugin_declaration_execution`; `subjectSchemaVersion` is `2`. The tag makes
-this record the executable-declaration arm of the Approval-owned Plugin
-decision authority. PAP5 may add a separately versioned activation arm only by
-extending this same journal owner and event union; it must not create a second
-Plugin decision store. Decision and execution
-use IDs are fresh 192-bit lowercase hexadecimal values. Times are non-negative
-Unix epoch milliseconds and expiry strictly follows issue time. The state is:
+`recordVersion` 是 `1`；`subjectKind` 是准确的 `plugin_declaration_execution`；`subjectSchemaVersion` 是 `2`。标签使这个记录成为审批负责的 Plugin 决策决定权的可执行文件声明臂。PAP5 只能通过延长这个相同的日志负责方和事件结合来增加一个单独版本的激活臂；它不能创建第二个 Plugin 决策存储。决策和执行使用 IDs 是新鲜的 192 - 位小写十六进制值。时代是非负数的 Unix 纪元毫秒，到期严格遵循发行时间。状态为：
 
 ```text
 approved: AVAILABLE -> CONSUMED | REVOKED
 denied:   DENIED
 ```
 
-Only `CONSUMED` carries `consumedExecutionUseId`. A denied, consumed, revoked or
-expired record cannot project positive authority.
+只有 `CONSUMED` 携带 `consumedExecutionUseId`。否定、消耗、撤销或过期的记录无法投射正决定权。
 
-The read-only selection projection remains the existing exact
-`PluginExecutionDecisionRecord` v2. It contains only decision ID, canonical
-subject digest, policy revision, `approved|denied`, decision-record version 2
-and subject-schema version 2. This view is not persisted as a second decision.
+只读选择投影仍然是现有的 `PluginExecutionDecisionRecord` v2. 它只包含决策 ID，规范主题摘要，策略修订版本，`approved|denied`，决策记录版本 2 和主题模式版本 2。视图不是作为第二个决策而持续存在的。
 
 ### `ExecutionUseReservation` v1
 
-PLC3-1 implemented, and PLC3-2 retains, the exact record:
+PLC3-1 已执行，PLC3-2 保留了记录：
 
 ```text
 decisionId
@@ -205,23 +136,18 @@ state
 subjectDigest
 ```
 
-`executionUseVersion` is `1`. Atomic decision consumption creates only
-`CONSUMED_NOT_STARTED`. PLC3-2 advances the same replacement record through
-the exact state machine:
+`executionUseVersion` 是 `1`。原子决策消费只产生 `CONSUMED_NOT_STARTED`。PLC3-2 通过精确的状态机推进相同的替换记录：
 
 ```text
 CONSUMED_NOT_STARTED -> CANCELLED_BEFORE_START | STARTING
 STARTING             -> EVALUATED | FAILED_AFTER_START
 ```
 
-All other transitions fail closed. Each transition exact-matches the expected
-journal revision, execution-use ID, current state, `hostBootId` and
-`importRealmId`. It cannot change any other reservation field.
+其它的状态转换失败时拒绝操作。每个状态转换精确匹配预期的日志修订版本，执行使用 ID，当前状态，`hostBootId` 和 `importRealmId`。它不能在变更任何其他保留区域。
 
 ### `PluginExecutionConsumptionReceiptV1`
 
-Only an exact current-boot/current-realm `EVALUATED` use projects a receipt.
-The derived, non-persisted receipt has exactly:
+只有准确的 boot/current - realm `EVALUATED` 使用一个回执的项目。衍生的非持久性回执有：
 
 ```text
 decisionId
@@ -239,96 +165,61 @@ state
 subjectDigest
 ```
 
-`receiptVersion` is `1` and `state` is exactly `EVALUATED`. A not-started,
-cancelled, starting or failed use has no receipt. A receipt carries no loaded
-module, Definition, contribution or owner binding and is not positive package
-or aggregate authority by itself.
+`receiptVersion` 是 `1`，`state` 是 `EVALUATED` 的准确位置。未启动、取消、启动或失败的使用没有回执。回执搭载无加载的模块，定义，贡献或负责方绑定，本身不是正软件包或总决定权。
 
-### Atomic Journal Event
+### 原子日志事件
 
-Each JSONL record has exact `eventKind`, `eventVersion`,
-`expectedJournalRevision`, `journalRevision` and `payload` fields.
-`eventVersion` is `1`, `journalRevision == expectedJournalRevision + 1`,
-revisions are contiguous. PLC3-1 events remain:
+每个 JSONL 记录都有精确的 `eventKind`，`eventVersion`，`expectedJournalRevision`，`journalRevision` 和 `payload` 字段。`eventVersion` 是 `1`，`journalRevision == expectedJournalRevision + 1`，修订版本是毗连的。PLC3-1 事件仍为：
 
-- `decision_issued`, containing the complete initial decision;
-- `decision_revoked`, containing expected decision revision, complete
-  replacement decision and redacted actor/source/time provenance; and
-- `execution_consumed`, containing expected decision revision, the complete
-  `CONSUMED` replacement decision and its complete
-  `CONSUMED_NOT_STARTED` reservation in one record.
+- `decision_issued`，包含完整的初始决策；
+- `decision_revoked`，包含预期决策修订版本，完全替换决策，并修改 actor/source/time 来源信息；与
+- `execution_consumed`，包含预期决策修订版本，完整的 `CONSUMED` 替换决策及其完整的 `CONSUMED_NOT_STARTED` 保留在一个记录中。
 
-PLC3-2 adds:
+PLC3-2 补充：
 
-- `execution_use_transitioned`, containing the exact expected state, complete
-  replacement reservation and transition time; and
-- `execution_uses_recovered`, containing the current host boot, recovery time
-  and a sorted non-empty array of complete `CANCELLED_BEFORE_START`
-  replacements.
+- `execution_use_transitioned`，包含确切的预期状态，完全替换预定和状态转换时间；与
+- `execution_uses_recovered`，包含当前宿主的靴子，恢复时间和一个排序的非空阵列的完整的 `CANCELLED_BEFORE_START` 替换。
 
-Consumption and reservation creation are therefore one replay transition, not
-two append operations. A partial final line is repaired by the shared durable
-journal substrate; a complete invalid event, revision gap, orphan transition,
-duplicate identity or non-replayable replacement fails the journal closed.
+因此，消费和保留是一回放状态转换，而不是两个附录操作。由共享的持久化日志基质修复部分最终行；完全无效的事件，修订版本间隙，孤立项状态转换，重复标识或不可回放的替换失败日志关闭。
 
-External-boot recovery cancels every `CONSUMED_NOT_STARTED` use from another
-boot in one event. A repeated recovery with no remaining candidate appends
-nothing. Current-boot not-started uses remain untouched. `STARTING` and
-`FAILED_AFTER_START` uses are never rewritten by recovery and project their
-exact `(hostBootId, importRealmId)` as polluted realms. Recovery therefore
-reports quarantine evidence but performs no module-cache cleanup.
+External-boot 恢复取消了一个事件中另一个靴子的 `CONSUMED_NOT_STARTED` 每一次使用。重复的恢复没有剩余的候选项附件。Current - 未启动的用途仍未改变。`STARTING` 和 `FAILED_AFTER_START` 的用途从未被恢复重写过，并且将其确切的 `(hostBootId, importRealmId)` 投射为被污染的领域。恢复因此报告隔离证据，但没有执行模块缓存清理。
 
-## Linearization And Revalidation
+## 线性化与核对
 
-Issue, revoke and consume acquire the same durable journal lock, reload/replay
-the complete journal, exact-match `expectedJournalRevision`, validate and append
-one event. Consume-versus-revoke therefore has one winner. The loser observes a
-revision conflict and must re-read; it cannot infer success.
+发行，撤销和消费的持久化日志锁，reload/replay 获得完整的日志，精确匹配 `expectedJournalRevision`，验证和附加1事件。因此，Consume -s -revoke 有一个胜利者。输家观察修订版本冲突，必须重新阅读；它不能推断成功。
 
-Transition and recovery use that same lock and CAS head. Transition replaces
-one use in one event. Recovery replaces all eligible external-boot not-started
-uses in one event, never one append per use. Receipt projection reloads/replays
-under the journal lock but does not append. Aggregate permit issuance uses only
-the separate resolver lock; PLC3-2 deliberately introduces no cross-owner lock
-or callback cycle.
+状态转换和恢复使用相同的锁和 CAS 头。状态转换取代一个事件中的一种用途。恢复替换一个事件中所有符合条件的外部启动非启动用途，一次使用绝不是一个附件。日志锁下的回执投影 reloads/replays，但不附加。发放总许可证只使用单独的解析器锁；PLC3-2 故意不引入交叉负责方锁或回调周期。
 
-Immediately before the atomic consume event, the journal checks:
+在原子消耗事件之前，日志检查：
 
-- the exact decision ID and canonical Subject digest;
-- durable journal and scope identity;
-- `AVAILABLE`/approved and unexpired state;
-- current approval-policy and source-trust-policy revisions;
-- exact current revocation epoch;
-- the exact subject-bound Plugin Instance Revision; and
-- liveness of any retained grant or policy rule through the Approval-owner
-  validator.
+- 准确决策 ID 和规范主题摘要；
+- 持久化日志和作用域标识；
+- `AVAILABLE`/核准和未过期的状态；
+- 现有审批策略和来源信任策略修订版本；
+- 准确的当前吊销时代；
+- 精确的标的值为 Plugin 实例修订版本；与
+- 任何保留授权项或策略规则至审批负责方校验器的生活费。
 
-The retained-authority validator is an Approval-owner local check and runs
-inside the transaction. It must not call Plugin lifecycle, aggregate,
-import-realm or Product code. Exceptions and non-boolean-positive results fail
-closed as stale authorization.
+保留决定权校验器是审批负责方本地检查，事务内部为运行。它不能是调用 Plugin 生命周期，聚合，导入 - realm 或 Product 代码。异常与非布尔肯定结果失败时拒绝操作为过期授权。
 
-Query is idempotent and reconstructs from the journal. It returns the strict v2
-selection view only for a matching unexpired `AVAILABLE` or `DENIED` record.
-Consumed, revoked, expired, wrong-scope and unknown decisions project `missing`;
-the consuming command still reports the exact terminal reason.
+查询是幂等的，从日志重建。它只为匹配未过期的 `AVAILABLE` 或 `DENIED` 记录返回严格的 v2 选择视图。使用、撤销、过期、错误作用域和未知的决策项目 `missing`；消耗的命令仍然报告确切的终端原因。
 
-## PLC3 Exact Error Codes
+## PLC3 准确的错误码
 
-| Condition | Code |
+| 条件 | 代码 |
 | --- | --- |
-| stale CAS head | `plugin_execution_journal_revision_conflict` |
-| absent decision | `plugin_execution_decision_missing` |
-| wrong scope / subject | `plugin_execution_decision_scope_mismatch` / `plugin_execution_decision_subject_mismatch` |
-| denied / consumed / revoked / expired | `plugin_execution_decision_denied` / `plugin_execution_decision_consumed` / `plugin_execution_decision_revoked` / `plugin_execution_decision_expired` |
-| stale policy / trust / epoch / retained authority | `plugin_execution_decision_policy_stale` / `plugin_execution_decision_trust_stale` / `plugin_execution_decision_revocation_stale` / `plugin_execution_authorization_stale` |
-| duplicate generated decision/use identity or active Subject | `plugin_execution_decision_identity_conflict` / `plugin_execution_use_identity_conflict` / `plugin_execution_subject_decision_active` |
-| absent use / stale use state / forbidden transition | `plugin_execution_use_missing` / `plugin_execution_use_state_conflict` / `plugin_execution_use_transition_invalid` |
-| wrong boot or import realm / unavailable receipt | `plugin_execution_import_realm_mismatch` / `plugin_execution_receipt_unavailable` |
-| transition or recovery time outside durable clock | `invalid_plugin_execution_use_transition` / `invalid_plugin_execution_recovery` |
-| unsupported or invalid durable record | `unsupported_plugin_execution_journal_record_version` / `invalid_plugin_execution_journal_record` |
-| non-replayable complete journal | `plugin_execution_journal_corrupt` |
-| aggregate close wins / repeat / document group | `preflight_closing` / `plugin_execution_start_permit_consumed` / `plugin_execution_start_not_applicable` |
-| realm polluted / busy / wrong boot | `plugin_import_realm_polluted` / `plugin_import_realm_busy` / `plugin_import_realm_host_mismatch` |
-| locked dependency conflict / unavailable | `plugin_import_dependency_conflict` / `plugin_import_dependency_unavailable` |
-| Definition failure after start | `plugin_definition_evaluation_failed` |
+| 过期 CAS 头 | `plugin_execution_journal_revision_conflict` |
+| 缺席决策 | `plugin_execution_decision_missing` |
+| 错误的作用域 / 主题 | `plugin_execution_decision_scope_mismatch` / `plugin_execution_decision_subject_mismatch` |
+| 拒绝 / 消费 / 撤销 / 过期 | `plugin_execution_decision_denied` / `plugin_execution_decision_consumed` / `plugin_execution_decision_revoked` / `plugin_execution_decision_expired` |
+| 过期策略 / 信任 / 划时代/ 保留决定权 | `plugin_execution_decision_policy_stale` / `plugin_execution_decision_trust_stale` / `plugin_execution_decision_revocation_stale` / `plugin_execution_authorization_stale` |
+| 重复生成的 decision/use 标识或活动主题 | `plugin_execution_decision_identity_conflict` / `plugin_execution_use_identity_conflict` / `plugin_execution_subject_decision_active` |
+| 不使用 / 过期使用状态 / 禁止使用状态转换 | `plugin_execution_use_missing` / `plugin_execution_use_state_conflict` / `plugin_execution_use_transition_invalid` |
+| 错误的启动或导入域/ 无法使用回执 | `plugin_execution_import_realm_mismatch` / `plugin_execution_receipt_unavailable` |
+| 状态转换或恢复时间在持久化时钟以外 | `invalid_plugin_execution_use_transition` / `invalid_plugin_execution_recovery` |
+| 不支持或无效的持久化记录 | `unsupported_plugin_execution_journal_record_version` / `invalid_plugin_execution_journal_record` |
+| 不可回放的完整日志 | `plugin_execution_journal_corrupt` |
+| 总计近胜 / 重复 / 文档组 | `preflight_closing` / `plugin_execution_start_permit_consumed` / `plugin_execution_start_not_applicable` |
+| 污染/ 繁忙/ 靴子错误 | `plugin_import_realm_polluted` / `plugin_import_realm_busy` / `plugin_import_realm_host_mismatch` |
+| 锁定依赖冲突/ 不可用 | `plugin_import_dependency_conflict` / `plugin_import_dependency_unavailable` |
+| 启动后定义失败 | `plugin_definition_evaluation_failed` |

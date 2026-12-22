@@ -1,71 +1,34 @@
-# Plugin Declaration Foundation PLC1B Contract
+# PLC1B · 插件声明及校验
 
-> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/plugin/plugin-declaration-foundation-plc1b-contract.md)
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/plugin/plugin-declaration-foundation-plc1b-contract.md) · [译前摘编](https://github.com/chesterlincoln/loushang/blob/56a962d392b1cec9377d11419e1b65ee030e8490/docs/references/loushang-python/docs/internals/architecture/harness/plugin/plugin-declaration-foundation-plc1b-contract.md)（机器辅助翻译）
 
-## Closed Contribution Type System
+## 封闭式贡献类型系统
 
-`loushang.harness.resources.plugins.contribution_types` is the sole authority
-for the contribution-kind union and its compatible Index, declaration IR,
-document, execution-model, and requested-authority rules. Type-system version
-1 contains exactly these five arms: `capability_provider`,
-`continuity_provider`, `resource_item`, `tool_pack`, and `command_pack`.
-Adding an arm or changing an allowed execution model requires a new reviewed
-schema version; a decoder, builder, or owner bridge must not grow a private
-string arm.
+`loushang.harness.resources.plugins.contribution_types` 是贡献项型联盟及其兼容指数声明 IR，文档执行模型和 request-决定权规则的唯一决定权。模型版本 1 中正好包含这五条臂：`capability_provider`，`continuity_provider`，`resource_item`，`tool_pack` 和 `command_pack`。增加臂或改变允许的执行模型需要一个新的经审查的模式版本；解码器，构建器或负责方桥不得长出私有弦臂。
 
-The wire `owner` field is an inert canonical identifier that names the exact
-host-owned admission boundary. It is not an owner object, registry, service
-locator, callback, or live context, and it grants no authority. The exact-field
-codec rejects any peer locator field and rejects a structured value in
-`owner`. Public authoring specs may carry identifiers such as `capability` or
-`owner_namespace`; only the Host resolves those references after selection and
-passes inert candidate data to the matching owner. A contribution never
-receives the owner, Graph, registry, or service locator itself.
+传输 `owner` 字段是一个惰性的规范标识符，它命名了确切的由宿主负责的准入边界。它不是一个负责方对象，注册表，服务定位器，回调或活上下文，它给出的不是决定权。精确的字段编解码器拒绝任何对等定位字段，拒绝 `owner` 中的结构值。公共作者规格可能带有 `capability` 或 `owner_namespace` 等标识符；只有宿主在选择后解决这些引用，并将惰性候选项数据传递到匹配的负责方。一个贡献从未收到负责方，关系图，注册表或服务定位器本身。
 
-Index/IR v2 permits `in_process` only for Capability and Continuity providers
-and `data_only` only for Resource, Tool, and Command contributions. Index/IR v3
-adds `local_worker` only to the Capability Provider arm. Resource, Tool, and
-Command arms remain authority-free in every supported schema.
+Index/IR v2 只允许 `in_process` 用于能力和连续性提供方和 `data_only`，只允许资源，工具和命令贡献项。Index/IR v3 只为能力提供方臂增加了 `local_worker`。资源，工具和命令启用仍然保持决定权每支支援的模式中都是空的。
 
-## Identity Layers And The No-Self-Reference Rule
+## 标识层和"无自"引用规则
 
-Declaration source identity has three layers:
+声明来源标识有3个层：
 
-| Identity | Inputs | May appear in package bytes? | Authority |
+| 标识 | 输入 | 可能在软件包字节中出现吗？| 权限 |
 | --- | --- | --- | --- |
-| `sourceDescriptorFingerprint` | Exact `PluginDeclarationSource` wire record only | Yes | Groups equal package-internal source descriptors |
-| `sourceGroupFingerprint` | Published package/dependency digests, descriptor fingerprint, accepted Product/scope/policy/instance/trust context, exact reservation closure, effective configuration map, and authority ceiling | No | Host-computed semantic identity for one accepted source group |
-| `sourceGroupId` | `preflightUseId` plus `sourceGroupFingerprint` | No | Attempt-specific group identity used by claim, evidence, and terminal validation |
+| `sourceDescriptorFingerprint` | 精确 `PluginDeclarationSource` 传输记录仅 | 是 | 组等同软件包内部来源描述符 |
+| `sourceGroupFingerprint` | 发布 package/dependency 摘要，描述符指纹，接受 Product/scope/policy/instance/trust 上下文，确切的预定闭合，有效的配置映射和决定权上限 | 否 | 宿主一个接受的来源组的计算语义标识 |
+| `sourceGroupId` | `preflightUseId` 以及 `sourceGroupFingerprint` | 否 | 尝试声明，证据和终端校验使用的特定组标识 |
 
-The descriptor fingerprint never includes package content digest, verified
-revision, Product/scope facts, configuration overlays, a group, evidence, or an
-accepted-use nonce. Therefore it can safely appear in an Index or Declaration
-stored inside the content-addressed package. The Host computes group identity
-only after publication. A `PluginDeclarationDocument` contains neither group
-identity nor evidence. This rule prevents a declaration document from needing
-to contain a hash of the package tree that contains that same document.
+描述符指纹型从未包括软件包内容摘要型，经核实的修订版本型，Product/scope 事实型，配置型重叠型，一组，证据型或被接受使用的非 ce 型。因此，它可以安全地出现在存储在内容地址软件包内的索引或声明中。宿主只计算标识组在发布之后。`PluginDeclarationDocument` 既不包含标识组，也不包含证据组。此规则防止声明文档需要包含包含该文档的软件包树的哈希值。
 
-The rule applies to every package-internal locator, including Capability
-Provider factory and disposer references. A package-internal locator is only a
-canonical revision-root-relative JSON string plus, where applicable, a symbol
-and contributed-runtime execution-model tag. It contains no content digest,
-verified-revision identity, source authority, trust fact, Product fact, or
-accepted-use identity. The Host combines that relative locator with the
-`PublishedPluginPackage`/`VerifiedRevisionHandle` only after publication and
-attaches the package digest to Host-owned group, candidate, evidence, and
-resolved-symbol views. No package byte may claim the digest of the package tree
-that contains it.
+规则适用于每个软件包内部定位器，包括能力提供方工厂和处置器引用。软件包内部定位器仅是规范修订版本根相对于目录的 JSON 字符串外加在适用情况下的符号和贡献运行时执行模型标签。它包含没有内容摘要，经核实的修订版本标识，来源决定权，信任事实，Product 事实或被接受的用途标识。宿主在发布之后才将该相对定位器与 `PublishedPluginPackage`/`VerifiedRevisionHandle` 结合，并将软件包摘要附加于由宿主负责的组，候选项，证据，并解决符号视图。不含软件包字节的声明含有它的软件包树的摘要。
 
-`package_source_identity` remains the installation/trust fact currently stored
-as `PluginSourceBinding.source_identity` and `PluginSourceTrust.source_identity`.
-PLC1B may expose a less ambiguous typed property without rewriting the durable
-lockfile field. It must not create a second persisted identity with the same
-meaning.
+`package_source_identity` 仍然是目前作为 `PluginSourceBinding.source_identity` 和 `PluginSourceTrust.source_identity` 储存的 installation/trust 事实。PLC1B 可能会在不重写持久化锁文件字段的情况下暴露一个不太模糊的有类型的属性。它绝不能产生具有相同含义的第二个持续存在的标识。
 
-## Strict Canonical JSON Profile
+## 严格规范 JSON 配置
 
-Every PLC1B wire record and fingerprint input uses the existing declaration
-canonical JSON profile:
+每个 PLC1B 传输记录和指纹输入使用现有的声明规范 JSON 配置：
 
 ```text
 UTF-8
@@ -76,271 +39,156 @@ ensure_ascii=True
 no Unicode normalization
 ```
 
-Strict decoding rejects a UTF-8 BOM, duplicate object keys, unknown or omitted
-fields, boolean values in integer fields, NaN/Infinity, unpaired Unicode
-surrogates, null unless that exact schema field explicitly permits it, and a
-non-supported version or union tag. In particular, nullable alternatives cannot
-stand in for a tagged union arm; the Provider payload's required `disposer`
-field is the explicit `SymbolReference v2 | null` exception.
-`PluginDeclarationDocument` bytes must equal their canonical re-encoding; thus
-whitespace, key-order, escape, or trailing-newline variants are not alternate
-accepted encodings. `documentBytesDigest` is SHA-256 of those exact verified
-bytes. Semantic declaration and candidate fingerprints are separate logical
-identities and never substitute for the bytes digest.
+严格的解码拒绝一个 UTF-8 BOM，重复对象键，未知或省略字段，整数字段的布尔值，NaN/Infinity，未发售的 Unicode 代词，除非该精确的模式字段明确允许，无效，且不支持的版本或联盟标签。特别是，无法替代贴有标签的工会臂；Provider 载荷要求的 `disposer` 字段是明确的 `SymbolReference v2 | null` 异常。`PluginDeclarationDocument` 字节必须等于其规范重编码；因此，白空，键命令，逃逸或后继的新线变体不是替代接受的编码。`documentBytesDigest` 是那些精确核实的字节中的 SHA-256。语义声明和候选项指纹是独立的逻辑标识，从不取代字节摘要。
 
-The PLC1B engine ceilings are part of this version: one declaration document is
-at most 4,194,304 bytes, contains at most 1,024 declarations, and has JSON
-nesting depth at most 64, counting the root object as depth 1 and incrementing
-once for each entered object or array. The strict manifest boundary applies duplicate-key
-detection before extracting `contributions`; typed Index/Source codec errors
-retain their exact diagnostic instead of being collapsed into a generic
-manifest error. These are hard safety ceilings, not Product configuration.
+PLC1B 引擎上限是这个版本的一部分：一个声明文档最多为 4,194,304 字节，包含最多为 1,024 声明，并且拥有最多为 64 的 JSON 巢穴深度，计算根对象为深度 1，每个输入的对象或阵列一次递增。严格的清单边界在提取 `contributions` 前采用重复键检测；有类型的 Index/Source 编解码器错误保留了精确的诊断，而不是崩溃成通用的清单错误。这些是硬安全性的上限，而不是 Product 配置。
 
-One private low-level `StrictPluginJsonCodec` in
-`loushang.harness.resources.plugins._strict_json` owns UTF-8/BOM/constant/
-duplicate-key/depth decoding and canonical re-encoding. `PluginManifestParser`
-uses it with canonical-byte equality disabled, then passes the decoded Index to
-the strict Index codec. `PluginDeclarationDocumentCodec`, colocated with the
-low-level declaration records under `resources.plugins`, uses the same primitive
-with canonical-byte equality required. The higher
-`PluginDeclarationCoordinator` imports neither `json` nor a raw JSON decoder:
-its one document-group read is exactly one receiver-qualified
-`VerifiedRevisionHandle.open_file()` call, after which it calls
-`PluginDeclarationDocumentCodec.decode_bytes()`. It never calls `Path.open`,
-`read_text`, `read_bytes`, or another byte helper.
+`loushang.harness.resources.plugins._strict_json` 中一个私有低级 `StrictPluginJsonCodec` 拥有 UTF-8/BOM/constant / 重复的 key/depth 解码和规范重编码。`PluginManifestParser` 与规范字节平等被禁用后使用，然后将解码索引通过严格的索引编解码器。`PluginDeclarationDocumentCodec`，与 `resources.plugins` 下的低位声明记录合用同一原始，需要规范字节平等。较高的 `PluginDeclarationCoordinator` 导入既不是 `json`，也不是生的 JSON 解码器：它的一个文档组读取的正是一个合格接收的 `VerifiedRevisionHandle.open_file()` 调用，之后是调用 `PluginDeclarationDocumentCodec.decode_bytes()`。从来没有调用 `Path.open`，`read_text`，`read_bytes` 或者另一个字节辅助函数。
 
-This boundary is frozen by an exact import/call edge, not by a decoder-name
-heuristic. The Coordinator isolates byte ingress in one private
-`_read_and_decode_document(handle: VerifiedRevisionHandle, locator)` method.
-That method contains exactly one `handle.open_file(locator)`, one read from the
-returned stream, and one direct
-`PluginDeclarationDocumentCodec.decode_bytes(verified_bytes)` call; it accepts
-no reader or decoder callback and makes no other call. `decode_bytes` is the
-stateless class/static schema-codec entrypoint. The Coordinator stores no codec
-instance or codec-valued attribute, so there is no constructor injection,
-instance rebinding, property, or dynamic override seam. The Coordinator
-directly and without an alias imports that codec from
-`resources.plugins.declarations` and `VerifiedRevisionHandle` from
-`resources.plugins.revisions`; neither imported name may be rebound.
-The Coordinator module permits no wildcard import, because its exported names
-could shadow either exact boundary binding.
-## Exact PLC1B Wire Records
+这个边界是由精确的 import/call 边缘冻结的，而不是由解码器名称的 heuristic 冻结。协调器将字节内侵隔离在一个私有 `_read_and_decode_document(handle: VerifiedRevisionHandle, locator)` 方法中。方法中正好包含一个 `handle.open_file(locator)`，一个从返回的流读取和一个直接 `PluginDeclarationDocumentCodec.decode_bytes(verified_bytes)` 调用；它不接受读取器或解码器回调，也不产生其他调用。`decode_bytes` 为无状态 class/static 模式编解码器入口。协调器存储 no 编解码器实例或编解码器值属性，所以没有构建器注入，实例重新绑定，属性或动态覆盖扩展接口。协调器直接且无别名导入，编解码器来自 `resources.plugins.declarations`，`VerifiedRevisionHandle` 来自 `resources.plugins.revisions`；输入的名称都不可能反弹。协调器模块不允许使用导入通配符，因为其导出的名称可以影子精确的边界绑定。
+## 精确 PLC1B 传输记录
 
-All object field sets below are exact. Lists described as sorted must already be
-in that order on input; the decoder does not silently reorder wire bytes.
+下面的所有对象字段都准确无误。所分类的清单必须已经按输入的顺序排列；解码器不会默默地重排传输字节。
 
 ### `PluginDeclarationSource` v1
 
-The `document` arm has exactly:
+`document` 的手臂有：
 
-| Key | Type/value |
+| 键 | 类型/值 |
 | --- | --- |
 | `kind` | `"document"` |
-| `locator` | non-empty canonical revision-root-relative contained JSON string; no digest or source authority |
+| `locator` | 非空规范修订版本根目录相对包含 JSON 字符串；无摘要或来源决定权 |
 | `mediaType` | `"application/vnd.loushang.plugin-declarations+json"` |
 | `schemaId` | `"loushang.plugin-declaration-document"` |
-| `schemaVersion` | integer `1` |
-| `sourceVersion` | integer `1` |
+| `schemaVersion` | 整数 `1` |
+| `sourceVersion` | 整数 `1` |
 
-The `in_process` arm has exactly:
+`in_process` 的手臂有：
 
-| Key | Type/value |
+| 键 | 类型/值 |
 | --- | --- |
-| `entrypoint` | canonical contained `relative/module.py:symbol` entrypoint |
+| `entrypoint` | 规范包含 `relative/module.py:symbol` 入口 |
 | `kind` | `"in_process"` |
-| `sourceVersion` | integer `1` |
+| `sourceVersion` | 整数 `1` |
 
-The source descriptor does not contain package revision or contributed-runtime
-factory/service execution model.
+来源描述符不包含软件包修订版本或贡献运行时 factory/service 执行模型。
 
-### Package-internal Capability Provider payload v2
+### 包内能力提供方载荷 v2
 
-PLC1B advances the unpublished `CapabilityProviderDeclarationPayload` to v2.
-Its `factory` and optional `disposer` use exact `PluginSymbolReference` v2
-objects with these fields:
+PLC1B 将未公布的 `CapabilityProviderDeclarationPayload` 推进到 v2. 它的 `factory` 和可选 `disposer` 使用带有这些字段的精确 `PluginSymbolReference` v2 对象：
 
-| Key | Type/value |
+| 键 | 类型/值 |
 | --- | --- |
-| `executionModel` | exact contributed-runtime tag `"in_process"` |
-| `path` | non-empty canonical contained revision-root-relative Python path string |
-| `symbol` | non-empty canonical symbol string |
-| `symbolReferenceVersion` | integer `2` |
+| `executionModel` | 确切贡献 -- -- 运行时标签 `"in_process"` |
+| `path` | 非空规范包含修订版本根相对于目录的 Python 路径字符串 |
+| `symbol` | 非空规范符号字符串 |
+| `symbolReferenceVersion` | 整数 `2` |
 
-The payload v2 has exactly:
+载荷 v2 有确切的：
 
-| Key | Type/value |
+| 键 | 类型/值 |
 | --- | --- |
-| `bindingInputs` | strict JSON object exactly equal to the selected Index item's package-default `configuration` |
-| `disposer` | required key; exact SymbolReference v2 object or JSON `null` |
-| `factory` | exact SymbolReference v2 object |
-| `payloadVersion` | integer `2` |
-| `provider` | exact `CapabilityBundleProvider` owner-schema object |
+| `bindingInputs` | 严格 JSON 对象完全等于选定的索引项目的软件包默认 `configuration` |
+| `disposer` | 所需键；精确的 SymbolReference v2 对象或 JSON `null` |
+| `factory` | 精确 SymbolReference v2 对象 |
+| `payloadVersion` | 整数 `2` |
+| `provider` | 精确的 `CapabilityBundleProvider` 负责方模式对象 |
 
-V2 removes the redundant v1 `configurationFingerprint`: the domain-wrapped
-`reservationFingerprint` already binds package-default configuration, while
-`configurationMapFingerprint` separately binds Product-effective configuration
-after publication. Missing `disposer`, a null `factory`, or a null/unknown peer
-field fails the exact diagnostics below. Neither the payload nor either symbol
-reference contains `packageDigest`. Host
-validation binds every reference to the selected package's exact content digest
-and the Index item's `contributionExecutionModel` before a resolved-symbol view
-can exist. This is structural provenance validation only; symbol resolution,
-callable loading and import remain deferred to the Component Host. The
-unpublished payload/symbol-reference v1 shapes fail closed; no source-kind-
-specific decoder or compatibility alias remains.
+V2 移除了冗余的 v1 `configurationFingerprint`：领域包装的 `reservationFingerprint` 已经绑定软件包默认配置，而 `configurationMapFingerprint` 则在发布之后单独绑定 Product 有效的配置。缺少 `disposer`，一个无效的 `factory` 或 null/unknown 对等字段失败了下面准确的诊断信息。载荷或符号引用都没有包含 `packageDigest`。宿主校验在解析符号视图存在之前，将每个引用绑定在所选软件包的精确内容摘要和索引项的 `contributionExecutionModel` 上。这仅仅是结构来源信息校验；符号解析，可调用对象装载和导入仍然被推迟到组件宿主。未公布的 payload/symbol 引用 v1 形状为失败时拒绝操作；无来源 - kind 特有解码器或兼容性化名残存。
 
 ### `PluginContributionIndex` v2
 
-The envelope has exactly `items` and `version`, with `version: 2`. `items` is
-sorted by contribution `id`, contains no duplicate ID, and each item has exactly:
+消息封装有 `items` 和 `version` 的精确值，与 `version: 2` 的精确值。`items` 按贡献 `id` 排序，不包含重复 ID，每个项目有：
 
-| Key | Type |
+| 键 | 类型 |
 | --- | --- |
-| `configuration` | strict JSON object containing no secret material |
-| `contributionExecutionModel` | exact `"data_only"` or `"in_process"` contributed-runtime tag; `capability_provider` and the exact-owner `continuity_provider` require `"in_process"`, while `resource_item`, `tool_pack`, and `command_pack` require `"data_only"` |
-| `declarationSource` | exact `PluginDeclarationSource` v1 object |
-| `id` | canonical contribution ID |
-| `kind` | supported contribution-kind tag |
-| `owner` | canonical exact-owner ID |
-| `requestedAuthorities` | sorted unique string list |
-| `required` | boolean |
+| `configuration` | 含有无敏感信息材料的严格 JSON 对象 |
+| `contributionExecutionModel` | 准确的 `"data_only"` 或 `"in_process"` 贡献项运行时标签；`capability_provider` 和准确的负责方 `continuity_provider` 需要 `"in_process"`，而 `resource_item`，`tool_pack` 和 `command_pack` 则需要 `"data_only"` |
+| `declarationSource` | 精确 `PluginDeclarationSource` v1 对象 |
+| `id` | 规范的贡献项 ID |
+| `kind` | 已支持的贡献项实物标签 |
+| `owner` | 规范准确负责方 ID |
+| `requestedAuthorities` | 排序独有的字符串列表 |
+| `required` | 布尔 |
 
-`sourceDescriptorFingerprint` is derived from `declarationSource`; it is not a
-second stored peer field. The item fingerprint becomes the v2
-`reservationFingerprint` and contains neither package revision nor evidence.
-`indexFingerprint` is a Host-derived inspection/conformance identity for the
-exact envelope; it is not stored inside the Index, used as a reservation, or
-accepted in place of item-level validation.
+`sourceDescriptorFingerprint` 来源于 `declarationSource`；这不是第二个存储的对等字段。项指纹成为项 v2 `reservationFingerprint`，既不含项软件包修订版本，也不含项证据。`indexFingerprint` 是宿主衍生的 inspection/conformance 标识，用于准确的消息封装；它不储存在索引内，不用作保留，也不被接受为校验级。
 
-`contributionExecutionModel` is the package security envelope's independent
-authority. It is not inferred from `declarationSource.kind` or copied from an
-owner payload. Capability Provider factory/disposer references must exact-match
-it; thus a document source may safely declare an in-process Provider factory
-without making document decoding executable.
+`contributionExecutionModel` 是软件包安全消息封装的独立决定权。它不能从 `declarationSource.kind` 中推断，也不能从负责方载荷中推断。能力提供方 factory/disposer 引用必须精确匹配；因此，来源文档可以安全地声明一个进程内 Provider 工厂，而无需做文件解码可执行文件。
 
 ### `PluginDeclaration` v2
 
-Each declaration has exactly:
+每个声明都有：
 
-| Key | Type/value |
+| 键 | 类型/值 |
 | --- | --- |
-| `contributionId` | canonical contribution ID |
-| `irVersion` | integer `2` |
-| `kind` | exact reserved contribution kind |
-| `owner` | exact reserved owner ID |
-| `payload` | strict owner-schema JSON object |
-| `pluginId` | canonical Plugin ID |
-| `reservationFingerprint` | lowercase SHA-256 from the exact domain-wrapped reservation algorithm below |
-| `sourceDescriptorFingerprint` | lowercase SHA-256 from the exact domain-wrapped source algorithm below |
-| `sourceKind` | `"document"` or `"in_process"`, matching the descriptor |
+| `contributionId` | 规范的贡献项 ID |
+| `irVersion` | 整数 `2` |
+| `kind` | 确切的保留贡献项种类 |
+| `owner` | 准确的预留负责方 ID |
+| `payload` | 严格负责方模式 JSON 对象 |
+| `pluginId` | 规范 Plugin ID |
+| `reservationFingerprint` | 小写 SHA-256 来自下面的精确领域包装保留算法 |
+| `sourceDescriptorFingerprint` | 小写 SHA-256 从准确的领域将来源算法拼接到下面 |
+| `sourceKind` | `"document"` 或 `"in_process"`，匹配描述符 |
 
-The declaration contains no package/revision, Product, scope, policy, group,
-approval, decision, receipt, evidence, or accepted-use field. Host validation
-exact-matches its three source/reservation fields to the selected Index item.
+声明包含没有 package/revision，Product，作用域，策略组，审批，决策，回执，证据或被接受的使用域。宿主校验精确地将其三个 source/reservation 字段与选定的索引项目匹配。
 
-### `resource_item` payload v1
+### `resource_item` 载荷 v1
 
-`resource_item` is one contribution kind with an independent owner-controlled
-subtype; no Resource subtype is a Plugin type, numeric type code, capability
-bit, executable Definition, Tool, Command, or Graph node. Its payload has
-exactly:
+`resource_item` 是一种具有独立负责方控制子类型的贡献品；无资源子类型是一个 Plugin 类型，数字类型代码，能力位，可执行文件定义，工具，命令或关系图节点。其载荷有：
 
-| Key | Type/value |
+| 键 | 类型/值 |
 | --- | --- |
-| `locator` | canonical contained revision-root-relative path |
-| `locatorKind` | exact `"file"` or `"directory"` |
-| `mediaType` | non-empty canonical media-type string |
-| `ownerNamespace` | canonical Resource owner namespace; exact-matches Declaration `owner` |
-| `payloadVersion` | integer `1` |
-| `resourceKind` | exact `"skill"`, `"prompt"`, `"method"`, `"theme"`, `"asset"`, or `"source"` |
-| `schemaId` | canonical owner-schema identifier |
-| `schemaVersion` | positive non-boolean integer |
+| `locator` | 规范包含修订版本根相对于目录的路径 |
+| `locatorKind` | 精确 `"file"` 或 `"directory"` |
+| `mediaType` | 非空规范介质类型字符串 |
+| `ownerNamespace` | 规范资源负责方命名空间; 精确比对声明 `owner` |
+| `payloadVersion` | 整数 `1` |
+| `resourceKind` | 准确的 `"skill"`，`"prompt"`，`"method"`，`"theme"`，`"asset"`或 `"source"` |
+| `schemaId` | 规范负责方模式标识符 |
+| `schemaVersion` | 正非布尔整数 |
 
-`skill` accepts either a directory locator or a file named `SKILL.md`;
-`prompt` and `method` require Markdown file locators; `theme` requires a JSON
-file locator. `asset` and raw `source` accept either exact locator kind and let
-their Resource owner interpret the declared media/schema identity. Host
-resolution exact-matches `locatorKind` through the accepted package's
-`VerifiedRevisionHandle.entry_kind()` without reading or publishing the
-Resource.
+`skill` 接受目录定位器或名称为 `SKILL.md` 的文件定位器；`prompt` 和 `method` 需要 Markdown 文件定位器；`theme` 需要一个 JSON 文件定位器。`asset` 和生 `source` 接受精确的定位类型，让它们的资源负责方解释所申报的 media/schema 标识。宿主解析精确比对 `locatorKind` 通过被接受的软件包的 `VerifiedRevisionHandle.entry_kind()` 不读或发布资源。
 
-The payload carries no package digest, Product/scope facts, executable symbol,
-live descriptor, registry, nested contribution, authority list, or copied
-configuration fingerprint. Its enclosing Candidate already binds the exact
-package digest and SourceGroup evidence; that group fingerprint transitively
-binds the closure-local effective `configurationMapFingerprint`. A
-`resource_item` Index reservation therefore requires
-`contributionExecutionModel: "data_only"` and an empty
-`requestedAuthorities` list. It may be declared by either document or
-preflighted in-process source, but the Resource itself is never executed by
-PLC1B-2.
+载荷搭载了没有软件包摘要，Product/scope 事实，可执行文件符号，实时描述符，注册表，巢贡献，决定权列表或复制配置指纹。其附件候选项已绑定了确切的软件包摘要和 SourceGroup 证据；指纹组可转动绑定闭合本地有效 `configurationMapFingerprint`。因此，`resource_item` 索引保留需要 `contributionExecutionModel: "data_only"` 和一个空的 `requestedAuthorities` 列表。它可由文件或飞行前的进程内来源宣布，但资源本身从未被 PLC1B-2 执行。
 
-### Catalog Consumer payload v1
+### 目录使用方载荷 v1
 
-`tool_pack` and `command_pack` are sibling contribution kinds sharing one
-strict Catalog Consumer primitive. The outer Declaration kind remains the only
-Tool-versus-Command tag; the payload does not repeat it as a peer type code.
-The `tool_pack` payload has exactly:
+`tool_pack` 和 `command_pack` 是同级模块贡献类型，共享一个严格的目录使用方原始。外部声明型仍然是唯一的工具型对命令标签型；载荷不作为对等类型代码重复。`tool_pack` 载荷有确切的：
 
-| Key | Type/value |
+| 键 | 类型/值 |
 | --- | --- |
-| `catalogId` | canonical owner-controlled Tool catalog identifier |
-| `catalogRevision` | positive non-boolean pinned catalog revision |
-| `ownerNamespace` | canonical Tool owner namespace; exact-matches Declaration `owner` |
-| `payloadVersion` | integer `1` |
-| `requirements` | Capability-ID-sorted unique list of exact `CapabilityRequirement` records |
-| `tools` | non-empty sorted unique list of canonical Tool identities |
+| `catalogId` | 规范负责方控制工具目录标识符 |
+| `catalogRevision` | 肯定非布尔绑定目录修订版本 |
+| `ownerNamespace` | 规范工具负责方命名空间; 精确比对声明 `owner` |
+| `payloadVersion` | 整数 `1` |
+| `requirements` | 能力 ID-sorted 唯一准确的 `CapabilityRequirement` 记录列表 |
+| `tools` | 非空排序的规范工具标识唯一列表 |
 
-The `command_pack` payload substitutes these two exact fields and otherwise
-uses the same record:
+`command_pack` 载荷取代了这两个精确的字段，否则使用相同的记录：
 
-| Key | Type/value |
+| 键 | 类型/值 |
 | --- | --- |
-| `catalogId` | canonical owner-controlled Command catalog identifier |
-| `catalogRevision` | positive non-boolean pinned catalog revision |
-| `commands` | non-empty sorted unique list of canonical Command identities |
-| `ownerNamespace` | canonical Command owner namespace; exact-matches Declaration `owner` |
-| `payloadVersion` | integer `1` |
-| `requirements` | Capability-ID-sorted unique list of exact `CapabilityRequirement` records |
+| `catalogId` | 规范负责方控制命令目录标识符 |
+| `catalogRevision` | 肯定非布尔绑定目录修订版本 |
+| `commands` | 非空排序的规范命令标识唯一列表 |
+| `ownerNamespace` | 规范命令负责方命名空间; 精确比对声明 `owner` |
+| `payloadVersion` | 整数 `1` |
+| `requirements` | 能力 ID-sorted 唯一准确的 `CapabilityRequirement` 记录列表 |
 
-Each requirement has exactly `binding`, `capability`, `compatibleContract`,
-`facets`, and `optional`. `capability` and every facet are canonical
-identifiers; `binding` is `"direct"` or `"stable_reference"`;
-`compatibleContract` has exact positive non-boolean integer `minimum` and
-`maximum` fields with `maximum >= minimum`; `facets` is a non-empty sorted
-unique string list; and `optional` is boolean. These requirement facets are the
-only Capability-use request in the payload. Duplicate Capability identities
-within one pack fail instead of being merged. The inert codec performs no
-transitive Graph walk; PLC4 passes owner-normalized requirements to the existing
-Graph Planner through the Product Consumer-root compiler.
+每个要求都有准确的 `binding`，`capability`，`compatibleContract`，`facets` 和 `optional`。`capability` 和每个侧面都是规范识别符；`binding` 为 `"direct"` 或 `"stable_reference"`；`compatibleContract` 有精确的正非布尔整数 `minimum` 和 `maximum` 字段与 `maximum >= minimum`；`facets` 是一个非空排序的独有字符串列表；`optional` 是布尔的。这些要求方面是载荷中唯一的能力使用请求。在一个包内复制能力标识失败，而不是合并。惰性编解码器不执行中转关系图行走；PLC4 通过 Product 使用方根目录编译器将负责方正常化的要求传递给现有的关系图规划器。
 
-One internal `plugin_authoring.capability_requirement` codec owns the shared
-contract-range and requirement wire mapping. Capability Provider and Catalog
-Consumer codecs are sibling clients of it; neither imports the other and no
-second Tool-specific or Command-specific requirement parser exists.
+一个内部 `plugin_authoring.capability_requirement` 编解码器拥有共享的契约距离和要求传输映射。能力提供方和目录使用方编解码器是其中的同级模块客户端；既不存在导入，也不存在第二个工具特有或命令特有要求 parser。
 
-Both contribution kinds require `contributionExecutionModel: "data_only"` and
-an empty `requestedAuthorities` list. Catalog identity/revision, item IDs, and
-requirements are strict data only. The payload contains no activation choice,
-Resource locator, Tool schema/handler, Command callback, Provider, admission,
-registry, service bag, Graph, Session, executable symbol, package digest, or
-configuration fingerprint. Product selection owns activation. PLC1B-3 is
-catalog-reference-only; a future owner-approved executable or file-backed
-definition requires a separately versioned owner schema and cannot be smuggled
-through these fields. A separate `resource_item` may hold source bytes, but it
-does not mint the Tool or Command identity.
+两种贡献类型都需要 `contributionExecutionModel: "data_only"` 和一个空的 `requestedAuthorities` 列表。目录 identity/revision，项目 IDs 和要求只是严格的数据。载荷包含没有激活选择，资源定位器，工具 schema/handler，命令回调，Provider，准入，注册表，服务袋，关系图，Session，可执行文件符号，软件包摘要或配置指纹。Product 选择拥有激活。PLC1B-3 是目录引用仅；未来的负责方批准的可执行文件或文件支持定义需要单独版本的负责方模式，并且不能通过这些字段走私。单独的 `resource_item` 可能持有来源字节，但不会薄荷工具或命令标识。
 
 ### `PluginDeclarationDocument` v1
 
-The envelope has exactly `declarations` and `documentVersion`, with
-`documentVersion: 1`. `declarations` is non-empty, contains exact Declaration v2
-objects, and is strictly sorted by `(pluginId, contributionId)`. It must equal
-the complete indexed closure for that one document source; Product selection
-may later emit only its selected candidate subset.
+消息封装有 `declarations` 和 `documentVersion` 的精确值，与 `documentVersion: 1` 的精确值。`declarations` 是非空的，包含精确的声明 v2 对象，并且由 `(pluginId, contributionId)` 严格排序。必须对来源号文件的完整索引闭合进行等值；Product 选择以后可能只发出其选定的候选项子集。
 
 ### `PluginExecutionApprovalSubject` v2
 
-The exact subject fields are:
+准确的主题字段为：
 
 ```text
 ambientHostAuthority
@@ -363,33 +211,30 @@ sourceTrustClass
 sourceTrustPolicyRevision
 ```
 
-The strict field constraints are:
+严格的实地限制是：
 
-| Key | Type/value |
+| 键 | 类型/值 |
 | --- | --- |
-| `ambientHostAuthority` | boolean derived from the accepted execution posture; PLC1B `in_process` Subject is `true` |
-| `allowedAuthorityCeiling` | sorted unique list of non-empty authority strings |
-| `configurationMapFingerprint` | lowercase SHA-256 |
-| `dependencyLockDigest` | lowercase SHA-256 |
-| `entrypoint` | exact canonical contained entrypoint from the Source descriptor |
-| `instanceRevisionRef` | exact `{instanceId, pluginId, revision}`; non-empty string IDs, matching `pluginId`, positive non-boolean integer revision |
-| `packageContentDigest` | lowercase SHA-256 |
-| `packageSourceIdentity` | non-empty installation/trust identity string |
-| `pluginId`, `productId`, `scopeId`, `policyRevision` | non-empty canonical identity/revision strings |
-| `requestedAuthorities` | sorted unique list of non-empty strings; subset of `allowedAuthorityCeiling` |
-| `reservationClosureFingerprint` | lowercase SHA-256 |
-| `schemaVersion` | integer `2` |
-| `sourceDescriptorFingerprint` | lowercase SHA-256 |
-| `sourceTrustClass`, `sourceTrustPolicyRevision` | non-empty strings from the accepted trust snapshot |
+| `ambientHostAuthority` | 布尔来自公认的执行姿态；PLC1B `in_process` 主题为 `true` |
+| `allowedAuthorityCeiling` | 排序了非空决定权字符串的独有列表 |
+| `configurationMapFingerprint` | 小写 SHA-256 |
+| `dependencyLockDigest` | 小写 SHA-256 |
+| `entrypoint` | 准确规范包含入口从来源描述符 |
+| `instanceRevisionRef` | 准确的 `{instanceId, pluginId, revision}`；非空字符串 IDs，匹配 `pluginId`，正非布尔整数修订版本 |
+| `packageContentDigest` | 小写 SHA-256 |
+| `packageSourceIdentity` | 非空 installation/trust 标识字符串 |
+| `pluginId`、 `productId`、 `scopeId`、 `policyRevision` | 非空规范 identity/revision 字符串 |
+| `requestedAuthorities` | 排序了非空字符串的独特列表；`allowedAuthorityCeiling` 的子集 |
+| `reservationClosureFingerprint` | 小写 SHA-256 |
+| `schemaVersion` | 整数 `2` |
+| `sourceDescriptorFingerprint` | 小写 SHA-256 |
+| `sourceTrustClass`、 `sourceTrustPolicyRevision` | 接受的信任快照的非空字符串 |
 
-Every repeated Subject field is derived from and must exact-match its one
-`PluginDeclarationSourceProposal`; a caller cannot independently assemble the
-record. The subject contains no `preflightUseId`: approval may be recorded
-before an accepted attempt exists.
+重复的每个主题字段均来自并必须精确匹配其一个 `PluginDeclarationSourceProposal`；调用方无法独立组装记录。本科目不含 `preflightUseId`：在接受的尝试存在之前，审批可以录制。
 
-### `PluginExecutionDecisionRecord` v2 selection view
+### `PluginExecutionDecisionRecord` v2 选择视图
 
-The strict PLC1B selection view has exactly:
+严格的 PLC1B 选择视图有：
 
 ```text
 decisionId
@@ -400,18 +245,11 @@ subjectDigest
 subjectSchemaVersion
 ```
 
-`decisionId` and `policyRevision` are non-empty strings, `subjectDigest` is a
-lowercase SHA-256, `disposition` is exactly `"approved"` or `"denied"`, and both
-version fields are non-boolean integers equal to `2`. Policy revision, subject
-schema version, and digest must exact-match the queried Subject. This is a typed
-read-only view projected by the Approval owner; it is not another approval
-store or record authority. PAP2 makes its backing
-`PluginApprovalDecisionRecord` durable and must resolve and consume that generic
-record before declaration import.
+`decisionId` 和 `policyRevision` 是非空字符串，`subjectDigest` 是小写 SHA-256，`disposition` 是正 `"approved"` 或 `"denied"`，两个版本字段都是等于 `2` 的非布尔整数。策略修订版本，主题模式版本和摘要必须精确匹配被询问的主题。这是审批负责方预测的有类型的只读视图；这不是另一个审批存储或记录决定权。PAP2 提供了 `PluginApprovalDecisionRecord` 持久化的支持，必须在声明导入之前解决并消耗该通用记录。
 
 ### `PluginDeclarationEvidence` v1
 
-The `document_decoded` arm has exactly:
+`document_decoded` 的手臂有：
 
 ```text
 declarationSetFingerprint
@@ -427,26 +265,13 @@ sourceGroupFingerprint
 sourceGroupId
 ```
 
-`kind` is `"document_decoded"`; `evidenceVersion` and
-`documentSchemaVersion` are non-boolean integers equal to `1`; every `*Digest`
-or `*Fingerprint` field is lowercase SHA-256; `preflightUseId` is 48 lowercase
-hexadecimal characters; and `sourceGroupId` is lowercase SHA-256. The Host
-constructs this record after reading canonical bytes through
-`VerifiedRevisionHandle.open_file()` and validating the complete closure. Its
-package, source, closure, group, and use fields exact-match the claimed group;
-they are not independently supplied by the decoder.
+`kind` 是 `"document_decoded"`；`evidenceVersion` 和 `documentSchemaVersion` 是等于 `1` 的非布尔整数；每个 `*Digest` 或 `*Fingerprint` 字段都是小写 SHA-256；`preflightUseId` 是 48 小写十六进制字符；和 `sourceGroupId` 为小写 SHA-256。宿主通过 `VerifiedRevisionHandle.open_file()` 读取规范字节并验证完整的闭合后构造了这个记录。其软件包、来源、闭合组，并使用与索赔组精确匹配的字段；它们不是由解码器独立提供的。
 
-The future `in_process_evaluated` arm uses the same common fields except the two
-document fields and additionally contains one exact
-`PluginExecutionConsumptionReceipt`. Its `kind` is
-`"in_process_evaluated"`. PLC1B recognizes the tag for fail-closed routing but
-cannot construct or accept this arm; PLC3 freezes and implements its remaining
-durable audit fields before adding executable ingress.
+未来的 `in_process_evaluated` 臂除了两个文件字段外，使用相同的常见字段，并额外包含一个准确的 `PluginExecutionConsumptionReceipt`。其 `kind` 为 `"in_process_evaluated"`。PLC1B 为失败时拒绝操作路由识别标签，但不能构造或接受这一臂；PLC3 在添加可执行文件入侵之前冻结并执行其剩余的持久化审计字段。
 
-### Candidate fingerprint v2
+### 候选项指纹 v2
 
-`PluginContributionCandidate` carries the exact Declaration and Evidence values,
-not a nullable `decisionId`. Its fingerprint is over this exact logical record:
+`PluginContributionCandidate` 带有准确的声明和证据值，而非无效的 `decisionId`。它的指纹超过了这个精确的逻辑记录：
 
 ```text
 domain: "loushang.plugin-contribution-candidate/v2"
@@ -456,115 +281,70 @@ declarationFingerprint
 evidenceFingerprint
 ```
 
-These inputs are mechanically recoverable from the Candidate's package ref,
-exact Declaration, and exact Evidence. Plugin/Product/scope/dependency identity
-is already transitively bound by Declaration or `sourceGroupFingerprint` and is
-not copied into an unreconstructable peer field. Because evidence contains
-`preflightUseId` and `sourceGroupId`, evidence from an aborted or expired
-accepted attempt cannot become a candidate in a later one. A document Candidate
-dataclass/projection contains no subject, decision, execution-use, or receipt
-field; PLC1B adds no Candidate wire codec.
+这些投入在机械上可以从候选项的软件包 ref 中回收，精确声明和精确证据。Plugin/Product/scope/dependency 标识已经以声明或 `sourceGroupFingerprint` 为过渡约束，并且没有复制到无法重建的对等字段。因为证据包含 `preflightUseId` 和 `sourceGroupId`，证据从被中止或过期接受的尝试不能在以后成为候选项。候选项 dataclass/projection 号文件没有主题、决策、执行使用或回执字段；PLC1B 加无候选项传输编解码器。
 
-Candidate construction is private to Resolver finalization and enforces all of
-these invariants before hashing: the package ref content digest equals Evidence
-`packageContentDigest`; Evidence was created for the same claimed
-SourceGroup/attempt/reservation closure and exact verified Batch; the
-Declaration fingerprint is a member of that Batch's validated declaration set;
-and Candidate `sourceGroupFingerprint` is derived only from that Evidence, not a
-peer caller value. Owner admission receives this trusted process-local
-projection; no public constructor may combine package A, declaration A, and
-evidence B.
+候选项构建是私有的到解析器最终敲定，并在散列前执行所有这些不变量：软件包 ref 内容摘要等于证据 `packageContentDigest`；证据是为同一索赔的 SourceGroup/attempt/reservation 闭合和准确核实的批次创建的；声明指纹是批次经过验证的声明集的成员；和候选项 `sourceGroupFingerprint` 只能从证据中得出，而不是对等的调用方值。负责方准入收到此可信任的进程本地投影；任何公共架构工都不得将软件包 A，声明 A 和证据 B 结合。
 
-## Exact Fingerprint Inputs
+## 精确指纹输入
 
-Every digest below is lowercase SHA-256 of the strict canonical bytes for one
-JSON object whose first listed member is descriptive only: canonical key sorting
-still determines the bytes. There is no raw-record hashing exception.
+下面的每个摘要都是一个 JSON 对象的严格规范字节中的小写 SHA-256，它的第一个上市成员只是描述：规范键排序仍然决定着字节。没有生的记录 hashing 异常。
 
-| Name | Domain and exact logical payload |
+| 名称 | 领域与精确逻辑载荷 |
 | --- | --- |
-| `sourceDescriptorFingerprint` | domain `loushang.plugin-declaration-source-descriptor/v1`; `source` = exact source wire record |
-| `indexFingerprint` | domain `loushang.plugin-contribution-index/v2`; `index` = exact Index v2 envelope |
-| `reservationFingerprint` | domain `loushang.plugin-contribution-reservation/v2`; `reservation` = exact v2 Index item |
-| `reservationClosureFingerprint` | domain `loushang.plugin-reservation-closure/v1`; `reservations` = contribution-ID-sorted `{contributionId, reservationFingerprint}` list |
-| `configurationMapFingerprint` | domain `loushang.plugin-group-configuration/v1`; `configurations` = the current SourceProposal/SourceGroup's complete reservation-closure projection, encoded as `(pluginId, contributionId)`-sorted exact Product-owned effective entries `{configuration, contributionId, pluginId}` |
-| `declarationFingerprint` | domain `loushang.plugin-declaration/v2`; `declaration` = exact Declaration v2 wire record |
-| `subjectDigest` | domain `loushang.plugin-execution-approval-subject/v2`; `subject` = exact Subject v2 wire record |
-| `sourceGroupFingerprint` | domain `loushang.plugin-declaration-source-group/v1`; exact fields `allowedAuthorityCeiling`, `ambientHostAuthority`, `configurationMapFingerprint`, `dependencyLockDigest`, `instanceRevisionRef`, `packageContentDigest`, `packageSourceIdentity`, `pluginId`, `policyRevision`, `productId`, `requestedAuthorities`, `reservationClosureFingerprint`, `scopeId`, `sourceDescriptorFingerprint`, `sourceTrustClass`, `sourceTrustPolicyRevision` |
-| `sourceGroupId` | domain `loushang.plugin-declaration-source-group-use/v1`; exact fields `preflightUseId`, `sourceGroupFingerprint` |
-| `declarationSetFingerprint` | domain `loushang.plugin-declaration-set/v2`; `declarations` = `(pluginId, contributionId)`-sorted `{contributionId, declarationFingerprint, pluginId}` list |
-| `evidenceFingerprint` | domain `loushang.plugin-declaration-evidence/v1`; `evidence` = exact evidence wire record |
-| `candidateFingerprint` | domain `loushang.plugin-contribution-candidate/v2`; exact fields `declarationFingerprint`, `evidenceFingerprint`, `packageContentDigest`, `sourceGroupFingerprint` |
+| `sourceDescriptorFingerprint` | 领域 `loushang.plugin-declaration-source-descriptor/v1`; `source` = 准确来源传输记录 |
+| `indexFingerprint` | 领域 `loushang.plugin-contribution-index/v2`; `index` = 准确的指数 v2 消息封装 |
+| `reservationFingerprint` | 领域 `loushang.plugin-contribution-reservation/v2`; `reservation` = 准确的 v2 索引项目 |
+| `reservationClosureFingerprint` | 领域 `loushang.plugin-reservation-closure/v1`; `reservations` = 贡献项- ID-sorted `{contributionId, reservationFingerprint}` 列表 |
+| `configurationMapFingerprint` | 领域 `loushang.plugin-group-configuration/v1`; `configurations` = 当前 SourceProposal/SourceGroup 的完整保留闭合投影，编码为 `(pluginId, contributionId)` - 排序精确 Product 负责有效条目 `{configuration, contributionId, pluginId}` |
+| `declarationFingerprint` | 领域 `loushang.plugin-declaration/v2`; `declaration` = 准确声明 v2 传输记录 |
+| `subjectDigest` | 领域 `loushang.plugin-execution-approval-subject/v2`; `subject` = 准确对象 v2 传输记录 |
+| `sourceGroupFingerprint` | 领域 `loushang.plugin-declaration-source-group/v1`; 精确字段 `allowedAuthorityCeiling`，`ambientHostAuthority`，`configurationMapFingerprint`，`dependencyLockDigest`，`instanceRevisionRef`，`packageContentDigest`，`packageSourceIdentity`，`pluginId`，`policyRevision`，`productId`，`requestedAuthorities`，`reservationClosureFingerprint`，`scopeId`，`sourceDescriptorFingerprint`，`sourceTrustClass`，`sourceTrustPolicyRevision` |
+| `sourceGroupId` | 领域 `loushang.plugin-declaration-source-group-use/v1`; 精确字段 `preflightUseId`、`sourceGroupFingerprint` |
+| `declarationSetFingerprint` | 领域 `loushang.plugin-declaration-set/v2`; `declarations` = `(pluginId, contributionId)` - 排序的 `{contributionId, declarationFingerprint, pluginId}` 列表 |
+| `evidenceFingerprint` | 领域 `loushang.plugin-declaration-evidence/v1`; `evidence` = 准确证据传输记录 |
+| `candidateFingerprint` | 领域 `loushang.plugin-contribution-candidate/v2`; 精确字段 `declarationFingerprint`，`evidenceFingerprint`，`packageContentDigest`，`sourceGroupFingerprint` |
 
-Repeated source-group/Subject fields use the Subject table's exact types and
-constraints. All `*Digest`/`*Fingerprint` values in this table are exactly 64
-lowercase hexadecimal characters; bool is never accepted as an integer; all
-identity/revision strings are non-empty; and every sorted list is unique on
-wire. `sourceGroupId`, Evidence and Candidate consume the recomputed upstream
-digest, never a noncanonical alias.
+重复的来源 group/Subject 字段使用主题表的精确类型和约束。此表中的所有 `*Digest`/`*Fingerprint` 值都是 64 小写十六进制字符；bul 从未被接受为整数；所有 identity/revision 字符串都是非空的；而每一个排序列表都是传输上独有的。`sourceGroupId`，证据和候选项消耗了重制的上游摘要，从未出现过非坎语化名。
 
-Each implementation fixture stores the complete canonical JSON bytes next to
-its fixed SHA-256 hex. The Candidate verifier recomputes all four logical inputs
-from the Candidate's own package/Declaration/Evidence fields. A receiver never
-accepts a caller-supplied declaration, subject, evidence, or candidate digest
-without recomputing it through this table.
+每个实现固定存储在其固定的 SHA-256 十六进制旁边的完整规范 JSON 字节。候选项验证器重新计算了候选项自身 package/Declaration/Evidence 字段的所有四个逻辑输入。一个接收器从不接受由调用方提供的声明，主体，证据或候选项摘要，不通过这个表重制。
 
-The following normative sentinels distinguish the wrapper algorithm from raw-
-record hashing. The Source wrapper canonical bytes are:
+以下规范的哨兵区分了包装器算法和原始的记录散列。来源包装规范字节为：
 
 ```json
 {"domain":"loushang.plugin-declaration-source-descriptor/v1","source":{"kind":"document","locator":"declarations/plugin.json","mediaType":"application/vnd.loushang.plugin-declarations+json","schemaId":"loushang.plugin-declaration-document","schemaVersion":1,"sourceVersion":1}}
 ```
 
-Their SHA-256 is
-`aec4eb58e83e5b4ee53392eee1881c358f75ca6c3d202c56c348a657edac6595`.
-Using that source digest and an all-zero reservation digest, the canonical
-generic Declaration wrapper bytes are shown below. Its opaque empty payload is
-only a hash-profile sentinel and does not claim Capability-owner admission:
+他们的 SHA-256 是 `aec4eb58e83e5b4ee53392eee1881c358f75ca6c3d202c56c348a657edac6595`。使用该来源摘要和全零保留摘要，规范通用声明包装字节如下所示。它的不透明空载荷只是一个哈希值配置哨兵，而不是声明能力负责方准入：
 
 ```json
 {"declaration":{"contributionId":"provider","irVersion":2,"kind":"capability_provider","owner":"coding.lsp","payload":{},"pluginId":"coding.lsp","reservationFingerprint":"0000000000000000000000000000000000000000000000000000000000000000","sourceDescriptorFingerprint":"aec4eb58e83e5b4ee53392eee1881c358f75ca6c3d202c56c348a657edac6595","sourceKind":"document"},"domain":"loushang.plugin-declaration/v2"}
 ```
 
-Their SHA-256 is
-`2fe5d856380b78228e5d3baeb5227598e19268f403c4765e12e99e2567381217`.
-The executable Source wrapper used by the Subject sentinel has canonical bytes:
+他们的 SHA-256 是 `2fe5d856380b78228e5d3baeb5227598e19268f403c4765e12e99e2567381217`。主题寄点使用的可执行文件来源包装器有规范字节：
 
 ```json
 {"domain":"loushang.plugin-declaration-source-descriptor/v1","source":{"entrypoint":"definition.py:define","kind":"in_process","sourceVersion":1}}
 ```
 
-Their SHA-256 is
-`c24ebbab018030bda115eee4257003ef8ac86423faa480fe158bce31fc0377b7`.
-The complete, cross-field-valid Subject sentinel canonical bytes are:
+他们的 SHA-256 是 `c24ebbab018030bda115eee4257003ef8ac86423faa480fe158bce31fc0377b7`。完整的，跨战地验证对象的 Sentinel 规范字节为：
 
 ```json
 {"domain":"loushang.plugin-execution-approval-subject/v2","subject":{"allowedAuthorityCeiling":["process.launch"],"ambientHostAuthority":true,"configurationMapFingerprint":"1111111111111111111111111111111111111111111111111111111111111111","dependencyLockDigest":"2222222222222222222222222222222222222222222222222222222222222222","entrypoint":"definition.py:define","instanceRevisionRef":{"instanceId":"coding.lsp@product","pluginId":"coding.lsp","revision":1},"packageContentDigest":"3333333333333333333333333333333333333333333333333333333333333333","packageSourceIdentity":"registry:example","pluginId":"coding.lsp","policyRevision":"policy-1","productId":"coding","requestedAuthorities":["process.launch"],"reservationClosureFingerprint":"4444444444444444444444444444444444444444444444444444444444444444","schemaVersion":2,"scopeId":"workspace","sourceDescriptorFingerprint":"c24ebbab018030bda115eee4257003ef8ac86423faa480fe158bce31fc0377b7","sourceTrustClass":"registry_signed","sourceTrustPolicyRevision":"trust-1"}}
 ```
 
-Their SHA-256 is
-`cfa8e2bbeb73cc55c4e67149c4d6bc0b452b7d93c9d76bfa2bb610a3ebd330fb`.
-The Candidate sentinel canonical bytes are:
+他们的 SHA-256 是 `cfa8e2bbeb73cc55c4e67149c4d6bc0b452b7d93c9d76bfa2bb610a3ebd330fb`。候选项哨点规范字节为：
 
 ```json
 {"declarationFingerprint":"2fe5d856380b78228e5d3baeb5227598e19268f403c4765e12e99e2567381217","domain":"loushang.plugin-contribution-candidate/v2","evidenceFingerprint":"5555555555555555555555555555555555555555555555555555555555555555","packageContentDigest":"3333333333333333333333333333333333333333333333333333333333333333","sourceGroupFingerprint":"6666666666666666666666666666666666666666666666666666666666666666"}
 ```
 
-Their SHA-256 is
-`bab38106e94908a0e7385da2c5576aa3ce0898348a0521aec1c83d3d8732fb3c`.
+他们的 SHA-256 是 `bab38106e94908a0e7385da2c5576aa3ce0898348a0521aec1c83d3d8732fb3c`。
 
-## Contribution Semantic Fingerprint v1
+## 语义学指纹 v1
 
-`PluginContributionSemanticFingerprint` is the separate pre-owner/pre-Host
-conformance diagnostic defined by UPA. The declaration compiler is its sole
-constructor. Callers provide one `PluginDeclaration`; they cannot separately
-supply a schema identity, schema version, catalog identity, catalog revision,
-or already-normalized payload. The compiler first decodes through the one
-strict kind-specific payload codec, exact-matches its owner facts, and then
-re-encodes that typed payload before hashing.
+`PluginContributionSemanticFingerprint` 是 UPA 定义的单独的前-owner/pre 宿主符合性诊断。声明编译器是其唯一的构建器。调用方提供一台 `PluginDeclaration`；它们不能单独提供模式标识，模式版本，目录标识，目录修订版本或已经正常的载荷。编译器首先通过一个严格的类型特异性的载荷编解码器解码，精确的比对它的负责方事实，然后在散列前重新编码有类型的载荷。
 
-Version 1 hashes the strict canonical JSON bytes of exactly this logical
-record (shown structurally rather than as golden canonical bytes):
+版本 1 哈希值严格的规范 JSON 字节完全这个逻辑记录(在结构上而不是作为金色规范字节)：
 
 ```text
 {
@@ -577,181 +357,70 @@ record (shown structurally rather than as golden canonical bytes):
 }
 ```
 
-The empty objects are illustrative typed-value positions, not permissive
-payloads. The exact projection is:
+空对象是说明性有类型的值位置，而不是允许性载荷。确切的投影是：
 
-| Contribution kind | `payloadSchema` | `catalogRevisions` |
+| 贡献项类别 | `payloadSchema` | `catalogRevisions` |
 | --- | --- | --- |
-| `resource_item` | exact payload `schemaId` and `schemaVersion`, under the exact-matched Resource owner namespace | `[]` |
-| `tool_pack` | `<Declaration owner>.tool-pack`, version equal to payload `payloadVersion` | one entry derived from exact payload `catalogId`/`catalogRevision` |
-| `command_pack` | `<Declaration owner>.command-pack`, version equal to payload `payloadVersion` | one entry derived from exact payload `catalogId`/`catalogRevision` |
-| `capability_provider` | `<Declaration owner>.capability-provider`, version equal to payload `payloadVersion` | `[]` |
-| `continuity_provider` | `harness.continuity.continuity-provider`, version equal to payload `payloadVersion` | `[]` |
+| `resource_item` | 精确载荷 `schemaId` 和 `schemaVersion`，在精确匹配的资源负责方命名空间下 | `[]` |
+| `tool_pack` | `<Declaration owner>.tool-pack`，版本等于载荷 `payloadVersion` | 确切载荷 `catalogId`/`catalogRevision` 得出的一个条目 |
+| `command_pack` | `<Declaration owner>.command-pack`，版本等于载荷 `payloadVersion` | 确切载荷 `catalogId`/`catalogRevision` 得出的一个条目 |
+| `capability_provider` | `<Declaration owner>.capability-provider`，版本等于载荷 `payloadVersion` | `[]` |
+| `continuity_provider` | `harness.continuity.continuity-provider`，版本等于载荷 `payloadVersion` | `[]` |
 
-Catalog records have exactly `catalog` and positive-integer `revision`, are
-identity-sorted, and reject duplicate identities. Empty catalog use is always
-the literal empty list. Schema and catalog facts therefore cannot drift from
-the payload through a peer argument. The algorithm uses the existing strict
-canonical JSON encoder: sorted keys, compact separators, `allow_nan: false`,
-`ensure_ascii: true`, UTF-8 hashing, and no Unicode normalization.
+目录记录的 `catalog` 和正整数 `revision` 是标识排序，并拒绝重复的标识。空目录使用总是字面上的空列表。因此，Schema 和目录事实不能通过对等参数从载荷漂移。该算法使用现有的严格的规范 JSON 编码器：排序了键，紧凑分离器，`allow_nan: false`，`ensure_ascii: true`，UTF-8 散列，没有 Unicode 正常化。
 
-For the fixed CJK Resource payload whose locator is `prompts/编码.md`, canonical
-bytes are:
+定位符为 `prompts/编码.md` 的固定 CJK 资源载荷，其规范字节如下：
 
 ```json
 {"catalogRevisions":[],"domain":"loushang.plugin-contribution-semantic/v1","kind":"resource_item","owner":"resources.prompt","payload":{"locator":"prompts/\u7f16\u7801.md","locatorKind":"file","mediaType":"text/markdown","ownerNamespace":"resources.prompt","payloadVersion":1,"resourceKind":"prompt","schemaId":"loushang.resource.prompt","schemaVersion":1},"payloadSchema":{"id":"loushang.resource.prompt","version":1}}
 ```
 
-Their SHA-256 is
-`4f2924b72efe84918324a0b37a3c70921b6584a8c390d343bd702d9791e4e1b1`.
-Otherwise identical locators containing precomposed `café` and combining
-`cafe\u0301` hash respectively to
-`ca6d0cda904d6289148c26acb48996a90dcfea9012b98ab4002bd3c7b5072928` and
-`df8f5399b527fa31a2a99fac3e7fb61e04ec057ed92a1fb2e7114f767c8d1023`.
-An unpaired surrogate fails the strict declaration-data boundary before any
-semantic digest can be produced.
+他们的 SHA-256 是 `4f2924b72efe84918324a0b37a3c70921b6584a8c390d343bd702d9791e4e1b1`。否则则包含预先编组的 `café` 和将 `cafe\u0301` 哈希值分别合并到 `ca6d0cda904d6289148c26acb48996a90dcfea9012b98ab4002bd3c7b5072928` 和 `df8f5399b527fa31a2a99fac3e7fb61e04ec057ed92a1fb2e7114f767c8d1023` 的完全相同的定位器。未发音的代词在产生任何语义摘要之前，会失败严格的声明数据边界。
 
-This diagnostic excludes the Declaration's `pluginId`/`contributionId`
-envelope fields, package revision, declaration source, reservation, execution
-evidence, Product/scope and admission facts. Exact semantic fields already
-inside a typed payload remain part of that payload; the compiler does not strip
-or reinterpret them. The diagnostic grants no identity, compatibility,
-selection, approval, owner admission, catalog resolution, binding, or
-execution authority and does not replace any fingerprint in the table above.
-Complete Declaration and Candidate fingerprints remain source/reservation/
-evidence-bound.
+此诊断不包括声明的 `pluginId`/`contributionId` 消息封装字段，软件包修订版本，声明来源，保留，执行证据，Product/scope 和准入事实。有类型的载荷内部的精确语义字段仍然是载荷的一部分；编译器不剥离或重新解释它们。诊断提供标识，兼容性，选择，审批，负责方准入，目录解析，绑定或执行权限等授权项，不取代上述表中的任何指纹。完整的声明和候选项指纹仍为 source/reservation / 证据带宽。
 
-## Preflight Context, Attempts, And Ownership
+## 预检上下文、尝试、与职责归属
 
-PLC1B introduces the pure data `PluginPreflightContextV1` with exactly
-`contextVersion: 1`, non-empty string `productId`, `scopeId`, and
-`policyRevision`, plus `instanceRevisionRefs`: a Plugin-ID-sorted non-empty
-tuple of exact `PluginInstanceRevisionRef` values. The Product
-composition input supplies exactly one ref for every selected Plugin ID and no
-extra ref; duplicate Plugin IDs, instance IDs, or refs fail closed. The exact
-sort key is `(pluginId, instanceId, revision)`. PLC1B validates complete
-one-to-one coverage and does not invent or persist these values. PLC2 makes the
-same identity durable and owns its lifecycle without changing its meaning or
-fingerprint.
+PLC1B 引入了纯数据的 `PluginPreflightContextV1`，精确的 `contextVersion: 1`，非空字符串 `productId`，`scopeId`和 `policyRevision`，加上 `instanceRevisionRefs`：一个 Plugin ID-sorted 非空的 Tuple，精确的 `PluginInstanceRevisionRef` 值。Product 装配输入为每个选定的 Plugin ID 配备了精确的1名裁判员，没有额外的裁判员；重复 Plugin IDs，实例 IDs 或 refs 失败时拒绝操作。确切的分类键是 `(pluginId, instanceId, revision)`。PLC1B 验证了完整的一对一覆盖，没有发明或坚持这些值。PLC2 做出相同的标识持久化，并拥有它的生命周期而不改变其意义或指纹。
 
-`PluginSelectionPlanV2` is the sole Product authority passed to `preflight()`.
-Its frozen process-local dataclass has exactly `planVersion: 2`, `context`,
-`selectedPluginIds`, `selectedContributions`, `sourceTrustSnapshots`,
-`effectiveConfigurationSet`, and `allowedAuthorityCeiling`. Plugin IDs and the
-authority ceiling are sorted unique non-empty string tuples; contributions are
-strictly `(pluginId, contributionId)`-sorted exact refs. It owns exactly one
-Context rather than peer `productId`/`scopeId`/policy arguments. A
-`PluginSourceTrustSnapshotV1` has exactly `trustSnapshotVersion: 1`, `pluginId`,
-`packageSourceIdentity`, `sourceTrustClass`, `sourceTrustPolicyRevision`, and
-boolean `trusted`; it must
-exact-match the published binding and completely cover the selected set. Only
-`trusted: true` may reach `pending_approval` or `accepted`; an untrusted source
-is `rejected` before decision lookup.
-Requested authorities are the sorted union of the complete source closure,
-must be a subset of the sorted Product ceiling, and both lists are bound into
-the group/Subject fingerprint. A plan with missing, extra, or duplicate refs,
-trust snapshots, or effective configuration entries is rejected. Published
-packages and bindings also form a unique one-to-one map by Plugin ID and exactly
-cover the Plan. SourceProposals are strictly unique and sorted by
-`(pluginId, sourceDescriptorFingerprint)`; one package/source key cannot be
-split or repeated.
+`PluginSelectionPlanV2` 是唯一传入 `preflight()` 的 Product 决定权。其冻结的进程本地数据类有 `planVersion: 2`，`context`，`selectedPluginIds`，`selectedContributions`，`sourceTrustSnapshots`，`effectiveConfigurationSet` 和 `allowedAuthorityCeiling` 的准确性。Plugin IDs 和决定权上限被排序为独特的非空弦拖曳；贡献项严格来说是 `(pluginId, contributionId)` -- -- 各种确切的参考。它拥有的完全是一个上下文而不是对等 `productId`/`scopeId`/策略参数。`PluginSourceTrustSnapshotV1` 有 `trustSnapshotVersion: 1`，`pluginId`，`packageSourceIdentity`，`sourceTrustClass`，`sourceTrustPolicyRevision` 和布尔 `trusted`；它必须精确匹配已出版的绑定并完全覆盖所选集。只有 `trusted: true` 才能达到 `pending_approval` 或 `accepted`；未信任的来源是决策查找之前的 `rejected`。要求的权限是完整来源闭合的排序结合，必须是排序的 Product 上限的一个子集，两个列表都被绑定在 group/Subject 指纹中。计划缺少，额外或重复的 refs，信任快照或有效的配置条目被拒绝。出版的软件包和绑定也组成了 Plugin ID 独一对一的映射，并精确覆盖计划。SourceProposals 是严格独特的，由 `(pluginId, sourceDescriptorFingerprint)` 进行排序；一个 package/source 键无法拆分或重复。
 
-The Product configuration owner performs all defaults, OEM/Product overrides,
-deletes, sensitivity classification, and secret resolution policy before
-preflight. PLC1B receives only the already-resolved frozen
-`PluginEffectiveConfigurationSetV1` with exactly
-`configurationSetVersion: 1` and `entries`. Each entry has exactly
-`configuration`, `contributionId`, and `pluginId`; entries are strictly sorted
-by `(pluginId, contributionId)` and exactly cover the union of every proposed
-source reservation closure in the Plan. For each SourceProposal/SourceGroup,
-PLC1B projects exactly the entries in that source's complete reservation
-closure and computes `configurationMapFingerprint` from that local sorted
-projection. There is no Plan-global configuration fingerprint and a group may
-not hash or retain another group's entries. Consequently changing only group B
-configuration does not change group A's configuration fingerprint, group
-fingerprint, Subject, or approval lookup key unless A and B are the same source
-closure. PLC1B validates and hashes these projections; it has no overlay,
-delete, merge, or sensitivity-classification algorithm and accepts no peer `overlays`
-argument. A secret value never enters this map. At any nesting depth, an object
-containing `$secretRef` must contain only that key, whose value is the exact
-tagged reference
-`{"$secretRef":{"authorityClass":...,"providerId":...,"referenceId":...,
-"rotationEpoch":...,"secretReferenceVersion":1}}`, where the first three
-values are non-empty strings and `rotationEpoch` is a non-negative non-boolean
-integer. PLC1B rejects malformed tagged references but cannot infer whether an
-ordinary JSON string is sensitive. The Product configuration owner must reject
-raw values at schema-sensitive paths before constructing the Set; the PLC1B
-integration fixture proves that owner handoff, while PLC1B fixtures prove only
-tag structure and that no resolved secret reaches its input, digest, or
-diagnostic.
+Product 配置负责方执行所有默认值，OEM/Product 的超载，删除，灵敏分类以及预检之前的敏感信息解析策略。PLC1B 只接收到已解冻的 `PluginEffectiveConfigurationSetV1`，与 `configurationSetVersion: 1` 和 `entries` 完全一致。每个条目都有 `configuration`，`contributionId` 和 `pluginId`；条目由 `(pluginId, contributionId)` 严格排序，并准确覆盖计划中每一个拟议来源保留的闭合的结合。对于每个 SourceProposal/SourceGroup，PLC1B 项目，来源的完全保留闭合中的条目准确，并从本地排序的投影中计算 `configurationMapFingerprint`。没有计划全球配置指纹，一个组可能不会哈希值或者保留另一个组的条目。因此，只更改 B 配置组并不改变变更组 A 的配置指纹，组指纹，主体或审批查找键，除非 A 和 B 是相同的来源闭合。PLC1B 验证和哈希值这些投影；它没有覆盖、删除、合并或敏感分类算法，不接受对等 `overlays` 参数。敏感信息值从未输入此映射。在任何筑巢深度，一个包含 `$secretRef` 的对象必须只包含该键，其值是精确标记的引用 `{"$secretRef":{"authorityClass":...,"providerId":...,"referenceId":..., "rotationEpoch":...,"secretReferenceVersion":1}}`，其中前三个值是非空字符串，而 `rotationEpoch` 是非负非布尔整数。PLC1B 拒绝标记错误的引用，但不能推断普通的 JSON 字符串是否敏感。Product 配置负责方在构建 Set 之前必须拒绝模式敏感的路径的原始值；PLC1B 集成固定图证明，负责方移交，而 PLC1B 固定图证明只有标签结构，而解析的敏感信息没有到达它的输入，摘要或诊断。
 
-Preflight has the single logical signature
-`preflight(packages, bindings, plan, decision_lookup)`. The
-`PluginExecutionDecisionLookupPort` is an Approval-owner read-only lookup by the
-exact Subject v2/`subjectDigest`; callers cannot supply a tuple or map of
-decisions. Its strict result is `missing` or `current(DecisionRecordV2)`. The
-Approval owner projects exactly one latest effective, unexpired, unrevoked,
-unconsumed record for that Subject; owner corruption yielding multiple current
-records is `rejected`, an effective denial is `denied`, and an already-consumed
-approval is `missing` rather than reusable. Before PAP2, the production
-`PendingOnlyPluginExecutionDecisionLookup`
-returns only missing/pending and therefore no executable source can produce an
-accepted token. A private test double may return a strict Decision v2 view only
-to prove pending/denied routing and the PLC1B mixed-source abort fence; it owns
-no store, consumption, import, receipt, or evidence path and is unavailable to
-production composition.
+预检拥有单一的逻辑符号 `preflight(packages, bindings, plan, decision_lookup)`。`PluginExecutionDecisionLookupPort` 是审批负责方只读查找乘以准确的主体 v2/`subjectDigest`；调用方不能提供决策的 Tuple 或映射。它的严格结果是 `missing` 或 `current(DecisionRecordV2)`。审批负责方项目是该主题的最新有效、未过期、未撤销、未消耗的记录项目；负责方腐败产生多流记录是 `rejected`，有效拒绝是 `denied`，已经消费的审批是 `missing` 而不是可重复使用。在 PAP2 之前，生产 `PendingOnlyPluginExecutionDecisionLookup` 只返回 missing/pending，因此没有可执行文件来源可以产生一个被接受的令牌。私有测试双胞胎可能返回一个严格的决策 v2 视图只用来证明 pending/denied 路由和 PLC1B 混合来源中止隔离标记；它没有存储、消费、导入、回执或证据路径，无法生产装配。
 
-The remaining PLC1B types are process-local immutable values rather than new
-wire schemas. Their exact field ownership is:
+其余的 PLC1B 类型是进程局部的不可变值，而不是新的传输模式。其确切的字段职责归属是：
 
-| Record | Owned fields |
+| 记录 | 拥有的田地 |
 | --- | --- |
-| `PluginPreflightProposal` | exact authoritative Plan plus `(pluginId, sourceDescriptorFingerprint)`-sorted SourceProposals; no use ID, terminal handle, group, reservation, or gate |
-| `PluginDeclarationSourceProposal` | published package ref, exact Source descriptor/fingerprint, complete contribution-ID-sorted Index closure, Product-owned effective configuration entries/fingerprint, exact trust snapshot, requested/allowed authorities, and strict `sourceDisposition = data_only | execution_subject(subject)`; it owns no accepted Gate |
-| `PluginPreflightOutcome` | `accepted(AcceptedPluginPreflight)`; `pending_approval(subjects, diagnostics)`; `denied(diagnostics)`; or `rejected(diagnostics)`, with no nullable peer fields |
-| `AcceptedPluginPreflight` | `preflightUseId`, `hostBootId` (also typed locally as `hostEpoch`), monotonic deadline, exact Context, identity-sorted SourceGroups, and opaque internal terminal handle |
-| `PluginDeclarationSourceGroup` | use ID, group ID/fingerprint, package ref, Source descriptor/fingerprint, Context/instance ref, complete closure/fingerprint, effective configuration/fingerprint, trust/authority facts, and one Gate |
-| `PluginDeclarationGate` | `data_only` with no subject/decision, or `execution_preflight` with exactly one Subject v2 and Decision v2 view |
-| `PluginDeclarationReservation` | package/contribution/reservation identity and only its group ID/fingerprint reference; no copied Gate, subject, decision, or evidence |
-| `PluginDeclarationBatch` | use ID, group ID/fingerprint, complete identity-sorted Declarations, and exactly one Host-created matching Evidence value |
-| `PluginContributionCandidate` | package ref, exact Declaration, exact Evidence, and candidate fingerprint; no peer execution decision field |
+| `PluginPreflightProposal` | 精确的权威计划加 `(pluginId, sourceDescriptorFingerprint)` - 组合的 SourceProposals；不需要 ID，终端把手、组、预定或闸门 |
+| `PluginDeclarationSourceProposal` | 公布软件包 ref，准确来源 descriptor/fingerprint，完整贡献 - ID-sorted Index 闭合，Product 负责有效配置 entries/fingerprint，准确信任快照，requested/allowed 权限，严格 `sourceDisposition = data_only | execution_subject(subject)`；它没有被接受的关卡 |
+| `PluginPreflightOutcome` | `accepted(AcceptedPluginPreflight)`; `pending_approval(subjects, diagnostics)`；`denied(diagnostics)`; 或 `rejected(diagnostics)`，没有无效的对等字段 |
+| `AcceptedPluginPreflight` | `preflightUseId`，`hostBootId`( 也在本地输入为 `hostEpoch` )，单调截止时间，准确背景，身份排序的 SourceGroups 以及不透明的内部终端手柄 |
+| `PluginDeclarationSourceGroup` | 使用 ID，组 ID/fingerprint，软件包 ref，来源 descriptor/fingerprint，Context/instance ref，完整 closure/fingerprint，有效 configuration/fingerprint，trust/authority 事实和一个关卡 |
+| `PluginDeclarationGate` | `data_only` 没有 subject/decision 或 `execution_preflight` 只有一个主题 v2 和决策 v2 视图 |
+| `PluginDeclarationReservation` | package/contribution/reservation 标识及其仅其组 ID/fingerprint 引用；不复制准入检查、主体、决策或证据 |
+| `PluginDeclarationBatch` | 使用标识、组标识或指纹、按标识排序的完整声明，以及由宿主创建且与之匹配的唯一证据值 |
+| `PluginContributionCandidate` | 软件包 ref，精确声明，精确证据和候选项指纹；无对等执行决策字段 |
 
-These field sets are implemented by frozen dataclasses/strict unions. They are
-not serialized as a second interchange format. Batch, Evidence and Candidate
-construction remains Host-only.
+这些田间套餐由被冻结的 dataclasses/strict 工会执行。它们没有被序列化为第二个交换格式。批次，证据和候选项的构造仍然是宿主专用。
 
-Every call to `preflight()` rebuilds proposals. It may return `accepted` on the
-first call whenever every proposed source requirement is already satisfied; an
-all-document selection is the production PLC1B case. Outcome priority is
-`rejected > denied > pending_approval > accepted`; diagnostics aggregate all
-deterministically sortable findings within the winning arm. A missing current
-positive executable decision returns `pending_approval`. Approval recording is
-followed by another full call, never mutation or resume of a proposal.
+每个调用到 `preflight()` 重建提案。只要每个提议的来源要求都得到满足，它就可以在第一个调用上返回 `accepted`；一个全文件选择是生产 PLC1B 箱。结果优先事项为 `rejected > denied > pending_approval > accepted`；诊断信息汇总了胜臂内所有可确定分级的发现。缺少当前正值可执行文件决策返回 `pending_approval`。审批记录后面是另一个完整的调用，从不变更或提案的恢复。
 
-Only `accepted` creates:
+只有 `accepted` 创建：
 
-- a cryptographically random `preflightUseId` encoded as 48 lowercase
-  hexadecimal characters, collision-checked against active and retained
-  tombstone IDs in the current boot;
-- one 32-lowercase-hex `hostBootId` (the process-local `hostEpoch` is this same
-  value, never a second identity) and monotonic `expiresAt` deadline;
-- one internal terminal handle;
-- one process-owner expiry task/reaper registered before the accepted value can
-  become visible;
-- exact attempt-bound SourceGroups; and
-- one-use reservations that carry only `sourceGroupId` and
-  `sourceGroupFingerprint` references.
+- 加密随机 `preflightUseId` 编码为 48 小写十六进制字符，与当前靴子中活跃和保留的墓碑 IDs 相撞；
+- 一种 32 - 小写-hex `hostBootId`(进程局部 `hostEpoch` 是这个值，从来没有第二次标识)和单调 `expiresAt` 截止时间；
+- 一个内部终端句柄；
+- 在接受值可见之前注册的一个进程负责方到期 task/reaper；
+- 准确的尝试绑定的 SourceGroups；与
+- 仅含 `sourceGroupId` 和 `sourceGroupFingerprint` 引用的单用途保留。
 
-The accepted SourceGroup exclusively owns its `data_only` or
-`execution_preflight` gate. The stable group fingerprint excludes the attempt
-nonce; the group ID, evidence, Batch, and Candidate bind the attempt. Finalize
-requires every evidence `preflightUseId` and `sourceGroupId` to match the current
-ACTIVE_OPEN token and atomically marks those evidence uses terminal. Mismatch fails
-`plugin_declaration_evidence_attempt_mismatch`.
+被接受的 SourceGroup 完全拥有其 `data_only` 或 `execution_preflight` 关卡。稳定组指纹不包括尝试非 ce；ID，证据，批次和候选项组将尝试绑定。最终化要求每个证据 `preflightUseId` 和 `sourceGroupId` 都要匹配当前的 ACTIVE_OPEN 令牌，在解剖学上标记这些证据使用终端。错配失败 `plugin_declaration_evidence_attempt_mismatch`。
 
-## Aggregate Claim And Terminal Protocol
+## 合计声明和终端协议
 
-The private Resolver state and the Coordinator use one linearizable protocol:
+私有解析器状态和协调器使用一个线性协议：
 
 ```text
 aggregate: ACTIVE_OPEN -> CLOSING_ABORT -> ABORTED
@@ -785,91 +454,29 @@ abort or expire:
   only when in_flight == 0, complete closing state to its terminal
 ```
 
-PLC1B processes document groups serially but uses this same claim interface.
-PLC3 may add concurrent executable groups without adding a second state owner.
-Once close begins, a late result is discarded for publication and recorded for
-diagnostics, while its execution unit must still acknowledge physical exit and
-settle its own claim. Cancellation request is not completion: a cancellation-
-resistant worker delays the terminal; an isolated worker may acknowledge only
-after confirmed process termination. A closer cannot decrement on its behalf.
-`now >= expiresAt` is expired; a finalize at
-the equality edge cannot win. Closing and finalize never race through a shared
-generic `ACTIVE` state: only `ACTIVE_OPEN` is a legal predecessor for either
-transition. A finalize CAS loser destroys its private staged candidates and
-returns the already-terminal diagnostic; no Candidate escapes before the
-winning CAS.
+PLC1B 进程文档按序分组，但使用这个相同的声明接口。PLC3 可以添加并发可执行文件组，而无需添加第二个状态负责方。关闭开始后，一个后结果会被丢弃给发布，并记录为诊断信息，而它的执行单位仍然必须确认物理退出，并结算自己的声明。取消请求不是完成：一个取消抗工作进程延迟终端；孤立的工作进程只有在确认进程终止后才能确认。更接近它不能减少。`now >= expiresAt` 过期；在平等边缘完成的决赛无法获胜。通过共享的通用 `ACTIVE` 状态关闭并最终确定永远不竞态：只有 `ACTIVE_OPEN` 是状态转换中任何一个的法律前身。最终的 CAS 失败者摧毁其私有舞台候选项，并返回已经终端诊断；没有候选项在获胜的 CAS 之前逃脱。
 
-Every terminal operation samples monotonic time before its CAS; at or after the
-deadline it must request `CLOSING_EXPIRE`, so a late manual abort cannot mask
-expiry. Before the deadline, the first successful closing CAS fixes abort
-versus expiry reason. Closing is
-help-completable and shielded from caller cancellation: later terminal callers
-join/help the same close until all claims settle and the terminal tombstone is
-installed. The Coordinator also requests abort/expiry in a shielded `finally`,
-but the process-owner reaper is authoritative if cancellation occurs after
-acceptance and before Coordinator handoff, or if the internal handle is dropped.
-No Approval callback executes while the aggregate lock is held.
+在 CAS 之前的每一终端操作样品；在截止时间时或之后它必须请求 `CLOSING_EXPIRE`，所以迟到的手动中止不能遮盖到期。在截止时间之前，第一个成功关闭的 CAS 修正了中止对到期的原因。关闭可以帮助完成，并屏蔽调用方取消：后终端调用方 join/help 关闭相同，直到所有声明结算和终端墓碑安装完毕。协调器在屏蔽的 `finally` 中也是请求 abort/expiry，但进程负责方收割者是权威，如果取消发生在验收之后和协调器移交之前或者如果内部的句柄被丢弃。在总和锁保持时，不执行审批回调。
 
-The Coordinator is the only caller of terminal operations; the Resolver's
-private terminal port owns CAS and retains terminal tombstones through the
-current host boot. During `CLOSING_*`, claim returns `preflight_closing`, while
-finalize/abort/expire joins the close and then returns the exact terminal result.
-Repeated or racing calls deterministically return
-`preflight_already_finalized`, `preflight_already_aborted`, or
-`preflight_expired`. Monotonic time is authoritative for an in-process deadline;
-wall-clock expiry is diagnostic only. Any token from a prior host boot returns
-`preflight_expired`; PLC1B does not add a durable aggregate store. PLC2 may
-persist management/audit projections but cannot become a peer terminal owner.
+协调器是终端操作中唯一的调用方；解析器的私有终端端口拥有 CAS，并通过当前的宿主靴子保留终端墓碑。`CLOSING_*` 期间，声明返回 `preflight_closing`，而 finalize/abort/expire 加入关闭，然后返回准确的最终结果。重复或赛车调用定型返回 `preflight_already_finalized`，`preflight_already_aborted`或 `preflight_expired`。半导体时间为进程内截止时间的权威；壁点到期仅为诊断。以前的宿主靴子中的任何令牌返回 `preflight_expired`；PLC1B 不添加一个持久化总计存储。PLC2 可能持续 management/audit 投影，但不能成为对等终端负责方。
 
-The process owner enforces `maxActiveAttempts = 1024`,
-`maxTerminalTombstones = 8192` per host boot, and
-`maxAttemptLifetimeSeconds = 300`. It compacts only unreferenced terminal
-tombstones, never an active/closing attempt; ID collision checks cover both
-active state and retained tombstones. After compaction, uniqueness relies on
-192-bit random collision resistance rather than an unbounded historical ID set.
-Capacity exhaustion rejects before an accepted token is published.
+进程负责方执行 `maxActiveAttempts = 1024`，`maxTerminalTombstones = 8192` 每宿主靴和 `maxAttemptLifetimeSeconds = 300`。它只收紧未参考的终端墓碑，从来不是 active/closing 尝试；ID 碰撞检查既包括活动状态，也包括保留下来的墓碑。压缩之后，独特性依赖于 192 - 位随机碰撞阻力，而不是一个无约束的历史 ID 集。在被接受的令牌发布前，能力耗尽拒绝。
 
-## PLC1B Executable Boundary
+## PLC1B 可执行文件边界
 
-PLC1B scans the accepted group set before accepting any declaration input. If
-any group is `execution_preflight`, the Coordinator claims no group, accepts no
-Builder output or external executable declaration, imports no code, closes the
-aggregate once as `ABORTED` with `execution_not_consumed`, and calls finalization
-zero times. Only PLC3
-adds the evaluator port and the Host construction of executable Batch/evidence.
+PLC1B 在接受任何声明输入之前扫描已接受的组合。如果有任何组为 `execution_preflight`，则协调器声明无组，接受不构建器输出或外部可执行文件声明，导入无码，一次以 `execution_not_consumed` 关闭集合为 `ABORTED`，调用最终确定0次。只有 PLC3 增加了评估器端口和可执行文件 Batch/evidence 的宿主构造。
 
-The Coordinator and evaluator live in the higher
-`loushang.harness.plugin_authoring` composition layer. Lower
-`resources.plugins` declarations/selection code never imports that layer.
+协调器型和评估器型位于较高的 `loushang.harness.plugin_authoring` 装配层。下方的 `resources.plugins` declarations/selection 代码从不层的导入。
 
-The same higher layer exposes exactly one production composition entry,
-`PluginDeclarationHost.resolve()`. One Host instance constructs and retains one
-Resolver/Coordinator pair. It passes `pending_approval`, `denied`, and
-`rejected` through as their existing immutable outcome arms, but it transfers
-`accepted` directly to the Coordinator and exposes only `PluginSelection` on
-success. It never writes an Approval decision or returns the accepted token to
-Product code. Before PLC3, an executable accepted arm therefore still follows
-the Coordinator's typed `execution_not_consumed` aggregate abort fence.
+同一高的层正好暴露了一种生产装配条目，`PluginDeclarationHost.resolve()`。一个宿主实例构造并保留一个 Resolver/Coordinator 对。它通过 `pending_approval`，`denied` 和 `rejected`，作为其现有的不可变结果启用，但直接将 `accepted` 转移给协调器，并仅曝光 `PluginSelection` 成功。它从不写审批决定，也不返回接受的令牌到 Product 代码。因此在 PLC3 之前，一个可执行文件接受的臂仍然跟随协调器的有类型的 `execution_not_consumed` 聚合中止隔离标记。
 
-The later Product coordination driver `PluginDeclarationHost.resolve_for_product()`
-constructs this same Host and calls `resolve()` once, then at most once more after
-asking an explicitly supplied Product issuer about the returned pending subjects.
-It requires that issuer; it does not infer approval, sign or consume a decision,
-return an accepted token, or call preflight/terminal ports directly. The existing
-`resolve()` remains the sole declaration composition entry described above. The
-journal owns persistence and the Product issuer retains decision authority.
-Denied/rejected/still-pending results retain the Product error/diagnostic contract.
+后期的 Product 协调驱动器 `PluginDeclarationHost.resolve_for_product()` 构造了这个相同的宿主和调用 `resolve()` 一次，然后最多在询问了明确供应的 Product 发行人关于返回的待决对象之后再制造一次。它要求发行人；它不推断审批，签名或消费决策，返回一个接受的令牌或调用 preflight/terminal 端口直接。现有的 `resolve()` 仍然是上述唯一的声明装配条目。日志拥有持久化，Product 发行机保留决策决定权。Denied/rejected/still - 将结果保留 Product error/diagnostic 契约。
 
-PLC1B removes or privatizes the current top-level
-`build_execution_approval_subject`, `PluginPreflight`, direct `finalize()`, and
-`rollback()` entry points. Callers receive proposed subjects only through
-`PluginPreflightOutcome`; only the Coordinator holds the internal terminal
-handle. Architecture scans forbid non-Coordinator subject construction or
-terminal calls.
+PLC1B 移除或私有化当前顶级的 `build_execution_approval_subject`，`PluginPreflight`，直接 `finalize()` 和 `rollback()` 入口。调用方仅通过 `PluginPreflightOutcome` 接收拟议主题；只有协调器持有内部终端句柄。架构扫描禁止非协调器主题构造或终端调用。
 
-## Exact Version Diagnostics
+## 精确版本诊断信息
 
-The PLC1B codecs use these distinct codes:
+PLC1B 编解码器使用这些不同的代码：
 
 ```text
 unsupported_plugin_contribution_index_version
@@ -887,9 +494,9 @@ unsupported_plugin_execution_decision_record_version
 unsupported_plugin_declaration_evidence_version
 ```
 
-## Exact Non-Version Diagnostics
+## 准确的非版本诊断信息
 
-The finite non-version codes are:
+有限的非版本代码是：
 
 ```text
 plugin_declaration_invalid_utf8
@@ -920,81 +527,41 @@ plugin_declaration_evidence_attempt_mismatch
 invalid_plugin_effective_configuration
 ```
 
-The condition-to-code mapping is normative and exhaustive for PLC1B:
+映射的条件对编码是规范的，对 PLC1B 是详尽无遗的：
 
-| Validation condition | Exact diagnostic |
+| 校验条件 | 精确诊断 |
 | --- | --- |
-| bytes are not UTF-8 | `plugin_declaration_invalid_utf8` |
-| UTF-8 BOM is present | `plugin_declaration_utf8_bom` |
-| JSON syntax or trailing input is invalid | `plugin_declaration_invalid_json` |
-| NaN or Infinity constant is present | `plugin_declaration_invalid_json_constant` |
-| an object contains a duplicate key | `plugin_declaration_duplicate_json_key` |
-| nesting exceeds the frozen limit | `plugin_declaration_json_depth_exceeded` |
-| document byte length exceeds the frozen limit | `plugin_declaration_document_too_large` |
-| declaration count exceeds the frozen limit | `plugin_declaration_document_too_many_declarations` |
-| a supported-version object has a missing or extra key | `plugin_declaration_exact_field_mismatch` |
-| a field has the wrong JSON type, a forbidden null, or a boolean in an integer field | `plugin_declaration_field_type_mismatch` |
-| an individually validated field violates its value domain, including an empty/invalid identifier, digest width/case, integer range, canonical contained locator/symbol path, or a field-level sorted-unique list such as `requestedAuthorities` | `plugin_declaration_field_value_mismatch` |
-| Source union tag is unknown | `unsupported_plugin_declaration_source_kind` |
-| contribution kind is unknown | `unsupported_plugin_contribution_kind` |
-| contributed execution-model tag is unknown or incompatible with its contribution kind | `unsupported_plugin_contribution_execution_model` |
-| Resource subtype tag is unknown | `unsupported_resource_item_kind` |
-| Resource locator-kind tag is unknown | `unsupported_resource_item_locator_kind` |
-| Evidence union tag is unknown or not enabled in this slice | `unsupported_plugin_declaration_evidence_kind` |
-| Index `items` are not contribution-ID sorted | `plugin_contribution_index_unsorted` |
-| Index contains duplicate contribution identity | `duplicate_plugin_contribution_identity` |
-| Document `declarations` are not `(pluginId, contributionId)` sorted | `plugin_declaration_document_unsorted` |
-| Document contains duplicate declaration identity | `duplicate_plugin_declaration_identity` |
-| individually valid peer fields disagree, including Source fields, Provider owner metadata versus Declaration owner/source, or factory/disposer model versus Index model | `plugin_declaration_cross_field_mismatch` |
-| declaration/reservation/source set does not equal its complete expected closure | `plugin_declaration_closure_mismatch` |
-| otherwise valid document bytes differ from canonical re-encoding | `plugin_declaration_noncanonical_bytes` |
-| Evidence attempt/group/use identity does not match the active accepted attempt | `plugin_declaration_evidence_attempt_mismatch` |
-| effective configuration coverage, entry identity, or exact `$secretRef` form is invalid | `invalid_plugin_effective_configuration` |
+| 字节不是 UTF-8 | `plugin_declaration_invalid_utf8` |
+| UTF-8 BOM 已存在 | `plugin_declaration_utf8_bom` |
+| JSON 语法或后面的输入无效 | `plugin_declaration_invalid_json` |
+| NaN 或无穷常数存在 | `plugin_declaration_invalid_json_constant` |
+| 一个对象含有重复的键 | `plugin_declaration_duplicate_json_key` |
+| 筑巢超过冻结的限度 | `plugin_declaration_json_depth_exceeded` |
+| 文档字节长度超过冻结限制 | `plugin_declaration_document_too_large` |
+| 声明计数超过冻结的限额 | `plugin_declaration_document_too_many_declarations` |
+| 支持的版本对象缺少或额外键 | `plugin_declaration_exact_field_mismatch` |
+| 字段有错误的 JSON 类型，禁用无效或整数字段的布尔 | `plugin_declaration_field_type_mismatch` |
+| 单个验证的字段违反其值领域，包括一个 empty/invalid 标识符，摘要 width/case，整数范围，规范包含 locator/symbol 路径或者一个字段级排序的独特列表，如 `requestedAuthorities` | `plugin_declaration_field_value_mismatch` |
+| 来源联盟标签未知 | `unsupported_plugin_declaration_source_kind` |
+| 未知的贡献项类型 | `unsupported_plugin_contribution_kind` |
+| 贡献执行模型标签不明或与其贡献类型不符 | `unsupported_plugin_contribution_execution_model` |
+| 资源子类型标签未知 | `unsupported_resource_item_kind` |
+| 资源定位器类型标签未知 | `unsupported_resource_item_locator_kind` |
+| 证据结合标签在此切片中未知或未启用 | `unsupported_plugin_declaration_evidence_kind` |
+| 索引 `items` 不是贡献 - ID 排序 | `plugin_contribution_index_unsorted` |
+| 指数包含重复贡献标识 | `duplicate_plugin_contribution_identity` |
+| 文档 `declarations` 没有排序 `(pluginId, contributionId)` | `plugin_declaration_document_unsorted` |
+| 文件含有重复的声明标识 | `duplicate_plugin_declaration_identity` |
+| 单个有效的同行字段有异议，包括来源字段，Provider 负责方元数据对声明 owner/source 或 factory/disposer 模型对索引模型 | `plugin_declaration_cross_field_mismatch` |
+| declaration/reservation/source 套不等于其完整的预期闭合 | `plugin_declaration_closure_mismatch` |
+| 其它有效的文档字节不同于规范重编码 | `plugin_declaration_noncanonical_bytes` |
+| 证据 attempt/group/use 标识不匹配当前接受的尝试 | `plugin_declaration_evidence_attempt_mismatch` |
+| 有效的配置覆盖，条目标识或精确的 `$secretRef` 形式无效 | `invalid_plugin_effective_configuration` |
 
-An unsupported or missing version discriminator uses the record-specific
-`unsupported_*_version` code listed above. A discriminator with the wrong JSON
-type uses `plugin_declaration_field_type_mismatch`. The specialized kind,
-execution-model, ordering, duplicate, closure, Evidence-attempt, and effective-
-configuration rows override the general value/cross-field rows, so no invalid
-condition in the table can be assigned two codes.
+一个不支持或缺失的版本歧视者使用上面列出的记录特定的 `unsupported_*_version` 代码。与错误的 JSON 类型相关的歧视者使用 `plugin_declaration_field_type_mismatch`。专用类型执行模型，排序，复制，闭合，证据尝试以及有效配置行凌驾于一般的 value/cross - 战地行，因此表中的任何无效条件都不能被指定为两个代码。
 
-Decode priority is deterministic: UTF-8/BOM/JSON/duplicate-key failure first;
-then a present version discriminator's strict integer type and supported value;
-then union tag; then exact field set, field types, and field values; then the
-specialized ordering/duplicate checks; then cross-field/closure validation;
-and finally canonical-byte equality. For the known unpublished
-legacy Index, Declaration, Subject, Decision, Capability Provider payload,
-Resource Item payload, Tool/Command pack payload, and symbol-reference shapes,
-a missing version discriminator maps to that record's
-exact `unsupported_*_version` code rather than exact-field mismatch. A present
-supported version with a missing peer field is exact-field mismatch. Thus a
-Decision with `decisionRecordVersion: 2` and `subjectSchemaVersion: 1` is
-`unsupported_plugin_execution_approval_subject_version`; an unversioned
-Decision is `unsupported_plugin_execution_decision_record_version`; and an
-Evidence with supported `evidenceVersion` but wrong `documentSchemaVersion` is
-`unsupported_plugin_declaration_document_version`.
+解码优先级为确定性：UTF-8/BOM/JSON/duplicate 键失败先；然后是版本歧视者的严格整数类型和辅助值；之后加入标签联盟；然后是精确的字段集、字段类型和字段值；然后进行 ordering/duplicate 专门检查；然后横跨 field/closure 校验；最后是规范字节平等。对于已知的未公布的旧版索引，声明，主题，决策，能力提供方载荷，资源项载荷，Tool/Command 包载荷和符号引用形状，缺少版本歧视者映射，与该记录精确的 `unsupported_*_version` 代码而不是精确的场错配。缺少对等字段的当前支持的版本是精确的字段错配。因此，决策与 `decisionRecordVersion: 2` 和 `subjectSchemaVersion: 1` 是 `unsupported_plugin_execution_approval_subject_version`；未转录的决策为 `unsupported_plugin_execution_decision_record_version`；而一个有支持的 `evidenceVersion` 但错误的 `documentSchemaVersion` 的证据是 `unsupported_plugin_declaration_document_version`。
 
-Nested order is also fixed. Index envelope/version precedes item field/type,
-contribution kind/model, then nested Source version/kind/cross-field checks;
-order/duplicate/closure checks follow successful item decoding. Generic
-Declaration decoding precedes owner payload decoding. Resource Item payload
-version precedes its subtype, exact field set, field types, locator-kind and
-subtype-specific path constraints, then reservation/package cross-field checks.
-Tool/Command pack payload version precedes its exact field set, field types,
-catalog/item canonicalization, nested typed requirements, and finally
-reservation/owner cross-field checks. Nested requirement contract ranges and
-facets decode before pack requirement ordering and duplicate checks.
-Capability Provider payload version precedes its field set/types, then Provider
-metadata, required factory, and finally required nullable disposer. A missing
-disposer is `plugin_declaration_exact_field_mismatch`; `disposer: null` is
-valid; a null factory is `plugin_declaration_field_type_mismatch`.
+涅盘令亦定。索引 envelope/version 在项目 field/type 之前，贡献 kind/model，然后嵌入来源 version/kind/cross - 实地检查；order/duplicate/closure 检查遵循成功的项目解码。通用声明解码在负责方载荷解码之前。资源项目载荷版本先于它的子类型，精确的字段集，字段类型，定位器型和子类型特定路径的制约，然后是 reservation/package 跨字段检查。Tool/Command pack 载荷版本在它的精确的战地集，战地类型，catalog/item 的犬形化，筑巢有类型的要求，最后 reservation/owner 的交叉战地检查。在包装要求命令和重复检查前，Nested 要求契约范围及侧面解码。能力提供方载荷版本先于它的字段 set/types，然后 Provider 元数据需要工厂，最后需要失效的处置器。缺少的处置者为 `plugin_declaration_exact_field_mismatch`；`disposer: null` 是有效的；无效的工厂是 `plugin_declaration_field_type_mismatch`。
 
-An unknown union tag is not a version error and uses its record-specific
-exact finite `unsupported_*_kind` diagnostic above. Known
-`in_process_evaluated` evidence in PLC1B
-fails `unsupported_plugin_declaration_evidence_kind` before any executable field
-can be accepted. Exact-field mismatch, duplicate key, noncanonical bytes,
-closure mismatch, and evidence-attempt mismatch remain separate diagnostics.
-The manifest parser preserves these typed codec codes and never replaces them
-with `invalid_plugin_contribution_index`: `PluginManifestError.code` is the
-unchanged nested code and its path adds manifest location only.
+未知的结合标签不是版本错误，并使用其记录——上面的精确限定 `unsupported_*_kind` 诊断。在 PLC1B 中已知的 `in_process_evaluated` 证据失败 `unsupported_plugin_declaration_evidence_kind` 之后，任何可执行文件字段才能被接受。准确的字段不匹配，重复的键，非卡通字节，闭合不匹配和证据尝试不匹配仍然是独立的诊断信息。清单 parser 保存这些有类型的编解码器代码，从未用 `invalid_plugin_contribution_index` 替换它们：`PluginManifestError.code` 是未改变的嵌入码，其路径仅添加清单位置。

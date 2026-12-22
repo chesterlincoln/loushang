@@ -1,32 +1,25 @@
-# Unified Plugin Architecture V2
+# 统一插件架构 V2
 
-> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/plugin/architecture.md)
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/plugin/architecture.md) · [译前摘编](https://github.com/chesterlincoln/loushang/blob/56a962d392b1cec9377d11419e1b65ee030e8490/docs/references/loushang-python/docs/internals/architecture/harness/plugin/architecture.md)（机器辅助翻译）
 
-## Executive Decision
+## 决策概要
 
-Loushang should have one Plugin experience, not one universal Plugin object.
+Loushang 应该有一个 Plugin 体验，而不是一个通用 Plugin 对象。
 
-A Plugin is an independently selectable activation identity that groups typed
-contributions and their management provenance. It is not the Product Kernel, a
-Capability, a Skill, a Tool, a process, a package, an Extension, a service
-locator, or the owner of everything it carries.
+Plugin 是可独立选择的激活标识，它分组有类型的贡献及其管理来源信息。它不是 Product Kernel，一个能力，一个 Skill，一个工具，一个进程，一个软件包，一个 Extension，一个服务定位器或者它所携带的一切的负责方。
 
-The architecture unifies only what truly has one reason to change:
+架构只统一了变更的真正原因之一：
 
-- one package and source authority model;
-- one inert manifest and declaration model;
-- one desired-state command authority;
-- one resolve, preflight, select, admit, bind, project, and retire spine;
-- one small authoring projection over those contracts; and
-- one correlated explanation view over otherwise independent owner states.
+- 一个软件包和来源权限模型；
+- 一个惰性清单和声明模型；
+- - 一个理想的状态命令决定权；
+- 一种决心，预检，选择，承认，绑定，投影和退休的脊椎；
+- 小型作者投影，而不是这些契约；与
+- 一个相关解释视图而不是独立负责方状态。
 
-Runtime behavior stays with cohesive domain owners. Capability owners admit and
-bind Providers, the Resource owner admits and projects Resources, Tool owners
-publish Tools, Approval owns decisions, Sandbox owns containment, Process Host
-owns child-process mechanics, and Product owns composition. The Plugin layer
-coordinates; it does not absorb these authorities.
+Runtime 行为与凝聚的领域负责方。能力负责方承认并绑定提供方，资源负责方承认和项目资源，工具负责方发布工具，审批拥有决策，Sandbox 拥有封装，进程宿主拥有子项进程机制，Product 拥有装配。Plugin 层坐标；它不会吸收这些权限。
 
-The target spine is:
+目标脊椎是：
 
 ```text
 source authority evidence + bounded byte stream
@@ -41,123 +34,82 @@ source authority evidence + bounded byte stream
   -> drain, owner retirement, cleanup, and eventual GC
 ```
 
-## First Principles
+## 基本原则
 
-### 1. Plugin identity exists only when independent activation exists
+### 1. 仅独立激活的组件具有 Plugin 标识
 
-Content does not become a Plugin merely because it is discoverable, packaged,
-or executable. Create a Plugin identity only when at least one of these is
-needed:
+内容不能仅仅因为可以发现、包装或可执行而变成 Plugin。仅在至少需要其中之一时创建 Plugin 标识：
 
-- independent enable, disable, update, or removal;
-- independent version and dependency resolution;
-- an explicit trust or execution decision;
-- atomic selection of several contributions; or
-- separately explainable lifecycle and provenance.
+- 独立启用、禁用、更新或删除；
+- 独立版本和依赖解析；
+- 明确信任或执行决策；
+- 几项贡献项中的原子选择项；或
+- 可单独解释的生命周期和来源信息。
 
-A native `SKILL.md`, prompt, theme, or asset normally remains a Resource. A
-Product-embedded static contribution normally remains Product build input. If
-the same contribution must be independently enabled, updated, or revoked, it
-may be packaged as a Plugin without changing its downstream owner contract.
+原生 `SKILL.md`，提示词，主题或资产通常仍为资源。Product 嵌入式的静态贡献通常仍为 Product building 输入。如果同一贡献必须独立启用、更新或撤销，则可以将其包装为 Plugin 而不改变其下游负责方契约。
 
-### 2. Static description precedes executable behavior
+### 2. 先提供静态描述，再执行行为
 
-Discovery, inspection, dependency solving, configuration validation, and
-selection operate on inert, bounded, serializable data. They do not import a
-module, run a script, start a Worker, contact an undeclared service, or mutate a
-runtime registry.
+发现，检查，依赖解析，配置校验和选择在惰性，有界，可序列的数据上运行。它们不使用导入模块，运行 a 脚本，启动一个 Worker，联系一个未申报的服务或者变更一个运行时注册表。
 
-Execution begins only after an exact immutable revision, declaration source,
-configuration, scope, requested authority, policy snapshot, and Approval use
-have been joined and revalidated.
+执行开始于一个精确的不可变修订版本，声明来源，配置，作用域，请求的决定权，策略快照和审批的使用被加入并重新验证后。
 
-### 3. Authority is injected narrowly and cannot be self-declared
+### 3. 权限通过限定接口注入，禁止自行声明
 
-A manifest may request authority. It cannot grant authority, mark itself
-trusted, choose its own Sandbox exemption, publish into another owner's
-generation, or widen Product policy. Source location, signature, publisher,
-installation scope, and trust are independent facts evaluated by Host-owned
-policy.
+清单可能为请求决定权。它不能授予决定权，标记自己信任，选择自己的 Sandbox 豁免，发布到另一个负责方的代次或扩展 Product 策略。来源位置，签名，发布方，安装作用域和信任是由宿主负责的策略评价的独立事实。
 
-### 4. Every mutation and registration has one exact owner
+### 4. 每项变更和注册都具有唯一确定的负责方
 
-The owner that defines an invariant admits, publishes, drains, repairs, and
-retires the state protected by that invariant. Plugin management may hold
-references and aggregate status, but it cannot become a second Registration,
-Capability, Resource, Tool, external-domain, or cleanup owner.
+定义不变量的负责方承认，发布，排水，修理，并退役该不变量保护的状态。Plugin 管理层可能持有引用和汇总状态，但不能成为第二个注册，能力，资源，工具，外部领域或清理负责方。
 
-### 5. Reversibility is explicit, not assumed
+### 5. 显式声明操作是否可逆
 
-Live registrations and owner generations must have idempotent retirement
-handles. Process start has termination and cleanup. Package updates stage a new
-revision before pointer cutover. Irreversible external effects are never called
-"rollbackable" merely because their caller is a Plugin.
+Live 注册和负责方代次必须拥有幂等的停用句柄。进程启动有终止和清理。软件包更新阶段在指针切换之前是新的修订版本。不可逆的外部效应从来不被称为"可回滚"，仅仅因为其调用方是 Plugin。
 
-Loushang does not impose a universal Terraform-style `plan/apply` protocol.
-Ordinary scripts and Tools use the existing effect, Policy, Approval, Sandbox,
-and audit path. A domain with durable external mutation may define its own
-typed prepare/apply/reconcile contract under its exact owner; that is a domain
-capability, not Plugin lifecycle.
+Loushang 没有强制推行通用的 Terraform-风格的 `plan/apply` 协议。普通脚本和工具使用现有的副作用，策略，审批，Sandbox 和审计路径。带有持久化外部变更的领域可以在准确的负责方下定义自己的有类型的 prepare/apply/reconcile 契约；这是领域能力，不是 Plugin 生命周期。
 
-### 6. Developer simplicity is a projection, not a second runtime
+### 6. 通过投影简化开发体验，复用同一运行时
 
-The SDK may hide fingerprints, leases, Approval receipts, process launch, IPC,
-and cleanup from ordinary authors. It does so by compiling small declarations
-into the same strict internal IR and exact-owner lifecycle. It must not add an
-ambient `PluginContext`, mutable service bag, direct registry access, or a
-special built-in bypass.
+SDK 可能向普通作者隐藏指纹，租约，审批回执，进程启动，IPC 和清理。它通过将小声明编译成相同的严格内部 IR 和精确负责方生命周期来完成这项工作。它不得添加环境 `PluginContext`，可变服务袋，直接注册表访问或特殊的内置绕行。
 
-## Vocabulary And Identity
+## 词汇和标识
 
-| Concept | Meaning | May execute code? | Runtime authority |
+| 概念 | 含义 | 可以执行代码吗？| Runtime 权限 |
 | --- | --- | --- | --- |
-| Resource | Model- or user-facing content such as a Skill, prompt, method, theme, or asset | No; a referenced action is separate | Resource owner |
-| Package artifact | Immutable distribution bytes and dependency metadata | No | Package store only |
-| Plugin | Independently selectable activation identity plus typed contributions | Not by identity alone | Management provenance only |
-| Contribution | One typed declaration offered to an exact owner | Depends on execution shape | Candidate only |
-| Capability | Stable typed Definition/Provider/Consumer contract | Provider implementation may | Capability owner and Graph |
-| Extension | Product programmability contribution under the Extension owner | May | Extension owner |
-| Built-in Plugin | Product-shipped Plugin with an explicit Plugin identity | Under declared shape | Same downstream owners |
-| Embedded contribution | Product build input without independent Plugin lifecycle | Only if Product explicitly binds trusted code | Product and downstream owner |
-| Worker | Supervised child process implementing one versioned owner protocol | Yes | No authority beyond granted IPC and containment |
-| Plugin Instance Revision | One selected Plugin revision, configuration, scope, and execution realm | Coordinates direct hosts | Instance lifetime and provenance only |
-| Owner generation | Exact published Capability, Resource, Tool, Extension, or other owner state | Owner-defined | Exact owner |
+| 资源 | Model - 或用户显示的内容如 Skill，提示词，方法，主题或资产 | 否；引用的动作是单独的 | 资源负责方 |
+| 软件包交付物 | 不可变分布字节和依赖元数据 | 否 | 软件包存储仅 |
+| Plugin | 可独立选择的激活标识 + 有类型的贡献项 | 不单靠标识 | 管理来源信息仅 |
+| 贡献项 | 一个有类型的声明给一个负责方 | 取决于执行形状 | 候选项仅 |
+| 能力 | 稳定类型化定义/Provider/使用方契约 | Provider 实现可选择 | 能力负责方与关系图 |
+| Extension | Extension 负责方下的 Product 可编程贡献 | 5月 (中文(简体) ) | Extension 负责方 |
+| 内置 Plugin | Product - 装有明确 Plugin 标识的 Plugin | 在宣布的形状下 | 同样的下游负责方 |
+| 嵌入式贡献项 | Product 构造输入不包含独立 Plugin 生命周期 | 只有当 Product 明确绑定信任的代码时 | Product 和下游负责方 |
+| Worker | 监督子进程执行一个版本的负责方协议 | 是 | 授权范围超出 IPC 和封禁范围 |
+| Plugin 实例修订版本 | 一个选中的 Plugin 修订版本，配置，作用域和执行域 | 坐标为直径宿主 | 实例生命周期与来源信息仅 |
+| 负责方代次 | 能力，资源，工具，Extension 或其他负责方状态准确发布 | 负责方定义 | 精确负责方 |
 
-### Orthogonal declaration axes
+### 相互独立的声明维度
 
-The manifest and declaration model keeps these decisions independent. Product
-policy may constrain valid combinations, but no axis is inferred from another:
+清单和声明模型保存着这些决策独立。Product 策略可能约束有效的组合，但不能从另一个中推断出轴：
 
-| Axis | Question | Examples |
+| 轴 | 问题 | 示例 |
 | --- | --- | --- |
-| Artifact | How are immutable bytes distributed? | embedded bytes, verified directory, wheel, pinned registry or Git artifact |
-| Plugin identity | What is independently installed, selected, updated, or revoked? | `harness.stats.default` |
-| Contribution | What is offered to an owner? | `resource_item`, `tool_pack`, `command_pack`, `capability_provider`, `continuity_provider` |
-| Capability | Which stable Product contract is implemented? | `harness.stats`, `coding.lsp` |
-| Execution topology | Where does implementation run? | none, in-process, one-shot local process, long-lived local Worker, remote service |
-| Trust and authority | What may this exact use do? | host-equivalent, workspace read, restricted network, external mutation |
-| Lifetime | How long is the live execution retained? | invocation, Session, Product runtime, deployment |
-| Placement and scope | Where is it selected and effective? | Product embedded, project, user, tenant, deployment |
+| 交付物 | 不可变字节的分布如何？| 嵌入式字节，已校验的目录，轮，绑定的注册表或 Git 交付物 |
+| Plugin 标识 | 哪些是独立安装、选择、更新或撤销的？| `harness.stats.default` |
+| 贡献项 | 给负责方什么？| `resource_item`、 `tool_pack`、 `command_pack`、 `capability_provider`、 `continuity_provider` |
+| 能力 | 哪些稳定的 Product 契约得到实施？| `harness.stats`、 `coding.lsp` |
+| 执行地形学 | 实现运行号在哪？| 无，进程内，一发本地进程，长期存在本地 Worker，远程服务 |
+| 信任与权限 | 这究竟有什么用？| 宿主等同，工作区读取，限制网络，外部变更 |
+| 生命周期 | 执行的活体保存了多久？| 调用、Session、Product 运行时、部署 |
+| 安置和作用域级 | 其选择和效力在哪里？| Product 嵌入式，项目，用户，租户，部署 |
 
-Consequently, `resource`, `capability`, `worker`, and `remote` are not Plugin
-types. A single Plugin identity and Capability contract can retain their public
-identities while a later revision changes from an in-process implementation to
-a contained local Worker. That change still requires a new immutable revision,
-fresh admission, and compatibility evidence; it does not require a second
-Plugin architecture.
+因此，`resource`、`capability`、`worker` 和 `remote` 不是 Plugin 类型。单 Plugin 标识和能力契约可以保留其公用标识，而后修订版本变更则从进程内实现到包含的本地 Worker。变更仍需要一个新的不可变修订版本，新鲜的准入和兼容性证据；它不需要第二个 Plugin 架构。
 
-Execution topology, lifetime, and minimum authority normally bind to an exact
-contribution and executable use, not to the Plugin as a whole. A package may
-carry a data-only Skill and a local Worker without granting the Skill the
-Worker's lifetime or authority.
+执行地形学，生命周期和最小决定权通常与准确的贡献和可执行文件使用结合，而不是与 Plugin 整体结合。软件包可以携带只使用数据的 Skill 和本地的 Worker，而不授予 Skill 的 Worker 的生命周期或决定权。
 
-Publisher qualification is a typed identity join, not necessarily a DNS-style
-display string. The current built-in ID `coding.lsp.default`, for example, is
-qualified by Loushang's built-in source/publisher authority and its immutable
-package revision. External publication must provide an equally unambiguous
-publisher authority; a display name alone is never identity.
+发布方资格是有类型的标识加盟，并不一定是 DNS-style 显示字符串。例如，当前内置的 ID `coding.lsp.default`，由 Loushang 的内置 source/publisher 决定权及其不可变软件包修订版本来限定。外部发布必须提供同样明确的发布方决定权；单显示名称从不标识。
 
-Identity domains must not be collapsed:
+标识域不能崩溃：
 
 ```text
 artifact identity      = source authority + immutable content digest
@@ -170,179 +122,102 @@ owner generation       = owner ID + runtime scope + monotonic generation
 execution use          = exact subject + one decision + one attempt
 ```
 
-Human-readable names are labels, not joins. Every cross-layer join uses exact
-typed identities and fingerprints.
+人类可读的名字是标签，而不是加入。每个交叉层加盟使用精确有类型的标识和指纹。
 
-The current `RuntimeCapabilityScope` vocabulary remains `process`, `tenant`,
-`workspace`, `session`, `turn`, and `channel`. Plugin lifecycle introduces no
-ambient `agent` scope: an Agent holds an explicit membership lease in a
-Session/Product composition. One lease belongs to one scope and exact owner
-generation; a root Plugin object cannot capture foreign leases.
+当前的 `RuntimeCapabilityScope` 词汇仍为 `process`，`tenant`，`workspace`，`session`，`turn` 和 `channel`。Plugin 生命周期没有引入环境 `agent` 作用域：一个 Agent 在 Session/Product 装配中持有一个明确的成员关系租约。一个租约属于一个作用域，准确的负责方代次；根目录 Plugin 对象不能捕捉外国租约。
 
-## Ownership Model
+## 职责模型
 
-### Fixed control plane
+### 固定控制面
 
-The following are not replaceable merely because a package calls itself a
-Plugin:
+以下内容不能仅仅因为软件包调用本身就是 Plugin 而被替换：
 
-- Product Kernel and agent-loop semantics;
-- Runtime Profile and Product composition;
-- Capability Graph planning, binding, and projection;
-- Policy, Approval, Authorization, and Sandbox enforcement;
-- package revision verification and desired-state journals;
-- owner admission, publication, retirement, and repair; and
-- canonical audit, Model Input persistence, and effective-state clocks.
+- Product 内核和 Agent 循环语义；
+- Runtime 配置和 Product 装配；
+- 能力图规划、绑定和投影；
+- 策略、审批、授权和 Sandbox 强制执行；
+- 软件包修订版本核查和预期状态日志；
+- 负责方准入、发布、停用和修理；与
+- 规范审计，Model 输入持久化以及有效的状态时钟。
 
-The agent loop specifically remains owned by `loushang.agent`. Plugins may
-contribute typed Tools, Resources, Capability Providers, and presentation or
-protocol adapters around the loop; they do not replace its state machine.
+Agent 循环型特别保留为 `loushang.agent` 型拥有。插件可在循环周围贡献有类型的工具，资源，能力提供方和呈现或协议适配器；它们不会取代它的状态机。
 
-### Typed extension seams
+### 类型化扩展接口
 
-Each pluggable mechanism has three cohesive parts:
+每个可插件的机制有三个凝聚部分：
 
-1. a stable Definition owned by the domain;
-2. one or more Provider candidates admitted by that owner; and
-3. narrow Consumer facets captured from an exact mounted generation.
+1. (a) 领域拥有的稳定定义；
+2. (a) 负责方获准的一个或多个 Provider 候选项；与
+3. 从精确挂载的代次中捕获的窄使用方面。
 
-Multi-provider aggregation is owner-defined. The Plugin manager cannot invent
-merge, precedence, replacement, or conflict rules. A Resource catalog can
-aggregate many source components because the Resource owner defines that
-policy; a complete Capability Bundle remains one owner-admitted Provider.
+多提供商聚合是负责方定义。Plugin 管理器不能发明合并，优先，替换或冲突规则。资源目录可以聚合许多来源组件，因为资源负责方定义了策略；完整的能力套装仍为一个负责方接收的 Provider。
 
-### One writer, many projections
+### 单一写入方与多个投影
 
-| State | Sole writer | Read projections |
+| 状态 | 单曲写入方 | 读取投影 |
 | --- | --- | --- |
-| Package revisions and leases | package lifecycle/store owner | Plugin inventory, diagnostics |
-| Plugin desired state | `PluginManagementService` | CLI/RPC/UI/SDK |
-| Execution decisions and uses | Approval/execution-trust owner | audit, Instance diagnostics |
-| Capability admission and mounts | exact Capability owner and Graph Binder | effective runtime |
-| Resource/Tool/Extension generations | exact domain owner | Product Consumers, status |
-| Child processes | authorized Process Host binding | domain host diagnostics |
-| Sandbox scopes | Sandbox runtime | execution status |
-| Model-visible inputs | Session/model-call persistence owner | replay and audit |
+| 软件包修订版本与租约 | 软件包生命周期/存储负责方 | Plugin 库存，诊断信息 |
+| Plugin 理想状态 | `PluginManagementService` | CLI/RPC/UI/SDK |
+| 执行决策及其用途 | Approval/execution 信任负责方 | 审计、实例诊断信息 |
+| 能力准入与挂载 | 准确的能力负责方和关系图绑定器 | 有效运行时数据 |
+| 资源/工具/Extension 代次 | 精确领域负责方 | Product 使用方、状态 |
+| 子进程 | 进程宿主绑定核定数 | 领域宿主诊断信息 |
+| Sandbox 作用域 | 沙箱运行时 | 执行状态 |
+| 对 Model 可见输入 | Session/model 调用持久化负责方 | 回放与审计 |
 
-Inventory is a read-only join over these sources. It never becomes a second
-cache that can disagree with the owner ledgers.
+盘点是只读连结到这些来源。它永远不会成为第二个与负责方分类账有分歧的缓存。
 
-The exact implemented authority names remain deliberate: `RuntimeProfileResolver`
-resolves Profile choices, `ProductCapabilityProviderResolver` selects among
-owner-admitted complete Providers, `RuntimeCapabilityGraphBinder` alone
-publishes the Capability Graph, and `RuntimeCapabilityGraphProjector` alone
-projects its effective state. `RegistrationScope` and its owner-qualified
-leases retain registration custody. There is no new Plugin Profile resolver,
-global Plugin transaction, or fifth effective-runtime clock.
+准确执行的决定权名称仍然刻意：`RuntimeProfileResolver` 解决了配置的选择，`ProductCapabilityProviderResolver` 在负责方获准的完整提供方中选择，`RuntimeCapabilityGraphBinder` 单独发布能力图，`RuntimeCapabilityGraphProjector` 单独预测其有效的状态。`RegistrationScope` 及其负责方——合格租约保留注册保管责任。没有新的 Plugin 配置解析器，Global Plugin 事务或第五有效运行时时钟。
 
-## Artifact, Manifest, And Declaration Model
+## 交付物、清单与声明模型
 
-### Secure acquisition and materialization
+### 安全获取与物化
 
-Source Authority authenticates the origin, fetches bytes, and emits provenance
-through a bounded sink/port owned by the Package lifecycle/store owner. It
-cannot choose the quarantine path, extract or publish a revision, bind a
-runtime, or bypass final verification. The Package lifecycle/store owner alone
-orchestrates quarantine, extraction, dependency verification, canonical tree
-digesting, leases, and atomic publication of one immutable package tree. No
-resolver, manifest parser, source adapter, or runtime owner may consume a
-partially downloaded or partially extracted tree.
+来源决定权认证来源，获取字节，并通过软件包 lifecycle/store 负责方拥有的限定 sink/port 来释放来源信息。它不能选择隔离路径，提取或公布修订版本，绑定运行时或者绕过最终验证。软件包 lifecycle/store 负责方单曲管束隔离，提取，依赖验证，规范树消化，租约以及一棵不可变软件包树的原子发布。解析器，清单 parser，来源适配器或运行时负责方均不能消费部分下载或部分提取的树。
 
-Materialization is fail-closed and must:
+物化是失败时拒绝操作，必须：
 
-- enforce configured download size, expanded total bytes, file count, per-file
-  size, directory depth, and compression-ratio limits before exhaustion;
-- reject absolute paths, `..` traversal, duplicate/case-colliding entries,
-  device files, FIFOs, sockets, and symlinks or hardlinks that could escape or
-  alias outside the candidate tree;
-- write only inside a Host-minted quarantine directory using no-follow file
-  creation and never extract over an existing published revision;
-- execute no package-manager lifecycle hook, source build, setup script,
-  import, or adjacent executable while fetching, unpacking, or verifying;
-- resolve every dependency to an immutable artifact with an expected digest,
-  apply the same materialization rules recursively, and freeze the complete
-  dependency closure before activation; and
-- compute the canonical tree/release digests and dependency lock, revalidate
-  the final tree, then atomically publish an immutable revision or delete the
-  quarantine on failure.
+- 执行配置的下载大小，扩展总字节数，文件计数，每文件大小，目录深度以及耗尽前的压缩-ratio 限制；
+- 拒绝绝对路径，`..` 转录，duplicate/case - 缩合条目，设备文件，FIFOs，套接字以及可以逃出或别名于候选项树外的连锁或硬链接；
+- 仅使用不跟随文件的创建，在宿主 - mind 隔离目录内写入，而从未对已公布的修订版本进行提取；
+- 在获取、拆卸或验证时，执行无软件包管理器生命周期钩子、来源构建、设置脚本、导入或相邻的可执行文件；
+- 解决每对不可变交付物的依赖，并附有预期摘要，递归适用相同的物化规则，并在激活前冻结完全的依赖关闭；与
+- 计算规范 tree/release 摘要和依赖锁，重新验证最终树，然后在解剖上发布不可变修订版本或删除失败上的隔离。
 
-Dynamic dependency solving, downloading, building, or installation during
-declaration evaluation or activation is forbidden. The current PyPI
-materializer can invoke `uv pip install`/`pip install` without wheel-only or a
-contained build service; this is an explicit current security gap and cannot be
-used for untrusted executable Plugin admission until the PLC9 gate closes it.
+声明评价或激活期间禁止动态依赖解析，下载，构建或安装。当前的 PyPI 物化器可以不使用轮子或包含的构造服务而引用 `uv pip install`/`pip install`；这是一个明显的当前安全漏洞，在 PLC9 关卡关闭前不能用于未信任的可执行文件 Plugin 准入。
 
-### One canonical runtime manifest
+### 一个规范运行时清单
 
-An independently selectable Plugin package has one strict `plugin.json`.
-The target closed schema rejects unknown keys, duplicate JSON keys, invalid
-locators, escaping symlinks, unsupported engine versions, mutable roots, and
-incomplete contribution indexes. The current parser already provides strict
-JSON, locator/root checks, digest evidence, and inert resolution; completing the
-closed manifest schema and engine fields remains a versioned delivery change.
-The parser produces an inert `ResolvedPluginPackage`; consumers do not reopen
-or reparse the manifest.
+一个独立可选的 Plugin 软件包有一个严格的 `plugin.json`。目标关闭的模式拒绝未知的键，重复的 JSON 键，无效的定位器，逃避共鸣，不支持的引擎版本，可变的根目录和不完整的贡献指数。当前解析器已经提供了严格 JSON，locator/root 检查，摘要证据和惰性解析；完成关闭的清单模式和引擎字段仍然是版本的交付变更。剖析器生成惰性 `ResolvedPluginPackage`；使用方不重新打开或重放清单。
 
-The runtime manifest contains only bounded data:
+运行时清单只包含有边框的数据：
 
-- Plugin identity, version, engine range, and display metadata;
-- complete contribution index and declaration-source references;
-- configuration schema and defaults;
-- dependency and compatibility requirements;
-- requested authority/effect classes and execution topology; and
-- interface metadata needed for inspection before activation.
+- Plugin 标识，版本，引擎范围，并显示元数据；
+- 完整的缴款指数和声明来源引用；
+- 配置模式和默认值；
+- 依赖和兼容性要求；
+- 要求的 authority/effect 类和执行地形；与
+- 接口元数据在激活之前需要检查。
 
-An ergonomic YAML, TOML, decorator, or Python builder may exist only as an
-offline authoring input. Packaging compiles it deterministically to canonical
-JSON and declaration IR. A Python builder is an explicit author-invoked build
-step, never code imported by install, validate, inspect, or runtime discovery;
-its output is still untrusted and passes the same schema checks. The Host
-consumes only the canonical form.
+ergoomic YAML，TOML，装饰器或 Python 构建器可能仅作为离线作者输入存在。包装将它决定性地编译为规范 JSON 和声明 IR。Python 构建器是明示的作者输入的构建步骤，绝不通过安装，验证，检查或运行时发现导入代码；其输出仍然不可信，并且通过同样的模式检查。宿主只消耗规范形式。
 
-Native Resource roots remain manifest-free. The current resolver's ability to
-derive a compatibility descriptor when `plugin.json` is absent must not be used
-to synthesize a managed Plugin Instance for a plain Resource root; the Resource
-Catalog cutover must make that distinction explicit.
+原生资源根目录仍然是清单无关的。当前解析器在 `plugin.json` 缺席时生成一个兼容性描述符的能力不得用于合成一个管理好的 Plugin 实例，用于平原资源根目录；资源目录切换必须明确这一区别。
 
-### One versioned tagged declaration IR
+### 统一的版本化、带标签的声明中间表示
 
-Every contribution has one discriminated kind, schema version, exact owner,
-execution model, configuration reference, and source evidence. The currently
-implemented kinds are `resource_item`, `tool_pack`, `command_pack`,
-`capability_provider`, and the owner-scoped `continuity_provider`; the
-currently implemented execution models are `data_only`, verified `in_process`,
-and the additive internal `local_worker` declaration topology. PLC9C1--C4
-provided a default-dark owner-only launch, bounded protocol/supervisor, and
-read-only Capability adapter. PLC9C5 C5.4/C5.5c later admitted only explicit
-Linux/Windows AMD64 Coding Product canaries; omitted policy still selects
-Current. The explicit Product route now admits independently authored,
-self-contained read-only query Wheels on those platforms.
-`continuity_provider` is not a generic component SDK: its owner is exactly
-`harness.continuity`, and it enters the private process Continuity generation
-rather than a Runtime Profile slot or Session Graph.
+每一笔贡献项都有一种歧视，模式版本、负责方、执行模型、配置引用和来源证据。目前实施的种类是 `resource_item`、`tool_pack`、`command_pack`、`capability_provider` 和负责方范围 `continuity_provider`；目前执行的执行模型是 `data_only`，经过核实的 `in_process`以及添加剂的内部 `local_worker` 声明地形。PLC9C1--C4 提供了默认不启用负责方仅限 protocol/supervisor 和只读能力适配器发出。PLC9C5 C5.4/C5.5c 后来只收录了明显的 Linux/Windows AMD64 Coding Product 金丝雀；省略策略仍然选择 Current。显式 Product 路由现在承认这些平台上独立作者，自成一体的只读查询轮。`continuity_provider` 不是一个通用组件 SDK：它的负责方完全是 `harness.continuity`，它进入私有进程连续性代次而不是一个 Runtime 配置槽位或 Session 关系图。
 
-New contribution or execution-topology kinds require versioned codecs, explicit
-compatibility diagnostics, owner admission, lifecycle tests, and rollback or
-retirement evidence. Unknown versions are rejected; no generic
-`dict[str, Any]` fallback reaches runtime owners.
+新的贡献或执行地形类型需要版本编解码器，明确兼容性诊断信息，负责方准入，生命周期测试以及回滚或停用证据。拒绝未知的版本；无通用 `dict[str, Any]` 回退达到运行时负责方。
 
-Declarations are immutable proposals. They contain no live object, closure,
-service reference, secret, or Registration handle. A trusted authoring
-Definition may build declarations, but its evaluation is itself an exact
-approved execution use and cannot activate them.
+声明是不可变提案。它们不含活天体闭合，服务引用，敏感信息或注册句柄。一个值得信任的作者定义可以构建声明，但其评价本身是准确的经批准的执行使用，无法激活。
 
-### Authority-bound locators
+### 与权限绑定的定位器
 
-Package paths become opaque, authority-qualified locators after resolution.
-They are resolved only through the verified revision root that minted them.
-Downstream owners receive content handles or bounded readers rather than
-ambient filesystem paths wherever practical. A locator never implies trust or
-permission.
+软件包路径成为不透明，决定权解析之后的合格定位器。这些问题只能通过已经核实的修订版本根目录来解决。下游负责方在实际可行的情况下接收内容句柄或边框读取器而不是环境文件系统路径。定位器从不暗示信任或权限。
 
-## Lifecycle And Linearization
+## 生命周期和线化
 
-There is no single Plugin state machine. Four related state families remain
-independent and are correlated by exact identity:
+没有 Plugin 状态机单曲。4个相关的状态家族仍为独立，与标识有关联：
 
 ```text
 artifact/cache: Package lifecycle-owned quarantine, retention, and GC states
@@ -353,164 +228,94 @@ Instance:      ACTIVE --graceful--> DRAINING --> RETIRED
 owner state:   exact domain-owner generation lifecycle
 ```
 
-An update creates a new artifact and Instance revision. It never mutates the
-bytes or live objects of the old revision in place. `update_staged` is progress
-in the management operation journal while desired selection remains unchanged;
-it is not a desired state. Preparation likewise belongs to an activation or
-owner operation, not to the Plugin Instance execution-state machine.
+更新创建一个新的交付物和实例修订版本。它从不变更旧的修订版本的字节或实时的对象在原位。`update_staged` 是管理操作日志的进展，而期望的选择保持不变；这不是一个期望状态。准备同样属于激活或负责方操作，而不是 Plugin 实例执行状态机。
 
-### Resolve and inspect
+### 解析与检查
 
-1. A Source Authority authenticates the source and delivers provenance plus a
-   bounded byte stream through the Package lifecycle/store owner's sink.
-2. The Package lifecycle/store owner quarantines and materializes the bytes,
-   then binds content digest, source provenance, dependency closure, and
-   immutable root evidence before atomic revision publication. Embedded bytes
-   cross the same final verification/publication boundary.
-3. The canonical parser returns an inert descriptor and typed locators.
-4. Inspection can report every requested contribution and authority without
-   loading executable code.
+1. 来源决定权认证来源，并通过软件包 lifecycle/store 负责方的槽发送来源信息+一个边框字节流。
+2. 软件包 lifecycle/store 负责方隔离并实现字节，然后在原子修订版本发布前绑定内容摘要，来源来源信息，依赖闭合和不可变根目录证据。嵌入式字节横跨同一个最终 verification/publication 边界。
+3. 规范解析器返回一个惰性的描述符和有类型的定位器。
+4. 检查可以报告每一个请求的贡献和决定权，而不装入可执行文件代码。
 
-### Preflight and declare
+### 预检并声明
 
-1. Product selection fixes scope, configuration, Plugin revision, and policy
-   ceilings.
-2. Data-only declaration documents decode under bounded strict schemas.
-3. Executable declaration sources revalidate source/publisher provenance,
-   dependency closure, revocation, and topology eligibility before consuming a
-   fresh exact Approval decision and one-use reservation. Approval can allow an
-   action inside a Host policy ceiling; it can never grant host-equivalent trust
-   or convert third-party code into an in-process candidate.
-4. Evaluation returns only immutable declarations; failure or cancellation
-   consumes or aborts the attempt without publishing state.
-5. All declaration sources join before the preflight is finalized once.
+1. Product 选择修正作用域，配置，Plugin 修订版本和策略上限。
+2. 只有数据声明文档在严格的模式下解码。
+3. 可执行文件声明来源重新验证 source/publisher 来源信息，依赖闭合，撤销以及地形学资格，然后再消耗新鲜的精确审批决定和单用途保留。审批可以在宿主策略上限内允许动作；它永远不能授予宿主等同的信任或者将第三方代码转换为进程内候选项。
+4. 评价只返回不可变声明；失败或取消在不发布状态的情况下消耗或中止尝试。
+5. 所有声明来源在预检一次敲定前加入。
 
-### Admit and bind
+### 准入与绑定
 
-1. Product expands Composition Sets into explicit Plugin selections; a Plugin
-   cannot select itself.
-2. Each exact owner normalizes, checks compatibility and conflicts, and issues
-   an admission record for its complete candidate.
-3. Product resolves owner-admitted Provider closure without widening grants.
-4. Component Hosts prepare exact owner generations.
-5. Publication is atomic only inside an existing owner transaction. There is
-   no cross-owner pretend transaction.
-6. The Session becomes usable only after required owner generations and
-   Consumer captures are committed.
+1. Product 将装配集扩展为明确的 Plugin 选择；Plugin 无法自行选择。
+2. 每个负责方精确的规范化，检查兼容性和冲突，并为其完整的候选项发布准入记录。
+3. Product 在不扩大授权项的情况下解决负责方获得 Provider 闭合。
+4. 宿主组件编写准确的负责方代次。
+5. 发布是原子，只在现有的负责方事务内。没有交叉负责方假装事务。
+6. Session 只有在完成所需的负责方代次和使用方捕获后才能使用。
 
-### Disable, revoke, update, and remove
+### 禁用、撤销、更新和删除
 
-- Disable changes desired selection for new composition, drains live Instance
-  leases, then requests exact owner retirement.
-- Security revoke blocks new use immediately and invokes the stronger owner
-  drain/termination path; it is not reported as complete while code or
-  registrations remain active.
-- Update stages and validates a new revision before an atomic desired pointer
-  cutover. Existing Sessions either retain their pinned revision or receive an
-  explicit `restart_required` result.
-- Remove concerns desired installation state. Owner retirement, process
-  termination, private-data deletion, artifact GC, and backup expiry are
-  separate observable operations.
-- Cleanup is retryable and journaled. Failure never reports a false terminal
-  state.
+- 为新装配禁用变更所期望的选择，排水管活实例租约，然后请求精确负责方停用。
+- 安全立即取消新的使用区块，并使用较强的负责方 drain/termination 路径；在代码或注册仍在运行时，它不报告为完整。
+- 更新阶段并在原子想要的指针切换之前验证新的修订版本。现有的会话要么保留其被钉的修订版本，要么得到明确的 `restart_required` 结果。
+- 消除期望的顾虑安装状态。负责方停用，进程终止，私自数据删除，交付物 GC 和备份到期是独立的可观测操作。
+- 清理可重试并刊载。失败从不报告假终态。
 
-## Contribution And Skill Model
+## 贡献项与 Skill 模型
 
-### Resources and Skills
+### 资源与技能
 
-Skills are typed Resource projections, not universal Plugins. A Skill normally
-contains instructions, metadata, references, assets, and optional named
-scripts. The Resource Catalog and its source/parser mechanisms may themselves
-be owner-defined Plugin components; each discovered Skill remains a
-`resource_item` with Resource identity and provenance.
+技能是有类型的资源投影，而不是通用的插件。Skill 通常包含指令，元数据，引用，资产以及可选的命名脚本。资源目录及其 source/parser 机制本身可能是由负责方定义的 Plugin 组件；每一个发现的 Skill 仍为 `resource_item`，与资源标识和来源信息并存。
 
-All Skill list, enable/disable, summary, explicit-load, refresh, and
-model-visible paths must converge on one Resource Catalog generation. The
-catalog loads bodies lazily and binds reads to exact source-generation evidence.
-Native workspace or user Skills need no manifest, install record, Plugin
-Instance, or Python SDK.
+所有 Skill 列表，enable/disable，摘要，明确载荷，刷新和对模型可见路径必须汇合到一个资源目录代次上。目录的负载为正文懒散，绑定的读数精确为来源代次证据。原生工作区或用户技能不需要清单，安装记录，Plugin 实例或 Python SDK。
 
-### Skills with scripts
+### 技能有脚本
 
-Scripts are supported content, but their existence grants no execution
-authority. A Skill body may reference a script for human or model guidance. A
-script becomes a managed executable action only through a separate strict
-declaration that binds:
+脚本被支持内容，但是它们的存在没有给予执行权限。Skill 机体可以参考人文或模型指导的脚本。一个脚本成为管理的可执行文件动作，只能通过一个单独的严格的声明来绑定：
 
-- exact Resource or package revision and script digest;
-- interpreter/runtime, structured shell-free argv template, cwd policy, and
-  bounded environment;
-- declared inputs, outputs, timeout, resource limits, and effect classes;
-- required containment and network/filesystem ceilings; and
-- exact Tool/Policy/Approval/audit ownership.
+- 精确的资源或软件包修订版本和脚本摘要；
+- interpreter/runtime，结构为无需 Shell 的 argv 模板，cwd 策略，并有环境的界限；
+- 申报的投入、产出、超时、资源限制和副作用类；
+- 要求的封装和 network/filesystem 上限；与
+- 准确的 Tool/Policy/Approval/audit 职责归属。
 
-The catalog and Skill parser never execute scripts. PLC8 publishes the stable
-native/package managed Skill-action declaration and binds execution to exact
-Resource-owner evidence, Approval, Process Host, and required containment. The
-currently admitted managed execution path is Linux-specific; other scripts may
-still be invoked only through already authorized generic Tools. A child process
-alone is not a Sandbox.
+目录和 Skill parser 从未执行脚本。PLC8 发布稳定 native/package 管理的 Skill 动作声明，并绑定执行精确资源负责方证据，审批，进程宿主，并需要封存。目前获准管理的执行路径是 Linux -- -- 具体的；其他脚本仍然只能通过已经授权的通用工具来引用。单是子进程就不是 Sandbox 了。
 
-## Execution Architecture
+## 执行架构
 
-Execution topology follows lifetime, dependency, protocol, latency, deployment,
-and containment needs. Trust and authority remain separate inputs. The choice
-does not follow a coarse label such as "destructive Plugin".
+执行地貌沿循生命周期，依赖，协议，纬度，部署以及封隔需求。信任和决定权仍然是单独的输入。选择不遵循“破坏性 Plugin”等粗糙标签。
 
-| Topology | Appropriate use | Security condition | Owner path | Status |
+| 地形学 | 适当使用 | 安全状况 | 负责方路径 | 状态 |
 | --- | --- | --- | --- | --- |
-| `none` | Resources and static declarations | no code execution | typed parser and exact owner | Implemented as `data_only` |
-| `in_process` | Narrow low-latency first-party/OEM Providers | separately established host-equivalent trust; process containment is impossible | verified Definition evaluator and Component Host | Partially implemented |
-| `one_shot` | Bounded scripts, formatters, generators, command helpers | exact action authorization; required containment for untrusted code | authorized Exec/Tool path | PLC8 native/package managed Skill facade implemented; managed execution currently admitted on Linux |
-| `local_worker` | Long-lived, stateful, streaming, native, dependency-conflicting, or third-party Providers | every non-host-equivalent executable requires proven non-downgradable containment plus narrow IPC | exact owner host over authorized Process Host | Declaration, lifecycle, supervision, recovery, and explicit Linux/Windows AMD64 Coding canaries implemented through PLC9C5 C5.5c; independently authored self-contained read-only query Wheels have explicit Product routes on those platforms; default remains Current |
-| `remote_service` | managed connectors or externally hosted Providers | authenticated narrow protocol, egress policy, tenant isolation, and remote trust evidence | exact domain owner over a Host-owned client binding | Target; protocol-specific |
+| `none` | 资源与静态声明 | 无代码执行 | 有类型的解析器和精确负责方 | 作为 `data_only` 执行 |
+| `in_process` | 窄低纬度第一 - party/OEM 提供方 | 单独确定的宿主等值信任；进程无法封存 | 已验证的定义评估器和组件宿主 | 部分执行 |
+| `one_shot` | 受约束的脚本、格式化器、生成器、命令辅助函数 | 精确动作授权; 未信任的代码需要封存 | Exec/Tool 路径核定数 | PLC8 native/package 管理下的 Skill 外观接口已执行；目前在 Linux 上的执行管理 |
+| `local_worker` | 长期存在，有状态，流式输出，原生，依赖冲突或第三方提供方 | 每个非宿主等效可执行文件都需要经过证明的不可降低的容器加窄 IPC | 准确的负责方宿主超过授权的进程宿主 | 声明，生命周期，监督，恢复和通过 PLC9C5 C5.5c 执行的明确的 Linux/Windows AMD64 Coding 金丝雀；独立作者的自装只读查询轮在这些平台上有明确的 Product 路由；默认仍为 Current |
+| `remote_service` | 管理连接器或外部托管提供方 | 经认证的窄协议，外形策略，租户隔离和远程信任证据 | 准确的领域负责方对一个由宿主负责的客户端绑定 | Target; 协议特定 |
 
-### Supervised Worker model
+### Worker 模型监督
 
-Loushang should support a Nomad-driver-like local Worker shape without adopting
-a universal Plugin runtime protocol. A Worker is started, monitored, health
-checked, drained, terminated, and recovered by a non-owning coordinator, while
-the domain Component Host retains admission, semantic protocol, state, and
-publication ownership.
+Loushang 应支持类似游牧的本地 Worker 形状，而不采用通用 Plugin 运行时协议。Worker 由非拥有的协调器开始，监测，健康检查，排水，终止，回收，而领域组件主机则保留准入，语义协议，状态和出版的职责归属。
 
-The common Worker envelope may standardize only mechanics:
+常见的 Worker 消息封装可能只标准化机制：
 
-- version and feature negotiation;
-- immutable Instance and attempt identity;
-- bounded framed transport and backpressure;
-- readiness, heartbeat, cancellation, drain, and termination;
-- audit correlation and secret-handle redaction; and
-- crash, restart-budget, and cleanup evidence.
+- 版本和功能谈判；
+- 不可变实例和尝试标识；
+- 框框传输和背压；
+- 就绪状态，心跳，取消，排水和终止；
+- 审计关联和敏感信息句柄修改；与
+- 崩溃，重新启动预算和清理证据。
 
-Handshake and every frame bind the exact Plugin revision, Instance, owner
-generation, execution attempt, connection nonce, direction, and request ID.
-Stale generations, replayed IDs, wrong-direction frames, unknown required
-features, and cross-attempt responses fail closed. The launch environment and
-inherited file descriptors are deny-by-default and reduced to an explicit
-Host-built allowlist.
+握手和每个帧绑定准确的 Plugin 修订版本，实例，负责方代次，执行尝试，连接非 ce，方向和请求标识。过期代次，回放 IDs，错误方向帧，未知需要功能和交叉尝试响应失败时拒绝操作。环境和继承的文件描述符的发出被默认拒绝，并简化为明确的宿主建造的允许列表。
 
-Domain messages remain versioned owner protocols. A remote service uses the
-same ownership rule but has distinct identity, authentication, availability,
-revocation, and data-residency evidence; it is never treated as a local Worker
-with a URL. No Worker or remote service receives a remote
-`PluginContext`, arbitrary service lookup, raw Host registry, reusable Approval
-token, or ambient credentials. A Worker crash retires or degrades only the
-exact owner generation that depended on it.
+领域消息仍为负责方协议版本。远程服务使用相同的职责规则，但具有明显的标识，认证，可用性，撤销和数据剩余证据；它从不被当作带有 URL 的本地 Worker 处理。没有 Worker 或远程服务接收到远程 `PluginContext`，任意服务查找，生宿主注册表，可重用审批令牌或环境凭据。Worker 坠机只退役或降解依赖于它的确切的负责方代次。
 
-Activation authorization permits only the exact spawn and handshake. It is not
-a bearer grant for future Worker requests. For every IPC request involving
-filesystem, network, credential, process, publishing, or external effects, the
-Host/domain adapter reconstructs one canonical exact action and executes it
-through current Policy, Approval when required, Authorization, Sandbox, and
-audit. The Worker receives only the result or a narrow operation handle; it
-cannot directly exercise the Host authority. Pure computation messages may be
-covered by the owner protocol, but never smuggle an undeclared effect.
+激活授权只允许准确的创建子进程和握手。它不是未来 Worker 请求的无记名授权项。对于每个涉及文件系统，网络，凭据，进程的 IPC 请求，发布或外部效应，Host/domain 适配器重建一个规范精确的动作，并在需要时通过当前策略，审批，授权，Sandbox 和审计执行。Worker 只接收结果或狭长的操作句柄；它不能直接行使宿主决定权。纯计算消息可能包含在负责方协议中，但从不走私未申报的副作用。
 
-### Process isolation is not security isolation
+### 进程隔离并非安全隔离
 
-A same-user child process may read files, inherit environment variables, open
-network connections, launch descendants, and inspect sibling processes. The
-Worker path therefore requires the existing separation:
+同一用户的子进程可能读作文件，继承环境变量，开放网络连接，启动后代，并检查同级模块进程。因此，Worker 路径要求现有的分离：
 
 ```text
 Policy:    may this actor attempt the action?
@@ -520,106 +325,75 @@ Host:      who owns start, I/O limits, termination, and cleanup?
 Domain:    what do messages mean and what may be published?
 ```
 
-Required containment fails closed before spawn. For non-host-equivalent local
-code it is an admission invariant that ordinary Product policy cannot downgrade.
-Best-effort degradation is visible and can satisfy only explicitly eligible
-host-equivalent or non-executable paths; it never satisfies required
-containment.
+创建子进程前需要的封装失败时拒绝操作。对于非宿主等同的本地代码，是普通 Product 策略不能降级的准入不变量。最佳降解是显而易见的，只能满足明确符合条件的宿主等值或非可执行文件路径；它从来没有满足所需的遏制。
 
-## Security Model
+## 安全模型
 
-### Independent security axes
+### 独立安全轴
 
-The Host evaluates these independently:
+宿主独立评价这些：
 
-- source authority and acquisition channel;
-- immutable artifact identity and release provenance;
-- publisher trust and host-equivalent eligibility;
-- installation and runtime scope;
-- declaration kind and execution topology;
-- requested filesystem, network, process, credential, and external effects;
-- Product/managed policy ceilings; and
-- actual Sandbox backend enforcement.
+- 来源决定权和购置通道；
+- 不可变交付物标识和释放来源信息；
+- 发布方信任和宿主----同等资格；
+- 安装和运行时作用域；
+- 声明型和执行型地形；
+- 请求文件系统、网络、进程、凭据和外部效应；
+- Product/managed 策略上限；与
+- 实际值 Sandbox 后端强制执行。
 
-No single `trusted: true`, source type, signature, built-in flag, or process
-boundary substitutes for the others.
+没有单独的 `trusted: true`，来源类型，签名，内置旗帜或进程边界替代其他的。
 
-### Mandatory invariants
+### 强制性不变量
 
-1. Install, inspect, list, validate, and dry compilation do not execute package
-   code. Source builds and package-manager lifecycle hooks are excluded from
-   runtime installation; admitting them later requires a separate contained
-   build service and a verified output artifact.
-2. Installed is not enabled; enabled is not admitted; admitted is not mounted;
-   mounted is not authorized for every future action.
-3. Every executable use revalidates exact revision, subject, actor, scope,
-   policy, decision lifetime, revocation epoch, and containment requirement.
-4. Approval decisions are immutable, one-use where specified, and never passed
-   to Plugin code as bearer capabilities.
-5. Secrets are resolved by Host-owned handles at the narrowest call boundary.
-   Manifests, logs, status, model input, Worker frames, and approval text do not
-   contain reusable secret values.
-6. Model-visible Plugin and Skill content is committed with exact provenance,
-   source revision, digest, precedence, and selection facts before sampling.
-7. Package locators cannot escape verified roots or change after resolution.
-8. Unknown schemas, contribution kinds, execution shapes, authorities, and IPC
-   messages fail closed.
-9. Termination, retirement, cleanup, and data deletion have distinct receipts;
-   one cannot be inferred from another.
-10. Inventory and diagnostics are projections and cannot activate, authorize,
-    or repair state through read paths.
+1. 安装，检查，列出，验证，干编译不执行软件包代码。来源架构和软件包管理器生命周期钩子不包括在运行时安装中；以后承认它们需要单独的包含的构件服务和一个经过验证的输出交付物。
+2. 未启用安装；不允许启用；被接纳者未挂载；无法为每个未来的动作安装。
+3. 每个可执行文件使用重验证准确的修订版本，主题，执行主体，作用域，策略，决策生命周期，撤销时代以及封装要求。
+4. 审批决策是不可变，在指定的情况下一次性使用，从未以无记名能力的身份传递到 Plugin 代码。
+5. 敏感信息由宿主负责的句柄在最窄的调用边界解决。清单，日志，状态，模型输入，Worker 帧和审批文本不包含可重复使用的敏感信息值。
+6. 对 Model 可见的 Plugin 和 Skill 内容在采样前分别使用准确的来源信息，来源修订版本，摘要优先和选择事实。
+7. 软件包定位器在解析之后无法逃脱经过验证的根目录或变更。
+8. 未知的模式，贡献类型，执行形状，权限和 IPC 消息失败时拒绝操作。
+9. 终止、停用、清理和数据删除有不同的回执；一种不能从另一个推断出来。
+10. 库存和诊断信息均为投影，不能激活，授权或修复状态通过读作路径。
 
-### Threat model
+### 威胁模型
 
-The design assumes Plugins and their dependencies may be malicious, buggy,
-stale, compromised after publication, or intentionally misleading. It also
-assumes configuration may be concurrently changed and that a Host may crash at
-any lifecycle boundary. The system must contain or diagnose:
+设计假设插件及其依赖可能是恶意的，buggy，过期在发布之后失密或者故意误导。它还假设配置可能同时被更改，而宿主可能在任意一个生命周期边界坠毁。该系统必须包含或诊断：
 
-- import-on-discovery and install-hook execution;
-- mutable-package time-of-check/time-of-use attacks;
-- path traversal and symlink escape;
-- dependency substitution and revision drift;
-- authority inflation and Approval replay;
-- forged readiness, stale IPC responses, and Worker protocol confusion;
-- output floods, fork bombs, hangs, and cancellation races;
-- leaked secrets or environment values;
-- partial update, retirement, cleanup, and crash recovery; and
-- conflicting or stale owner publications.
+- 导入在发现上安装钩子执行；
+- check/time-使用攻击的可变包时间；
+- 路径逆向和共联脱逃；
+- 依赖替换和修订版本漂移；
+- 决定权通货膨胀和审批回放；
+- 伪造就绪状态、过期 IPC 响应和 Worker 协议混淆；
+- 输出洪泛、进程炸弹、挂起和取消竞态；
+- 泄漏的敏感信息或环境值；
+- 部分更新，停用，清理，并崩溃恢复；与
+- 相冲突或过期负责方出版物。
 
-## Developer Experience And Public SDK
+## 开发者经验与公共 SDK
 
-The public experience is deliberately tiered. Authors use the lowest level
-that satisfies the requirement.
+公众经验是故意分层的。作者使用符合要求的最低水平。
 
-| Level | Author input | Plugin identity? | Execution | Stable target |
+| 职等 | 开发者输入 | Plugin 标识? | 执行 | 稳定目标 |
 | --- | --- | --- | --- | --- |
-| L0 native Resource | conventional `SKILL.md`, prompt, theme, method, assets | No | declarative; an optional managed action uses a separate strict declaration | no SDK required |
-| L1 data package | `plugin.json` plus declaration documents and Resources, or the public `loushang.plugin` package/resource declaration facade | Yes only when independently managed | declarative | schema, validator, and public author SDK implemented |
-| L2 Product build facade | small typed Python Product composition specification | optional built-in Plugin or embedded contribution | declarative by default; only in-process code requires separately proven host-equivalent trust | embedded-without-Plugin facade deferred; Product-owned composition sets implemented |
-| L3 Worker SDK | generated domain protocol interface | usually yes | contained supervised Worker | after Worker contract stabilizes |
+| L0 原生资源 | 常规 `SKILL.md`，提示词，主题，方法，资产 | 否 | 声明式; 可选管理的动作使用单独的严格声明 | 无需 SDK |
+| L1 数据软件包 | `plugin.json` + 声明文档和资源或公共 `loushang.plugin` package/resource 声明外观接口 | 只在独立管理时才有 | 声明式 | 模式、校验器和公开作者 SDK 已执行 |
+| L2 Product 构建外观接口 | 小有类型的 Python Product 装配规格 | 可选内置 Plugin 或嵌入式贡献 | 声明式由默认缩写；只要求进程内代码需要单独验证宿主等效信任 | 嵌入式 -- -- 未推迟 -- -- Plugin 外观接口；Product -- -- 已执行的装配套 |
+| L3 Worker SDK | 生成领域协议接口 | 通常是的 | 监督 Worker | Worker 契约稳定后 |
 
-### SDK design rules
+### SDK 设计规则
 
-- The author-facing API expresses intent: Resources, Tool packs, Capability
-  Providers, requirements, configuration, and execution requests.
-- Builders return immutable serializable specs. They do not receive owner,
-  process, Approval, Sandbox, journal, graph, registry, or secret objects.
-- `validate` and `inspect` never import author code. An explicitly named
-  conformance command may execute a verified sample under the real gates.
-- Built-in and external packages compile to the same declaration IR and reach
-  the same owner admission/binding paths. Built-ins may skip remote acquisition
-  and user installation, but never downstream owner validation.
-- Embedded contributions compile directly into Product build input and do not
-  acquire a fake Plugin Instance. An embedded Plugin is created only when the
-  Product intentionally exposes independent selection or lifecycle.
-- Generated files are reproducible, schema-versioned, and diffable. Runtime
-  reflection is not the source of truth.
-- Advanced APIs are owner-qualified; there is no generic `register(name,
-  object)` escape hatch.
+- 作者造型 API 表示意向：资源，工具包，能力提供方，要求，配置和执行请求。
+- 构建者返回不可变可序列化的规格。它们不接收负责方，进程，审批，Sandbox，日志，关系图，注册表或敏感信息天体。
+- `validate` 和 `inspect` 从来没有导入的作者代码。明确命名的符合性命令可以在真实的关卡下执行经核实的样本。
+- 内建和外建的软件包编译为相同的声明 IR，并到达相同的负责方 admission/binding 路径。内建可能跳过远程获取和用户安装，但从未下游负责方校验。
+- 嵌入式贡献直接编译为 Product 构建输入，不获取假 Plugin 实例。只有当 Product 故意暴露独立选择或生命周期时，才会生成一个嵌入式 Plugin。
+- 生成的文件是可复制的，模式版本化的，并且可分解。Runtime 反射不是真理的来源。
+- 高级 APIs 是带负责方限定；没有通用 `register(name, object)` 逃生舱门。
 
-Current public package declaration API; this produces package artifacts, not a
-Product admission or Session-use receipt:
+当前的公共包装声明 API；生成软件包交付物，而不是 Product 准入或 Session - 使用回执：
 
 ```python
 from loushang.plugin import package, resource
@@ -633,9 +407,7 @@ plugin = package(
 )
 ```
 
-Product build input stays equally small while preserving the identity choice.
-The following is Product-owned build-facade pseudocode, not another promised
-module or current public API:
+Product 构建输入在保留标识选择的同时保持同样小的尺寸。以下是由 Product 负责的构建外观接口伪码，而不是另一个承诺的模块或当前的公共 API：
 
 ```python
 product = build_product(
@@ -644,132 +416,79 @@ product = build_product(
 )
 ```
 
-The first entry is owned by the Product/Resource composition with no Plugin
-lifecycle. The second is a real built-in Plugin and is independently visible,
-selectable, diagnosable, and revocable.
+第一个条目由 Product/Resource 装配拥有，没有 Plugin 生命周期。其二是真正的内置 Plugin，并且独立可见，可选择，可诊断，可撤销。
 
-### Tooling contract
+### 工具链契约
 
-The SDK ships with one schema compiler and validator capable of:
+SDK 号舰装有一台模式编译器，校验器号舰能：
 
-- canonical manifest/IR generation;
-- engine-version and feature negotiation checks;
-- contribution/owner and configuration validation;
-- path, size, dependency, and authority linting;
-- inert inventory preview and deterministic fingerprint output; and
-- explicit, opt-in execution conformance under representative policy and
-  containment profiles.
+- 规范 manifest/IR 代次；
+- 引擎版本和功能谈判检查；
+- contribution/owner 和配置校验；
+- 路径，大小，依赖和决定权林丁；
+- 惰性清单预览和确定性指纹输出；与
+- 在代表策略和封装配置下明确、选入执行符合性。
 
-Diagnostics use stable codes, exact JSON paths, actionable remediation, and
-the responsible owner. A Plugin author should not need to understand internal
-generation or journal classes to fix a declaration.
+诊断信息使用稳定的代码，精确的 JSON 路径，可操作的补救以及负责的负责方。Plugin 作者不需要理解内部的代次或日志类来修复声明。
 
-### Compatibility promise after SDK stabilization
+### SDK 稳定后兼容性承诺
 
-| Surface | Compatibility rule |
+| 接口 | 兼容性规则 |
 | --- | --- |
-| SDK and engine range | one stable SDK major emits a declared manifest/IR range; the package states that engine range and the Host never guesses compatibility |
-| Manifest and declaration IR | a supported version decodes exactly; a deprecated version produces an inert diagnostic and migration command; a removed or unknown version fails before code execution |
-| Deprecation | non-security removal spans at least one stable SDK release and one documented Product upgrade window with fixtures; urgent security rejection may be immediate but requires a stable diagnostic and remediation |
-| Generated Worker client/server | major protocol versions must match; minor features negotiate explicitly; unknown required features fail before readiness and generated code carries its protocol version |
+| SDK 和引擎范围 | 一个稳定的 SDK 主要发出一个申报的 manifest/IR 射程；引擎范围中的软件包状态和宿主从未猜测兼容性 |
+| 清单与声明 IR | 支持的版本精确解码；折旧的版本产生惰性诊断和迁移命令；删除或未知的版本在代码执行之前失败 |
+| 弃用 | 非安全清除至少包括一个稳定的 SDK 释放和一个有文件记录的 Product 升级窗口，并带有固定装置；紧急安全拒绝可能是立即的，但需要稳定的诊断和补救 |
+| 生成的 Worker client/server | 主要协议版本必须匹配；功能小项明确谈判；未知需要的功能在就绪状态和生成的代码携带其协议版本之前失败 |
 
-Compatibility fixtures cover both the oldest supported and first rejected
-versions. A compiler may produce a new canonical artifact; the runtime does not
-silently rewrite an installed manifest, IR document, or Worker frame.
+兼容性固定装置既包括最古老的受支持者，也包括最先被拒绝的版本。编译器可产生新的规范交付物；运行时不默默重写已安装的清单，IR 文档或 Worker 帧。
 
-## Product Roles
+## Product 角色
 
-### Terminal products: Work and Coding
+### 终端产品: Work 与 Coding
 
-Terminal products consume the shared lifecycle but choose their own Product
-composition, defaults, prompts, Tools, presentation, and policy profile.
+终端产品消费共享的生命周期，但选择自己的 Product 装配，默认值，提示词，工具，呈现和策略配置。
 
-- Work primarily benefits from Skills, methods, connectors, domain Resources,
-  and supervised integrations.
-- Coding primarily benefits from language services, architecture analyzers,
-  Tool/Command packs, repository Skills, and project-scoped Resources.
-- Both expose one coherent list/inspect/enable/disable/update/explain journey.
-- Product-specific UX projects shared typed state; it does not own another
-  Plugin registry or lifecycle writer.
+- Work 主要受益于技能，方法，连接器，领域资源以及监督整合。
+- Coding 主要受益于语言服务，架构分析器，Tool/Command 包，仓库技能以及项目范围资源。
+- 两者都暴露了一条连贯的 list/inspect/enable/disable/update/explain 旅程。
+- Product -- -- 共享有类型的状态的特定 UX 项目；它不拥有另一个 Plugin 注册表或生命周期写入方。
 
-The base Product remains useful with every optional Plugin disabled.
-For Coding, the Product Kernel, agent/session orchestration, minimum mandatory
-system prompt, and recovery path remain Product-owned. A `coding.base` Plugin
-may provide selectable/default Resource and Tool contributions, but it cannot
-become the Coding Product Kernel or the only path to a usable Product.
+基础 Product 仍然有用，每个可选的 Plugin 禁用。对于 Coding，Product Kernel，agent/session 编排，最低强制系统提示词，恢复路径仍然为 Product 负责。`coding.base` Plugin 可以提供 selectable/default 资源和工具的贡献，但是它不能成为 Coding ProductKernel，也不能成为一个可用 Product 的唯一路径。
 
-### Server products
+### 服务端产品
 
-Server deployments reuse manifests, declaration IR, admission, exact-owner
-binding, Workers, and audit evidence, but normally replace interactive prompts
-with managed policy and pre-approved deployment configuration. They additionally
-need tenant isolation, quotas, fleet rollout, health aggregation, staged
-revision rollout, and centralized revocation.
+服务端部署再利用清单，声明 IR，准入，精确的负责方绑定，工作进程和审计证据，但通常用管理的策略和预先批准的部署配置替换交互式提示词。他们还需要租户隔离，配额，车队推出，健康汇总，上演修订版本推出，并集中撤销。
 
-Tenant, deployment, node, Session, and Agent scopes must be explicit. A package
-installed in a server fleet does not become enabled for every tenant, and a
-tenant decision cannot widen deployment policy. Worker process isolation alone
-does not establish tenant security; OS/container/identity boundaries must match
-the deployment threat model.
+租户，部署，节点，Session 和 Agent 作用域必须明确。安装在服务端车队的软件包不能为每个租户启用，而租户决策不能扩大部署策略。Worker 进程隔离本身并不能确定租户的担保；OS/container/identity 边界必须与部署威胁模型匹配。
 
-## Configuration, Credentials, And Mutable State
+## 配置，凭据和可变状态
 
-Plugin configuration is one typed schema with layered, owner-defined
-precedence. The Host computes and fingerprints the effective configuration
-before preflight; Plugin code receives only the validated subset intended for
-its contribution.
+Plugin 配置是带有层，负责方定义优先的一款有类型的模式。宿主计算，指纹计算预检前有效的配置；Plugin 代码只接收用于其贡献的已验证子集。
 
-Configuration scope, package installation scope, Plugin desired-state scope,
-runtime Instance scope, and Resource precedence are separate axes. The UI may
-present them together but must not infer one from another.
+配置作用域，软件包安装作用域，Plugin 理想的状态作用域，运行时实例作用域和资源优先是独立的轴。UI 可以将它们放在一起，但不得相互推断。
 
-Credentials are references to Host-owned providers, never manifest literals or
-ambient environment promises. Mutable component data belongs to the exact
-domain owner under a versioned namespace keyed by Plugin, contribution, and the
-owner-defined effective security scope. That scope includes tenant, deployment,
-and runtime Instance where applicable. Credential handles, Workers, remote
-clients, caches, migrations, and cleanup jobs bind to the same scope.
+凭据是引用到由宿主负责的提供方，从不清单升或环境环境承诺。可变元件数据属于 Plugin 键入的命名空间版本下准确的领域负责方以及由负责方定义的有效安全作用域。作用域包括租户、部署和运行时实例。凭据句柄，工作进程，远程客户端，缓存，迁移和清理工作绑定在同一作用域。
 
-Cross-tenant Worker, connection-pool, cache, or mutable-state sharing is denied
-by default. A specific owner protocol may permit it only with demonstrated data
-isolation and explicit deployment policy. Update migration, quota, backup,
-deletion, and recovery remain owner-defined. Uninstall does not silently delete
-mutable data.
+交叉租户 Worker，连接池，缓存或可变状态共享被默认拒绝。特定的负责方协议可能只允许使用经证明的数据隔离和明示的部署策略。更新迁移，配额，备份，删除和恢复仍为负责方定义。Uninstall 不默默删除可变数据。
 
-## Diagnostics And Model Visibility
+## 诊断信息与 Model 可见性
 
-Every management surface reads a single correlated projection with separate
-facts for:
+每个管理层接口读取一个单独的事实的单相关投影，用于：
 
-- artifact verification and retention;
-- desired installation and selection;
-- preflight, policy, Approval, and execution use;
-- owner admission and mounted generations;
-- Worker/process/Sandbox state;
-- restart, drain, retirement, cleanup, and data-deletion debt; and
-- model-visible Resource and Tool provenance.
+- 交付物核查和保留；
+- 想要的安装和选择；
+- 使用预检、策略、审批和执行；
+- 负责方准入和挂载代次；
+- Worker/process/Sandbox 状态；
+- 重新启动、排水、停用、清理和数据删除债务；与
+- 对模型可见的资源和工具来源信息。
 
-The projection reports skew rather than hiding it. For example, an updated
-desired revision may coexist with Sessions pinned to the previous revision, or
-a disabled Plugin may still be draining an old owner generation.
+投影报告是 Skew 而不是隐藏它。例如，更新的想要的修订版本可能与前一个修订版本所钉的会话并存或者一个残疾的 Plugin 可能仍在耗尽旧的负责方代次。
 
-Only content and capabilities actually supplied to a model call enter Model
-Input persistence, including complete Tool definitions and schemas rather than
-only their names or Plugin fingerprints. Fingerprints are supplementary
-provenance only. Replay uses committed immutable inputs and never reopens the
-current Plugin package. A Plugin inventory summary alone is not sufficient
-replay evidence, and secrets or private environment values never enter normal
-model input.
+只有内容和能力实际供应给一个模型调用输入 Model 输入持久化，包括完整的工具定义和模式，而不仅仅是他们的名字或 Plugin 指纹。指纹仅是补充来源信息。回放使用已承诺的不可变输入，从不重新打开当前 Plugin 软件包。单是 Plugin 清单概要是不够的回放证据，敏感信息或私有的环境值从未输入正常的模型输入。
 
-## Consequences
+## 影响与取舍
 
-The architecture is intentionally stricter inside and simpler outside.
-Authors can begin with a directory, progress to a declarative package, and use
-a generated Worker SDK only when necessary. Product teams can ship built-ins
-and embedded content without creating special runtimes. Operators gain exact
-desired/effective/retirement explanation and fail-closed execution.
+架构型机车在内部故意更为严格，在外部则更为简单。作者可以从一个目录开始，进步到一个声明式软件包，只有在必要的时候才使用生成的 Worker SDK。Product 战队可以在不创建特制运行时的情况下进行内置和嵌入式内容的运输。操作方得到准确的 desired/effective/retirement 解释和失败时拒绝操作执行。
 
-The cost is that new contribution and Worker protocols require owner-specific
-contracts, and not every update can hot-swap a live Session. That cost buys
-high cohesion, explicit authority, deterministic recovery, and a Plugin system
-whose convenience does not depend on invisible privilege.
+成本是新贡献和 Worker 协议需要负责方特有契约，并不是每个更新都可以热拍 Session。这一成本获取了高度的凝聚力、明确的决定权、确定性恢复和一个 Plugin 系统，其方便程度并不取决于无形的特权。

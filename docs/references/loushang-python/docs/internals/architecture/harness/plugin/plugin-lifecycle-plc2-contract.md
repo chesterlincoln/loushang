@@ -1,59 +1,36 @@
-# Plugin Lifecycle PLC2 Contract
+# PLC2 · 插件生命周期与持久状态
 
-> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/plugin/plugin-lifecycle-plc2-contract.md)
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/plugin/plugin-lifecycle-plc2-contract.md) · [译前摘编](https://github.com/chesterlincoln/loushang/blob/56a962d392b1cec9377d11419e1b65ee030e8490/docs/references/loushang-python/docs/internals/architecture/harness/plugin/plugin-lifecycle-plc2-contract.md)（机器辅助翻译）
 
-## Purpose And Slice Boundary
+## 目的和切片边界
 
-PLC2 closes management-state authority before `coding.base` becomes a
-production Plugin. It is delivered in four independently rollback-safe slices:
+PLC2 关闭管理 - `coding.base` 成为生产 Plugin 之前的状态决定权。它分为四个独立的回滚安全片：
 
-1. **PLC2-1 desired-state ledger** freezes Package Revision, Installation,
-   desired selection and transition records; provides durable replay,
-   idempotency and inventory-revision compare-and-swap; and durably issues the
-   existing PLC1B `PluginInstanceRevisionRef` identity.
-2. **PLC2-2 management command core** places install, enable, disable and
-   remove behind one internal typed `PluginManagementService` and journals
-   operation progress/results.
-3. **PLC2-3 staged update** adds package staging, migration fences, atomic
-   desired-selection cutover and exact `restart_required` outcomes.
-4. **PLC2-4 retirement and cleanup handoff** adds Instance execution-state,
-   owner-retirement aggregation, journal-owned package-lease handoff, recovery
-   and repair.
+1. **PLC2-1 期望的状态台账** 冻结软件包修订版本，安装，期望的选择和状态转换记录；提供持久化回放、幂等性和清单修订版本比较和扫描；并持久地印发现有的 PLC1B `PluginInstanceRevisionRef` 标识。
+2. **PLC2-2 管理命令核心** 位置安装，启用，禁用和移除后面一个内部的有类型的 `PluginManagementService` 和日志操作 progress/results。
+3. **PLC2-3 分阶段更新** 加上软件包中转、迁移隔离标记、原子期望的选择切换和准确的 `restart_required` 结果。
+4. **PLC2-4 停用和清理移交** 加上实例执行状态、负责方停用汇总、日志 ---- 拥有的软件包租约移交、恢复和修理。
 
-PLC2-1 is deliberately inert. Committing a desired selection must not run
-preflight, evaluate a Definition, import Plugin code, construct a Capability
-Graph, register a Tool or Command, publish a Resource, mutate a Runtime Profile,
-or retire/delete owner state. `installed_enabled` means desired selection only;
-it never means effective runtime state.
+PLC2-1 是故意的惰性。提交想要的选择不得运行预检，评价定义，导入 Plugin 代码，构建能力图，注册工具或命令，发布资源，变更为 Runtime 配置或 retire/delete 负责方状态。`installed_enabled` 只指想要的选择；绝不意味着运行时状态有效。
 
-## Independent Identities
+## 独立标识
 
-PLC2-1 preserves four identities:
+PLC2-1 保留了四个标识：
 
-| Identity | Durable key | Meaning |
+| 标识 | 持久化键 | 含义 |
 | --- | --- | --- |
-| Package Revision | Plugin ID, optional Plugin version, package content digest, dependency-lock digest, source identity | Immutable verified package evidence; not an Instance or cache state |
-| Installation | Product ID, installation scope, scope ID, Plugin ID | Desired management placement; not a runtime owner scope or composition membership |
-| Plugin Instance Revision | exact PLC1B `{instanceId, pluginId, revision}` | Management-issued provenance for one selected Plugin descriptor/configuration revision |
-| Inventory Revision | one positive integer per committed transition | Global desired-state ledger CAS clock; not an owner generation |
+| 软件包修订版本 | Plugin ID，可选 Plugin 版本，软件包内容摘要，依赖锁摘要，来源标识 | 不可变经核实的软件包证据；非实例或缓存状态类型 |
+| 安装 | Product ID、安装作用域、作用域 ID、Plugin ID | 管理人员理想安排；非运行时负责方作用域或装配成员关系类型 |
+| Plugin 实例修订版本 | 准确的 PLC1B `{instanceId, pluginId, revision}` | 一个选定的 Plugin descriptor/configuration 修订版本的来源信息管理发行 |
+| 库存修订版本 | 每个承诺的状态转换正整数 | 全球期望状态台账 CAS 时钟；不是一个负责方代次 |
 
-The installation scopes accepted by PLC2-1 are `process`, `tenant`, and
-`workspace`. Runtime scopes remain the existing `process`, `tenant`,
-`workspace`, `session`, `turn`, and `channel` vocabulary and are not collapsed
-into installation scope.
+PLC2-1 接受的安装作用域是 `process`，`tenant` 和 `workspace`。Runtime 作用域仍然是现有的 `process`，`tenant`，`workspace`，`session`，`turn` 和 `channel` 词汇，没有崩溃为安装作用域。
 
-`instanceId` is opaque. Consumers must not parse a Plugin type, Product,
-installation scope, or authority from it. The ledger issues a new opaque ID at
-the first enable of an installation epoch and revision `1`; disable followed by
-re-enable retains the ID and increments the revision; remove followed by a new
-install starts a new installation epoch and therefore a new ID at revision
-`1`. No caller may supply the committed Instance identity.
+`instanceId` 是不透明。使用方不能从中解析一个 Plugin 型，Product，安装作用域或决定权。台账在第一个启用安装时代和修订版本 `1` 时发布新的不透明 ID；禁用，然后可重新启用，保留 ID 并增加修订版本；删除后新安装开始一个新的安装时代，因此在修订版本 `1` 开始一个新的 ID 时代。调用方不得提供承诺的实例标识。
 
-## Versioned Value Records
+## 版本值记录
 
-Every record is strict JSON: exact keys, native JSON integers only, non-empty
-UTF-8 strings, and lowercase 64-character SHA-256 values. Unknown versions and
-unknown fields fail closed.
+每个记录是严格 JSON：准确的键，原生 JSON 整数只，非空 UTF-8 字符串，小写 64 - 字符 SHA-256 值。未知的版本和未知的字段失败时拒绝操作。
 
 ### `PluginPackageRevisionRefV1`
 
@@ -68,8 +45,7 @@ unknown fields fail closed.
 }
 ```
 
-`pluginVersion` may be `null` because the existing verified package manifest
-allows an absent version. Paths and mutable source objects are forbidden.
+`pluginVersion` 可能是 `null`，因为现有的已核实的软件包清单允许一个缺席的版本。路径和可变的来源对象被禁止。
 
 ### `PluginInstallationKeyV1`
 
@@ -85,8 +61,7 @@ allows an absent version. Paths and mutable source objects are forbidden.
 
 ### `PluginDesiredSelectionV1`
 
-The desired states are exactly `absent`, `installed_disabled`, and
-`installed_enabled`.
+所期望的状态正好是 `absent`，`installed_disabled` 和 `installed_enabled`。
 
 ```json
 {
@@ -101,10 +76,7 @@ The desired states are exactly `absent`, `installed_disabled`, and
 }
 ```
 
-`absent` requires both references to be `null`.
-`installed_disabled` requires a Package Revision and a null Instance Revision.
-`installed_enabled` requires both references. All nested Plugin IDs must match
-the Installation key.
+`absent` 要求两个引用都是 `null`。`installed_disabled` 需要一个软件包修订版本和一个无效的实例修订版本。`installed_enabled` 需要两个引用。所有筑巢的 Plugin IDs 必须匹配安装键。
 
 ### `PluginInstallationStateV1`
 
@@ -121,11 +93,7 @@ the Installation key.
 }
 ```
 
-The latest issued reference is retained across disable and an `absent`
-tombstone so retirement and audit work can identify the predecessor. A new
-install from `absent` resets that lineage before any later enable. The
-append-only transition history retains the old Package Revision; this record
-does not authorize package deletion.
+最新发布的引用被保留到禁用区，并保留一个 `absent` 墓碑，这样停用和审计的工作就可以识别前身。从 `absent` 重新安装此线程，然后再启用。只有附件的状态转换历史保留了旧的软件包修订版本；此记录不授权删除软件包。
 
 ### `PluginDesiredStateMutationV1`
 
@@ -144,76 +112,52 @@ does not authorize package deletion.
 }
 ```
 
-The request may omit `packageRevision` when retaining the currently installed
-revision. Install from `absent` requires it. A different package while already
-installed is rejected in PLC2-1 and enters only through PLC2-3 staged update.
-The mutation never contains an Instance Revision reference.
+请求在保留目前安装的修订版本时可能会省略 `packageRevision`。从 `absent` 安装需要它。已经安装的不同的软件包在 PLC2-1 中被拒绝，只通过 PLC2-3 级更新进入。该变更从未包含一个实例修订版本引用。
 
 ### `PluginDesiredStateTransitionV1`
 
-Each journal line contains exact `recordVersion`, assigned
-`inventoryRevision`, `transitionKind`, the complete mutation, and complete
-`previousState`/`committedState`. The allowed kinds are `install`, `enable`,
-`disable`, `remove`, and `unchanged`. Replay recomputes the transition and
-rejects a line whose kind or committed state cannot result from its previous
-state and mutation.
+每个日志行包含精确的 `recordVersion`，指定 `inventoryRevision`，`transitionKind`，即完整的变更以及完整的 `previousState`/`committedState`。允许的种类为 `install`，`enable`，`disable`，`remove` 和 `unchanged`。回放重算状态转换，并拒绝一个行，其类型或承诺的状态不能从以前的状态和变更中结果。
 
-An unseen Installation has the canonical initial state `absent` with no latest
-Instance reference. An `unchanged` request is still journaled and advances the
-inventory revision, so its operation/idempotency result remains durable.
+一个看不见的安装有规范初始状态 `absent`，没有最新的实例引用。一个 `unchanged` 请求仍然被日记账，并推进存货修订版本，因此其 operation/idempotency 结果仍然是持久化。
 
-## Linearization, Idempotency, And Recovery
+## 线性化、幂等性与恢复
 
-The desired-state ledger is the only PLC2-1 writer. Under one exclusive journal
-lock it:
+期望状态台账是唯一的 PLC2-1 写入方型机车。在一个独家日志锁下：
 
-1. repairs only an incomplete final JSONL tail left by an interrupted append;
-2. strictly decodes and replays every complete record;
-3. returns the prior transition for an exact retry of an operation or
-   idempotency key;
-4. rejects reuse of either key with a different mutation;
-5. compares `expectedInventoryRevision` with the replayed head before issuing
-   an identity or changing state;
-6. computes the next state and any ledger-owned Instance identity; and
-7. appends, flushes, and fsyncs the complete transition before returning it.
+1. 仅修复一个中断附件留下的不完整的 JSONL 尾端；
+2. 严格解码和重放每个完整的记录；
+3. 返回操作或幂等性键的重试精确值的前状态转换；
+4. 拒绝键中任何一种具有不同变更的再利用；
+5. 在发布标识或更改状态前，将 `expectedInventoryRevision` 与回放头进行对比；
+6. 计算下一个状态和任何台账负责的实例标识；与
+7. 附加，冲洗和 fsyncs 完整的状态转换在返回它之前。
 
-A failed append commits nothing. A malformed complete record, non-contiguous
-revision, mismatched predecessor, illegal transition, duplicate identity, or
-unverifiable issued revision fails closed. Startup does not skip such evidence.
-The snapshot is derived only by replay and is sorted by Installation key.
+失败的附件提交无。一个畸形的完整记录，非毗连的修订版本，不匹配的前身，非法的状态转换，重复的标识或无法验证的发行修订版本失败时拒绝操作。启动没有跳过此证据。快照仅由回放衍生，由安装键排序。
 
-## PLC2-1 Exact Error Codes
+## PLC2-1 准确的错误码
 
-| Condition | Code |
+| 条件 | 代码 |
 | --- | --- |
-| unsupported record/value version | `unsupported_plugin_lifecycle_record_version` |
-| wrong/unknown field or invalid value | `invalid_plugin_lifecycle_record` |
-| expected inventory revision differs from head | `plugin_inventory_revision_conflict` |
-| idempotency key reused for another mutation | `plugin_management_idempotency_conflict` |
-| operation ID reused for another mutation | `plugin_management_operation_conflict` |
-| Package Revision Plugin ID differs from Installation | `plugin_package_revision_mismatch` |
-| update attempted without the PLC2-3 staged path | `plugin_update_requires_staging` |
-| illegal desired-state transition | `invalid_plugin_lifecycle_transition` |
-| Instance identity issuer returns an invalid/already-issued ID | `plugin_instance_identity_conflict` |
-| corrupt replay chain or issued identity | `plugin_lifecycle_journal_corrupt` |
+| 不支持的 record/value 版本 | `unsupported_plugin_lifecycle_record_version` |
+| wrong/unknown 字段或无效值 | `invalid_plugin_lifecycle_record` |
+| 修订版本与头不同的预期库存 | `plugin_inventory_revision_conflict` |
+| 幂等性键重新用于另一种变更 | `plugin_management_idempotency_conflict` |
+| 操作标识重新用于另一种变更 | `plugin_management_operation_conflict` |
+| 软件包修订版本 Plugin ID 与安装不同 | `plugin_package_revision_mismatch` |
+| 尝试更新时没有 PLC2-3 阶段的路径 | `plugin_update_requires_staging` |
+| 非法想要的 -- 状态转换 | `invalid_plugin_lifecycle_transition` |
+| 实例标识发行器返回一个 invalid/already - 已发行的 ID | `plugin_instance_identity_conflict` |
+| 腐败的回放链条或发行的标识 | `plugin_lifecycle_journal_corrupt` |
 
-Errors contain no package bytes, private Plugin data, approval secret, or
-source credentials.
+错误包含没有软件包字节，私有 Plugin 数据，审批敏感信息或来源凭据。
 
-## PLC2-2 Typed Management Command Core
+## PLC2-2 类型化管理命令核心
 
-PLC2-2 makes one internal `PluginManagementService` the only source-code caller
-of `PluginDesiredStateLedger.commit()`. Product, CLI, RPC, UI, settings and
-package adapters remain outside this slice and must not write either journal.
-The service is an orchestration authority over desired state only; it does not
-become the package, approval, admission, owner-publication, retirement, private-
-data or package-GC authority.
+PLC2-2 使一个内部 `PluginManagementService` 成为 `PluginDesiredStateLedger.commit()` 中唯一的来源代码调用方。Product，CLI，RPC，UI，设置和软件包适配器仍然留在此切片之外，不得写入任何日志。服务是编排决定权，仅高于期望的状态；它不成为软件包，审批，准入，负责方发布，停用，私有数据或软件包 GC 决定权。
 
 ### `PluginManagementCommandV1`
 
-The command wraps the already frozen PLC2-1 mutation instead of repeating its
-operation/idempotency, CAS, Product/scope, actor/policy, approval and Package
-Revision fields:
+命令将已经冻结的 PLC2-1 变更包裹起来，而不是重复它的 operation/idempotency，CAS，Product/scope，actor/policy，审批和软件包修订版本字段：
 
 ```json
 {
@@ -223,36 +167,29 @@ Revision fields:
 }
 ```
 
-Actions are exactly `install`, `enable`, `disable`, and `remove`:
+动作正好是 `install`，`enable`，`disable`和 `remove`：
 
-| Action | Required mutation shape |
+| Action | 必需的变更形状 |
 | --- | --- |
-| `install` | `desiredState=installed_disabled` and non-null Package Revision |
-| `enable` | `desiredState=installed_enabled` and null Package Revision |
-| `disable` | `desiredState=installed_disabled` and null Package Revision |
-| `remove` | `desiredState=absent` and null Package Revision |
+| `install` | `desiredState=installed_disabled` 与非核软件包修订版本键 |
+| `enable` | `desiredState=installed_enabled` 和无效软件包修订版本 |
+| `disable` | `desiredState=installed_disabled` 和无效软件包修订版本 |
+| `remove` | `desiredState=absent` 和无效软件包修订版本 |
 
-Install is intentionally disabled-by-default. Install-and-enable is two CAS-
-ordered commands. Package replacement is never smuggled through `install`; an
-already-installed different revision still requires PLC2-3 staged update.
-An `install` against an already-enabled Installation terminates with
-`plugin_installation_already_enabled`; it never silently becomes `disable`.
+安装被故意禁用默认。安装和启用是两台 CAS- 有序的命令。软件包替换从未通过 `install` 走私；一个已安装的不同修订版本仍然需要 PLC2-3 阶段更新。`install` 对已经启用的安装终止与 `plugin_installation_already_enabled`；它从来没有沉默地变成 `disable`。
 
-### Operation Events And Results
+### 操作事件与结果
 
-The operation journal is append-only and independent of the desired-state
-ledger. Each strict `PluginManagementOperationEventV1` contains:
+操作日志是所希望的状态台账中唯一的附件和独立。每个严格的 `PluginManagementOperationEventV1` 包含：
 
-- global positive `journalRevision` and per-operation positive
-  `operationRevision`;
-- the complete exact command;
-- status `accepted`, `running`, or `terminal`;
-- progress code `command_accepted`, `desired_state_committing`,
-  `desired_state_committed`, or `desired_state_failed`;
-- compensation state, exactly `not_required` in PLC2-2; and
-- a nullable terminal `PluginManagementOperationResultV1`.
+- 全球正 `journalRevision` 和每操作正 `operationRevision`；
+- 完全准确的命令；
+- 状态 `accepted`、`running` 或 `terminal`；
+- 进度码 `command_accepted`，`desired_state_committing`，`desired_state_committed`或 `desired_state_failed`；
+- 赔偿状态，即 PLC2-2 中的 `not_required`；与
+- 无效的终端 `PluginManagementOperationResultV1`。
 
-The event sequence is exact:
+事件序列是准确的：
 
 ```text
 accepted(command_accepted, operationRevision=1)
@@ -261,99 +198,61 @@ accepted(command_accepted, operationRevision=1)
               operationRevision=3)
 ```
 
-A successful result embeds the exact committed
-`PluginDesiredStateTransitionV1` and has no error code. A failed result has one
-stable error code and no transition. It contains no arbitrary exception text,
-package bytes, secrets or private Plugin data.
+一个成功的结果嵌入了确切承诺的 `PluginDesiredStateTransitionV1`，没有错误码。一个失败的结果有一个稳定的错误码，没有状态转换。它不包含任意的异常文本，软件包字节，敏感信息或私有的 Plugin 数据。
 
-`pending_approval` and `cancelling` remain reserved UPA operation-family states,
-not fake aliases for PLC2-2 behavior. They become issuable only when a real
-management approval/cancellation owner and resume protocol are implemented.
-PLC2-2 commands are already authorized inputs whose `approvalReference`, when
-present, is provenance rather than authority minted by this service.
+`pending_approval` 和 `cancelling` 仍然保留 UPA 操作 - family 状态，而非 PLC2-2 行为的假名。只有实施真正的管理 approval/cancellation 负责方和恢复协议时，它们才变得可以维持。PLC2-2 命令已经是经授权的输入，其 `approvalReference` 在出现时是来源信息而不是决定权由这个服务薄荷。
 
-### Dual-Journal Linearization And Recovery
+### 双日志的线性化与恢复
 
-Under one exclusive operation-journal lock, the service:
+在一个独占的操作日志锁下，服务：
 
-1. strictly repairs/replays the operation journal;
-2. returns the same terminal snapshot for an exact operation/idempotency retry;
-3. rejects either key reused with another command;
-4. rejects a different incomplete command for the same Installation;
-5. appends and fsyncs `accepted`, then `running`;
-6. submits the command's exact mutation to the PLC2-1 ledger; and
-7. appends and fsyncs one `terminal` success or expected domain failure.
+1. 严格说 repairs/replays 是操作日志；
+2. 返回一个 operation/idempotency 重试的终端快照；
+3. 拒绝键与另一命令重复使用；
+4. 拒绝为同一安装的不同不完整的命令；
+5. 附加物和 Fsyncs `accepted`，然后是 `running`；
+6. 向 PLC2-1 台账提交命令的确切变更；与
+7. 追加一条 `terminal` 记录并执行 fsync，记录成功结果或预期的领域失败。
 
-The operation lock is acquired before the desired-state ledger lock; no path
-acquires them in reverse order. Holding the operation lock prevents two service
-instances from writing duplicate progress events. The ledger remains the sole
-desired-state CAS/Instance-identity linearization point.
+操作锁在预期的状态台账锁之前获得；没有路径以反序方式获取它们。持有操作锁可以防止两个服务实例写入重复进度事件。台账仍然是唯一理想的——状态 CAS/Instance 标识线性化点。
 
-There is deliberately no claim of atomic commit across the two JSONL files. A
-crash before the ledger append leaves `accepted` or `running`; recovery retries
-the exact idempotent mutation. A crash after the ledger append but before the
-terminal event observes the same ledger transition and completes the operation.
-An expected lifecycle-domain rejection becomes a durable terminal failure.
-Journal corruption or an unexpected infrastructure/programming exception stays
-non-terminal and fails closed for explicit recovery/repair; it is never
-laundered into a successful or permanently failed command.
+两座 JSONL 文件之间故意没有原子提交的声明。台账附件离开 `accepted` 或 `running` 之前的坠机；恢复重试准确的幂等的变更。台账附件之后但终态事件之前的一次坠毁观测到相同的台账状态转换并完成操作。预期的生命周期领域拒绝会变成持久化最终失败。日志腐败或意外 infrastructure/programming 异常保持非终端和失败时拒绝操作的 recovery/repair；它从未被清洗成一个成功或永久失败的命令。
 
-`recover()` processes accepted/running operations in original accepted order.
-Until recovery completes, a conflicting command for the same Installation is
-rejected; unrelated Installations may proceed. Query/list projects only the
-latest strictly replayed event for each operation and never infers owner-runtime
-effectiveness. Every replay also requires a terminal success to match the exact
-desired-state transition with the same operation ID; a terminal failure cannot
-contradict a committed transition. This cross-log fact check does not create a
-new write authority or cross-file atomicity claim.
+`recover()` 进程 accepted/running 操作按原接受顺序排列。在恢复完成之前，同一安装的相互冲突的命令被否决；不相关的安装工作可以继续进行。Query/list 项目只为每个操作严格回放事件，从未推断负责方运行时有效性。每个回放还需要一个终端成功，才能将准确的预期状态转换与相同的操作标识匹配；最终失败不能与已承诺的状态转换相矛盾。此交叉日志事实检查不会创建新的写入决定权或 cross- 文件原子性声明。
 
-## PLC2-2 Exact Error Codes
+## PLC2-2 准确的错误码
 
-| Condition | Code |
+| 条件 | 代码 |
 | --- | --- |
-| unsupported command/event/result version | `unsupported_plugin_management_record_version` |
-| wrong/unknown command/event/result field or value | `invalid_plugin_management_record` |
-| command operation ID reused with another command | `plugin_management_operation_conflict` |
-| command idempotency key reused with another command | `plugin_management_idempotency_conflict` |
-| another non-terminal command owns the Installation | `plugin_management_installation_busy` |
-| install would disable an already-enabled Installation | `plugin_installation_already_enabled` |
-| operation journal cannot be decoded or replayed | `plugin_management_journal_corrupt` |
+| 不支持的 command/event/result 版本 | `unsupported_plugin_management_record_version` |
+| wrong/unknown command/event/result 字段或数值 | `invalid_plugin_management_record` |
+| 命令操作标识与另一个命令重用 | `plugin_management_operation_conflict` |
+| 命令幂等性键与另一个命令重用 | `plugin_management_idempotency_conflict` |
+| 另一个非终端命令拥有安装 | `plugin_management_installation_busy` |
+| 安装会禁用一个已经启用的安装 | `plugin_installation_already_enabled` |
+| 操作日志无法解码或回放 | `plugin_management_journal_corrupt` |
 
-Expected ledger-domain failures retain their PLC2-1 code inside the terminal
-operation result. Infrastructure exceptions are raised and do not synthesize a
-terminal result.
+期望台账领域失败在终端操作结果内部保留他们的 PLC2-1 代码。基础设施异常被提升，不合成一个最终结果。
 
-## PLC2-3 Staged Update Contract
+## PLC2-3 分阶段更新契约
 
-PLC2-3 adds one update transaction to the same internal management authority.
-It remains inert: staging does not materialize/import package code, inspect a
-live Session, migrate private data, publish an owner generation, or claim that
-an effective runtime has restarted. A Package Revision reference is immutable
-verified-package evidence supplied to this layer, not permission to execute it.
+PLC2-3 在同一个内部管理决定权中增加了一个更新事务。它仍然是惰性：中转不 materialize/import 软件包代码，检查一个实时的 Session，迁移私有数据，发布一个负责方代次或声明，一个有效的运行时已经重新启动。软件包修订版本引用是不可变经核实的——软件包证据供应给这个层，而不是权限来执行它。
 
-### Version And Command Boundary
+### 版本与命令边界
 
-The frozen PLC2-2 `PluginManagementCommandV1` remains exact and never learns an
-extra action. Update uses `PluginManagementUpdateCommandV2`; both versions are
-accepted by the one `PluginManagementService` and share one operation journal,
-operation-ID namespace, idempotency-key namespace and same-Installation busy
-gate. The v2 command carries exactly:
+冰冻的 PLC2-2 `PluginManagementCommandV1` 依然准确，从未学习过额外的动作。更新使用 `PluginManagementUpdateCommandV2`；版本被一个 `PluginManagementService` 接受，共用一个操作日志，操作 ID 命名空间，幂等性键命名空间和同安装繁忙的关卡。v2 命令号携带的正是：
 
-- operation ID, idempotency key and expected inventory revision;
-- Installation key and the exact expected current Package Revision;
-- one different immutable staged Package Revision;
-- actor, policy and optional approval provenance; and
-- the fixed action `update` and `commandVersion=2` discriminators.
+- 操作标识、幂等性键和预期库存修订版本；
+- 安装键和准确的预期当前软件包修订版本；
+- 一个不同的不可变级软件包修订版本；
+- 执行主体、策略和可选审批来源信息；与
+- 固定动作 `update` 和 `commandVersion=2` 歧视者。
 
-The command does not choose an Instance Revision, current desired state,
-migration outcome, restart outcome or transition kind. The service derives
-those facts from the CAS-protected current state. Update of `absent`, Package
-Plugin-ID mismatch, an equal target revision, or a current Package Revision
-different from the staged command's expected predecessor fails closed.
+命令不选择实例修订版本，当前期望状态，迁移结果，重启结果或状态转换类型。服务来源于 CAS-protected 当前状态的这些事实。更新 `absent`，软件包 Plugin ID 错配，一个等效的目标修订版本或者一个与舞台命令的预期前身失败时拒绝操作不同的当前软件包修订版本。
 
-### Durable Update Sequence And Migration Fence
+### 持久化更新顺序和迁移隔离标记
 
-The v2 operation has this exact append-only sequence:
+v2 操作有这个精确的仅附加序列：
 
 ```text
 accepted(command_accepted, operationRevision=1)
@@ -364,88 +263,44 @@ accepted(command_accepted, operationRevision=1)
               desired_state_failed, operationRevision=5)
 ```
 
-`update_staged` persists the complete target while leaving desired selection
-unchanged. PLC2 has no bound `PluginDataFacet` or private-data generation, so
-the only legal `PluginMigrationFenceV1` disposition is
-`not_applicable_unbound`. It states only that this inert management slice has
-no data pointer or writer lease to migrate. It must never be translated into
-schema compatibility or completed-migration evidence. Adding a bound data
-owner requires a new fence version and the Product/data-owner gate frozen by
-UPA; it cannot broaden this disposition in place.
+`update_staged` 坚持完成目标，而使期望的选择不变。PLC2 没有绑定的 `PluginDataFacet` 或私有数据代次，所以唯一合法的 `PluginMigrationFenceV1` 处置是 `not_applicable_unbound`。它只声明这个惰性管理切片没有数据指针或写手租约来迁移。它决不能转换为模式兼容性或完成迁移证据。添加绑定数据负责方需要一个新的隔离标记版本和 UPA 冻结的 Product/data 负责方关卡；它无法扩大现有处置范围。
 
-After the fence, the service constructs a ledger-only
-`PluginDesiredStateUpdateMutationV1`. The desired-state journal stores update
-cutover as record version 2 and transition kind `update`; record version 1 is
-not widened. The new record embeds the exact command-derived mutation, fence,
-previous state and committed state.
+隔离标记之后，服务构造一个台账只 `PluginDesiredStateUpdateMutationV1`。理想的状态日志存储更新切换为记录版本 2 和状态转换类型 `update`；记录版本 1 没有拓宽。新的记录嵌入了确切的命令衍生变更，隔离标记，前状态并投入状态。
 
-Under the operation-journal lock followed by the desired-state-ledger lock,
-cutover compares both the global inventory revision and exact expected current
-Package Revision. One append atomically replaces the Package Revision in the
-desired selection. Disabled selection stays disabled and retains its latest
-Instance lineage. Enabled selection stays enabled and advances the same opaque
-Instance ID by one revision. A failed precondition or append leaves the old
-selection unchanged.
+在操作日志锁下，然后是期望的状态台账锁，切换比较了全球清单修订版本和准确的预期当前的软件包修订版本。一个附件在解剖上取代了想要的选择中的软件包修订版本。残废的选择保持残废状态，并保留其最新的实例沿袭关系。启用选择保留并用一个修订版本推进相同的不透明实例 ID。一个失败的前提条件或附件使旧的选择不变。
 
-There is no cross-file atomicity claim. Recovery resumes from the last exact
-operation revision. Retrying record revision 4 reuses the same update mutation;
-the desired ledger returns the already committed transition when a crash
-occurred after cutover but before the terminal operation event.
+没有交叉文件原子性声明。恢复从最后准确的操作修订版本恢复。重新试验记录修订版本 4 再利用相同的更新变更；想要的台账返回在切换之后但在终端操作事件之前发生崩溃时已经承诺的状态转换。
 
-### Exact Restart Outcome
+### 精确重新启动结果
 
-The update terminal dispositions are `succeeded`, `restart_required`, and
-`failed`. `restart_required` is a successful desired-selection cutover with a
-runtime boundary still owed; it is not a failure and not evidence that a host
-or Session restarted.
+更新的终端处置是 `succeeded`，`restart_required` 和 `failed`。`restart_required` 是一个成功的理想选择切换，还有运行时边界的欠款；宿主或 Session 重新启动的不是失败，也不是证据。
 
-PLC2-3 has no declaration/owner admission evidence with which to prove a safe
-live declarative, isolated-service or single-owner refresh exception. It
-therefore applies one conservative, deterministic rule:
+PLC2-3 没有 declaration/owner 准入证据用来证明安全生活声明式，隔离服务或单负责方刷新异常。因此，它适用了一个保守的确定性规则：
 
-- updating `installed_disabled` returns `succeeded` with no restart record;
-- updating `installed_enabled` returns `restart_required` with reason code
-  `enabled_package_revision_changed` and a non-empty, canonical list of the
-  exact Package Revision fields that changed.
+- 更新 `installed_disabled` 返回 `succeeded` 而不重新启动记录；
+- 更新 `installed_enabled` 返回 `restart_required`，其理由代码为 `enabled_package_revision_changed`，并列出一个非空的规范更改的软件包修订版本字段。
 
-The changed-field vocabulary is `pluginVersion`, `packageContentDigest`,
-`dependencyLockDigest`, and `packageSourceIdentity`, in that order. A future
-owner-bound protocol may narrow this conservative result only from durable
-admission/import-realm evidence; an adapter or caller assertion cannot do so.
-Until then no live owner may consume the new enabled revision without honoring
-the returned restart boundary.
+变化场词汇依此顺序为 `pluginVersion`，`packageContentDigest`，`dependencyLockDigest` 和 `packageSourceIdentity`。未来的与负责方绑定的协议可能只从持久化 admission/import - realm 证据中缩小这一保守的结果；适配器或调用方断言不能这样做。在此之前，没有实时的负责方可以不尊重返回的重启边界而消耗新启用的修订版本。
 
-### PLC2-3 Exact Error Codes
+### PLC2-3 准确的错误码
 
-| Condition | Code |
+| 条件 | 代码 |
 | --- | --- |
-| update targets an absent Installation | `plugin_update_not_installed` |
-| current Package Revision differs from the staged predecessor | `plugin_update_expected_package_mismatch` |
-| command target equals its expected predecessor | `plugin_update_target_not_new` |
-| unsupported v2 command/event/result/fence/update record version | existing unsupported management/lifecycle record code |
-| invalid v2 shape, sequence or cross-journal evidence | existing invalid/corrupt management/lifecycle code |
+| 更新缺失的安装目标 | `plugin_update_not_installed` |
+| 当前软件包修订版本与已上演的前身不同 | `plugin_update_expected_package_mismatch` |
+| 命令目标等于它的预期前身 | `plugin_update_target_not_new` |
+| 不支持的 v2 command/event/result/fence/update 记录版本 | 已存在的不支持的 management/lifecycle 记录代码 |
+| 无效的 v2 形状、序列或交叉日志证据 | 已有的 invalid/corrupt management/lifecycle 代码 |
 
-Inventory CAS, Package Plugin-ID, operation/idempotency conflict and Instance
-identity errors retain the PLC2-1/PLC2-2 codes.
+库存 CAS，软件包 Plugin ID，operation/idempotency 冲突与实例标识错误保留了 PLC2-1/PLC2-2 代码。
 
-## PLC2-4 Retirement And Cleanup Handoff
+## PLC2-4 停用与清理移交
 
-PLC2-4 is divided into four rollback-safe increments because retirement
-coordination, Instance execution state, exact-owner results and package cleanup
-belong to different authorities:
+PLC2-4 分为4个回滚安全递增，因为停用协调，实例执行状态，准确的负责方结果和软件包清理属于不同的权限：
 
-1. **PLC2-4A retirement intent handoff** durably identifies the exact replaced
-   enabled Instance Revision and Package Revision after a desired-state cutover.
-2. **PLC2-4B owner-retirement aggregation** records opaque owner/generation
-   handles and redacted owner-issued outcomes without invoking a disposer.
-3. **PLC2-4C Instance lease/state gate** implements `ACTIVE`, `DRAINING`,
-   `REVOKING` and `RETIRED` under the Product Plugin Host's acquisition and
-   membership authority.
-4. **PLC2-4D cleanup lease handoff** implements the package lifecycle owner's
-   write-ahead cleanup journal, startup recovery barrier, retry/repair evidence
-   and journal-owned Package Revision lease.
+1. **PLC2-4A 停用意图移交** 持久地识别出在理想的状态切换之后被启用的实例修订版本和软件包修订版本的精确替换。
+2. **PLC2-4B 负责方停用聚合** 记录不透明 owner/generation 句柄和经编辑的负责方发布的结果，不调用处置者。
+3. **PLC2-4C 实例 lease/state 关卡**在 Product Plugin 宿主的收购和成员关系决定权下执行 `ACTIVE`，`DRAINING`，`REVOKING` 和 `RETIRED`。
+4. **PLC2-4D 清理租约移交** 执行软件包生命周期负责方的写头清理日志，启动恢复屏障，retry/repair 证据和日志负责的软件包修订版本租约。
 
-This order does not imply that management desired state owns effective state.
-In particular, an `installed_enabled` selection and a retirement intent do not
-prove that an Instance was ever `ACTIVE`, that it entered `DRAINING`, that an
-owner generation stopped, or that package bytes are GC-eligible.
+这一命令并不意味着管理层希望的状态拥有有效的状态。特别是 `installed_enabled` 选择和停用的意向并不能证明实例曾经是 `ACTIVE`，它进入 `DRAINING`，负责方代次停止或者软件包字节是 GC-eligible。
