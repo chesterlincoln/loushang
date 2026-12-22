@@ -1,44 +1,27 @@
-# ARD-001: Agent Loop Ownership And Extension Shape
+# ARD-001：Agent 循环的职责归属与扩展形式
 
 > Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/decisions/ARD-001-agent-loop-ownership-and-extension-shape.md)
 
-## Context
+## 背景
 
-A cross-harness architecture evaluation compared `loushang` against
-`deepseek-harness` (dsh, a Cordis-based plugin harness where "everything is a
-plugin") and `codex-rs/core` (OpenAI Codex's single-product Rust kernel).
+一次跨 Harness 架构评估将 `loushang` 与 `deepseek-harness`（dsh，基于 Cordis 的插件式 Harness，主张“一切皆插件”）及 `codex-rs/core`（OpenAI Codex 的单产品 Rust 内核）进行了对比。
 
-In that comparison, `deepseek-harness` treats the agent loop itself as a
-replaceable plugin. That observation led to a follow-up question: should
-`loushang` also move the agent loop into `loushang.harness` and make the loop
-itself replaceable?
+在对比中，`deepseek-harness` 将 Agent 循环本身视为可替换插件。这引出了进一步的问题：`loushang` 是否也应当将 Agent 循环移入 `loushang.harness`，并使循环本身可以替换？
 
-The current code already gives a clear answer:
+当前代码已经给出明确的答案：
 
-- The full turn/tool driver lives in `loushang.agent/agent_loop.py`
-  (`agent_loop`, `agent_loop_continue`, `run_agent_loop`).
-- The loop is configured through `AgentLoopConfig`, which exposes injected
-  behavior ports: `transform_context`, `prepare_model_call`,
-  `before_tool_call`, `after_tool_call`, `stream_fn`,
-  `get_mailbox_messages`, `get_steering_messages`, `get_follow_up_messages`,
-  and `tool_execution`.
-- [ARD-001: Agent Harness and Product Adapter Boundaries](../agent/ARD-001-agent-harness-and-product-adapters.md) already fixed the
-  dependency direction as `loushang.agent -> loushang.ai` and
-  `loushang.harness -> loushang.agent`, with `agent` forbidden from depending
-  on `harness`.
+- 完整的轮次与工具执行驱动器位于 `loushang.agent/agent_loop.py`（`agent_loop`、`agent_loop_continue`、`run_agent_loop`）。
+- 循环通过 `AgentLoopConfig` 配置，它暴露以下注入式行为端口：`transform_context`、`prepare_model_call`、`before_tool_call`、`after_tool_call`、`stream_fn`、`get_mailbox_messages`、`get_steering_messages`、`get_follow_up_messages` 及 `tool_execution`。
+- [ARD-001：Agent、Harness 和产品适配器的职责边界](../agent/ARD-001-agent-harness-and-product-adapters.md) 已经确定依赖方向为 `loushang.agent -> loushang.ai` 和 `loushang.harness -> loushang.agent`，禁止 `agent` 依赖 `harness`。
 
-Without a recorded decision, a future architecture evaluation could misread the
-ownership as a defect and propose moving the loop into harness or making it a
-swappable plugin. This ARD prevents that recurring misjudgment.
+如果没有记录这一决策，未来的架构评估可能将这一职责归属误读为缺陷，并提出将循环移到 Harness 中或将其变成可替换插件的建议。本 ARD 旨在防止这种判断错误反复出现。
 
-## Decision
+## 设计决策
 
-### 1. `loushang.agent` owns the agent loop; harness does not
+### 1. `loushang.agent` 负责 Agent 循环；Harness 不负责
 
-The agent loop is an `agent`-layer capability, not a harness capability.
-`loushang.harness` is the cross-product product-adapter substrate that prepares
-and runs product work; it depends on `loushang.agent` by design. This layering
-is intentional:
+Agent 循环是 `agent` 层的能力，而非 Harness 能力。
+`loushang.harness` 是跨产品的产品适配器基础层，负责准备并运行产品工作；它按设计依赖 `loushang.agent`。这种分层是有意为之：
 
 ```text
 product adapters
@@ -50,63 +33,42 @@ loushang.harness -> loushang.agent   # allowed, required
 loushang.agent -> loushang.harness   # forbidden
 ```
 
-Moving the loop into `loushang.harness` would invert this dependency and
-reintroduce the coupling that ARD-001 and ARD-002 removed. The loop stays in
-`loushang.agent`.
+将循环移入 `loushang.harness` 会反转这一依赖关系，并重新引入 ARD-001 和 ARD-002 所消除的耦合。循环保留在 `loushang.agent`。
 
-### 2. The extension shape is "fixed skeleton + injected ports"
+### 2. 扩展形式为“固定骨架 + 注入端口”
 
-The loop is a stable skeleton. Product- and harness-specific behavior is
-supplied through the `AgentLoopConfig` injection ports, not by replacing the
-loop. The accepted seams are:
+循环是稳定的骨架。产品及 Harness 特有的行为通过 `AgentLoopConfig` 注入端口提供，而不是替换循环。已接受的扩展接口如下：
 
-- `transform_context` — reshape context before conversion to provider messages.
-- `convert_to_llm` — map agent messages to provider message vocabulary.
-- `prepare_model_call` — resolve per-call options and durable commit state.
-- `stream_fn` — substitute the model stream (e.g. proxy streaming).
-- `before_tool_call` / `after_tool_call` — intercept tool lifecycle.
-- `get_mailbox_messages` / `get_steering_messages` / `get_follow_up_messages` —
-  supply queued input at each sampling boundary.
-- `tool_execution` — select parallel or sequential tool scheduling.
+- `transform_context` —— 在转换为提供商消息之前调整上下文。
+- `convert_to_llm` —— 将 Agent 消息映射为提供商的消息形式。
+- `prepare_model_call` —— 解析单次调用选项及持久化提交状态。
+- `stream_fn` —— 替换模型输出流（如代理流式输出）。
+- `before_tool_call` / `after_tool_call` —— 拦截工具生命周期。
+- `get_mailbox_messages` / `get_steering_messages` / `get_follow_up_messages` —— 在每次模型采样的边界提供排队输入。
+- `tool_execution` —— 选择并行或串行工具调度。
 
-These ports are the plugin boundary. They keep the loop product-neutral while
-product adapters own policy, payload semantics, and provider behavior.
+这些端口就是插件边界。它们使循环保持产品无关，由产品适配器负责策略、载荷语义和提供商行为。
 
-### 3. The loop itself is not a replaceable plugin
+### 3. 循环本身不是可替换插件
 
-Making the loop itself a swappable plugin (as `deepseek-harness` does for its
-`agent-loop` service) is rejected for `loushang`:
+`loushang` 不接受将循环本身作为可替换插件的方案（正如 `deepseek-harness` 对其 `agent-loop` 服务的处理方式）：
 
-- `loushang` is layered around a stable primitive loop, not around a
-  "everything is a plugin" runtime.
-- A replaceable loop would expand the extension surface without a demonstrated
-  need: the current ports already cover model transport, context shaping,
-  tool interception, input queues, and scheduling mode.
-- Replacing the whole loop would also make the loop's abort, ordering, and
-  tool-scheduling invariants someone else's responsibility, weakening the
-  guarantees the fixed skeleton provides.
+- `loushang` 围绕稳定的基础循环分层，而非围绕“一切皆插件”的运行时分层。
+- 可替换循环会在没有得到证实的需求的情况下扩大扩展接口：现有端口已涵盖模型传输、上下文调整、工具拦截、输入队列及调度模式。
+- 替换整个循环还会将其中止、顺序及工具调度不变量交由其他职责方保证，从而削弱固定骨架提供的保障。
 
-If a future requirement genuinely needs multi-consumer interception inside the
-loop, the correct first step is to widen the existing ports or add a
-composable event surface **inside `loushang.agent`**, not to relocate or swap
-the loop.
+如果未来的需求确实需要在循环内进行多消费者拦截，正确的第一步是在 **`loushang.agent` 内部** 扩展现有端口或增加可组合的事件接口，而不是迁移或替换循环。
 
-## Consequences
+## 影响与取舍
 
-### Positive
+### 收益
 
-- The `agent -> harness -> product adapter` dependency direction from ARD-001
-  and ARD-002 stays intact and is recorded as an explicit, load-bearing
-  decision.
-- Future architecture evaluations have a stable reference point and will not
-  re-derive "loop ownership outside harness is a defect".
-- The loop keeps ownership of its abort, ordering, and scheduling invariants.
-- The extension surface stays small and testable.
+- ARD-001 和 ARD-002 所确定的 `agent -> harness -> product adapter` 依赖方向保持不变，并被记录为明确且支撑整体架构的设计决策。
+- 未来的架构评估有稳定的参考依据，不会再次推导出“循环归属 Harness 之外是一种缺陷”的结论。
+- 循环保留其中止、顺序及调度不变量的职责。
+- 扩展接口依然较小且易于测试。
 
-### Negative
+### 代价
 
-- Cross-harness comparisons may still score `loushang` lower on a
-  "everything is a plugin" rubric. That difference is a deliberate design
-  choice, not a gap: the two harnesses optimize for different goals.
-- Product behavior that cannot be expressed through the existing ports requires
-  an explicit `loushang.agent` change instead of a local plugin swap.
+- 跨 Harness 比较可能仍会在“一切皆插件”的评价标准下为 `loushang` 打更低的分。这种差异是有意的设计选择，而非缺失：两个 Harness 的优化目标不同。
+- 无法通过现有端口表达的产品行为，需要显式修改 `loushang.agent`，而不是在局部替换插件。

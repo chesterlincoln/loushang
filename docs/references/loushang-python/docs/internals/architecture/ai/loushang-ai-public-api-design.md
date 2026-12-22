@@ -1,13 +1,12 @@
-# `loushang.ai` Public API Design
+# `loushang.ai` 公共 API 设计
 
 > Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/ai/loushang-ai-public-api-design.md)
 
-## Design Goal
+## 设计目标
 
-The package exposes the smallest stable surface required to call one concrete
-model. Model invocation uses the endpoint and credentials selected before the call. Product orchestration, Session state and quota control are outside the invocation layer. See [authentication](../../../auth/oauth.md) for the credential lifecycle.
+该包暴露调用一个具体模型所需的最小稳定接口。模型调用使用调用前选定的端点及凭据。产品编排、Session 状态和配额控制均不属于调用层。凭据生命周期见[认证](../../../auth/oauth.md)。
 
-The stable call path is:
+稳定的调用链路为：
 
 ```text
 bound Model + Context + CallOptions
@@ -18,9 +17,9 @@ bound Model + Context + CallOptions
 -> public events / AssistantMessage
 ```
 
-## Root Package
+## 根包
 
-The root package exports:
+根包导出：
 
 - `stream`
 - `complete`
@@ -28,60 +27,53 @@ The root package exports:
 - `get_model`
 - `list_models`
 - `Model`
-- public context, message, tool, event, usage, options, auth, and error types
+- 公共的上下文、消息、工具、事件、用量、选项、认证及错误类型
 
-Advanced registry, loader, normalization, provider, pricing, tool transform, and
-trace helpers remain in their owning subpackages.
+高级注册表、加载器、规范化、提供商、定价、工具转换及追踪辅助函数保留在各自负责的子包中。
 
-Public invocation functions do not accept a registry object. Adapter registration
-is process-level advanced configuration through `loushang.ai.advanced.registry`.
+公共调用函数不接受注册表对象。适配器注册是通过 `loushang.ai.advanced.registry` 完成的进程级高级配置。
 
-## Model Identity
+## 模型标识
 
-A model is selected by the concrete tuple:
+通过以下具体三元组选择模型：
 
 ```text
 provider:endpoint:model
 ```
 
-A bound `Model` carries the effective endpoint facts needed for invocation:
+绑定后的 `Model` 承载调用所需的生效端点事实：
 
-- provider and endpoint identity
-- API protocol
-- base URL declaration
-- region and lane metadata
-- capabilities
-- auth declaration
-- endpoint static headers
-- adapter config
-- defaults
-- pricing
-- optional upstream model ID
+- 提供商及端点标识
+- API 协议
+- 基础 URL 声明
+- 区域及 lane 元数据
+- 能力
+- 认证声明
+- 端点静态请求头
+- 适配器配置
+- 默认值
+- 定价
+- 可选的上游模型 ID
 
-Invocation never changes the selected endpoint.
+调用绝不会改变已选定的端点。
 
-## Catalog Loading And Binding
+## 目录加载及绑定
 
-The loader has three responsibilities:
+加载器有三项职责：
 
-1. read JSON
-2. validate every supported field strictly
-3. construct the raw provider tree
+1. 读取 JSON
+2. 严格校验每个受支持的字段
+3. 构建原始提供商树
 
-`ModelRegistry` is the single binding owner. During construction it applies
-endpoint facts to each model once, derives supported defaults, freezes indexes,
-and exposes read-only queries.
+`ModelRegistry` 是唯一的绑定职责方。在构建期间，它向每个模型应用一次端点事实、推导受支持的默认值、冻结索引并暴露只读查询。
 
-Programmatic domain construction and JSON loading enforce the same boolean,
-integer, modality, price, auth, adapter, and default constraints.
+以编程方式构建领域对象与从 JSON 加载对象，遵循相同的布尔值、整数、模态、价格、认证、适配器及默认值约束。
 
-Every endpoint must declare a literal base URL or a base URL environment
-variable. Runtime expansion must yield a non-empty, fully resolved URL before any
-SDK client is created.
+每个端点必须声明字面量基础 URL 或基础 URL 环境变量。创建任何 SDK 客户端之前，运行时展开必须得到非空且已完全解析的 URL。
 
 ## CallOptions
 
-`CallOptions` is a frozen strict dataclass:
+`CallOptions` 是冻结的严格数据类：
 
 ```python
 CallOptions(
@@ -103,15 +95,14 @@ CallOptions(
 )
 ```
 
-Validation occurs at construction. Runtime never silently accepts legacy shapes
-or coerces invalid values.
+在构造阶段执行校验。运行时绝不会静默接受旧版形式或强制转换无效值。
 
-`timeout_seconds` is authoritative for the full attempt.
-`idle_timeout_seconds` is authoritative between raw stream parts.
+`timeout_seconds` 是一次完整尝试的权威超时设置。
+`idle_timeout_seconds` 是原始流数据片段之间的权威超时设置。
 
 ## ProviderRequest
 
-`ProviderRequest` contains only dynamic invocation state:
+`ProviderRequest` 仅包含动态调用状态：
 
 ```python
 @dataclass(frozen=True, slots=True)
@@ -128,33 +119,29 @@ class ProviderRequest:
     temperature: float | int | None
 ```
 
-Static facts are read from `request.model`. Request headers are read-only and
-the URL is already resolved.
+从 `request.model` 读取静态事实。请求头为只读，URL 已完成解析。
 
-## Protocol Adapter Boundary
+## 协议适配器边界
 
-Production adapters are:
+生产适配器为：
 
 - `AnthropicMessagesAdapter`
 - `OpenAIChatCompletionsAdapter`
 - `OpenAIResponsesAdapter`
 
-Each adapter implements exactly:
+每个适配器精确实现以下接口：
 
 ```python
 def invoke_raw(request: ProviderRequest) -> AsyncIterator[RawPart]
 ```
 
-An optional `validate_request(request)` hook may reject incompatible model
-configuration before invocation. Adapter signatures are inspected once during
-registration. Duplicate API registration fails.
+可选的 `validate_request(request)` 钩子可以在调用之前拒绝不兼容的模型配置。在注册时检查一次适配器签名。重复注册 API 会失败。
 
-Protocol adapters contain wire mapping only. They do not identify product token
-types, derive account identity, select endpoints, or own credential lifecycle.
+协议适配器仅包含传输协议映射。它们不识别产品令牌类型，不推导账户标识，不选择端点，也不负责凭据生命周期。
 
-## Adapter Config
+## 适配器配置
 
-The supported adapter dataclasses are:
+受支持的适配器数据类如下：
 
 ### OpenAICompletionsConfig
 
@@ -181,17 +168,16 @@ The supported adapter dataclasses are:
 - `interleaved_thinking`
 - `long_cache_retention`
 
-Unknown config keys fail validation.
+未知配置键无法通过校验。
 
-## Authentication Boundary
+## 认证边界
 
-The invocation layer accepts only:
+调用层仅接受：
 
 - `ApiKeyAuth(value)`
 - `OAuthBearerAuth(access_token, extra_headers={...})`
 
-The effective model auth declaration defines the primary header and prefix.
-Auth inheritance is full replacement:
+模型的生效认证声明定义主要认证请求头及前缀。认证继承采用完全替换：
 
 ```text
 model auth
@@ -200,7 +186,7 @@ else provider auth
 else no auth declaration
 ```
 
-Final headers are merged in this order:
+最终请求头按以下顺序合并：
 
 ```text
 endpoint static headers
@@ -209,75 +195,68 @@ endpoint static headers
 -> call headers
 ```
 
-No later layer may replace the primary credential header.
+后续任何一层都不得替换主要凭据请求头。
 
-Model invocation consumes existing credentials. [loushang.ai.auth](../../../auth/oauth.md) owns login, renewal and credential storage. The application owns browser interaction.
+模型调用使用已有凭据。[loushang.ai.auth](../../../auth/oauth.md) 负责登录、续期和凭据存储。应用负责浏览器交互。
 
-## Context And Capability Validation
+## 上下文与能力校验
 
-All contexts become `NormalizedContext` before provider handoff. Validation is
-strict for:
+在移交提供商之前，所有上下文均转换为 `NormalizedContext`。以下事项严格校验：
 
-- top-level context keys
-- message roles and parts
-- tool names and schemas
-- tool argument mappings
-- boolean fields
-- usage token counts and cost values
-- tool-call/tool-result pairing
+- 顶层上下文键
+- 消息角色及组成部分
+- 工具名称及模式
+- 工具参数映射
+- 布尔字段
+- 用量中的令牌计数及费用值
+- 工具调用与工具结果的配对
 
-The default pairing mode is strict. Repair is explicit and emits diagnostics.
+默认配对模式为严格模式。修复需要显式指定，并发出诊断信息。
 
-Capability validation uses the effective model and rejects unsupported stream,
-tool, reasoning, structured output, temperature, attachment, and image requests
-before adapter invocation.
+能力校验使用实际生效的模型，在调用适配器前拒绝该模型不支持的流式输出、工具、推理、结构化输出、温度、附件及图像请求。
 
-## Stream Contract
+## 流契约
 
-A raw provider stream must emit exactly one terminal part:
+原始提供商流必须恰好发出一个终态数据片段：
 
-- success
-- error
-- aborted
+- 成功（success）
+- 错误（error）
+- 中止（aborted）
 
-The runtime does not manufacture success for a stream that ends silently.
-Terminal state is immutable; no event may change error or aborted into success.
+运行时不会为静默结束的流伪造成功。终态不可变；任何事件都不得将错误或中止变更为成功。
 
-OpenAI Responses length-related incomplete states are successful truncation.
-Unclassified incomplete states are protocol errors.
+OpenAI Responses 中与长度有关的不完整状态属于成功截断。
+未分类的不完整状态属于协议错误。
 
-## Usage
+## 用量
 
-Usage normalization follows these rules:
+用量规范化遵循以下规则：
 
-- usage-only final chunks produce usage updates
-- reasoning tokens are not added to output twice
-- partial provider usage changes only fields actually present
-- provider totals are preserved when valid
-- final message usage and cost are assembled once
+- 仅包含用量的最终数据块产生用量更新
+- 推理令牌不重复计入输出令牌
+- 部分提供商用量仅更新实际存在的字段
+- 有效的提供商总计值予以保留
+- 最终消息的用量和费用仅组装一次
 
-Unknown required pricing keeps cost unknown.
+当所需的定价未知时，费用保持未知。
 
-## Errors
+## 错误
 
-`AIErrorInfo.code` is typed as `AIErrorCode`. Raw provider codes are mapped at
-the provider boundary; unknown raw codes remain in JSON-safe details.
+`AIErrorInfo.code` 的类型为 `AIErrorCode`。原始提供商错误码在提供商边界进行映射；未知原始错误码保留在 JSON 安全的详情中。
 
-The root model query maps missing and ambiguous lookup failures to dedicated
-typed exceptions.
+根包的模型查询将查找不到模型或存在歧义的失败映射为专用的类型化异常。
 
-## Trace
+## 追踪
 
-Trace is allowlist-based. Safe identity, status, retry, token count, and character
-count fields may be recorded.
+追踪采用允许清单。可以记录安全的标识、状态、重试、令牌计数及字符计数字段。
 
-Trace excludes:
+追踪排除：
 
-- request headers and credentials
-- prompts and response bodies
-- file paths
-- arbitrary nested payloads
-- exception messages
-- tool argument values
+- 请求头和凭据
+- 提示词和响应体
+- 文件路径
+- 任意嵌套载荷
+- 异常消息
+- 工具参数值
 
-Tool arguments are summarized as key names and content/command character counts.
+工具参数仅以键名以及内容和命令的字符数进行汇总。
