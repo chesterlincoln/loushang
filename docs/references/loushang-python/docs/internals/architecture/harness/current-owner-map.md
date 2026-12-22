@@ -4,7 +4,7 @@
 
 ## 适用范围
 
-Harness 是跨产品执行基质。它拥有可重复使用的机制，契约，生命周期形状，并具有明显的压倒性平台默认值。Product 拥有领域语言，提示词，策略选择，呈现语义以及从用户意图或 Method 输出转换为 Product 操作。
+Harness 为不同 Product 提供共享的执行基础，负责可复用的机制、契约、生命周期模型，以及允许显式覆盖的平台默认值。Product 负责领域语言、提示词、策略选择和展示语义，并将用户意图或 Method 输出转换为产品操作。
 
 Harness 不导入 Product 软件包或更高等级的 Product 运行时。特别是，Harness 不能依赖 `loushang.coding`，`loushang.harnesswork`，`loushang.work`，`loushang.method`，`loushang.channel`，`loushang.harnesstui` 或 Product UI 软件包。
 
@@ -12,15 +12,15 @@ Harness 不导入 Product 软件包或更高等级的 Product 运行时。特别
 
 | 负责方 | 负责的事项 | 不负责的事项 |
 | --- | --- | --- |
-| `runtime` | 取消，retry/scheduling 原始体，负责方扫描精确注册生命周期，运行时配置声明，准入，解析，绑定，刷新处置 | 实时注册表冲突策略，Product 能力选择策略或提供商行为 |
+| `runtime` | 取消、重试和调度原语，按负责方精确管理注册项生命周期，以及运行时配置的声明、准入、解析、绑定、刷新和释放 | 活动注册表的冲突策略、Product 能力选择策略或提供方行为 |
 | `config` | layered/scoped 配置机制和可选的 Agent 设置类型，补丁命令，模式编解码器和管理器生命周期 | Product 专用字段，路径，激活效果，凭据或呈现 |
 | `session` | Agent 会话配置、与 Product 无关组装、turn/lifecycle 协调、命令和维修绑定、Session 外观接口和检查 | Product 提示词内容、领域操作、UI 状态、Work 持久化 |
 | `multiagent` / `session.subagent` | 现有 Agent 树、运行句柄和输入路由；共享 Agent 子会话创建、回合调整和可重试的清理 | Product 运行时配置，角色，工具选择，工作区实现或持久化子项策略 |
 | `conversation` | 与 Product 无关会话标识，记录，repository/catalog 和回放契约 | Agent/AI 消息模式或 Product 特有载荷意思 |
-| `transcript` | 可选 Agent/AI 会话记录配置，编解码器，file/session 生命周期，上下文重建，compaction/retry/navigation 机制，隐藏可重建的 Model 输入事实和恢复 record/plan 证明 | Product 压缩提示词，语义摘要策略，Product 存储选择或提供商传输结果 |
-| `context` | 上下文物项，包装，确定性 budget/accounting 记录，简要评价基础 | Product 显要值策略或模型特有估计值决策 |
+| `transcript` | 可选的 Agent/AI 会话记录配置、编解码器、文件和会话生命周期、上下文重建、压缩、重试、导航、可重建的隐藏模型输入事实，以及恢复记录与计划的证明 | Product 压缩提示词、语义摘要策略、Product 存储选择或提供商传输结果 |
+| `context` | 上下文条目，包装，确定性 budget/accounting 记录，简要评价基础 | Product 显要值策略或模型特有估计值决策 |
 | `tools` / `approval` / `policy` / `sandbox` | 工具作者和托管执行机制，动作策略评价，审批生命周期效果，执行作用域进程启动授权，Plugin 恢复父级协调以及可选封装绑定 | Product 风险默认值，executable/catalog 准入，Product 审批措辞，任意 Product 命令 |
-| `resources` / `extensions` / `capabilities` | 资源发现和前置，软件包物化机制，舞台 Extension/resource 代次有精确的实时注册停用，能力装配以及粗糙的能力图契约，规划，事务挂载绑定，实时状态和只读投影 | Product - 内置内容，信任决策，激活策略或 Product 特有 Provider 行为 |
+| `resources` / `extensions` / `capabilities` | 资源发现与优先级、包物化、暂存扩展与资源代次并精确停用活动注册项、能力装配、粗粒度的能力图契约与规划、事务式挂载绑定、活动状态和只读投影 | Product 自有的内置内容、信任判断、激活策略或特定于 Product 的提供方行为 |
 | `host` / `cli` / `events` / `presentation` | 与 Product 无关宿主生命周期，RPC/JSON 投影，运行时事件契约和可重复使用的呈现 | AppService 租房，Channel 协议，Product 语法或最终 UI 装配 |
 | `worker` | 尝试 state/CAS/epoch 决定权；五流 value/replay 和 read/fence 机制；主管，C5，选入，启动关卡和回执存储；有意拥有的准备和根式负责方 publication/retirement；载荷验证和命名的配置由调用方保管 | Product selection/approval 或 GC 决定权，原生进程保管，自动历史 repair/retirement |
 | `journal` | 字节编解码器，物理 append/read/publication，根基文件绑定，保留写入方 borrow/close 保管，绑定的私有文本读取，共享路径基于缓存字节发布在调用方保管下 | Worker 语义闭合，Product 策略或进程收尾 |
@@ -39,19 +39,19 @@ Coding 保留了它的公共名义外观，精确的 Product 准入，query/Base
 | 职责 | 当前实现 |
 | --- | --- |
 | 计划依赖、闭合、顺序和校验 | `RuntimeCapabilityGraphPlanner` (`loushang.harness.capabilities`)，一个纯规划器 |
-| 以事务方式绑定最终节点，并使用绑定签名不变 | `RuntimeCapabilityGraphBinder`，中转 Provider 值和负责方作用域注册，以原子方式发布成功的代次，并逆向退休替换节点 |
+| 以事务方式绑定最终节点，并使用绑定签名不变 | `RuntimeCapabilityGraphBinder`，中转 Provider 值和负责方作用域注册，以原子方式发布成功的代次，并逆向退役替换节点 |
 | 拥有已挂载的能力状态，代次和作用域租约的实时 | `RuntimeCapabilityGraphRuntime`，拥有一个 Product/runtime 关系图，并发行代次瞄准使用方面租约(非全局可变状态) |
-| 项目只读关系图快照，解释和影响路径 | `RuntimeCapabilityGraphProjector`，披露承诺的 `MountGraphSnapshot`，注册清单、解释和 dependency/impact 路径无活值 |
+| 项目只读关系图快照，解释和影响路径 | `RuntimeCapabilityGraphProjector`，披露提交的 `MountGraphSnapshot`，注册清单、解释和 dependency/impact 路径无活值 |
 
 `harness.workspace`，`harness.resources`和 `harness.session`(契约 v4)在单机由 Session 负责的关系图中以 `harness.model_input` 为生产载体。由 Coding 负责的能力（如 `coding.lsp` 和 `coding.arch`）通过 Product 准入的配置接入，不作为顶层图节点。
 
 键不变量：
 
 - 使用方只接收申报的方位(e.g.，授权文件系统或进程发出端口)，从不接收关系图 Runtime，生进程宿主，审批网关或沙箱后端。
-- 一台根目录型自有资源候选项型机车是在 Extension 发现型机车前建造的，最终与被接纳的配置事实型机车并转让给 Session 关系图型机车一次；后候选项工厂或对等绑定路径是被禁止的。
+- 一台根目录型自有资源候选项是在 Extension 发现前建造的，最终与被接纳的配置事实并转让给 Session 关系图一次；后候选项工厂或对等绑定路径是被禁止的。
 - 已经装入候选项(边问题选择和会话记录 Store/Profile/Compaction 绑定)的 Session Provider 转让组合；代次瞄准使用方路由活调用在发布之后。
 - 挂载关系图快照和注册库存仍然是单独的权限和时钟；快照引用不变的 Runtime 配置指纹坚持了 Session 标题。
-- Extension 重载使用较窄的代次时钟(`ExtensionRunner` 中装声明和负责方瞄准绑定，然后逆向退出被替换的代次)；历史对模型可见工具模式仍为承诺的 Model 输入事实所拥有。
+- Extension 重载使用较窄的代次时钟(`ExtensionRunner` 中装声明和负责方瞄准绑定，然后逆向退出被替换的代次)；历史对模型可见工具模式仍为提交的 Model 输入事实所拥有。
 - 初始实时绑定器支持直接依赖方面；`stable_reference` 边缘为失败时拒绝操作，直到接受单独的稳定偏导和刷新事务。
 
 生成的 [Harness 能力目录](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/capability-catalog.md) 是来源后置覆盖投影。
@@ -96,7 +96,7 @@ Session 启动还配置了现有的资源加载器上的 Skill 发现：为附�
 
 - **资源加载器**：外观接口 → 软件包策略 + 快照处理流程 → 发现叶片(上下文，内置，临时，文件系统) → 描述符剖析；external/project/user 来源协调留在 `_loader_discovery`，解析从不离开导入发现或公众外观接口。
 - **Runtime 配置**：外观接口 → 类型 + 准入 + 解析 + 绑定 + 标准槽位；叶模块从不导入配置解析或外观接口。
-- **Agent 设置**：管理器 → 有类型的设置补丁 + 模式编解码器，没有直接的依赖的场级序列器辅助函数。
+- **Agent 设置**：管理器 → 带类型的设置补丁 + 模式编解码器，没有直接的依赖的场级序列器辅助函数。
 - **Workspace 图像载荷**：工作区改为工具和宿主提示词输入共享 `harness.tools.workspace.image_payload`(MIME，尺寸，base64，内含限制，尺寸调整准备)；使用方特定省略，呈现与每个调用方保留。
 - **工具执行**: 工具定义负责方 → 执行绑定；执行宿主使用私有结构定义端口而非导入 `harness.tools.core`。
 
@@ -116,11 +116,11 @@ Session 启动还配置了现有的资源加载器上的 Skill 发现：为附�
 
 内部的 `harness.session._worker_provider` 集成驱动原生准备在同一任务中，并拥有返回的 Graph/Prepared 移交，面可见度，提交和释放 -once 集成。Worker 拥有 attempt/preparation 状态机和原生释放证明；PackageProduct 坐标 Product quiescence，舞台重试，坚持历史重考，恢复证据高于 Worker 的 ReceiptIO 和历史名称规则；Coding 保持 selection/currentness，绑定请求准入，并薄面额条目。
 
-选定 Worker 符号查询运行通过有明确决定权上限的已申报只读面；注册跟随普通的 Session 生命周期，失去或退休的 Session 会使未完成的代理无效。
+选定 Worker 符号查询运行通过有明确决定权上限的已申报只读面；注册跟随普通的 Session 生命周期，失去或退役的 Session 会使未完成的代理无效。
 
 ### Plugin 审批、选择、与生命周期
 
-- 审批在两个原生 Plugin 日志上拥有有序的 Plugin 恢复父级协调(检查入学人数、可重新考核的入学人数以及封存确切的成员关系)；不存在第二个父级注册表或交叉日志事务。
+- Approval 通过两份原生 Plugin 日志，按顺序协调插件恢复的父级操作，包括检查登记、可重试的登记以及封存确切的成员集合。不再设第二个父级注册表，也不使用跨日志事务。
 - 选择预检和 Product 准入仍然有别于软件包安装和 Session 的使用；Session 回执将所选的装配套件，软件包修订版本指纹套件和目录代次套件标注。
 - 管理能力 Plugin 启动拥有部分收购回滚：如果中途收购失败，则以反向顺序进行注册解风，而不留下活面。
 

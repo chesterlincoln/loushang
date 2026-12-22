@@ -2,7 +2,7 @@
 
 > Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/diagnostics-export-boundary.md) · [译前摘编](https://github.com/chesterlincoln/loushang/blob/56a962d392b1cec9377d11419e1b65ee030e8490/docs/references/loushang-python/docs/internals/architecture/harness/diagnostics-export-boundary.md)（机器辅助翻译）
 
-`loushang.harness.diagnostics.export` 拥有可重复使用的诊断信息档案机制。它写一个确定性集的归档成员，保护归档成员名称，在写入前同时编辑文本交付物和 JSON 值。Archive 发布使用私有的同目录临时文件，fsync 和原子不取代发布，因此失败或碰撞的导出无法曝光部分 ZIP 或覆盖已有的交付物。发布在无置换操作前后验证临时对象的文件标识；归档成员名在 POSIX 和 Windows 语义下都是可移植相对的路径。
+`loushang.harness.diagnostics.export` 提供通用的诊断归档机制。它确定要写入的归档成员集合，校验成员名称，并在写入前对文本制品和 JSON 值脱敏。发布时在同一目录创建私有临时文件，执行 fsync，再以不覆盖现有文件的原子操作发布。因此，导出失败或目标重名都不会暴露不完整的 ZIP 文件或覆盖已有制品。发布前后均须核实临时文件的身份。归档成员名必须是同时符合 POSIX 和 Windows 语义的可移植相对路径。
 
 低级档案写入方不决定产品的存储根目录，文件名称，软件包标识，README 措辞，JSON 战地约定或交付物。较高层次的 Loushang Product 系列操作提供标准 `DiagnosticBundleProfile`，一个 Product 可以替换。
 

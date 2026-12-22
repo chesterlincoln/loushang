@@ -4,12 +4,12 @@
 
 ## 决策摘要
 
-Harness 将拥有两个相关但截然不同的基础：
+Harness 分别负责以下两项相互关联的基础能力。
 
-1. `loushang.harness.context` 拥有不透明上下文项，分组，包装，压缩契约，标准 planners/strategies，协调和压缩诊断信息。
-2. `loushang.harness.journal` 拥有仅通用的附加记录存储，编解码器协议，JSONL 分帧，文件加锁以及父级链接的分支关系图。
+1. `loushang.harness.context` 负责管理不透明的上下文条目、分组与装包、压缩契约、标准规划器和策略、压缩协调及诊断。
+2. `loushang.harness.journal` 负责通用的仅追加记录存储、编解码协议、JSONL 分帧、文件锁和以父记录链接构成的分支图。
 
-上下文压缩和日志的维护必须保持不同的操作：
+上下文压缩和日志维护必须作为两项独立操作处理。
 
 - 上下文压缩变更绑定的投影发送到模型，绝不删除来源日志记录；
 - 一个成功的上下文压缩返回一个交付物到 Product，它决定是否和如何附加领域记录，如 Coding 的 `CompactionEntry`；
@@ -50,7 +50,7 @@ Harness 只验证结构不变量：
 
 - ID 是非空的，在一个绑定内是独一无二的；
 - 令牌估计数与非负数整数正常化；
-- 一组中的物项是毗连的，以原子方式是选定的或移除的；
+- 一组中的条目是毗连的，以原子方式是选定的或移除的；
 - 组优先是其项目的最大优先级，任何被钉住的项目都会将整个组钉住；
 - 优先级或后置性控制选择，但最后包装的绑定总是按原来源顺序排放；
 - 被绑定的团体从未被悄悄地清除。
@@ -172,7 +172,7 @@ class JournalHeaderCodec(Protocol, Generic[H]):
     def decode_header(self, value: Mapping[str, object]) -> H: ...
 ```
 
-JSONL 引擎收到一个可选的 `JournalHeaderCodec`；`None` 表示日志为无头。Harness JSON-value 正常化器支持 JSON scalars，映射和序列。它决不能静默地将带有持久化格式的 `repr()` 的任意对象序列化。不支持的值生成调用方所选择的有类型的错误或诊断。
+JSONL 引擎收到一个可选的 `JournalHeaderCodec`；`None` 表示日志为无头。Harness JSON-value 正常化器支持 JSON scalars，映射和序列。它决不能静默将带有持久化格式的 `repr()` 的任意对象序列化。不支持的值生成调用方所选择的带类型的错误或诊断。
 
 [Agent Transcript 配置](agent-transcript-profile-boundary.md) 由 AI 基编解码器和 Agent 扩展注册表组成，用于共享记录。产品拥有领域——特制载荷和投影。HarnessWork 拥有 `WorkOperation`，`WorkEvent` 和 `EventLogEntry` 的编码。通用日志仍为消息和载荷语义的独立。
 

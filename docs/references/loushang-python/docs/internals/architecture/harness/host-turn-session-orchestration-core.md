@@ -6,16 +6,16 @@
 
 `loushang.harness.runtime` 负责：
 
-- `TurnOrchestrator`，命令截取，预检，活动运行排队，在运行准备，消息建造前，待排输入排水，开始钩子，验收报告，授权执行；
-- `TurnInputQueue`，将中性输入台账与注入的交付队列结合，同时保留快照，通知，消耗，清除，并持续轮次排序；
-- `RetryCoordinator`，拥有尝试状态，指数反转，单飞行延迟，取消句柄，服务员完成，耗尽以及委托继续执行；
+- `TurnOrchestrator` 按顺序执行拦截、预检、运行期间排队、运行前准备、消息构造、排空待处理输入、启动钩子、报告受理结果及委派执行。
+- `TurnInputQueue` 将通用输入台账与注入的投递队列结合，保持快照、通知、消费、清空及继续轮次等操作的先后顺序。
+- `RetryCoordinator` 管理尝试状态、指数退避、同一时刻仅执行一次的延迟等待、取消句柄、等待方完成通知、重试耗尽和委派续执行。
 
-`loushang.harness.host.routing.PayloadEventRouter` 仍为外载荷中性适配器用途；它不是 execution/queue/retry 状态机器核心的一部分。
+`loushang.harness.host.routing.PayloadEventRouter` 仍是外层适配工具，不限定载荷内容，也不属于执行、排队或重试状态机的核心。
 
 现有的 `loushang.harness.context.CompactionCoordinator` 仍然是唯一的通用压缩单飞生命周期。Product 压缩适配器重用它，而不是引入平行的宿主压缩状态机。
 
-`loushang.harness.resources` 拥有文件系统快照投票和订票
-`prepare -> load -> discover -> commit` 刷新处理流程。同步入口拒绝异步驱动程序，而不是泄露未期待的操作。异步入口支持当前和遗留的运行时发现签名。
+`loushang.harness.resources` 负责轮询文件系统快照，刷新时依次执行
+`prepare -> load -> discover -> commit`。同步入口拒绝异步驱动器，避免留下未经等待的操作。异步入口兼容新旧两种运行时发现接口签名。
 
 `loushang.harness.extensions.ExtensionRuntimeCoordinator` 负责：
 
@@ -37,11 +37,11 @@ reload request
 - 异步替换回调校验和回调排序；
 - `NavigationTransactionCoordinator`，它拥有一个在提交，成功，失败之前的活跃中止作用域和确定性以及最后的清理排序。
 
-`SessionOperationCoordinator` 组成了现有的 `SessionTransitionHost`。候选项准备期间的取消或替换清理一个未承诺的候选项，并上演文件，没有将取消错误分类为 Product 运行时失败。激活和后提交失败在新候选项成为当前值后仍然传播，与被接受的会话状态转换契约相匹配。
+`SessionOperationCoordinator` 组成了现有的 `SessionTransitionHost`。候选项准备期间的取消或替换清理一个未提交的候选项，并上演文件，没有将取消错误分类为 Product 运行时失败。激活和后提交失败在新候选项成为当前值后仍然传播，与被接受的会话状态转换契约相匹配。
 
 `SessionTransitionHost` 也暴露了后释放无效通知。它们在之前的会话被处理后运行被清除，而现在的槽位被清除，但在候选项激活之前。与现有的主机和在生效前订阅的回调不同，这些通知是非 veto 观察者：普通的观察者失败被隔离，所以清理投影在旧的运行时已经发行后不能将一个状态转换卷回。取消仍在传播。观察者可以安排较晚的状态转换，但直接相同的任务替换或处置重入因外候选项尚未达到激活而被拒绝。
 
-释放边界围绕其不可逆的步骤进行分割。Product 在释放回调和 primary/before 之前无效回调运行，而旧会话仍然在流传，可能否决状态转换。在他们成功后，宿主在调用会话处置器之前就清除了当前的槽位。因此，处置者失败或取消在不重印可能已经部分或全部完成的对象的情况下进行传播；一个未承诺的候选项仍然被 `SessionOperationCoordinator` 卷回。
+释放边界围绕其不可逆的步骤进行分割。Product 在释放回调和 primary/before 之前无效回调运行，而旧会话仍然在流传，可能否决状态转换。在他们成功后，宿主在调用会话处置器之前就清除了当前的槽位。因此，处置者失败或取消在不重印可能已经部分或全部完成的对象的情况下进行传播；一个未提交的候选项仍然被 `SessionOperationCoordinator` 卷回。
 
 `loushang.harness.session.SessionLifecycleRuntime` 是这两个原语之上的更高层次的活跃会话配置。它供应常用的 new/restore/fork/import/dispose 事务并接受 Product store/hooks。它的默认 `ForkProfile` 只支持 `at`；Product 可以注入额外的叉位和一个解析器而不将 Product 会话记录语义注入 Harness。参见 [Session 生命周期 Runtime 边界](session-lifecycle-runtime-boundary.md)。
 

@@ -6,13 +6,13 @@
 
 Harness 负责：
 
-- `ExtensionContext`、`ExtensionCommandContext`和 `ReplacedSessionContext` 能力协议；
-- `ExtensionUiContext`，与可移植 snake_case 通知，状态，编辑器和对话框操作；
-- 中性扩展会话起始，关闭，刷新，开关，叉，压缩，树事件记录 + 通用决策记录；
-- 不透明 `ExtensionRuntimeBindings` 能力记录和现有的 Harness 代次租约，绑定，刷新和失效机制；
-- 安全无约束默认值和过期上下文失败绑定上下文。
+- `ExtensionContext`、`ExtensionCommandContext` 和 `ReplacedSessionContext` 能力协议。
+- `ExtensionUiContext` 提供跨平台的通知、状态、编辑器和对话框操作，操作名使用 snake_case。
+- 与具体产品无关的扩展会话启动、关闭、刷新、切换、分叉、压缩和树事件记录，以及通用决策记录。
+- 不透明的 `ExtensionRuntimeBindings` 能力记录，以及 Harness 现有的代次租约、绑定、刷新和失效机制。
+- 未绑定时的安全默认行为，以及已绑定上下文过期时的失败处理。
 
-契约携带不透明模型，命令，会话记录和上下文值。Harness 不选择模型，解析凭据，解释一个 Product 的汇总类型，属于 UI 渲染状态或调用的 AI 提供商。
+契约中的模型、命令、会话记录和上下文值均不透明。Harness 不选择模型、不解析凭据、不解释 Product 的摘要类型、不管理 UI 渲染状态，也不调用 AI 提供商。
 
 ## Coding 适配器
 

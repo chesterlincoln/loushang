@@ -4,7 +4,7 @@
 
 ## 控制边界
 
-运行时控制堆栈是：
+运行时的控制层次如下。
 
 ```text
 product adapter
@@ -14,9 +14,9 @@ product adapter
   -> loushang.agent              # agent task, cancellation, LLM/tool loop
 ```
 
-`loushang.agent` 继续拥有活跃的 Agent 任务，取消信号，消息状态，steering/follow-up 交付和 LLM/tool 反馈循环。Harness 不得执行第二个 Agent 循环或要求 Agent 至导入 Harness。
+`loushang.agent` 继续管理活动的 Agent 任务、取消信号、消息状态、引导和跟进消息的投递，以及大模型和工具之间的反馈循环。Harness 不得另行实现 Agent 循环，也不得要求 Agent 导入 Harness。
 
-宿主 Runtime 协调一个注入的驱动程序。它通过回调观察并控制驱动程序运行操作，中止，等待闲置以及可选处置。产品适配器可以使用有状态 `Agent` 外观接口或这些回调后面准备的运行外观接口。
+宿主运行时负责协调注入的驱动器。它通过执行操作、中止、等待空闲及可选的资源释放回调来观察和控制驱动器。产品适配器可在这些回调内部使用有状态的 `Agent` 外观接口，或使用已准备好运行的外观接口。
 
 ## 由 Harness 负责的类型
 

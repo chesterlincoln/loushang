@@ -2,13 +2,13 @@
 
 > Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/control-plane-runtime-boundary.md) · [译前摘编](https://github.com/chesterlincoln/loushang/blob/56a962d392b1cec9377d11419e1b65ee030e8490/docs/references/loushang-python/docs/internals/architecture/harness/control-plane-runtime-boundary.md)（机器辅助翻译）
 
-本节录涵盖扩展路由。授权和审批契约则使用 [策略和审批重新设计](policy-approval-redesign.md)。
+本文摘录扩展路由的设计。授权和审批契约见 [策略和审批重新设计](policy-approval-redesign.md)。
 
 ## Extension 路由
 
 ### 路由声明与解析后的路由
 
-Harness 将由扩展负责的声明从运行时解析的路由分离在 `loushang.harness.extensions.routing` 下：
+在 `loushang.harness.extensions.routing` 中，Harness 将扩展自行声明的路由与运行时解析出的路由分开管理。
 
 ```python
 @dataclass(frozen=True)
@@ -32,17 +32,17 @@ class ResolvedExtensionRoute:
     source_info: SourceInfo[Path]
 ```
 
-已解决的路由保留了现有的扩展上下文工厂，来源信息诊断信息和运行时错误回调所需的扩展对象。`ExtensionRoutePlan.from_extensions()` 每扩展 - set 代次编译注册一次，并曝光事件 - scoped 解析路由。分发收到请求本地上下文工厂；为新 cwd 构造一个路由器不重建计划或重复校验诊断信息。
+解析后的路由保留扩展对象，供各扩展的上下文工厂、来源诊断和运行时错误回调使用。`ExtensionRoutePlan.from_extensions()` 对每一代扩展集合只编译一次注册信息，并按事件公开解析结果。分发时传入当前请求的上下文工厂。为新的工作目录构造路由器不会重新编译计划，也不会重复报告校验诊断。
 
-在一个扩展和事件中，一个明确的 `local_route_id` 是独一无二的。规范路由 id 是：
+在同一扩展的同一事件内，显式指定的 `local_route_id` 必须唯一。规范路由 ID 如下。
 
 ```text
 <extension_id>/<event_name>/<local_route_id>
 ```
 
-每个正常的非空构件在加入前都是 UTF-8%的编码。RFC 3986 无保留字符仍可读；`/`，`%`，`#`，Unicode 和白空被编码。因此，`#duplicate-N` 后缀被保留给规划器生成的标识，不能与宣布的组件相撞。`route:` 引用使用编译的计划所曝光的编码规范 id。
+每个组成部分先规范化，确认非空后按 UTF-8 做百分号编码，再拼接起来。RFC 3986 规定的非保留字符原样保留，`/`、`%`、`#`、Unicode 字符和空白字符均须编码。因此，`#duplicate-N` 后缀可保留给规划器生成的标识，不会与声明中的组成部分冲突。`route:` 引用使用编译后的计划公开的、已编码的规范 ID。
 
-命令引用使用明确的限定语法：
+排序引用采用无歧义的限定语法。
 
 - `route:<canonical-route-id>` 目标正好是路由；
 - `extension:<extension-id>` 只针对当前事件的所有活动路由从该扩展中。
@@ -122,7 +122,7 @@ Harness 附表处理器包含处理器失败；Product 代码验证和解释 Pro
 处理器失败时：
 
 - `on_error="skip"` 记录来源信息含诊断，引用运行时错误回调并持续；
-- `on_error="fail_chain"` 记录同为诊断，在引用回调后加高一个有类型的 `ExtensionRouteError`；
+- `on_error="fail_chain"` 记录同为诊断，在引用回调后加高一个带类型的 `ExtensionRouteError`；
 - 取消异常不转换为诊断信息；
 - 无效的 Product 结果由注入的 Product 归约器报告，而不是通用的 Harness 路由报告。
 

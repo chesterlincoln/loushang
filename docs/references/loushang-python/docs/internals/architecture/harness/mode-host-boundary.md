@@ -4,13 +4,13 @@
 
 ## 职责归属
 
-原 `coding.mode` 实现型和兼容性软件包型被移除。Coding 的 CLI/UI 装配直接绑定共享的宿主。实现被职责拆分：
+原有的 `coding.mode` 实现和兼容包已经移除。Coding 在装配 CLI 和 UI 时直接绑定共享宿主。实现按职责划分如下。
 
 | 能力 | 规范负责方 | Product 绑定 |
 | --- | --- | --- |
-| 模式生命周期动作和状态读取器契约 | `harness.host.mode` | Product 宿主工厂 |
-| JSONL 输入校验、路由、任务排水和响应生命周期 | `harness.host.rpc` + `harness.host.jsonl_command_host` | RPC 事件/诊断投影 |
-| 平原和 JSON 输出循环、会话状态观测结果和工具行渲染 | `harnesstui.conversation.plain_mode` | Work 执行绑定和事件投影 |
+| 模式生命周期操作及状态读取契约 | `harness.host.mode` | Product 宿主工厂 |
+| JSONL 输入校验、路由、等待任务结束及响应生命周期 | `harness.host.rpc` + `harness.host.jsonl_command_host` | RPC 事件与诊断投影 |
+| 纯文本与 JSON 输出循环、会话状态观测及工具行渲染 | `harnesstui.conversation.plain_mode` | Work 执行绑定和事件投影 |
 | 操作语法，prompt/queue/lifecycle/model/diagnostic 处理器 | `harness.session` 与 `harness.host.rpc` | Product 端口与协议配置 |
 | Channel Work/runtime 视图分帧、关联、取消与交付 | `loushang.channel` | Product 操作端口 |
 | Work 操作事实和 Coding 领域映射 | `loushang.harnesswork` / `loushang.coding` | Coding 领域绑定 |
