@@ -1,114 +1,78 @@
-# KD-019: Streaming Markdown Stable Prefix Cache
+# KD-019 · 流式 Markdown 的稳定前缀缓存
 
-> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/tui/native-terminal-core/key-designs/KD-019-streaming-markdown-stable-prefix-cache.md)
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/tui/native-terminal-core/key-designs/KD-019-streaming-markdown-stable-prefix-cache.md) · [译前摘编](https://github.com/chesterlincoln/loushang/blob/56a962d392b1cec9377d11419e1b65ee030e8490/docs/references/loushang-python/docs/internals/architecture/tui/native-terminal-core/key-designs/KD-019-streaming-markdown-stable-prefix-cache.md)（机器辅助翻译）
 
-## Purpose
+## 设计目的
 
-Keep Markdown streaming responsive as an assistant draft grows by parsing and
-formatting only its mutable semantic tail, while reusing already rendered
-semantic groups as immutable line segments. Terminal output, viewport, and
-scrollback behavior do not change.
+保持 Markdown 流式输出作为助理草稿的响应性增长，只通过解析和格式化其可变语义尾巴，同时重用已经使语义组成为不可变行段。终端输出，视口和滚动历史行为不为变更。
 
-## Problem
+## 问题
 
-`StreamingTextBuffer` receives append-only chunks, but each rendered version is
-currently joined into the full draft and passed through the full Markdown
-parser. The existing `MarkdownRenderCache` can reuse formatted stable blocks,
-but it runs after the full parse, which remains the dominant growing cost.
+`StreamingTextBuffer` 只接收附件块，但每个渲染的版本目前被加入到完整的草稿中，并通过完整的 Markdown parser。现有的 `MarkdownRenderCache` 可以重新使用格式化的稳定区块，但它在全剖面后是运行，这仍然是主要的增长成本。
 
-## Decision
+## 设计决策
 
-Borrow Claude Code's stable-prefix strategy, adapted to Loushang's flat
-renderer.
+借克劳德代码的稳定前缀策略，适应 Loushang 的平面渲染器。
 
-Each active streaming draft keeps a small parse state:
+每个活动流式输出草稿都保留一个小剖面状态：
 
-- the draft buffer identity and previous source
-- a source-line offset marking the end of the stable prefix
-- parsed top-level block groups before that offset, including the source gap at
-  the stable/tail boundary
+- 缓冲区标识草案和以前的来源草案
+- 来源行表示稳定前缀末端的抵消
+- 在抵消前解析顶级块组，包括 stable/tail 边界的来源缺口
 
-For an append-only update:
+仅供附件更新：
 
-1. Parse only the source at or after the stable offset.
-2. Group markdown-it tokens by top-level Markdown block and rebase their local
-   line ranges to full-source line numbers.
-3. Keep the final two non-blank top-level groups at the mutable frontier: the
-   growing tail plus one group of lookbehind.
-4. Promote all earlier complete groups into the stable prefix and advance the
-   source-line offset.
-5. Render each promoted group once as an immutable line segment, and render the
-   remaining groups as one versioned mutable frontier segment.
+1. 只分析稳定偏移时或之后的来源。
+2. 按顶层的 Markdown 块组标记-it 符号，并将其本地的行范围重新定位为全来源行数字。
+3. 将最后两个非空的顶层组留在可变的前沿：生长的尾部加上一组外观。
+4. 将所有早期的完整组提升到稳定的前缀，并推进来源行偏移。
+5. 伦德将各组提升为不可变行区段一次，将其余各组变成一个版本的可变前沿区段。
 
-Stable groups and the frontier are internal render segments, not separate
-transcript records or terminal regions. Concatenating their rows must equal the
-ordinary complete Markdown render exactly.
+稳定群体和边疆是内部形成区段，而不是单独的会话记录记录或终端。整齐排列他们的行必须等同于普通的完整 Markdown 精确的渲染。
 
-Each group owns its left boundary: either the source-gap blank before it or the
-Pi-style blank implied by the previous and current block kinds. It never owns a
-trailing blank that depends on future input. This makes a promoted group safe
-to freeze without duplicating or dropping boundary rows.
+每个组拥有其左侧边界：要么在它的前面是来源 - gap 空白，要么在前面和现在的块类型所暗示的 Pi 风格空白。它从来不拥有一个依靠未来输入的后遗症空白。这使得一个被提升的团体在不重复或放下边界行的情况下安全地冻结。
 
-## Semantic Boundary
+## 语义边界
 
-The stable boundary comes from top-level markdown-it token line ranges. It is
-never selected by a fixed line count, byte count, chunk count, or timer.
+稳定的边界来自顶级的标记下-it 令牌行范围。它从未被固定的行计数器、字节数、块数或计时器选中。
 
-The last top-level list, table, block quote, fenced code block, or paragraph
-remains mutable as one unit. A single continuously growing block therefore
-remains correct but receives little or no incremental benefit.
+最后一个顶级列表表，块引号，栅栏编码块或段落仍可变换为一个单位。因此，单一的持续增长区块仍然是正确的，但获得的增益很少或根本没有。
 
-The one-group lookbehind handles Markdown constructs that can merge backward
-at the input frontier. For example, a partial ordered-list marker is initially
-a paragraph and may join the preceding list when its punctuation arrives.
+单组外观句柄 Markdown 构造，可以在输入边框向后合并。例如，部分有序的列表标记最初是一个段落，可能在其标注到达时加入前一个列表。
 
-Promotion is allowed only where parsing the prefix and tail separately is
-equivalent to parsing the complete source. If a construct has document-wide
-effects, such as a reference definition that can change an earlier block, the
-implementation keeps the stable offset at zero and uses the existing full
-parse path.
+只有当分别解析前缀和尾部等值于解析完整的来源时，才允许提升。如果一个构造具有文档全局效果，如引用定义可以变更作为更早的块，实现将稳定的抵消维持在0，并使用现有的全剖析路径。
 
-## Reset And Completion
+## 重置和补全
 
-Discard the incremental state when:
+丢弃递增的状态时：
 
-- the active buffer changes
-- the source is no longer an append of the previous source
-- the parser cannot provide a safe top-level source boundary
+- 活动缓冲区变更
+- 来源不再是前一个来源的附件
+- 解析器无法提供安全的顶级来源边界
 
-When streaming completes with the same buffer identity, version, and text as
-the last rendered frame, flatten the proven-equivalent rendered segments once
-into the stable record cache. Replaced or not-yet-rendered final text uses the
-ordinary full Markdown path. Then discard the streaming state.
+当流经完成与最后制成的帧相同的缓冲身份，版本，文本时，将已验证等效的制成的段平整一次，进入稳定的记录缓存。已替换或尚未交付的最终文本使用普通的全 Markdown 路径。然后丢弃流式输出状态。
 
-Width, theme, and terminal-capability changes continue to invalidate rendered
-line caches through their existing keys. They do not change Markdown source
-boundaries and do not require a new terminal protocol.
+宽度、主题和终端能力变更继续通过现有的键使行缓存失效。它们不是变更 Markdown 来源边界，不需要新的终端协议。
 
-## Scope
+## 适用范围
 
-This design changes Markdown parse and rendered-line reuse for an active draft.
-It does not introduce:
+这个设计变更 Markdown 解析和使行重用一个活性草稿。它没有介绍：
 
-- an active transcript window or logical-row eviction
-- terminal diff, viewport, scrollback, or terminal-protocol changes
-- fixed-size Markdown fragments or artificial line boundaries
+- 活动会话记录窗口或逻辑行拆迁
+- 终端差异、视口、滚动历史或终端协议变更
+- 固定尺寸 Markdown 碎片或人工行边界
 
-The resulting group segments use KD-015's existing finalize and diff reuse.
-That cache retains every cacheable segment in the latest frame and no segments
-from older frames, so its memory remains bounded by the current rendered frame.
+由此产生的分组部分使用 KD-015 的现有最终确定和差异再利用。缓存保留了最新帧中每个可缓存的片段，并且没有来自旧帧的片段，因此其内存仍然以当前渲染的帧为界。
 
-## Implementation Shape
+## 实现结构
 
-The implementation stays narrow:
+实现保持狭长：
 
-- add a per-draft streaming parse state beside the Markdown renderer
-- use top-level token source maps to advance the stable offset
-- reuse the existing `_MarkdownBlock` rendering and semantic group boundaries
-- expose immutable stable rendered segments plus one mutable frontier segment
-- connect the state only to `StreamingTextBuffer` rendering
-- fall back to the current full parse whenever safety is uncertain
+- 在 Markdown 渲染器旁添加每稿流式输出解析状态
+- 使用顶层的令牌来源映射来推进稳定偏移
+- 重新使用现有的 `_MarkdownBlock` 渲染和语义组边界
+- 暴露不可变稳定的加工段加一个可变前沿段
+- 只将状态连接到 `StreamingTextBuffer` 渲染
+- 当安全性不确定时，返回当前全剖面
 
-Claude Code's React component split is not copied. Loushang keeps its existing
-assistant chrome and terminal planner, with exact flat rendering as the
-correctness oracle.
+Claude Code 的 React 组件拆分没有复制。Loushang 保留其现有的助手铬和终端规划器，精确的平面渲染作为正确性甲骨文。

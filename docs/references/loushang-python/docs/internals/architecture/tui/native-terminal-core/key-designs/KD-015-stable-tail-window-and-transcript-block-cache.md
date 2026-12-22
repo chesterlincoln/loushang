@@ -1,20 +1,16 @@
-# KD-015: Versioned Rendered Segments
+# KD-015 · 带版本的渲染片段
 
-> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/tui/native-terminal-core/key-designs/KD-015-stable-tail-window-and-transcript-block-cache.md)
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/tui/native-terminal-core/key-designs/KD-015-stable-tail-window-and-transcript-block-cache.md) · [译前摘编](https://github.com/chesterlincoln/loushang/blob/56a962d392b1cec9377d11419e1b65ee030e8490/docs/references/loushang-python/docs/internals/architecture/tui/native-terminal-core/key-designs/KD-015-stable-tail-window-and-transcript-block-cache.md)（机器辅助翻译）
 
-## Purpose
+## 设计目的
 
-Keep Working ticks, composer input, and streaming updates responsive after a
-long live session without dropping, trimming, or rewriting transcript history.
+保持 Working chicks，输入编辑器输入和流式输出在会话长期存在后更新响应，不下降，裁剪或重写会话记录历史。
 
-This design changes only the internal representation of a rendered frame. It
-does not add a transcript window, change Markdown boundaries, or change terminal
-scrollback behavior.
+这个设计变更只代表一个已变的帧的内部代表。它不添加会话记录窗口，变更 Markdown 边界或变更终端滚动历史行为。
 
-## Problem
+## 问题
 
-Committed transcript records already cache their rendered lines. The hot path
-still performs linear work over every cached line on each frame:
+将会话记录记录装入缓存，他们制造的行。热的路径仍然在帧上的每个缓存行上进行线性工作：
 
 ```text
 transcript blocks
@@ -25,101 +21,73 @@ transcript blocks
 -> emit a small terminal update
 ```
 
-After a session has accumulated thousands of logical rows, a Working tick or a
-single input character therefore scales with historical transcript length even
-though only the bottom frame changed.
+在会话累积了数千个逻辑行后，一个工作勾当或一个单独的输入字符因此具有历史会话记录长度的鳞片，尽管只有底部帧有所改变。
 
-## Decision
+## 设计决策
 
-The renderer represents a frame as immutable, versioned segments. The coding TUI
-uses three stable slots:
+渲染器代表一个帧作为不可变，版本段。Coding TUI 使用三个稳定的槽位：
 
 ```text
 committed transcript | active draft | bottom frame
 ```
 
-An unchanged slot reuses the exact segment object from the last successfully
-committed frame. Layout and render planning use segment row counts without
-flattening segment contents. Only changed segments are finalized and compared
-line by line.
+不变的槽位重用上次成功投放的帧的精确片段对象。布局和渲染规划使用段行数而不平整段内容。只有经过修改的片段才最后确定，并将行比作行。
 
-The canonical record sequence and canonical rendered lines remain unchanged.
-Concatenating all segments must produce the exact output of the existing flat
-renderer.
+规范记录序列和规范制成的行不变。整齐所有片段必须产生现有平面渲染器的精确输出。
 
-## Segment Contract
+## 片段契约
 
-Each rendered segment is an immutable snapshot containing:
+每一段为不可变快照，包含：
 
-- occurrence identity;
-- render revision;
-- immutable rendered rows;
-- row count;
-- terminal-image metadata required by the existing planner.
+- 发生标识；
+- (a) 使修订版本；
+- 不可变转换成行；
+- 行数；
+- 终端图像元数据由现有的规划器需要。
 
-A reused segment revision is valid only when all inputs affecting its rendered
-bytes remain unchanged, including source revision, width, theme, terminal
-capabilities, cwd, and transcript projection generation.
+重复利用的片段修订版本只有在影响其输出的字节的所有输入都保持不变时才有效，包括来源修订版本，宽度，主题，终端能力，cwd 和会话记录投影代次。
 
-Two equal-valued record occurrences remain two occurrences in canonical output.
-Record separators are part of canonical segment composition and are emitted in
-exactly one place. Empty records do not create phantom separators.
+两个等值的记录事件仍然是规范输出中的两个事件。记录分离器是规范段装配的一部分，发出地点完全相同。空记录不创建幽灵分隔符。
 
-## Frame Contract
+## 帧契约
 
-A planned logical frame contains:
+计划中的逻辑帧包含：
 
-- the ordered segment references;
-- aggregate logical row count;
-- declared cursor;
-- the revision of the committed frame on which the plan is based.
+- 命令的引用段；
+- 累积逻辑行数；
+- 已申报的游标；
+- 计划所依据的已承诺的帧中的修订版本。
 
-The render loop may take the segment fast path only when the base revision is the
-last successfully committed revision. Terminal flush success is followed by one
-atomic render-loop commit of the frame, viewport, logical and hardware cursor,
-high-water mark, and terminal-image metadata. A failed flush leaves that state
-unchanged.
+渲染循环只能当底座修订版本是最后一个成功承诺的修订版本时，才能夺取段速路径。终端冲程成功后，则会有一个原子 compare-帧，视口的循环提交，逻辑和硬件游标，高水印以及终端图像元数据。失败的冲浪会使状态保持不变。
 
-## Dirty Range
+## 需要重绘的范围
 
-Segment identity proves only content reuse. Absolute position still matters.
+标识段仅证明内容重复使用。绝对地位仍然重要。
 
-- A Working tick or composer edit changes the bottom segment.
-- A streaming chunk changes the draft segment.
-- If a changed segment gains or loses rows, all later segments whose absolute
-  positions move are part of the affected suffix even when their content is
-  unchanged.
-- A clean prefix may be skipped only when its segment revisions, order, and
-  absolute starting rows are unchanged.
+- 一个工作勾选或输入编辑器编辑变更下段。
+- 流式输出块变更部分草稿。
+- 如果改变的片段增减行，其绝对位置移动的所有后段即使内容没有变化，都属于受影响的后缀的一部分。
+- 一个干净的前缀只有在它的片段修订版本，顺序和绝对起始行不变时才能跳过。
 
-The existing append, protected-append, shrink, viewport, cursor, and terminal
-operation semantics remain authoritative. The segment path computes equivalent
-line facts without reading the stable prefix.
+现有的附件，保护附录，缩写，视口，游标和终端操作语义仍为权威。段路径计算等效行事实不读稳定前缀。
 
-## Terminal Images
+## 终端图像
 
-Terminal-image IDs and their row offsets are cached with the immutable segment.
-Image deletion and changed-range expansion preserve the existing behavior.
+终端图像 IDs 及其排位偏移与不可变段缓存。图像删除和更改范围扩展保留现有的行为。
 
-If a row shift can move an image and the segment path cannot prove equivalent
-delete and repaint operations, planning uses the existing full fallback.
+如果一行移位可以移动一个图像，且段路径不能证明等效删除并重新油漆操作，规划使用现有的全回退。
 
-## Fallback
+## 回退
 
-The existing complete render, finalize, diff, and terminal-plan path remains the
-correctness fallback. It is used for the first frame and whenever reuse cannot be
-proven, including relevant resize, render-context invalidation, transcript
-replacement, or visible surface composition.
+差异和终端计划路径的现有完整渲染、定稿仍然是正确的回退。它用于第一个帧，当再利用无法证明时，包括相关的尺寸调整，使上下文失效，会话记录替换或显式接口装配。
 
-Fallback is allowed to be linear in full history. The following steady-state
-frames are not:
+回退在完整历史中被允许为线性。以下稳态状态帧不属于：
 
-| Frame | Allowed row work |
+| 帧 | 允许的行工作 |
 | --- | --- |
-| Working tick | bottom frame |
-| Composer input | bottom frame |
-| New chunk | active draft plus shifted bottom frame |
-| No-op | none |
+| 工作计数器 | 底部帧键 |
+| 输入编辑器输入 | 底部帧键 |
+| 新块 | 活动草稿加移到底部的帧 |
+| 无 - op | 无 |
 
-A pathological unfinished Markdown construct may keep the active draft large.
-This phase does not invent a new Markdown boundary to split it.
+异常未完成的 Markdown 构造可能使活性草案保持大。此阶段不发明新的 Markdown 边界来分割它。

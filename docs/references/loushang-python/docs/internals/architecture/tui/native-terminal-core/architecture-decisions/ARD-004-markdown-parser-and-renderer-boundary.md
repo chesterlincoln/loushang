@@ -1,53 +1,36 @@
-# ARD-004: Markdown Parser And Renderer Boundary
+# ARD-004 · Markdown 解析器与渲染器的职责边界
 
-> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/tui/native-terminal-core/architecture-decisions/ARD-004-markdown-parser-and-renderer-boundary.md)
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/tui/native-terminal-core/architecture-decisions/ARD-004-markdown-parser-and-renderer-boundary.md) · [译前摘编](https://github.com/chesterlincoln/loushang/blob/56a962d392b1cec9377d11419e1b65ee030e8490/docs/references/loushang-python/docs/internals/architecture/tui/native-terminal-core/architecture-decisions/ARD-004-markdown-parser-and-renderer-boundary.md)（机器辅助翻译）
 
-## Context
+## 背景
 
-Markdown is a primary content format for coding assistant transcript output. The
-TUI needs reliable parsing for headings, lists, links, inline code, emphasis,
-strikethrough, fenced code, quotes, tables, and future nested content. Continuing
-to grow a regular-expression based parser would duplicate CommonMark behavior
-and make nested inline and block rendering fragile.
+Markdown 是 Coding 助手会话记录输出的主要内容格式。TUI 需要可靠地解析标题，列表，链接，内置代码，强调，切换，栅栏代码，引文，表以及未来的嵌套内容。继续生长基于正则表达式的剖面器将重复 CommonMark 行为，使嵌入式内线和块渲染变得脆弱。
 
-The Python ecosystem offers two tempting options:
+Python 生态系统提供了两个诱人的选项：
 
-- `markdown-it-py`: a pure Python port of markdown-it that exposes a markdown
-  token stream and syntax tree helpers.
-- Rich: a broad terminal rendering framework that includes markdown rendering,
-  console measurement, segment rendering, tables, live display, and themes.
+- `markdown-it-py`：纯的 Python 端口减值它暴露出一个减值令牌流和语法树辅助函数。
+- 富：一个宽的终端渲染框架，它包括减值渲染，控制台测量，段渲染，表，实时显示以及主题。
 
-The native terminal core already owns terminal measurement, logical line
-composition, line-level diffing, synchronized flushing, cursor placement, and
-theme token resolution. Markdown parsing should improve content structure
-without transferring terminal rendering ownership away from the TUI runtime.
+原生终端核心已经拥有终端测量，逻辑行装配，行级 diffing，同步冲洗，游标放置以及主题令牌解析。Markdown 解析应改进内容结构，而不将终端渲染职责归属从 TUI 运行时转移。
 
-## Decision
+## 设计决策
 
-Use `markdown-it-py` as the Markdown parser for `loushang.tui`.
+使用 `markdown-it-py` 作为 `loushang.tui` 的 Markdown 参数。
 
-Do not use Rich as the `loushang.tui` markdown renderer or as a dependency of
-the native terminal core rendering path.
+不要使用 Rich 作为 `loushang.tui` 减值渲染器或者原生终端核心渲染路径的依赖。
 
-Markdown rendering follows this boundary:
+Markdown 渲染跟随此边界：
 
-- `markdown-it-py` parses markdown into tokens or a syntax tree.
-- loushang maps parser output into TUI-owned markdown block and inline tokens.
-- loushang renders those tokens into ANSI-safe logical lines.
-- loushang owns cell-width measurement, wrapping, truncation, spacing policy,
-  theme token resolution, and terminal operation planning.
-- Rich, Pygments, or any future highlighter may be used only through optional
-  adapters that do not write to the terminal and are not imported by the raw
-  runtime core at module import time.
+- `markdown-it-py` 将标记降为符号或语法树。
+- loushang 映射将输出解析为 TUI-owned 标记下块和内置符。
+- loushang 使这些令牌成为 ANSI-safe 逻辑行。
+- loushang 拥有单元格宽度测量，包装，截断，间隔策略，主题令牌解析和终端操作规划。
+- Rich，Pygments 或任何未来突出显示器只能通过不写给终端的可选的适配器使用，并且不会在模块导入时间被生运行时核心导入。
 
-## Consequences
+## 影响与取舍
 
-- Markdown behavior can move closer to CommonMark and token-based reference
-  rendering without building a parser from scratch.
-- The TUI keeps a single terminal writer and a single cell-width model.
-- Theme customization remains based on loushang tokens such as
-  `markdown.heading.level2`, `markdown.inline_code`, and `markdown.link`.
-- Parser output can be cached by markdown text, width, theme version, and
-  terminal capabilities.
-- Rich may remain available to other product layers or legacy tools, but it is
-  not part of the native terminal core markdown rendering contract.
+- Markdown 行为可以更接近 CommonMark 和令牌基于引用渲染，而不用从头建立解析器。
+- TUI 保持单倍径终端写入方和单倍径模型。
+- 主题定制仍然基于 `markdown.heading.level2`，`markdown.inline_code` 和 `markdown.link` 等 loushang 令牌。
+- 解析器输出可以通过标记下文本，宽度，主题版本和终端能力来缓存。
+- 富贵可能仍然可供其他产品层或旧版工具使用，但不属于原生终端核心减值渲染契约的一部分。
