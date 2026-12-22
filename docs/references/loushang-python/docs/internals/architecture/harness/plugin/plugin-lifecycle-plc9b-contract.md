@@ -33,7 +33,7 @@ management command -> Package commit-admission port -> exact designated root ref
 PluginPackageLifecycleLedger <- narrow retention evidence port
 ```
 
-单曲 PLC9B 软件包生命周期负责方属于 `loushang.harness.resources.packages`，其中软件包收购和存储装配已经存在。它不属于 `foundation`，传输，Product 适配器，`plugin_management`，来源后端或公众 `loushang.plugin` 作者 SDK。
+PLC9B 的包生命周期由 `loushang.harness.resources.packages` 统一负责，包获取和存储装配本就位于该处。这项职责不属于 `foundation`、传输层、Product 适配器、`plugin_management`、来源后端或面向作者的公开 `loushang.plugin` SDK。
 
 职责归属只在稳定证据边界时故意分裂：
 
@@ -204,7 +204,7 @@ Python 交付物是经校验的仅限轮式。负责方验证文件名，兼容�
 
 ## 代次、升级与降级隔离
 
-第一个 B 时代是离线的，失败时拒绝操作切换而不是记录，一个已经运行的预隔离标记写入方可以忽略。协调器只持有现有的普通协调锁，证明所有遗留的租约和进程注册 quiescent，快照是完整的 B 前状态，通过旧的可写入根目录名称创建了新鲜的标识被封存的 B-epoch 命名空间无法到达，写出最小的运行时隔离标记，并以原子方式切换 Product 根目录指针。只有到那时，才能开始第一个 B 事务。旧版命名空间变为只读 replay/restore 输入。如果无法证明 quescence，独家职责归属，快照耐久性或原子指针替换，则切换在不改变两个根目录的情况下中止。监事也拒绝启动前隔离标记二进制文件对抗新根目录。
+第一个 B 时代是离线的，失败时拒绝操作切换而不是记录，一个已经运行的预隔离标记写入方可以忽略。协调器只持有现有的普通协调锁，证明所有遗留的租约和进程注册 quiescent，快照是完整的 B 前状态，通过旧的可写入根目录名称创建了新的标识被封存的 B-epoch 命名空间无法到达，写出最小的运行时隔离标记，并以原子方式切换 Product 根目录指针。只有到那时，才能开始第一个 B 事务。旧版命名空间变为只读 replay/restore 输入。如果无法证明 quescence，独家职责归属，快照耐久性或原子指针替换，则切换在不改变两个根目录的情况下中止。监事也拒绝启动前隔离标记二进制文件对抗新根目录。
 
 这确定了在 B 事务或舞台对象之前软件包生命周期时代和最小隔离标记感知运行时与准确的新根目录标识的对比。
 

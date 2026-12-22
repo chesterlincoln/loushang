@@ -31,7 +31,7 @@ HarnessTUI 展示已验证的历史、就绪状态，以及明确标为尚未发
 
 `loushang.harnesstui.commands.source` 实现一个产品提供同步或异步命令来源进入该不可变快照。它不发现 Session 或定义命令优先；这些保留仍为产品端口和策略。
 
-这些工作流程不获取 Session 目录，解析 Coding 意图，使 model/provider 对象正常化，变更活动模型持续设置或选择产品措辞。Coding 继续拥有 `CodingCommandCatalog`，命令算作本地及其优先，Session 和模型详细适应，端点偏好策略，`ModelSelection` 应用，默认模型持久化，斜命令别名以及所有选择状态，模糊 int 和失败副本。Harnesstui 应用由调用方选择的感知来源命令，包括本地最后命令或只值命令，并解决准备的目录。通用调色板界面组件、补全容器、搜索列表和终端交互机制仍留在 `loushang.tui` 中；仅是现有的 Harnesstui 呈现模块项目调用方提供描述符和选择。
+这些工作流程不获取 Session 目录，解析 Coding 意图，使 model/provider 对象正常化，变更活动模型持续设置或选择产品措辞。Coding 继续拥有 `CodingCommandCatalog`，命令算作本地及其优先，Session 和模型详细适应，端点偏好策略，`ModelSelection` 应用，默认模型持久化，斜命令别名以及所有选择状态，模糊 int 和失败副本。Harnesstui 应用由调用方选择的感知来源命令，包括本地最后命令或只值命令，并解决准备的目录。通用选择面板界面组件、补全容器、搜索列表和终端交互机制仍留在 `loushang.tui` 中；仅是现有的 Harnesstui 呈现模块项目调用方提供描述符和选择。
 
 明确模块路径 `loushang.harnesstui.commands.source`，`loushang.harnesstui.commands.interaction` 和 `loushang.harnesstui.selection.interaction` 是这些工作流程的稳定入口。Python 软件包初始化器不添加便利重—导出。
 
@@ -39,9 +39,9 @@ HarnessTUI 展示已验证的历史、就绪状态，以及明确标为尚未发
 
 `loushang.harnesstui.settings.workflow` 负责可复用的设置面板工作流，包括标签页组合、焦点管理、状态和状态栏刷新、模型页刷新，以及应用设置引起的结构变化。Product 提供已准备好的 `ConfigRow` 和 `ModelChoice` 快照，以及应用配置变更和模型变更的回调。工作流绝不直接接收原始 Session 或 SettingsManager。
 
-Coding 保留了它的六个设置代号，标签，getter/setter 映射，校验副本，模型目录收购，端点策略，模型应用程序和默认模型持久化。这些产品事实住在 `coding.ui` 之外；其剩余设置页模块仅是轮次进入共享工作流程端口的装配适配器。
+Coding 保留六个设置项的 ID、标签、读写方法映射和校验提示文案，并负责获取模型目录、制定端点策略、应用模型选择及持久化默认模型。这些产品信息保存在 `coding.ui` 之外，其中保留的设置页模块只负责将这些信息适配到共享工作流端口。
 
-`loushang.harnesstui.surface.factory` 从准备的调色板和中性选择项中构建框接口。标题、字幕、页脚、位置和尺寸仍为调用方提供策略。它不解析 Coding 命令，负载模型，变更一个输入编辑器或决定审批结果。
+`loushang.harnesstui.surface.factory` 从准备的选择面板和中性选择项中构建框接口。标题、字幕、页脚、位置和尺寸仍为调用方提供策略。它不解析 Coding 命令，负载模型，变更一个输入编辑器或决定审批结果。
 
 ## 会话附着
 

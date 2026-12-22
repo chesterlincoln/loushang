@@ -70,7 +70,7 @@ AppService / Product host
 Harness -/-> Product, HarnessWork/Work, Method, Channel, Harnesstui, or Product UI
 ```
 
-`session` 是组装负责方，因此具有较高的扇形外观。在装配边界上可以接受高扇风；循环，Product 导入和下层导入 Session 公共枪管不是。
+`session` 负责装配，因此直接依赖项较多。这在装配边界是允许的。禁止循环依赖、导入 Product，或由下层模块导入 Session 的公共汇总导出模块。
 
 ## Session 装配结构
 

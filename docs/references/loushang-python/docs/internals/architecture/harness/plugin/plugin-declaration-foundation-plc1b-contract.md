@@ -39,7 +39,7 @@ ensure_ascii=True
 no Unicode normalization
 ```
 
-严格的解码拒绝一个 UTF-8 BOM，重复对象键，未知或省略字段，整数字段的布尔值，NaN/Infinity，未发售的 Unicode 代词，除非该精确的模式字段明确允许，无效，且不支持的版本或联盟标签。特别是，无法替代贴有标签的工会臂；Provider 载荷要求的 `disposer` 字段是明确的 `SymbolReference v2 | null` 异常。`PluginDeclarationDocument` 字节必须等于其规范重编码；因此，白空，键命令，逃逸或后继的新线变体不是替代接受的编码。`documentBytesDigest` 是那些精确核实的字节中的 SHA-256。语义声明和候选项指纹是独立的逻辑标识，从不取代字节摘要。
+严格解码时必须拒绝带 UTF-8 BOM 的输入、重复的对象键、未知或缺失的字段、整数字段中的布尔值、NaN 或无穷大、未配对的 Unicode 代理码位、不受支持的版本或联合类型标签。除非相应模式字段明确允许，否则也须拒绝 null。尤其不能用多个可空字段替代带标签联合类型的分支。Provider 载荷中的必填字段 `disposer` 是明确允许 `SymbolReference v2 | null` 的例外。`PluginDeclarationDocument` 的字节必须与规范重编码结果完全一致，空白、键顺序、转义或末尾换行不同的变体均不接受。`documentBytesDigest` 是对这些已验证的原始字节计算的 SHA-256 摘要。声明和候选项的语义指纹是两个独立的逻辑标识，均不能代替字节摘要。
 
 PLC1B 引擎上限是这个版本的一部分：一个声明文档最多为 4,194,304 字节，包含最多为 1,024 声明，并且拥有最多为 64 的 JSON 巢穴深度，计算根对象为深度 1，每个输入的对象或阵列一次递增。严格的清单边界在提取 `contributions` 前采用重复键检测；带类型的 Index/Source 编解码器错误保留了精确的诊断，而不是崩溃成通用的清单错误。这些是硬安全性的上限，而不是 Product 配置。
 
@@ -281,7 +281,7 @@ declarationFingerprint
 evidenceFingerprint
 ```
 
-这些投入在机械上可以从候选项的软件包 ref 中回收，精确声明和精确证据。Plugin/Product/scope/dependency 标识已经以声明或 `sourceGroupFingerprint` 为过渡约束，并且没有复制到无法重建的对等字段。因为证据包含 `preflightUseId` 和 `sourceGroupId`，证据从被中止或过期接受的尝试不能在以后成为候选项。候选项 dataclass/projection 号文件没有主题、决策、执行使用或回执字段；PLC1B 加无候选项传输编解码器。
+这些输入可按固定规则从候选项中的包引用、原始声明和对应证据还原。声明或 `sourceGroupFingerprint` 已间接绑定 Plugin、Product、作用域和依赖标识，无需再复制到无法重建的同级字段。证据包含 `preflightUseId` 和 `sourceGroupId`，因此已中止或过期的获准尝试所产生的证据，不能在后续尝试中转为候选项。文档候选项的数据类和投影均不含主体、决定、执行使用记录或回执字段。PLC1B 不增加候选项的传输编解码器。
 
 候选项构建是私有的到解析器最终敲定，并在散列前执行所有这些不变量：软件包 ref 内容摘要等于证据 `packageContentDigest`；证据是为同一声明的 SourceGroup/attempt/reservation 闭合和准确核实的批次创建的；声明指纹是批次经过验证的声明集的成员；和候选项 `sourceGroupFingerprint` 只能从证据中得出，而不是对等的调用方值。负责方准入收到此可信任的进程本地投影；任何公共架构工都不得将软件包 A，声明 A 和证据 B 结合。
 
@@ -403,7 +403,7 @@ Product 配置负责方执行所有默认值，OEM/Product 的超载，删除，
 | `PluginDeclarationBatch` | 使用标识、组标识或指纹、按标识排序的完整声明，以及由宿主创建且与之匹配的唯一证据值 |
 | `PluginContributionCandidate` | 软件包 ref，精确声明，精确证据和候选项指纹；无对等执行决策字段 |
 
-这些田间套餐由被冻结的 dataclasses/strict 工会执行。它们没有被序列化为第二个交换格式。批次，证据和候选项的构造仍然是宿主专用。
+这些字段集由冻结的数据类和严格的联合类型实现，不会另行序列化成第二套交换格式。只有 Host 能构造 Batch、Evidence 和 Candidate。
 
 每个调用到 `preflight()` 重建提案。只要每个提议的来源要求都得到满足，它就可以在第一个调用上返回 `accepted`；一个全文件选择是生产 PLC1B 箱。结果优先事项为 `rejected > denied > pending_approval > accepted`；诊断信息汇总了胜臂内所有可确定分级的发现。缺少当前正值可执行文件决策返回 `pending_approval`。审批记录后面是另一个完整的调用，从不变更或提案的恢复。
 
@@ -454,9 +454,9 @@ abort or expire:
   only when in_flight == 0, complete closing state to its terminal
 ```
 
-PLC1B 进程文档按序分组，但使用这个相同的声明接口。PLC3 可以添加并发可执行文件组，而无需添加第二个状态负责方。关闭开始后，一个后结果会被丢弃给发布，并记录为诊断信息，而它的执行单位仍然必须确认物理退出，并结算自己的声明。取消请求不是完成：一个取消抗工作进程延迟终端；孤立的工作进程只有在确认进程终止后才能确认。更接近它不能减少。`now >= expiresAt` 过期；在平等边缘完成的决赛无法获胜。通过共享的通用 `ACTIVE` 状态关闭并最终确定永远不竞态：只有 `ACTIVE_OPEN` 是状态转换中任何一个的合法前置状态。最终的 CAS 失败者摧毁其私有舞台候选项，并返回已经终端诊断；没有候选项在获胜的 CAS 之前逃脱。
+PLC1B 串行处理文档组，但沿用同一个任务认领接口。PLC3 可以并发处理可执行组，无需另设状态管理方。关闭开始后，迟到的结果只能用于诊断，不得发布。相应执行单元仍须确认已实际退出，并完成自己认领任务的收尾。发出取消请求不等于执行结束。不响应取消的工作进程会推迟进入终态，隔离的工作进程只有在确认进程已终止后才能应答。发起关闭的一方不得代为减计数。`now >= expiresAt` 即视为过期，恰好在截止时刻发起的最终确认不能成功。关闭和最终确认不会经由通用的共享 `ACTIVE` 状态竞争，两种转换都只能从 `ACTIVE_OPEN` 发起。最终确认的比较并交换操作失败时，须销毁本方私有的暂存候选项，并返回已进入终态的诊断。比较并交换成功之前，任何候选项都不得对外可见。
 
-在 CAS 之前的每一终端操作样品；在截止时间时或之后它必须请求 `CLOSING_EXPIRE`，所以迟到的手动中止不能遮盖到期。在截止时间之前，第一个成功关闭的 CAS 修正了中止对到期的原因。关闭可以帮助完成，并屏蔽调用方取消：后终端调用方 join/help 关闭相同，直到所有声明结算和终端墓碑安装完毕。协调器在屏蔽的 `finally` 中也是请求 abort/expiry，但进程负责方收割者是权威，如果取消发生在验收之后和协调器移交之前或者如果内部的句柄被丢弃。在总和锁保持时，不执行审批回调。
+每个终态操作都必须在比较并交换之前读取单调时钟。达到或超过截止时间时，必须请求 `CLOSING_EXPIRE`，避免迟到的手动中止掩盖过期事实。截止时间之前，第一次成功将状态切换为正在关闭的比较并交换操作，决定关闭原因是中止还是过期。调用方取消请求不会打断关闭。后续请求进入终态的调用方须等待或协助完成同一次关闭，直到所有已认领的任务都完成收尾并写入终态墓碑记录。协调器也会在屏蔽取消的 `finally` 中请求中止或过期。如果在受理之后、移交协调器之前发生取消，或内部句柄丢失，则以进程负责方的回收机制为准。持有聚合锁期间不得执行 Approval 回调。
 
 协调器是终端操作中唯一的调用方；解析器的私有终端端口拥有 CAS，并通过当前的宿主靴子保留终端墓碑。`CLOSING_*` 期间，声明返回 `preflight_closing`，而 finalize/abort/expire 加入关闭，然后返回准确的最终结果。重复或赛车调用定型返回 `preflight_already_finalized`，`preflight_already_aborted`或 `preflight_expired`。半导体时间为进程内截止时间的权威；壁点到期仅为诊断。以前的宿主靴子中的任何令牌返回 `preflight_expired`；PLC1B 不添加一个持久化总计存储。PLC2 可能持续 management/audit 投影，但不能成为对等终端负责方。
 
@@ -542,7 +542,7 @@ invalid_plugin_effective_configuration
 | 支持的版本对象缺少或额外键 | `plugin_declaration_exact_field_mismatch` |
 | 字段有错误的 JSON 类型，禁用无效或整数字段的布尔 | `plugin_declaration_field_type_mismatch` |
 | 单个验证的字段违反其值领域，包括一个 empty/invalid 标识符，摘要 width/case，整数范围，规范包含 locator/symbol 路径或者一个字段级排序的独特列表，如 `requestedAuthorities` | `plugin_declaration_field_value_mismatch` |
-| 来源联盟标签未知 | `unsupported_plugin_declaration_source_kind` |
+| 来源的联合类型标签未知 | `unsupported_plugin_declaration_source_kind` |
 | 未知的贡献项类型 | `unsupported_plugin_contribution_kind` |
 | 贡献执行模型标签不明或与其贡献类型不符 | `unsupported_plugin_contribution_execution_model` |
 | 资源子类型标签未知 | `unsupported_resource_item_kind` |
@@ -560,7 +560,7 @@ invalid_plugin_effective_configuration
 
 缺少版本判别字段或版本不受支持时，使用上表针对该记录指定的 `unsupported_*_version` 错误码。判别字段的 JSON 类型错误时使用 `plugin_declaration_field_type_mismatch`。针对种类、执行模型、顺序、重复项、闭包、证据中的尝试及生效配置的专用规则，优先于通用取值和跨字段规则。这样表中每种无效情况只会对应一个错误码。
 
-解码优先级为确定性：UTF-8/BOM/JSON/duplicate 键失败先；然后是版本歧视者的严格整数类型和辅助值；之后加入标签联盟；然后是精确的字段集、字段类型和字段值；然后进行 ordering/duplicate 专门检查；然后横跨 field/closure 校验；最后是规范字节平等。对于已知的未公布的旧版索引，声明，主题，决策，能力提供方载荷，资源项载荷，Tool/Command 包载荷和符号引用形状，缺少版本歧视者映射，与该记录精确的 `unsupported_*_version` 代码而不是精确的场错配。缺少对等字段的当前支持的版本是精确的字段错配。因此，决策与 `decisionRecordVersion: 2` 和 `subjectSchemaVersion: 1` 是 `unsupported_plugin_execution_approval_subject_version`；未转录的决策为 `unsupported_plugin_execution_decision_record_version`；而一个有支持的 `evidenceVersion` 但错误的 `documentSchemaVersion` 的证据是 `unsupported_plugin_declaration_document_version`。
+解码检查顺序固定。先处理 UTF-8、BOM、JSON 和重复键错误。若存在版本判别字段，先严格检查其整数类型和版本支持情况，再检查联合类型标签，随后依次检查精确字段集、字段类型和字段值。接着执行专用的排序及重复项检查，再验证跨字段约束和闭包，最后比对规范编码的字节。对于已知但未发布的旧版索引、声明、主体、决定、能力 Provider 载荷、资源条目载荷、工具包或命令包载荷以及符号引用格式，缺少版本判别字段时，返回该记录专用的 `unsupported_*_version` 错误码，不按字段集不匹配处理。如果已提供受支持的版本却缺少同级字段，则属于字段集不匹配。因此，包含 `decisionRecordVersion: 2` 和 `subjectSchemaVersion: 1` 的决定返回 `unsupported_plugin_execution_approval_subject_version`，未标明版本的决定返回 `unsupported_plugin_execution_decision_record_version`，`evidenceVersion` 受支持但 `documentSchemaVersion` 错误的证据返回 `unsupported_plugin_declaration_document_version`。
 
 嵌套检查的顺序也已固定。先检查索引外层结构和版本，再检查条目字段和类型、贡献项种类和模型，随后检查嵌套来源的版本、种类和跨字段约束。条目解码成功后才检查顺序、重复项和闭包。先解码通用声明，再解码负责方的载荷。资源条目载荷依次检查版本、子类型、精确字段集、字段类型、定位符种类和子类型特有的路径约束，最后检查预留项与包之间的字段关系。工具包和命令包载荷依次检查版本、精确字段集和字段类型，规范化目录及条目，解码嵌套的类型化要求，最后检查预留项与负责方之间的字段关系。嵌套要求的契约范围和能力面须在检查包要求的顺序和重复项之前解码。能力 Provider 载荷依次检查版本、字段集和字段类型、Provider 元数据、必填的工厂字段，最后检查必填但可为 null 的清理器字段。缺少清理器字段时返回 `plugin_declaration_exact_field_mismatch`，`disposer: null` 合法，工厂字段为 null 时返回 `plugin_declaration_field_type_mismatch`。
 

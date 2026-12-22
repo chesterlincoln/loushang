@@ -90,7 +90,7 @@ selected_range: tuple[int, int] | None
 `Composer` 拥有活动文本选择：
 
 - `_selection: SelectionRange | None`
-- `selected_range` 财产
+- `selected_range` 属性
 - `has_selection()` 便利查询
 - `set_selection(anchor, focus)` 用于明确的选择设置
 - `clear_selection()` 为生命周期清理

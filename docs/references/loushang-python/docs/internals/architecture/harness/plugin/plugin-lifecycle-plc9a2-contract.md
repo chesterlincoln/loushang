@@ -61,6 +61,6 @@ RPC 运行时 Product 执行器只有在当前 Session 证明相同的绑定时�
 
 `PackageProductRuntimeBindingV1` 是 Product 策略交付的单倍总和。它不可分离地搭载生命周期操作端口，其同负责方库存的端口，Product 标识以及非遗留的推出模式。`PackageProductRuntimeFactoryPort` 只接收到 Product id，Session id 和规范绝对 cwd，用于选择 Product 的持久化权限。它每建造尝试个总和；Harness 验证准确的绑定和 Product 标识，引用 recovery/admission 到 `activate()`，并验证生命周期在标准 Session 激活关系图解决软件包来源之前是活动的。
 
-`AgentProductConstructionBinding` 拥有这个订单。其最后 Session 工厂接收的生命周期、库存和模式被激活；它不能重选或拆分负责方。Coding 在规范 `create_agent_session*` 入口上暴露了工厂，并将它绑在 `CODING_PRODUCT_ID` 上。与更古老的分裂型内部绑定一起供应一个工厂则被拒绝。关闭工厂是回滚开关，并保持 `legacy`；没有环境单例，自动文件系统策略，也没有推断的存储。
+`AgentProductConstructionBinding` 拥有这个顺序。其最后 Session 工厂接收的生命周期、库存和模式被激活；它不能重选或拆分负责方。Coding 在规范 `create_agent_session*` 入口上暴露了工厂，并将它绑在 `CODING_PRODUCT_ID` 上。与更古老的分裂型内部绑定一起供应一个工厂则被拒绝。关闭工厂是回滚开关，并保持 `legacy`；没有环境单例，自动文件系统策略，也没有推断的存储。
 
 工厂仍归 Product 管理，因为只有 Product 能提供已获准的 PLC9B 事务、入口策略、代次租约及准入请求，以及与离线切换协调权限配套的事务守卫。A2.3 在生产启动流程中接入并启用这套完整装配，Harness 不自行生成这些安全输入。

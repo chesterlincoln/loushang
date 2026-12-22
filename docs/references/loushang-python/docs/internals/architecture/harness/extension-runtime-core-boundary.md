@@ -70,7 +70,7 @@ Harness 拥有调度类。Product 适配器和 OEMs 决定哪一个扩展在每�
 
 ## Extension 路由与顺序
 
-Extension 执行被编译为事件作用域路由计划。描述符和注册的处理器记录载有明确的订单和错误策略字段：
+Extension 执行被编译为事件作用域路由计划。描述符和注册的处理器记录载有明确的顺序和错误策略字段：
 
 ```python
 @dataclass(frozen=True)

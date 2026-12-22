@@ -33,7 +33,7 @@ H5 允许 Harness 的 Worker 监督器使用具备原子性保证的 `ChildSessi
 - `WorkerFramedTransport` 用于现有的 Worker 协议负责方；
 - 合计 `terminate` 和 `close` 操作。
 
-Current 兼容性总和保留其现有的职责归属顺序。失败号发出在返回前关闭其调用方提供传输。终端监制失败关闭传输，然后用现有的关闭回退终止 Current 进程。狭义的 `bind_current_worker_session_port` 功能只结合了被信任的装配已经持有的发出和传输能力；它的签发没有创建子进程或端点决定权，是单用途的。
+Current 兼容聚合组件沿用原有的管理顺序。启动失败时，在返回之前先关闭调用方提供的传输。Supervisor 出现终态故障时，先关闭传输，再沿用现有的关闭回退机制终止 Current 进程。`bind_current_worker_session_port` 函数只组合可信装配逻辑已经持有的启动和传输能力，不授予新的进程创建权限或端点权限，且只能使用一次。
 
 Hosting 适配器映射只包含一个已装入的 `ManagedWorkerLaunchRequestV1`：
 

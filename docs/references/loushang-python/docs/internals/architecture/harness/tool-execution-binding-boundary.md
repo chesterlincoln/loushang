@@ -330,7 +330,7 @@ Product
 
 - Workspace 工具定义不再接受 `policy_engine` 或 `approval_resolver`；
 - `ToolsOptions` 不再将这些值串入每工具工厂；
-- `SessionCompositionPorts` 收到带类型的由 Product 选定的策略评估器和现有的审批、审计、环境和执行上限投入；
+- `SessionCompositionPorts` 收到带类型的由 Product 选定的策略评估器和现有的审批、审计、环境和执行上限输入；
 - Session 先根据这些实时输入构造一个授权网关，再创建具体工具。
 - 子项会话通过执行主体范围会话网关将同一种根由目录负责的审批协调器绑定起来；
 - 动作适配器从 `ToolCallContext` 获取执行主体和环境信息，不读取 Product 的全局状态。

@@ -176,7 +176,7 @@ PLC2-2 使一个内部 `PluginManagementService` 成为 `PluginDesiredStateLedge
 | `disable` | `desiredState=installed_disabled` 和无效软件包修订版本 |
 | `remove` | `desiredState=absent` 和无效软件包修订版本 |
 
-安装被故意禁用默认。安装和启用是两台 CAS- 有序的命令。软件包替换从未通过 `install` 走私；一个已安装的不同修订版本仍然需要 PLC2-3 阶段更新。`install` 对已经启用的安装终止与 `plugin_installation_already_enabled`；它从来没有沉默地变成 `disable`。
+安装被故意禁用默认。安装和启用是两台 CAS- 有序的命令。软件包替换从未通过 `install` 走私；一个已安装的不同修订版本仍然需要 PLC2-3 阶段更新。`install` 对已经启用的安装终止与 `plugin_installation_already_enabled`；它从来没有静默地变成 `disable`。
 
 ### 操作事件与结果
 

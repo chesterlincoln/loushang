@@ -12,7 +12,7 @@
 | `wait_execution(id)` | 等待调用的不可变 Product 结果并完成清理；取消拥有的交付假期工作 |
 | `interrupt_execution(id, mode)` | 检查确切的当前 ID 并以原子方式应用请求的作用域 |
 | `retry_execution_settlement(id)` | 重试尚未完成的清理，不重复执行用户输入 |
-| `snapshot_execution()` | 在一个连贯的切口上捕获 Product 内容及其执行观测结果 |
+| `snapshot_execution()` | 在一个连贯的数据截面上捕获 Product 内容及其执行观测结果 |
 | `subscribe_execution_content(listener)` | 在捕获快照前预留有序、非阻塞的内容投递通道 |
 
 AppService 将负责授权、标识分配、准入、提交去重、元数据发布及查询记录保留。Product 负责完整调用、调用结果、内容游标、子任务和资源清理。执行 ID 本身不授予任何权限。本阶段尚未提供授权或去重服务，调用前必须由所属应用完成这些检查。

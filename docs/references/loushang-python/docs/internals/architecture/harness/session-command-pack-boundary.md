@@ -33,7 +33,7 @@ STANDARD_SESSION_COMMAND_PACK
   -> Product command-result projection
 ```
 
-有一个命令目录和一个命令的调度器：现有的 `harness.commands.CommandCatalog` 和 `SessionCommandRuntime`。Product 现存的内置来源代表器只有获准的调用进入标准包，保留其描述符顺序。包不得引入第二个目录，命令注册表，来源订单或回退分发循环。
+有一个命令目录和一个命令的调度器：现有的 `harness.commands.CommandCatalog` 和 `SessionCommandRuntime`。Product 现存的内置来源代表器只有获准的调用进入标准包，保留其描述符顺序。包不得引入第二个目录，命令注册表，来源顺序或回退分发循环。
 
 `harness.session.command_sources` 提供扩展来源和资源来源适配器。它将共享描述符投影为所需形式，并且只通过 Product 绑定的扩展、资源、诊断和结果端口分派操作。它不负责 Product 错误，也不另设来源排序策略。
 
@@ -121,7 +121,7 @@ StandardSessionCommandProfile
   without(ids)
 ```
 
-它的方法返回不可变拷贝。Product 描述符元数据仍然保留在现有的描述符来源中，用于这个切换，所以公开的命令列表保持其当前的订单。Extension 和资源命令仍为单独的运行时来源；标准包在运行时时不会变更一个选中的 Product 配置。
+它的方法返回不可变拷贝。Product 描述符元数据仍然保留在现有的描述符来源中，用于这个切换，所以公开的命令列表保持其当前的顺序。Extension 和资源命令仍为单独的运行时来源；标准包在运行时时不会变更一个选中的 Product 配置。
 
 Product 通过小适配器将包绑定起来：
 

@@ -55,7 +55,7 @@ product adapter
 `loushang.harness.runtime.input_queue.HostInputQueue` 负责：
 
 - 稳定队列标识；
-- 指导和后续订单；
+- 指导和后续顺序；
 - 队列快照；
 - 一次性和一次性的台账消费；
 - 标识有可选可见文本回退的首次消费；
@@ -99,6 +99,6 @@ Coding 采用宿主 Runtime 核心如下：
 - 提示词，技能，工具，活动工具策略或产品默认值；
 - 重试 classification/defaults，压缩触发策略，总称 prompts/model 调用或上下文显要；Harness 只拥有注入的重试和压缩生命周期状态机；
 - 会话 JSONL，消息条目和具体 tree/fork/clone/resume/import/export 决策；通用当前值会话状态转换机制由 [Product Runtime 核心边界](product-runtime-core-boundary.md) 定义；
-- 资源 content/activation 与扩展决策、事件、绑定或权限；Harness 拥有 watch/refresh 和 bind/refresh/invalidate 订单；
+- 资源内容与激活，以及扩展的决定、事件、绑定或权限。监视和刷新，以及绑定、刷新和失效处理的顺序由 Harness 负责；
 - UI 状态，状态文本，诊断信息呈现或交付物语义；
 - 工作，方法，通道，模型，提供商或认证行为。

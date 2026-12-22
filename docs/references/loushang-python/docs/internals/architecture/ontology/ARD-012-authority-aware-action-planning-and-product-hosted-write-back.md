@@ -194,7 +194,7 @@ ontology        -X-> harness, harnesswork, method, agent
 
 - ARD-001 仍为权威表示 FactStore 语义记录。由 Ontology 负责的 Action 效果使用事实而不是可变的 ObjectStore。
 - ARD-003 为 `StateAuthority` 的权威；此 ARD 解决了它的首个写入路由，确认，幂等性和核对推迟，并在第一个切片中明确拒绝交叉决定权动作，不添加一个覆盖或 saga。
-- ARD-004 和 ARD-005 是来源的精确切口，不可变投影状态，新鲜度和持久化改为模型持久化的权威。
+- ARD-004 和 ARD-005 是来源的精确数据截面，不可变投影状态，新鲜度和持久化改为模型持久化的权威。
 - ARD-006 仍为权威，为 Product 托管来源读数。此 ARD 对未来写入使用相同的已分离的契约模式，但不会扩展现有的只读 `SourceAdapter` 协议或清单 v1.
 - ARD-010 仍为来源 instance/binding 选择的权威。Action 路由消耗了验证的选择，不将端点或凭据添加到部署配置 v2. 中
 - ARD-011 仍为软件包交付物的权威。Schema v4 Action 定义现在在不改变软件包消息封装格式的情况下输入现有的软件包摘要。

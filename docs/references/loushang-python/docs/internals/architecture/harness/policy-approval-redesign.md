@@ -228,7 +228,7 @@ unavailable enforcement when the deployment explicitly requires a sandbox
 
 ### 5.6 可测量的验收目标
 
-Coding 回放套房必须包括代表会话，其中包含：
+Coding 回放测试套件必须包括代表会话，其中包含：
 
 - 密码检查；
 - 几经编辑；
@@ -660,7 +660,7 @@ Coding 的恢复权限请求绑定了确切的目标 Session/leaf，祖先，计
 
 Coding 的原生审批请求带有可审查的当前作用域数据和一个指纹，与 16 KiB 绑定的扩展码。重排需要一个与确认的作用域匹配的明确提供的作用域流，然后检查相同的原解析器的确认。选择或修改作用域无法借用事实。Current actor/Policy 生产方和副作用收尾仍然是单独的强制关卡。
 
-最初的 `ScopeBoundProcessLauncher.execution_profile_ceiling` 将其冻结的网关上限暴露为读数据。这不是进程启动授权项，也不是 OS 的证据限制。特别是，一个残疾的 Sandbox 的 ExecService 可能没有执行配置，而原来的进程网关仍然有一个管理下的上限；使用方必须分别检查正确的负责方和 Sandbox 状态。
+原有的 `ScopeBoundProcessLauncher.execution_profile_ceiling` 将冻结的网关权限上限作为只读数据公开。该数据既不授权启动进程，也不能证明操作系统已实施隔离。例如，沙箱已禁用时，其 ExecService 可能没有执行配置，而原进程网关仍保留受管权限上限。使用方必须分别核查相应负责方的信息和沙箱状态。
 
 恢复也可以将当前值原生策略配置绑定在这个准确的请求上。`PolicyEngine.configuration_fingerprint` 观测到有序的原生规则输入，每个字段最多有 256 规则，16 KiB 编码数据。`PermissionProfilePolicyEvaluator.configuration_fingerprint` 包括实时 requested/effective 配置和上限加上选定的原生规则输入。默认 Workspace 策略选择从最初的设置负责方读取了管理的规则，用于观测结果和评价；已存在的选择，从而拒绝新配置的荣誉。注入自定义策略工厂保留了现有的评价契约，需要自己的观测结果条目。
 

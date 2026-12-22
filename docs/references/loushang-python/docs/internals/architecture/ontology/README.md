@@ -48,7 +48,7 @@ CompiledOntologySchema -----------------------------------------+
                                                     QueryRequest/Result
 ```
 
-物化或投影失败的替换不能取消一个接受的 Fact 批次。后期的 Fact 提交或来源修订版本从不变更已安装的快照的构建坐标。调用方通过 `evaluate_projection_freshness(...)` 将其切口与明确观测到的 Fact 和来源头进行对比。
+物化或投影失败的替换不能取消一个接受的 Fact 批次。后期的 Fact 提交或来源修订版本从不变更已安装的快照的构建坐标。调用方通过 `evaluate_projection_freshness(...)` 将其数据截面与明确观测到的 Fact 和来源头进行对比。
 
 已执行的本体拥有的 Action 路径与物化是分开的：
 
@@ -119,7 +119,7 @@ Product 或领域适配器在需要语义类型化时可能依赖于公共 Ontol
 - `facts/model.py`：不可变 Fact 消息封装，带类型的断言，来源信息和 FactBatch；
 - `facts/ports.py`：Fact read/write 端口，稳定提交值以及原子 `FactSelection`，包括明确守卫的 Action 提交；
 - `facts/commit.py`：纯提交规划，日志校验，沿袭关系校验和双时态选择；
-- `source/`：不可变模式绑定的来源决定权绑定，映射 object/property/link 快照，精确的内容凹陷的切口，申报覆盖，观测到的来源修订版本坐标，适配器清单和已分离的符合性检查；没有具体连接器；
+- `source/`，与模式绑定且不可变的来源授权关系、映射后的对象及属性和链接快照、带有精确内容摘要的数据截面、声明的覆盖范围、可观测的来源修订坐标、适配器清单及独立的一致性检查。不包含具体连接器；
 - `identity/`：不可变部署作用域明确的横道快照，来源记录标识，解析状态和一个只读解析器端口；没有匹配，评审，可变的注册表或持久化服务；
 - `package/`：一个编译的 Schema，准确的软件包依赖锁，规范交付物摘要和纯闭合集校验；无注册表、版本解析器、多 Schema 装配、对齐载荷或标准载荷；
 - `deployment/`：不可变 Schema/Adapter/Crosswalk 交付物锁，来源 instance/binding 选择，不透明存储引用和纯兼容性校验；无运行时加载器或部署服务；
@@ -146,4 +146,4 @@ projection_objects
 projection_properties   projection_links
 ```
 
-`authority_objects`，`mutation_journal`和 `projection_unique_values` 不是当前布局的一部分。每个投影对象，财产和链接存储都是受限制的原产地种类加上严格的种类特异性 JSON。启动重建了公共快照，并拒绝缺失的剪切，畸形起源或 origin/cut 不匹配。
+当前布局不包含 `authority_objects`、`mutation_journal` 和 `projection_unique_values`。每个投影对象、属性和链接都要保存取值受限的来源种类，以及严格符合该种类要求的 JSON。启动时重建公开快照，若数据截面缺失、来源格式错误或来源与截面不匹配，则拒绝加载。

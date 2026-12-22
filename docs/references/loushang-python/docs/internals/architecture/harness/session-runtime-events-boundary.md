@@ -68,7 +68,7 @@ session.tool_execution_failed
 transcript.record_committed
 ```
 
-Raw Agent 事件保留其由 Agent 负责的载荷，并使用 `agent.<type>` 类型。Harness 不重复 `AgentEvent` 联盟。
+Raw Agent 事件保留其由 Agent 负责的载荷，并使用 `agent.<type>` 类型。Harness 不重复 `AgentEvent` 联合类型。
 
 Workspace 工具保留其狭义的映射基于 `ToolEventSink` 协议。Session 宿主只承认7种公用网关审计事件类型，并在发布前将每个映射规范化为 `ToolPolicyAuditEvent`。保留的类型名称包括现有的兼容性接口；载荷现在的片段动作通过终端执行冻结。未知的映射失败，而不是静默输入普通的运行时流。
 
@@ -109,7 +109,7 @@ Store append
 
 ## Product 与 OEM Extension
 
-Product 或 OEM 可以订阅 `RuntimeEvent`，并提供另一个投影而无需修改 Harness。Product 专用事实使用 Product 自有名称空间类型和载荷；除非其语义是真跨产品，否则不会加入普通 Session 载荷联盟。
+Product 或 OEM 可以订阅 `RuntimeEvent`，并提供另一个投影而无需修改 Harness。Product 专用事实使用 Product 自有名称空间类型和载荷；除非其语义是真跨产品，否则不会加入普通 Session 载荷联合类型。
 
 此迁移不添加：
 

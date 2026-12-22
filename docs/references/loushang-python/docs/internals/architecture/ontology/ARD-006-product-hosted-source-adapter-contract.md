@@ -35,7 +35,7 @@ observe_head(binding_id)  -> SourceInputRevision
 
 Ontology 不发现，导入，调度，重试或执行适配器。宿主引用其实现，向 Ontology 提供已分离的公共价值。
 
-### 3. 验证已分离的产出
+### 3. 验证已分离的输出
 
 `validate_source_adapter_outputs(...)` 提供可复用的供应商适配器符合性检查。每次按清单交付时，均须满足以下条件。
 

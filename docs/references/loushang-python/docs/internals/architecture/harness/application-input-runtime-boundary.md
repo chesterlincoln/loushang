@@ -20,7 +20,7 @@ Harness 负责以下投递模式。
 
 ## 直接提交契约
 
-`direct` 输入的订单是固定的：
+`direct` 输入的顺序是固定的：
 
 ```text
 TranscriptCommitter commit

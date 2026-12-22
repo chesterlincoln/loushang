@@ -28,7 +28,7 @@ reload request
   -> synchronize diagnostics
 ```
 
-它还拥有刷新保护机制，失败封装，绑定刷新订单以及上下文失效委派。Product 适配器供应事件值，诊断记录和绑定内装。
+它还拥有刷新保护机制，失败封装，绑定刷新顺序以及上下文失效委派。Product 适配器供应事件值，诊断记录和绑定内装。
 
 `loushang.harness.runtime` 负责：
 
