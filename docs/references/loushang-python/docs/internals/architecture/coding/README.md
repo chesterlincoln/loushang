@@ -46,7 +46,7 @@ Coding 仍为薄而真实的 Product，而非空的外观接口。它保留领�
 
 ## 父子关系与同级依赖规则
 
-- `coding.lsp` 和 `coding.arch` 可能依赖于 Coding 选择的狭义 Harness 工作区，进程托管，工具装配和生命周期契约。
+- `coding.lsp` 和 `coding.arch` 可以依赖 Coding 选定的 Harness 工作区、进程托管、工具组合和生命周期契约，依赖范围须保持精简。
 - Harness 既不导入 Coding 能力。
 - `coding.arch` 仍然可用，没有 LSP。
 - 可选语义依赖是使用方由 Arch 拥有，作为带类型的 `coding.lsp(semantic)` 面注入；子项既不发现对等的运行时，也不拥有对方的生命周期。

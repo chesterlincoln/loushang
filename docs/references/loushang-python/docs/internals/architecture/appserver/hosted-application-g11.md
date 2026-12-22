@@ -31,7 +31,7 @@ G11 不为普通的会话激活 G10 Hosting 金丝雀，也不取代 G9.3 `RETAI
 | `G11-R4-PRODUCT-NEUTRAL-SERVICE` | AppService 只依赖 AppServer protocol/structural 端口，并注入托管会话端口。它的导入没有 Product，Harness，AppHost，Hosting，Harnesstui 或 TUI 实现。|
 | `G11-R5-AGGREGATE-ISOLATION` | 成员关系变更序列化每 MuxSpace。整个 Product Session I/O 之间没有进程全局锁，也没有转弯。独立 MuxSpaces 和会话仍为并发。|
 | `G11-R6-ATTACH-BARRIER` | 附加返回每个成员一个稳定的成员关系修订版本+一个权威 snapshot/cursor 对，然后在相应的游标之后只交付事件。并发成员关系变更生成一个带类型的重试，从不混合修订版本。|
-| `G11-R7-BOUNDED-DELIVERY` | 每个附着拥有一个有界限的逻辑邮箱。临界溢出值为附着落后，需要新鲜的快照；它不能屏蔽 Product 事件来源或另一个附着。|
+| `G11-R7-BOUNDED-DELIVERY` | 每个挂接实例独享一个有容量上限的逻辑邮箱。关键消息溢出时，将该实例标记为落后，并要求获取新快照。不得因此阻塞 Product 事件源或其他挂接实例。 |
 | `G11-R8-LIFECYCLE` | 分离只终止本次附着的投递并收回展示方的权限。移除成员和关闭 Session 是两个独立操作。关闭 mux 时先结束附着，再关闭其管理的 Session。关闭须有时限、幂等且可安全取消。|
 | `G11-R9-PRODUCT-EDGE` | Coding 适配器使用公共 Harness Session 控制器加上不可变公共 AppHost Session 消息封装和明文 Product 标识。其投影客户端安全 snapshots/events，并曝光无 model/provider，定位器，工具实现，路径，凭据或生异常。|
 | `G11-R10-PRESENTATION-ISOLATION` | Harnesstui 只拥有窗口选择，草稿，焦点，滚动状态，reducer/controller 行为和渲染投影。AppService 没有 TUI 状态；界面组件不执行服务或套接字 I/O。|
@@ -73,7 +73,7 @@ Hosting -/-> AppServer / AppService / AppHost / Product / Harnesstui
 
 一个 AppService 实例只承认一个 `product_id`。它拥有许多被命名为 MuxSpaces。名字在服务实例里面是独一无二的。一个成员指出一个托管会话，一个托管会话在 G11. 中最多属于一个 MuxSpace 成员职位是毗连的，服务是拥有的。活动窗口，草稿，焦点，滚动和未读的呈现旗是由客户端负责的。
 
-G11 支持明确 `create`，`list`，`read`，`attach`，`detach`，`close`，`member/open`，`member/close`，`session/snapshot`，`turn/start`，`turn/steer`，`turn/follow_up`，`turn/interrupt`和 `interaction/respond` 操作。重命名，重排，观察者，控制器收购，持久化事件回放，网络重试幂等性和跨产品空格被推迟。
+G11 支持显式执行 `create`、`list`、`read`、`attach`、`detach`、`close`、`member/open`、`member/close`、`session/snapshot`、`turn/start`、`turn/steer`、`turn/follow_up`、`turn/interrupt` 和 `interaction/respond`。重命名、重新排序、观察者、控制权接管、持久化事件回放、网络重试幂等性和跨 Product 空间暂缓实现。
 
 ### 附着初始化
 
@@ -89,7 +89,7 @@ G11 支持明确 `create`，`list`，`read`，`attach`，`detach`，`close`，`m
 
 - Session 解析器返回独立拥有的句柄；AppService 在检查快照或标识状态前采用句柄。
 - 失败的成员开放在返回前补偿未公布的句柄。
-- 注册表，MuxSpace 和逻辑附着 admission/settlement 变更在一个原子提交中；Product 回调和拥有的句柄在锁之外结算。
+- 注册表、MuxSpace 和逻辑挂接的准入及收尾状态在同一次原子提交中变更。Product 回调执行和所持句柄的收尾均在锁外完成。
 - Product 回调和客户端回调在保持一个注册表或集合锁时从未被引用。
 - 职责归属采用后取消在重新提出之前完成赔偿；不完整的清理是稳定的带类型的服务错误。
 - Raw Product 异常被映射到稳定的错误码。路径，载荷，环境，凭据，提示词，模型输出和异常字符串在服务错误值中缺失。
@@ -98,7 +98,7 @@ G11 支持明确 `create`，`list`，`read`，`attach`，`detach`，`close`，`m
 
 | 威胁 | 控制 |
 | --- | --- |
-| 隐含托管激活 | 已关闭显式配置工厂; Current 入口库存和导入保护机制 |
+| 隐式激活托管模式 | 采用封闭的显式配置工厂，维护 Current 入口清单并检查导入边界 |
 | identity/path 混淆 | 单独验证的 ID 类型和选择器语法；协议值中无路径字段 |
 | 混合附件快照 | 修订版本隔离标记和快照屏障前储备 |
 | Session 缓慢或废弃的客户端块 | 绑定无阻邮箱；滞后附着隔离 |

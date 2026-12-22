@@ -15,14 +15,14 @@
 | `G16-CONTROLLER` | 一个 mux 只能由一个客户端作用域控制。其他客户端会收到 AlreadyAttached。所有变更都受作用域限定，包括轮次以外的操作。|
 | `G16-ACCEPTED-WORK` | 应用程序的准入点传输接受了连接的取消生命周期的工作；没有连接关闭取消此工作 |
 | `G16-APPROVAL` | 失去控制器将取消其未答复的相互作用；后无附件审批失败时拒绝操作；旧的令牌无法用新的控制器回答 |
-| `G16-REATTACH` | 新 connection/attachment 代次和新鲜 membership/snapshot/cursor 障碍物取代旧的本地视图；没有未来，请求，决策或事件被默认回放 |
+| `G16-REATTACH` | 使用新的连接和挂接代次，以及新的成员关系、快照和游标屏障，替换旧的本地视图。不得隐式重放 Future、请求、决定或事件 |
 | `G16-BOUNDS` | 连接，认证，应用程序操作，Session，帧，队列和关闭边框仍然可以通过反复断开执行 |
 | `G16-STOP` | 显式停止应用时，先停止准入，完成保留任务和 Product 资源的清理，最后释放 G13。清理失败不得报告为正常关闭。|
 | `G16-RECOVERY` | 新进程回收 cwd/home 会话，稳定 mux/member 标识与新凭据和附着；过期端点状态授权项无进程决定权 |
 | `G16-CLIENT` | 安装服务端和交互式终端客户端支持 create/list/attach/detach/close 和通过 AppClient 的安全控制 |
 | `G16-EVIDENCE` | 确定性测试，真 processes/terminals，安装的车轮和非滑动的 Linux/macOS/Windows 断层关卡证明了完整的配置 |
 
-不在范围内的事项：公-network/HTTP/WebSocket 端点，多用户借用，只读观察者或收购，数个写入方到一个 mux，进程死后实时执行回放，自动变更重试，服务安装，自动守护进程启动，新 Hosting 服务控制器，实时嵌入式 Session 迁移，遗留会话记录采用，图像上传或默认路由激活。一个端点接纳一个 Product ID；它不是跨产品 mux。
+本阶段不涉及公网、HTTP 或 WebSocket 端点、多用户租户隔离、只读观察者或控制权接管、多个写入方共用同一 mux、进程终止后回放实时执行、自动重试修改操作、安装服务、自动启动守护进程、新建 Hosting 服务控制器、在线迁移嵌入式会话、接管旧会话记录、上传图像或激活默认路由。每个端点只接纳一个 Product ID，不跨 Product 复用。
 
 G15 的完整启动器和可恢复 Session 选择器仍处于设计阶段。G16 执行共享的托管 Shell 及其独立连接的 Product 入口，而不是附加的启动器生命周期。现有 mux/member 选择、明确范围的成员 creation/resume 和自动 G13 恢复也包括在内；没有 G15 新的 API，则不声明全球可收回的 Session 发现 UI。
 

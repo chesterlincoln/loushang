@@ -48,7 +48,7 @@ TypeScript 入口为 `gui/src/client/hostApi.ts` 中的 `sharedSettings<T>(reque
 
 ### 连接后 Workspace 选择
 
-Start/connect 先发，再发 `{"operation":"workspace","action":"list"}`。使用带有绝对宿主路径的 `register` 来添加 Workspace；`open` 返回其规范路径和作用域，并附上其为 Web 客户端所接纳的 Mux。AppService 仅在相关 Session 职责归属结算后支持 `unregister`；未注册保存会话记录数据。GUI 连接目录不授予 Workspace 访问权限。选择一个 Workspace 不使用创建子进程宿主，也不拆分或取消另一个 Workspace 中接受的工作。
+先启动或连接，再发送 `{"operation":"workspace","action":"list"}`。使用 `register` 和 Host 上的绝对路径添加工作区。`open` 返回规范路径和作用域，并为 Web 客户端挂接已准入的 Mux。只有相关会话的归属问题处理完毕后，AppService 才支持 `unregister`。注销工作区会保留会话数据。GUI 连接目录不授予工作区访问权限。选择工作区不会启动 Host，也不会使其他工作区中已接受的任务脱离管理或被取消。
 
 ## 存储
 
