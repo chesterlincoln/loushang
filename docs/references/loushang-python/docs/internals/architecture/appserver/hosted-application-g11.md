@@ -1,15 +1,10 @@
-# Hosted Application G11 In-Process Vertical Slice
+# G11 · 进程内托管应用的端到端协作
 
-> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/appserver/hosted-application-g11.md)
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/appserver/hosted-application-g11.md) · [译前摘编](https://github.com/chesterlincoln/loushang/blob/56a962d392b1cec9377d11419e1b65ee030e8490/docs/references/loushang-python/docs/internals/architecture/appserver/hosted-application-g11.md)（机器辅助翻译）
 
-## Outcome And Boundary
+## 结果与边界
 
-G11 introduces the first useful hosted application semantics without adding an
-external listener or changing the default Product path.  An explicitly
-constructed Harnesstui Hosted Mux Profile talks through an `AppClient` contract
-to an in-process AppService.  AppService coordinates named MuxSpaces and
-Product-owned hosted Sessions.  One Coding adapter demonstrates the Product
-edge over public Harness Session controls.
+G11 引入了第一个有用的托管应用语义，不添加外部的监听器或更改默认 Product 路径。通过 `AppClient` 契约到进程内 AppService 明确构建的 Harnesstui 托管 Mux 配置会谈。AppService 坐标被命名为 MuxSpaces 和由 Product 负责的托管会话。一个 Coding 适配器在公共 Harness Session 控制之上显示 Product 边缘。
 
 ```text
 explicit Harnesstui Hosted Mux Profile
@@ -22,46 +17,40 @@ explicit Harnesstui Hosted Mux Profile
 default Coding TUI / Harnesstui Embedded Profile -> unchanged Current path
 ```
 
-G11 is not an AppServer runtime.  `loushang.appserver.protocol` owns immutable
-client-safe values and a strict codec, but no socket, connection, listener,
-authentication, framing, byte buffer, or process lifecycle.  The
-`InProcessAppClient` is a semantic adapter and does not serialize its calls.
+G11 不是一个 AppServer 运行时。`loushang.appserver.protocol` 拥有不可变客户端安全值和严格的编解码器，但没有套接字，连接，监听器，认证，分帧，字节缓冲区或进程生命周期。`InProcessAppClient` 是语义学的适配器，不序列化它的调用。
 
-G11 does not activate the G10 Hosting canary for normal Sessions and does not
-supersede the G9.3 `RETAIN` decision.  It establishes application semantics
-that a separately reviewed G12 foreground AppHost and local IPC adapter may
-transport later.
+G11 不为普通的会话激活 G10 Hosting 金丝雀，也不取代 G9.3 `RETAIN` 决策。它确立了语义应用程序，单独审查的 G12 前台 AppHost 和本地 IPC 适配器可能晚点传输。
 
-## Requirements
+## 需求
 
-| ID | Requirement |
+| ID | 要求 |
 | --- | --- |
-| `G11-R1-EXPLICIT-PROFILE` | Hosted Mux construction is an explicit library choice. Omitted CLI/TUI/SDK use and the Embedded Profile never import, construct, or discover AppService. |
-| `G11-R2-TYPED-CONTRACT` | Every admitted operation, result, event, identity, cursor, revision, and error is represented by a closed immutable type. The codec rejects unknown versions, methods, fields, duplicate keys, invalid identifiers, and non-finite or unbounded input. |
-| `G11-R3-IDENTITY-DOMAINS` | Product, continuity, Session, MuxSpace, member, attachment, request, event, interaction, cursor, revision, and controller generation remain distinct validated domains. A mux name is a selector and never a path. |
-| `G11-R4-PRODUCT-NEUTRAL-SERVICE` | AppService depends only on AppServer protocol/structural ports and injected hosted Session ports. It imports no Product, Harness, AppHost, Hosting, Harnesstui, or TUI implementation. |
-| `G11-R5-AGGREGATE-ISOLATION` | Membership mutations serialize per MuxSpace. No process-global lock is held across Product Session I/O or a turn. Independent MuxSpaces and Sessions remain concurrent. |
-| `G11-R6-ATTACH-BARRIER` | Attach returns one stable membership revision plus one authoritative snapshot/cursor pair per member, then delivers only events after the corresponding cursor. Concurrent membership change yields a typed retry, never a mixed revision. |
-| `G11-R7-BOUNDED-DELIVERY` | Each attachment owns one bounded logical mailbox. Critical overflow marks that attachment lagged and requires a fresh snapshot; it cannot block the Product event source or another attachment. |
-| `G11-R8-LIFECYCLE` | Detach closes only attachment delivery and presenter authority. Member removal and Session close are separate operations. Mux close settles attachments before owned Sessions. Close is bounded, idempotent, and cancellation-safe. |
-| `G11-R9-PRODUCT-EDGE` | The Coding adapter uses public Harness Session controls plus the immutable public AppHost Session envelope and explicit Product identity. It projects client-safe snapshots/events and exposes no model/provider, locator, tool implementation, path, credential, or raw exception. |
-| `G11-R10-PRESENTATION-ISOLATION` | Harnesstui owns only window selection, drafts, focus, scroll state, reducer/controller behavior, and rendering projection. AppService owns no TUI state; widgets perform no service or socket I/O. |
-| `G11-R11-COMPATIBILITY` | The Session identity envelope and scope facts are preserved by the Product resolver. G11 tests create/resume selection for cwd and user-home candidates, but make no cross-process restart or downgrade claim. |
-| `G11-R12-NO-AUTHORITY-EXPANSION` | Passing G11 grants no AppServer listener, IPC, daemon, Hosting Service Controller, A0.5 launcher, default owner change, Current deletion, multi-client takeover, or live-turn recovery after AppHost crash. |
+| `G11-R1-EXPLICIT-PROFILE` | 托管 Mux 构建是一个明确的库选择。输入 CLI/TUI/SDK 的使用和嵌入式配置从不导入，构造或发现 AppService。|
+| `G11-R2-TYPED-CONTRACT` | 每个被接纳的操作，结果，事件，标识，游标，修订版本和错误都以封闭的不可变型代表。编解码器拒绝未知的版本，方法，字段，重复键，无效的标识符以及非无限或无约束的输入。|
+| `G11-R3-IDENTITY-DOMAINS` | Product，连续性，Session，MuxSpace，成员，附着，请求，事件，交互，游标，修订版本和控制器代次仍然是不同的验证域。mux 名称是选择器，从不路径。|
+| `G11-R4-PRODUCT-NEUTRAL-SERVICE` | AppService 只依赖 AppServer protocol/structural 端口，并注入托管会话端口。它的导入没有 Product，Harness，AppHost，Hosting，Harnesstui 或 TUI 实现。|
+| `G11-R5-AGGREGATE-ISOLATION` | 成员关系变更序列化每 MuxSpace。整个 Product Session I/O 之间没有进程全局锁，也没有转弯。独立 MuxSpaces 和会话仍为并发。|
+| `G11-R6-ATTACH-BARRIER` | 附加返回每个成员一个稳定的成员关系修订版本+一个权威 snapshot/cursor 对，然后在相应的游标之后只交付事件。并发成员关系变更生成一个有类型的重试，从不混合修订版本。|
+| `G11-R7-BOUNDED-DELIVERY` | 每个附着拥有一个有界限的逻辑邮箱。临界溢出值为附着落后，需要新鲜的快照；它不能屏蔽 Product 事件来源或另一个附着。|
+| `G11-R8-LIFECYCLE` | 解析器仅关闭附着交付和介绍者决定权。成员去除和 Session 关闭是单独的操作。Mux 关闭在拥有的会话之前结算附着。关闭是边界，幂等的和取消安全。|
+| `G11-R9-PRODUCT-EDGE` | Coding 适配器使用公共 Harness Session 控制器加上不可变公共 AppHost Session 消息封装和明文 Product 标识。其投影客户端安全 snapshots/events，并曝光无 model/provider，定位器，工具实现，路径，凭据或生异常。|
+| `G11-R10-PRESENTATION-ISOLATION` | Harnesstui 只拥有窗口选择，草稿，焦点，滚动状态，reducer/controller 行为和渲染投影。AppService 没有 TUI 状态；界面组件不执行服务或套接字 I/O。|
+| `G11-R11-COMPATIBILITY` | Session 标识消息封装号和作用域事实号由 Product 解析器号保存。G11 测试 create/resume 选择用于 cwd 和 user-home 候选项，但不能使跨进程重新开始或降级声明。|
+| `G11-R12-NO-AUTHORITY-EXPANSION` | 过 G11 给予 AppServer 监听器，IPC，守护进程，Hosting 服务控制器，A0.5 启动器，默认负责方变更，Current 删除，多客户端收购或 AppHost 空难后实时轮次恢复。|
 
-## Component Ownership
+## 构成部分职责归属
 
-| Component | Owns | Must not own |
+| 组件 | 负责的事项 | 不得负责 |
 | --- | --- | --- |
-| `loushang.appserver.protocol` | client-safe values, version, typed errors, strict JSON codec and schema fixture | service dispatch, Product objects, listener/framing, lifecycle |
-| `loushang.appserver.client` | transport-neutral AppClient protocol only | sockets, retries, AppService implementation, Product resolution, presentation |
-| `loushang.appservice` | MuxSpace registry, per-aggregate coordination, Session owners, logical attachments/mailboxes, attach barrier | transport connections, Product policy, AppHost or OS process lifecycle, UI state |
-| `loushang.appservice.client` | in-process AppClient semantic adapter over one injected AppService | serialization, listener/framing, Product resolution, presentation |
-| Product hosted adapter | public Product/Harness ports, Product-specific projection, identity-envelope preservation | mux policy, transport, AppHost core changes, presentation |
-| `loushang.harnesstui.mux` | hosted window state, reducer, controller, explicit profile factory | Session implementation, AppService construction, sockets, daemon control |
-| AppHost | future outer composition of admitted Product Session ports and AppService | App protocol behavior, mux semantics, Product internals |
+| `loushang.appserver.protocol` | 客户端安全值，版本，有类型的错误，严格 JSON 编解码器和模式固定 | 服务分发，Product 对象，listener/framing，生命周期 |
+| `loushang.appserver.client` | 传输仅中性 AppClient 协议 | 插座，重试，AppService 实现，Product 解析，呈现 |
+| `loushang.appservice` | MuxSpace 注册表，每集协调，Session 负责方，逻辑 attachments/mailboxes，附加屏障 | 传输连接，Product 策略，AppHost 或 OS 进程生命周期，UI 状态 |
+| `loushang.appservice.client` | 进程内 AppClient 语义适配器在一个注入的 AppService 上 | 序列化、监听器/分帧、Product 解析、呈现 |
+| Product 托管适配器 | 公共 Product/Harness 端口，Product 特有投影，标识消息封装保护 | munx 策略，运输，AppHost 核心变化，演示文稿 |
+| `loushang.harnesstui.mux` | 托管窗口状态，归约器，控制器，明确配置工厂 | Session 实现，AppService 构造、套接字、守护进程控制 |
+| AppHost | 未来被接纳的 Product Session 端口和 AppService 的装配 | App 协议行为，mux 语义，Product 内部 |
 
-## Dependency Direction
+## 依赖方向
 
 ```text
 appserver.protocol -> Python standard library
@@ -78,67 +67,44 @@ Harness -/-> AppServer / AppService / AppHost / Harnesstui
 Hosting -/-> AppServer / AppService / AppHost / Product / Harnesstui
 ```
 
-The exact hosted Session port is owned by AppService because it expresses the
-semantic service's Product requirement.  A0.4's generic `appserver.ports`
-bundle remains AppHost composition structure and is not repurposed as a
-runtime Session API.  The Coding adapter is the deliberate outer edge allowed
-to depend on both the Product/Harness surface and AppService ports. AppHost
-core remains unchanged.
+准确的托管会话端口由 AppService 拥有，因为它表达了语义服务的 Product 要求。A0.4 的通用 `appserver.ports` 绑定仍为 AppHost 装配结构，不改用运行时 Session API。Coding 适配器是故意允许依赖 Product/Harness 接口和 AppService 端口的外缘。AppHost 核心保持不变。
 
-## Mux And Session Model
+## Mux 与 Session 模型
 
-One AppService instance admits exactly one `product_id`.  It owns many named
-MuxSpaces.  A name is unique inside that service instance.  One member points
-to exactly one hosted Session, and one hosted Session belongs to at most one
-MuxSpace in G11.  Member positions are contiguous and service-owned.  Active
-window, draft, focus, scroll, and unread presentation flags are client-owned.
+一个 AppService 实例只承认一个 `product_id`。它拥有许多被命名为 MuxSpaces。名字在服务实例里面是独一无二的。一个成员指出一个托管会话，一个托管会话在 G11. 中最多属于一个 MuxSpace 成员职位是毗连的，服务是拥有的。活动窗口，草稿，焦点，滚动和未读的呈现旗是由客户端负责的。
 
-G11 supports explicit `create`, `list`, `read`, `attach`, `detach`, `close`,
-`member/open`, `member/close`, `session/snapshot`, `turn/start`, `turn/steer`,
-`turn/follow_up`, `turn/interrupt`, and `interaction/respond` operations.
-Rename, reorder, observers, controller takeover, durable event replay, network
-retry idempotency, and cross-Product spaces are deferred.
+G11 支持明确 `create`，`list`，`read`，`attach`，`detach`，`close`，`member/open`，`member/close`，`session/snapshot`，`turn/start`，`turn/steer`，`turn/follow_up`，`turn/interrupt`和 `interaction/respond` 操作。重命名，重排，观察者，控制器收购，持久化事件回放，网络重试幂等性和跨产品空格被推迟。
 
-### Attachment initialization
+### 附着初始化
 
-1. Lock only the selected MuxSpace aggregate and capture its revision/members.
-2. Reserve the attachment and its bounded mailbox before exposing snapshots.
-3. For each member, obtain the Session owner's current snapshot/cursor.
-4. Verify the membership revision is unchanged and publish the complete
-   initialization value atomically to the caller.
-5. Deliver retained events whose cursor is strictly greater than the member's
-   returned cursor.
+1. 锁只选择选定的 MuxSpace 聚合并捕获其 revision/members。
+2. 在曝光快照前保留附着及其定界邮箱。
+3. 对于每个成员，获取 Session 负责方的当前 snapshot/cursor。
+4. 校验成员关系修订版本不变，并在解剖上向调用方发布完整的初始化值。
+5. 交付保留的事件，其游标严格上大于成员返回的游标。
 
-If history is unavailable, the service raises `SnapshotRequired`.  If the
-membership revision changes, it raises `RevisionConflict`.  Neither condition
-is hidden by a best-effort partial attachment.
+如果没有历史，服务就会产生 `SnapshotRequired`。如果成员关系修订版本变更，它会提高 `RevisionConflict`。两者都无法被最佳部分附件隐藏。
 
-## Lifecycle And Failure Rules
+## 生命周期与失败规则
 
-- Session resolvers return independently owned handles; AppService adopts the
-  handle before inspecting snapshot or identity state.
-- Failed member-open compensates the unpublished handle before returning.
-- Registry, MuxSpace and logical attachment admission/settlement change in one
-  atomic commit; Product callbacks and owned handles settle outside locks.
-- Product callbacks and client callbacks are never invoked while a registry or
-  aggregate lock is held.
-- Cancellation after ownership adoption completes compensation before it is
-  re-raised; incomplete cleanup is a stable typed service error.
-- Raw Product exceptions are mapped to stable error codes. Paths, payloads,
-  environment, credentials, prompts, model output, and exception strings are
-  absent from service error values.
+- Session 解析器返回独立拥有的句柄；AppService 在检查快照或标识状态前采用句柄。
+- 失败的成员开放在返回前补偿未公布的句柄。
+- 注册表，MuxSpace 和逻辑附着 admission/settlement 变更在一个原子提交中；Product 回调和拥有的句柄在锁之外结算。
+- Product 回调和客户端回调在保持一个注册表或集合锁时从未被引用。
+- 职责归属采用后取消在重新提出之前完成赔偿；不完整的清理是稳定的有类型的服务错误。
+- Raw Product 异常被映射到稳定的错误码。路径，载荷，环境，凭据，提示词，模型输出和异常字符串在服务错误值中缺失。
 
-## Threat Model
+## 威胁模型
 
-| Threat | Control |
+| 威胁 | 控制 |
 | --- | --- |
-| implicit hosted activation | closed explicit profile factory; Current entrypoint inventory and import guards |
-| identity/path confusion | separate validated ID types and selector grammar; no path field in protocol values |
-| mixed attach snapshot | per-aggregate revision fence and reserve-before-snapshot barrier |
-| slow or abandoned client blocks a Session | bounded nonblocking mailbox; lagged attachment isolation |
-| stale attachment mutates a Session | attachment ID and generation are checked on every mutation |
-| duplicate or stale event corrupts state | monotonic per-Session cursor and reducer duplicate rejection |
-| Product failure leaks secrets | stable closed errors and client-safe projection callbacks |
-| cancellation leaks Session/presenter authority | adopted owner, shielded compensation, dependency-ordered close |
-| transport or daemon authority appears accidentally | import/AST guards reject socket, subprocess, Hosting and listener owners |
-| hosted work changes local TUI | installed-entrypoint and Embedded Profile omission tests |
+| 隐含托管激活 | 已关闭显式配置工厂; Current 入口库存和导入保护机制 |
+| identity/path 混淆 | 单独验证的 ID 类型和选择器语法；协议值中无路径字段 |
+| 混合附件快照 | 修订版本隔离标记和快照屏障前储备 |
+| Session 缓慢或废弃的客户端块 | 绑定无阻邮箱；滞后附着隔离 |
+| 过期附着变更 Session | 每一次变更都检查附着标识和代次 |
+| 重复或过期事件损坏状态 | 每 Session 游标和归约器次重复拒绝 |
+| Product 失败漏水情况敏感信息 | 稳定闭合错误和客户端安全投影回调 |
+| 取消漏水情况 Session/presenter 决定权 | 采用负责方，屏蔽补偿，依赖命令关闭 |
+| 传输或守护进程决定权意外出现 | import/AST 保护机制拒绝套接字、子进程、Hosting 和监听器负责方 |
+| 托管工作变更本地 TUI | 安装入口和嵌入式配置省略测试 |

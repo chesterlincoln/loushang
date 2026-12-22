@@ -1,16 +1,10 @@
-# Foreground Hosted Application G12
+# G12 · 前台托管应用
 
-> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/apphost/foreground-hosted-application-g12.md)
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/apphost/foreground-hosted-application-g12.md) · [译前摘编](https://github.com/chesterlincoln/loushang/blob/56a962d392b1cec9377d11419e1b65ee030e8490/docs/references/loushang-python/docs/internals/architecture/apphost/foreground-hosted-application-g12.md)（机器辅助翻译）
 
-## Outcome And First-Principles Boundary
+## 预期结果与基本边界
 
-G12 composes the G11 application semantics with AppHost for the first time. An
-explicit caller constructs one foreground, process-local hosted application for
-one admitted Product generation. The application owns one AppService and one
-AppHost Runtime; every hosted Session is created or resumed through the
-canonical AppHost routing and live-binding registry. The returned AppClient can
-drive the existing Harnesstui Hosted Mux Profile without either side knowing the
-other's implementation.
+G12 首次用 AppHost 组成 G11 应用程序语义。一个明确的调用方构建了一个前台，进程本地托管申请一个被接纳的 Product 代次。该应用程序拥有一个 AppService 和一个 AppHost Runtime；每个托管会话是通过规范 AppHost 路由和 live- 绑定注册表创建或恢复的。返回的 AppClient 可以驱动现有的 Harnesstui 托管 Mux 配置，而不会让任何一方知道对方的实现。
 
 ```text
 explicit caller
@@ -25,46 +19,37 @@ Harnesstui Hosted Mux Profile -> AppClient only
 default Coding CLI / TUI / SDK -> unchanged Current path
 ```
 
-The minimum useful G12 path is foreground and in process. It introduces no
-socket, listener, authentication, framing, daemon, service-instance controller,
-Hosting process, background owner, or installed hosted command. Those belong to
-separately accepted successors. This separation proves semantic composition and
-owner settlement before transport and process survival add new failure domains.
+最小实用的 G12 路径为前台，在进程中。它引入了无套接字，监听器，认证，分帧，守护进程，服务实例控制器，Hosting 进程，背景负责方或安装托管命令。这些属于单独接受的继任者。这种分离证明了传输和进程存活之前的语义装配和负责方收尾增加了新的失败域。
 
-## Requirements
+## 需求
 
-| ID | Requirement |
+| ID | 要求 |
 | --- | --- |
-| `G12-R1-EXPLICIT-FOREGROUND` | Construction requires an exact typed activation value. Import, omission, environment, platform, persisted state, AppClient creation and profile discovery cannot activate it. |
-| `G12-R2-ONE-PRODUCT-GENERATION` | One hosted application admits exactly one `product_id` and one immutable catalog generation. Each live Session retains that generation through its AppHost binding; no request may retarget it. |
-| `G12-R3-APPHOST-ROUTING` | AppService's Coding resolver maps create/resume to AppHost create/resume. The backward-compatible AppHost create request carries optional requested continuity and discovery scope into the canonical create-if-absent intent, and Router validates both before Product factory effect. The resolver receives a canonical path-free Session identity/catalog port, never derives cwd/home paths, never opens a locator, and rejects ambiguous or mismatched identities. |
-| `G12-R4-FOREGROUND-PRODUCT` | Coding's G12 Product factory creates one independently owned foreground hosted Session binding from the finally opened AppHost candidate. It neither selects nor imports Hosting and does not reuse the G9/G10 Worker canary owner. |
-| `G12-R5-LEASE-OWNERSHIP` | AppService owns a hosted Session wrapper; the wrapper owns exactly one AppHost profile lease and closes the exact AppHost Session binding. Borrowed Product ports never gain close authority over AppHost. |
-| `G12-R6-ORDERED-SHUTDOWN` | Close first fences new application and AppService admissions, then closes AppService attachments/Sessions, then shuts down AppHost Runtime, then settles Product-factory construction debt. A later phase never runs while a prerequisite remains unresolved. |
-| `G12-R7-RETRYABLE-CLEANUP` | Construction, request, cancellation and close failures retain exact owner-specific cleanup debt. Close is idempotent and retryable; cancellation joins adopted cleanup before propagation. |
-| `G12-R8-CLIENT-ONLY-PRESENTATION` | Harnesstui consumes only `AppClientV1` and protocol values. AppHost and Coding do not import Harnesstui, and Harnesstui does not import AppHost, AppService, Product or Harness. |
-| `G12-R10-SCOPE-COMPATIBILITY` | Canonical cwd and user-home create/resume preserve Product, continuity, Session, scope and scope fingerprint. Legacy candidates remain migration-required and are rejected by G12 rather than opened by path. |
-| `G12-R12-NO-AUTHORITY-EXPANSION` | Passing G12 grants no AppServer listener, local IPC, authentication, daemon continuity, Hosting service control, installed hosted route, default profile/owner change, Current deletion, multi-client takeover, or AppHost crash recovery. |
+| `G12-R1-EXPLICIT-FOREGROUND` | 架构需要精确的有类型的激活值。导入，省略，环境，平台持续状态，AppClient 创建，配置发现无法激活。|
+| `G12-R2-ONE-PRODUCT-GENERATION` | 一份托管申请只受理一份 `product_id` 和一份不可变目录代次申请。每个活 Session 通过它的 AppHost 绑定保留该代次；没有请求可以重新瞄准它。|
+| `G12-R3-APPHOST-ROUTING` | AppService 的 Coding 解析器映射 create/resume 到 AppHost create/resume。后向兼容的 AppHost 创建请求将可选请求的连续性和发现作用域带入规范创建-if-缺席的意向，路由器在 Product 工厂副作用之前同时验证。解析器收到一个规范无路径的 Session identity/catalog 端口，从未获得 cwd/home 路径，从未打开一个定位器，并拒绝模棱两可或错配的标识。|
+| `G12-R4-FOREGROUND-PRODUCT` | Coding 的 G12 Product 工厂从最终打开的 AppHost 候选项中创建了一个独立拥有的前身托管会话绑定。它既不选择也不使用导入 Hosting，也不重复使用 G9/G10 Worker 金丝雀负责方。|
+| `G12-R5-LEASE-OWNERSHIP` | AppService 拥有一个托管会话包装器；包装器拥有一个 AppHost 配置租约，并关闭了 AppHost Session 绑定的准确位置。借用的 Product 端口从未超过 AppHost 获得过决定权的接近。|
+| `G12-R6-ORDERED-SHUTDOWN` | 关闭第一个隔离标记新申请和 AppService 录取，然后关闭 AppService attachments/Sessions，然后关闭 AppHost Runtime，然后结清 Product 工厂架构债务。以后的阶段从不运行，但先决条件仍未解决。|
+| `G12-R7-RETRYABLE-CLEANUP` | 架构，请求，取消和关闭的失败保留了确切的负责方——特定的清理债务。关闭为幂等的可重试；取消在传播前加入被采用的清理。|
+| `G12-R8-CLIENT-ONLY-PRESENTATION` | Harnesstui 只消耗 `AppClientV1` 和协议值。AppHost 和 Coding 没有导入 Harnesstui，Harnesstui 没有导入 AppHost，AppService，Product 或 Harness。|
+| `G12-R10-SCOPE-COMPATIBILITY` | 规范 cwd 和用户家 create/resume 保存 Product，连续性，Session，作用域和作用域指纹。旧版候选项仍然是迁移需要，被 G12 拒绝，而不是路径打开。|
+| `G12-R12-NO-AUTHORITY-EXPANSION` | 通过 G12 给予 AppServer 监听器，本地 IPC，认证，守护进程连续性，Hosting 服务控制，安装托管路由，默认 profile/owner 变更，Current 删除，多客户端收购或 AppHost 崩溃恢复。|
 
-## Component And System Boundary
+## 组件和系统边界
 
-| Component | Owns | Must not own |
+| 组件 | 负责的事项 | 不得负责 |
 | --- | --- | --- |
-| `loushang.apphost.application` | optional process-local service/runtime composition, application admission fence, close report and dependency order | App protocol behavior, Product construction policy, transport, listener, OS process or presentation |
-| AppHost core | catalog, routing, canonical live Product binding, profile leases and runtime shutdown | AppService semantics, Product internals, Session storage roots or UI |
-| `loushang.appservice` | named mux, logical attachment, hosted Session ownership and bounded delivery | AppHost routing, Product selection, transport or process lifetime |
-| `loushang.coding.hosted.application` | explicit foreground Product registration/factory, AppHost-backed resolver, canonical scope mapping and Coding binding validation | mux policy, generic AppHost core, Harnesstui state, transport or Hosting |
-| `loushang.coding.appservice_adapter` | Product-specific Session control/projection adapter | AppHost routing, mux registry or process lifetime |
-| `loushang.harnesstui.mux` | client-side hosted presentation and attachment controller | service construction, Product/session ownership or AppHost shutdown |
+| `loushang.apphost.application` | 选项进程本地 service/runtime 装配，应用程序准入隔离标记，密报和依赖顺序 | App 协议行为，Product 构造策略，传输，监听器，OS 进程或呈现 |
+| AppHost 核心 | 目录，路由，规范实时 Product 绑定，配置租约和运行时关闭 | AppService 语义，Product 内部，Session 存储根目录或 UI |
+| `loushang.appservice` | 命名为 mux，逻辑附着，托管会话职责归属和边框交付 | AppHost 路由、Product 选择、传输或进程生命周期 |
+| `loushang.coding.hosted.application` | 明确前台 Product registration/factory，AppHost - 后置解析器，规范作用域映射和 Coding 绑定校验 | mux 策略，通用 AppHost 核心，Harnesstui 状态，传输或 Hosting |
+| `loushang.coding.appservice_adapter` | 产品特有 Session 控制/投影适配器 | AppHost 路由，穆克斯注册表或进程生命周期键 |
+| `loushang.harnesstui.mux` | 客户端托管呈现和附着控制器 | 服务构造，Product/session 职责归属或 AppHost 关闭 |
 
-`apphost.application` is an optional outer edge, not part of the dependency-free
-AppHost core facade. It may import AppService and AppServer's client contract;
-`apphost.__init__`, contracts, catalog, router and runtime remain independent.
-Concrete Product registration remains in the Product package. This keeps the
-common lifecycle policy reusable while keeping Product semantics out of
-AppHost.
+`apphost.application` 是一个可选的外缘，不是依赖自由的 AppHost 核心外观接口的一部分。它可能为导入 AppService 和 AppServer 的客户端契约；`apphost.__init__`，契约，目录，路由器和运行时仍为独立。具体产品注册仍保留在 Product 软件包中。这保持了常见的生命周期策略可重复使用，同时将 Product 语义保留在 AppHost 之外。
 
-## Dependency Direction
+## 依赖方向
 
 ```text
 apphost core -> Python standard library
@@ -81,66 +66,44 @@ coding.hosted_application -/-> Hosting / Harnesstui / TUI / AppServer transport
 harnesstui.mux -/-> AppHost / AppService / Coding / Harness / Hosting
 ```
 
-## Identity And Routing
+## 标识与路由
 
-AppService supplies one `SessionOpenSpecV1`. The Coding resolver maps its scope
-without deriving a filesystem path:
+AppService 供应一个 `SessionOpenSpecV1`。Coding 解析器映射了它的作用域，但没有得出文件系统路径：
 
-| App Contract scope | AppHost discovery scope |
+| 应用契约作用域 | AppHost 发现范围 |
 | --- | --- |
 | `cwd` | `CURRENT_DIRECTORY` |
 | `user_home` | `USER_GLOBAL_CANONICAL` |
 
-For resume, the resolver asks the injected canonical catalog for a bounded list
-in exactly that scope. It selects exactly one canonical projection whose
-envelope matches Product, continuity and Session identity, then passes the
-opaque candidate reference to AppHost. Zero matches is not found; more than one
-match or any same-Session mismatch is ambiguous and fails closed. A
-`MIGRATION_REQUIRED` projection is never opened by G12.
+恢复，解析器则要求注入的规范目录在作用域中精确的绑定列表。它精确选择一个规范投影，其消息封装匹配 Product，连续性和 Session 标识，然后通过不透明候选项引用到 AppHost。未找到零匹配点；多个比对或任何相同的——Session 不匹配是模棱两可的和失败时拒绝操作。`MIGRATION_REQUIRED` 投影从未被 G12. 打开
 
-For create, the resolver gives AppHost an explicit Product, creator-scope token,
-fresh operation identity, requested continuity identity and requested discovery
-scope. The latter two fields are optional additions to
-`SessionCreateRequestV1`, so existing embedded callers retain their contract.
-The canonical owner receives them inside the existing create-if-absent intent,
-mints and establishes the identity, and AppHost Router validates the resulting
-canonical projection before Product factory effect. After attachment, the
-Coding edge also validates Product, continuity, Session, scope and scope
-fingerprint before publication. A mismatch is closed, never rewritten or
-silently accepted.
+对于创建，解析器赋予 AppHost 一个明确的 Product，创建者作用域令牌，新鲜的操作标识，请求连续性标识和请求发现作用域。后两个字段是对 `SessionCreateRequestV1` 的可选添加，因此现有的嵌入式调用方保留了它们的契约。规范负责方在现有的创建-if-absent 意图内接收它们，薄荷和建立标识，AppHost 路由器在 Product 工厂副作用前验证生成的规范投影。附着之后，Coding 边缘在发布之前也验证了 Product，连续性，Session，作用域和作用域指纹。错配被关闭，从不重写或默默接受。
 
-No protocol value contains a path, provider implementation, locator token,
-candidate reference, admission lease or Product runtime handle.
+无协议值包含一个路径，提供商实现，定位器令牌，候选项引用，准入租约或 Product 运行时句柄。
 
-## Ownership And Lifecycle
+## 职责归属与生命周期
 
-### Construction
+### 构建
 
-1. Validate explicit activation and all injected ports without effect.
-2. Admit one immutable Product/profile catalog generation.
-3. Construct one AppHost Runtime over the same canonical Session owner.
-4. Construct the AppHost-backed Coding resolver and one AppService.
-5. Publish one `HostedApplicationRuntimeV1` and its non-owning AppClient.
+1. 验证显式激活，并全部注入端口而无副作用。
+2. 承认一个不可变 Product/profile 目录代次。
+3. 在同一规范 Session 负责方上构造一个 AppHost Runtime。
+4. 构造以 AppHost 为后端的 Coding 解析器和一个 AppService。
+5. 发布一个 `HostedApplicationRuntimeV1` 及其非拥有的 AppClient。
 
-Every effectful step is adopted before inspection. Failed construction closes
-in reverse dependency order and retains unresolved debt inside its original
-owner.
+在检查前，每个有效的步骤都采用。构建失败后按逆依赖顺序关闭，并在原负责方内保留未偿债务。
 
-### Session open
+### Session 打开
 
-1. Application and AppService admission are checked.
-2. The resolver performs canonical create or bounded resume selection.
-3. AppHost pins the exact Product generation, creates or joins the one live
-   binding and attaches the hosted profile.
-4. Coding validates the borrowed hosted binding and wraps the AppHost lease.
-5. AppService adopts the wrapper before snapshot/subscription and publishes the
-   member only after its existing atomic barrier.
+1. 检查应用程序和 AppService 准入。
+2. 解析器执行规范创建或定界恢复选择。
+3. AppHost 将精确的 Product 代次标定，创建或加入一个实时的绑定，并附加托管配置。
+4. Coding 验证借来的托管绑定并包扎 AppHost 租约。
+5. AppService 采用 snapshot/subscription 前的包装，仅在现有原子屏障后公布成员。
 
-Closing the wrapper first closes the profile lease, then asks AppHost to close
-the exact binding key. If either phase fails, the wrapper retains the
-corresponding debt and a later close retries from that phase.
+关闭包装器首先关闭配置租约，然后要求 AppHost 关闭准确的绑定键。如果阶段中任何一个失败，包装器保留相应的债务，并且从阶段保留一个后期关闭的重试。
 
-### Application close
+### 应用关闭
 
 ```text
 fence application admission
@@ -153,20 +116,18 @@ fence application admission
   -> foreground Coding Product factory.close()
 ```
 
-If a prerequisite phase times out or fails, later phases do not claim success.
-The close report names only stable phases and booleans. It contains no paths,
-prompts, events, exceptions, candidate references or Product objects.
+如果一个先决条件阶段的出局或失败，则后期阶段不会声明成功。贴近的报告只列出了稳定的阶段和布尔。它不包含路径，提示词，事件，异常，候选项引用或 Product 天体。
 
-## Threat Model
+## 威胁模型
 
-| Threat | Control |
+| 威胁 | 控制 |
 | --- | --- |
-| G12 becomes an implicit replacement for Current | explicit activation type, inventory v5, installed-entrypoint omission guards |
-| AppService bypasses AppHost and opens Product state directly | exact resolver dependency plus end-to-end routing evidence |
-| cwd/home identity becomes a path capability | closed scope mapping; path-free candidate references stay inside AppHost |
-| catalog replacement retargets a live hosted Session | AppHost live binding retains the exact admitted generation |
-| AppService close leaks Product runtime owners | hosted wrapper owns lease plus exact close-session authority; ordered retryable close |
-| a failed profile bind destroys borrowed Product state | profile lease owns only its attachment; Product runtime remains AppHost-owned |
-| transport or daemon authority arrives through convenience code | AST denylist for sockets, subprocess, Hosting, listeners and installed routes |
-| Harnesstui gains service/process authority | client-only import and construction guards |
-| raw Product failure leaks to a client | existing G11 stable error mapping and bounded G12 close report |
+| G12 成为 Current 的隐含替换 | 明确激活类型，库存 v5，安装入口省略保护机制 |
+| AppService 绕过 AppHost 并直接打开 Product 状态 | 精确的解析器依赖加上端对端的路由证据 |
+| cwd/home 标识变成路径能力 | 已关闭范围映射; 无路径候选项引用留在 AppHost 内 |
+| 目录替换重瞄准一个实时的托管会话 | AppHost live 绑定保留了获准的准确代次 |
+| AppService 关闭泄漏 Product 运行时负责方 | 托管包装器拥有租约外加精确的关闭会话决定权；命令可重试的关闭 |
+| 失败的配置绑定销毁借用的 Product 状态 | 配置租约只拥有其附着；Product 运行时仍为 AppHost 所属 |
+| 传输或守护进程决定权通过方便码到达 | AST 拒绝列表用于插座，子进程，Hosting，监听器并安装了路由 |
+| Harnesstui 收益 service/process 决定权 | 客户端专用导入和构造保护机制 |
+| 原始 Product 失败泄漏到客户端中 | 已存在的 G11 稳定错误映射和绑定的 G12 密报 |

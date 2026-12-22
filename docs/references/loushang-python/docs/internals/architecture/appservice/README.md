@@ -1,106 +1,42 @@
-# Loushang AppService Architecture
+# AppService 应用服务架构
 
-> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/appservice/README.md)
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/appservice/README.md) · [译前摘编](https://github.com/chesterlincoln/loushang/blob/56a962d392b1cec9377d11419e1b65ee030e8490/docs/references/loushang-python/docs/internals/architecture/appservice/README.md)（机器辅助翻译）
 
-## Accepted Resume Contract
+## 会话恢复契约
 
-AppService retains attachment, controller, and execution ownership and consumes a narrow Product readiness and durable-input lookup port. It does not own a second preparation queue.
+AppService 保留了附着，控制器和执行职责归属，并消耗了狭义的 Product 就绪状态和持久化输入查找端口。它没有第二个准备队列。
 
-Related Resume contracts
-[ARD-004](../decisions/accepted/ARD-004-resume-history-and-current-authority.md),
-[ARD-005](../decisions/accepted/ARD-005-resume-continuation-commit.md), and
-[ARD-006](../decisions/accepted/ARD-006-hosted-resume-readiness-and-admission.md).
-Acceptance does not establish writable release or performance readiness.
+相关恢复契约 [ARD-004](../decisions/accepted/ARD-004-resume-history-and-current-authority.md)，[ARD-005](../decisions/accepted/ARD-005-resume-continuation-commit.md)和 [ARD-006](../decisions/accepted/ARD-006-hosted-resume-readiness-and-admission.md)。该设计获接受并不意味着可写版本已具备发布条件或性能已达标。
 
-The original scoped client can observe a Resume subject with
-`resume_subject_digest` and revalidate it synchronously with
-`require_current_resume_subject`. These entries check the owning client scope,
-live attachment/controller generation, canonical member and Session, and the
-original Session's accepting state. The bounded fingerprint includes the native
-execution application's service instance and exact target scope. An absent
-execution instance is unavailable. Observation does not select an execution
-port, bind an execution, invoke Product code or reserve accepted work.
+原范围客户端可以与 `resume_subject_digest` 一起观测到一个恢复主题，并与 `require_current_resume_subject` 同步重新验证。这些条目检查拥有的客户端作用域，实时 attachment/controller 代次，规范成员和 Session，原 Session 接受状态。定界指纹包括原生执行应用程序的服务实例和精确的目标作用域。无法提供缺席的执行实例。观测结果不选择一个执行端口，绑定一个执行，引用 Product 代码或保留被接受的工作。
 
-This dependency observation is not a Product permission, Approval fact or
-effect-settlement receipt. A Product borrower must supply its exact target
-Session and recheck the same native owner at mutation boundaries. Coding can
-bind this owner selection into its original exact Approval request; controller
-takeover or dropping the selected owner cannot reuse that fact. Default Hosted
-Resume activation and the remaining admission/effect producers still require
-integration under ARD-006.
+此依赖观测结果不是一个 Product 权限，审批事实或副作用收尾回执。Product 借用人必须提供准确的目标 Session，并在变更边界时重新检查相同的原生负责方。Coding 可以将这个负责方选择装入它的原确切审批请求；控制器接收或丢弃选中的负责方无法重用事实。默认托管恢复激活和其余的 admission/effect 生产商在 ARD-006 下仍然需要集成。
 
-The selected scoped execution submit and registry-backed legacy turn routes
-carry the original scope, control request and observed fingerprint into the
-task created by the existing execution registry. Stable submit also carries
-its original submission ID; legacy Ack has no stable ID. The caller resets
-this task-local borrow after admission or settlement. Product access rechecks
-the original live owner, so takeover invalidates Resume borrowing while the
-registry continues to own and settle previously accepted ordinary work.
-The optional functions bind to the same scope instance; they keep no separate
-controller table, execution ledger or permission state. Coding consumes the
-borrow at its existing optional Hosted execution bridge.
+所选范围执行提交和注册表支持的旧版轮次路由携带原作用域，控制请求并观察到指纹进入现有执行注册表创建的任务。稳定的划界案还附有其原先的划界案 ID；遗留的 Ack 没有稳定的 ID。调用方重置此任务准入或收尾之后的本地借用。Product 访问重新检查原始的实时负责方，因此收购使得恢复借用无效，而注册表则继续拥有并结算先前接受的普通工作。可选功能与同一种作用域实例结合；它们没有单独的控制器表，执行台账或权限状态。Coding 在它现有的可选的托管执行桥上消耗借用。
 
-`SessionSnapshotV1.submission_mode` selects the client delivery contract for
-that exact binding. Ordinary Sessions default to `legacy` and serialize with
-the original snapshot fields. Resume bindings under the explicit execution
-profile serialize the optional `submissionMode: execution` field, allowing
-reattached clients to use the stable submission ledger without probing the
-wait-until-complete legacy operation.
+`SessionSnapshotV1.submission_mode` 为该精确的绑定选择客户端交付契约。普通的会话默认到 `legacy`，并与原快照字段进行序列化。在明确执行配置下恢复绑定序列化可选 `submissionMode: execution` 字段，允许重新附图客户端使用稳定的提交台账而不测试等待直到完成的遗留操作。
 
-## Purpose
+## 设计目的
 
-AppService is the transport-neutral hosted application boundary over injected
-Product Session ports.  It owns named MuxSpace membership, per-aggregate
-revision coordination, hosted Session ownership, attach initialization, and
-bounded logical delivery.  It does not own an AppServer listener, byte/frame
-buffers, authentication, AppHost composition, Hosting process mechanics,
-Product policy, or UI state.
+AppService 是与传输无关托管应用边界在注射 Product Session 端口。它拥有命名为 MuxSpace 成员关系，每集修订版本协调，托管会话职责归属，附加初始化，并定界逻辑交付。它不拥有 AppServer 监听器，byte/frame 缓冲区，认证，AppHost 装配，Hosting 进程机制，Product 策略或 UI 状态。
 
-The [implemented G16 profile](../appserver/detachable-local-workspace-g16.md)
-adds an optional semantic client scope: per-client controller
-authority, application-owned admitted execution and control-loss interaction
-settlement. `client_scope.ScopedAppServiceV1` explicitly installs this policy on
-one service and creates bounded `ScopedAppServicePortV1` capabilities. Its private
-operation owner retains admitted work independently of delivery cancellation;
-its private interaction policy denies questions on control loss. AppHost's
-optional local deployment now binds its public ready-scope factory into the
-local transport. A synchronous scope fence stops new client actions before
-asynchronous stop settlement, without itself cancelling accepted work. The
-edge is absent from the default facade; ordinary G11/G14 behavior is unchanged.
-The separate installed Coding `loushang-mux` command explicitly composes this
-policy with real Product Sessions; it does not add transport or Product
-dependencies here.
-The application must install it before exposing clients or starting execution,
-and must never expose a legacy unscoped client to the same untrusted peers.
+[已执行 G16 配置](../appserver/detachable-local-workspace-g16.md) 增加了一个可选的语义客户端作用域：每客户端控制器决定权，应用程序拥有的被获准的执行和控制损失交互收尾。`client_scope.ScopedAppServiceV1` 在一服务上明确安装了这个策略，并创建了绑定的 `ScopedAppServicePortV1` 能力。其私有操作负责方保留了与交付取消无关的已获准工作；其私有交互策略否认了控制丢失的问题。AppHost 的可选本地部署现在将其公开准备的作用域工厂装入本地传输。在异步 stop 收尾之前，一个同步作用域隔离标记停止了新的客户端动作，而本身并不取消被接受的工作。默认外观接口没有边缘；普通 G11/G14 行为不变。单独安装的 Coding `loushang-mux` 命令明确将这个策略与真 Product 会话组成；它不在此添加传输或 Product 依赖。应用程序必须在曝光客户端或启动执行之前安装，并且决不能将未扫描的客户端遗留项暴露给相同的未信任的同行。
 
-The public API retains `AppClientScopeV1` as the
-same concrete type as `ScopedAppServicePortV1`; the class declaration and
-runtime name remain legacy for compatibility. `AppServicePortV1` is the
-separate shared Protocol provided by this facade, not a second owner or a
-scoped Protocol variant. The application creates it independently of transport;
-authentication stays on the selected connection edge. Existing application
-operation/interaction owners, scope identity and `open_client_scope()` remain
-unchanged. See the [canonical/legacy name table](../appserver/README.md#service-port-names-and-legacy-compatibility).
+公共 API 保留 `AppClientScopeV1` 作为与 `ScopedAppServicePortV1` 相同的具体类型；声明级和运行时级名称仍然是兼容性的旧版。`AppServicePortV1` 是这个外观接口提供的单独共享的协议，而不是第二个负责方或范围协议的变体。该应用程序独立于传输创建；认证留在选定的连接边缘上。现有的应用程序 operation/interaction 负责方，作用域标识和 `open_client_scope()` 保持不变。参见 [规范/旧版名称表](../appserver/README.md#service-port-names-and-legacy-compatibility)。
 
-The current implementation contains:
+当前的实现包含：
 
-- `ports.py`: the independently owned hosted Session and resolver protocols;
-- `runtime.py`: MuxSpace, member, Session and attachment lifecycle;
-- `client.py`: the in-process caller facade implementing AppServer's
-  transport-neutral `AppServicePortV1` contract;
-- `continuity.py`: the G13 strict desired-state record and lease/store ports;
-- `continuity_file.py`: the exact-root private atomic JSON adapter with one
-  OS-released lock per application key;
-- `continuity_runtime.py`: the published recovery-attempt owner and
-  all-or-nothing Session/MuxSpace reconstruction; and
-- `__init__.py`: the deliberately small public facade.
+- `ports.py`：独立拥有的托管会话和解析器协议；
+- `runtime.py`：MuxSpace，成员，Session 和附着生命周期；
+- `client.py`：进程内调用方外观接口执行 AppServer 的与传输无关 `AppServicePortV1` 契约；
+- `continuity.py`：G13 严格期望的状态记录和 lease/store 端口；
+- `continuity_file.py`：准确的根目录私用原子 JSON 适配器，每个应用程序键有一个 OS-released 锁；
+- `continuity_runtime.py`：已公布的恢复尝试负责方和全或全 Session/MuxSpace 重建；与
+- `__init__.py`：故意小公号外观接口。
 
-The separate [optional Product execution contract](execution-contract.md) adds
-invocation identity, full-call settlement and composite snapshot validation.
-Its helpers and explicitly constructed real Coding adapter are implemented.
-The [execution service](execution-contract.md) owns the instance-local submission ledger, independent settlement, scoped recovery and an optional versioned local protocol.
+单独的 [可选 Product 执行契约](execution-contract.md) 增加了调用标识，全调用收尾和复合快照校验。它的辅助函数和明确建造的真 Coding 适配器得到实施。[执行服务](execution-contract.md) 拥有实例本地提交台账，独立收尾，范围恢复以及可选版本的本地协议。
 
-## Dependency And Ownership
+## 依赖与职责归属
 
 ```text
 AppService -> AppServer protocol
@@ -113,40 +49,18 @@ AppService -/-> AppHost / Hosting / Harness / Product / Harnesstui / TUI
 AppServer -/-> AppService / AppHost / Hosting / Harness / Product / UI
 ```
 
-AppService calls a Product only through `HostedSessionResolverV1` and the
-owned `HostedSessionPortV1` returned by it.  Product callbacks run outside
-service and aggregate locks.  A Session belongs to at most one MuxSpace in
-G11, while each MuxSpace serializes its own membership independently.
-The exact hosted Session input port belongs here because it describes
-AppService's semantic requirement. A0.4's generic `appserver.ports` bundle
-remains an AppHost composition structure and is not a runtime Session API.
+AppService 调用 Product 只通过 `HostedSessionResolverV1` 和它归还的拥有的 `HostedSessionPortV1`。服务外的 Product 回调运行和总锁。一个 Session 在 G11 中最多属于一个 MuxSpace，而每个 MuxSpace 则独立地将自己的成员关系序列化。确切的托管会话输入端口属于这里，因为它描述了 AppService 的语义要求。A0.4 的通用 `appserver.ports` 绑定仍为 AppHost 装配结构，不是运行时 Session API。
 
-## Lifecycle
+## 生命周期
 
-An attachment is reserved before Session snapshots are captured.  AppService
-then verifies the same membership revision and activates delivery strictly
-after each snapshot cursor.  A concurrent membership change or cursor gap
-requires a new snapshot.  Each attachment has a bounded nonblocking logical
-mailbox; overflow isolates that attachment and still permits explicit detach.
+在 Session 快照被俘之前保留一个附着。AppService 然后验证相同的成员关系修订版本，并严格在每快照游标之后激活交付。并发成员关系变更或游标间隙需要新的快照。每个附着都有一个无阻的逻辑邮箱；溢出物将附着隔离，仍允许明确分离。
 
-Detaching does not close a MuxSpace or Session.  Member removal and Session
-close remain separate flags.  Mux close removes admission, settles its
-attachments, then closes owned Sessions.  Service close is idempotent and
-settles every remaining Session, including explicitly unplaced Sessions.
+拆卸不会关闭 MuxSpace 或 Session。成员除籍和 Session 关闭仍为单独的旗帜。Mux 关闭删除准入，结算它的附着，然后关闭拥有的会话。服务的关闭是幂等的，并结算每个剩余的 Session，包括明确未放置的会话。
 
-G12 does not move lifecycle authority into AppService. The optional outer
-`apphost.application` owner fences and closes this service before AppHost, while
-AppService continues to know only its injected Product-neutral resolver.
+G12 不将生命周期决定权移动到 AppService。可选外置 `apphost.application` 负责方隔离标记并在 AppHost 前关闭此服务，而 AppService 继续只知道其注入的与 Product 无关解析器。
 
-G13.1--G13.2 implement the accepted strict record/store, optional durable
-AppService mutations and all-or-nothing recovery. The AppService never
-discovers a path or acquires/releases its lease. The implemented optional
-`apphost.continuity` owner holds that lease through G12 settlement;
-Product/Harness remains authoritative for canonical Session recovery.
+G13.1 - G13.2 执行公认的严格的 record/store，可选的持久化 AppService 变更和全或无的恢复。AppService 从未发现过路径或 acquires/releases 它的租约。已执行的可选 `apphost.continuity` 负责方持有租约至 G12 收尾；Product/Harness 仍为规范 Session 恢复的权威。
 
-## Non-Goals
+## 范围之外
 
-Current G11--G13 has no connection, listener, wire dispatcher, authentication,
-IPC, WebSocket, daemon, process controller or multi-client controller takeover.
-G13 covers only explicit durable coordination reconstruction; the default
-Embedded Profile and installed Coding CLI/TUI/SDK routes remain unchanged.
+Current G11--G13 没有连接，监听器，传输调度器，认证，IPC，WebSocket，守护进程，进程控制器或多客户端控制器接收。G13 只涵盖明确的持久化协调重建；默认嵌入式配置和安装的 Coding CLI/TUI/SDK 路由保持不变。

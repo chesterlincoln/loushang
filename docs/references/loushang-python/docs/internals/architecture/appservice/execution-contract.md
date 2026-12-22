@@ -1,143 +1,64 @@
-# Optional Product Execution Contract
+# 可选的产品执行接口
 
-> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/appservice/execution-contract.md)
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/appservice/execution-contract.md) · [译前摘编](https://github.com/chesterlincoln/loushang/blob/56a962d392b1cec9377d11419e1b65ee030e8490/docs/references/loushang-python/docs/internals/architecture/appservice/execution-contract.md)（机器辅助翻译）
 
-## Ownership And Port
+## 职责归属与端口
 
-`HostedExecutionPortV1` is an explicitly injected capability on one owned
-Product Session binding. The optional methods are:
+`HostedExecutionPortV1` 是在一个拥有的 Product Session 绑定上明确注入的能力。备选方法是：
 
-| Operation | Contract |
+| 操作 | 契约 |
 | --- | --- |
-| `start_execution(request)` | Retain the invocation synchronously before asynchronous effects; rejection has no admitted work |
-| `wait_execution(id)` | Wait for that invocation's immutable Product outcome and completed cleanup; cancelling delivery leaves work owned |
-| `interrupt_execution(id, mode)` | Check the exact current ID and apply the requested scope atomically |
-| `retry_execution_settlement(id)` | Retry retained cleanup without running user input again |
-| `snapshot_execution()` | Capture bounded Product content and its execution observation at one coherent cut |
-| `subscribe_execution_content(listener)` | Reserve ordered, nonblocking content delivery before snapshot capture |
+| `start_execution(request)` | 在异步效果前保持调用同步；拒绝没有被允许的工作 |
+| `wait_execution(id)` | 等待调用的不可变 Product 结果并完成清理；取消拥有的交付假期工作 |
+| `interrupt_execution(id, mode)` | 检查确切的当前 ID 并在原子上应用请求的作用域 |
+| `retry_execution_settlement(id)` | 重试保留了清理而不再次运行用户输入 |
+| `snapshot_execution()` | 在一个连贯的切口上捕获 Product 内容及其执行观测结果 |
+| `subscribe_execution_content(listener)` | 命令预备队，在快照抓获前不阻塞内容交付 |
 
-AppService will own authorization, identity allocation, admission, submission
-deduplication, metadata publication and retained query records. The Product
-owns the full call, its result, content cursor, child work and resource cleanup.
-An execution ID grants no authority. This increment has no authorization or
-deduplication service and must be used behind the owning application's checks.
+AppService 将拥有授权，标识分配，准入，提交调离，元数据发布和保留查询记录。Product 拥有全调用，其结果，内容游标，子项作品和资源清理作品。执行 ID 授权项不是决定权。这种增量没有授权或减值服务，必须在自有应用程序的检查后使用。
 
-All helper operations and callbacks use one owning event loop. A Product with
-worker-thread events must marshal publication onto that loop. Its owner must
-retain the guard and settle it before releasing Session resources; losing a
-delivery waiter or closing a connection is not permission to drop ownership.
-Effects created before `run` entry remain the adapter's responsibility.
+所有辅助函数操作和回调都使用一个拥有的事件循环。装有工作进程线程事件的 Product 必须在循环上命令发布。其负责方必须保留保护机制，并在释放 Session 资源之前解决；失去一个交付服务员或关闭连接不是权限放弃职责归属。`run` 条目之前产生的效果仍然是适配器的职责。
 
-## Full Invocation And Interruption
+## 完整调用与中断
 
-`ExecutionGuardV1` retains one active or most recent invocation on a binding.
-It is not a history store: a waiter already joined to A retains A's result even
-if B starts before delivery, but a new lookup of A after B replaces it requires
-the future AppService ledger. The caller must allocate unique execution IDs;
-the guard does not keep an unbounded set of previously used IDs.
+`ExecutionGuardV1` 在绑定上保留了一条活跃或最近的调用。这不是历史存储：一个已经加入 A 保留 A 的结果的侍者，即使 B 在交付之前开始，但是在 B 替换后新的查找的 A 需要未来的 AppService 台账。调用方必须分配独特的执行 IDs；保护机制没有保留一组以前使用的 IDs。
 
-`accepted` precedes Product entry. `running` covers commands, preflight, model
-work and settlement, including calls that never create an Agent turn. Product
-code returns an explicit `ExecutionOutcomeV1`; normal coroutine return or a
-legacy `AckV1` does not establish success. A terminal outcome carries a separate
-legacy response so an explicitly failed execution can preserve old Ack behavior.
-Unexpected work exceptions map to a bounded failure code without raw details
-and preserve a legacy failure response rather than creating an Ack.
+`accepted` 在 Product 条目之前出现。`running` 涵盖命令，预检，模型工作和收尾，包括从未创建 Agent 轮次的调用。Product 代码返回一个明确的 `ExecutionOutcomeV1`；正常的皮质返回或遗留的 `AckV1` 并不能确定成功。终态结果携带一个单独的旧版响应，所以一个明显失败的执行可以保存旧的 Ack 行为。意外的工作异常映射到一个有边框的失败代码，没有原始的细节，并且保存一个遗留的失败响应而不是创建 Ack。
 
-`whole_execution` interrupts the entire call. Before its first step it skips
-Product work; after entry it requests cancellation once. `legacy_turn_only`
-invokes only the currently bound Agent-turn hook. It does not acquire a pending
-whole-call interrupt during a command or preflight. A stale ID cannot stop B.
+`whole_execution` 打断了整个调用。在第一个步骤之前，它跳过 Product 的工作；在条目之后是请求取消一次。`legacy_turn_only` 只引用当前绑定的 Agent 轮次钩子。它不会在命令或预检期间获得一个待处理的整机调用中断。过期 ID 无法阻止 B。
 
-The Product's retryable `settle()` joins retained effects, including effects
-that outlive cancellation of the coroutine awaiting them. Until it completes,
-the slot stays occupied and source observation stays running. Cleanup failure
-returns `CLEANUP_INCOMPLETE` and retains this debt; explicit retry never repeats
-`run()`. Repeated interrupts do not cancel settlement. If Product work already
-completed successfully before an interrupt arrives during cleanup, the actual
-successful outcome remains authoritative.
+Product 的可重试的 `settle()` 结合了保留效果，包括等待效果的 Coroutine 的取消活度超过这些效果。在完成之前，槽位号仍然被占用，来源观测结果号继续运行。清理失败返回 `CLEANUP_INCOMPLETE` 并保留这一债务；明确重试绝不重复 `run()`。重复中断不会取消收尾。如果清理期间中断前 Product 工作已成功完成，则实际成功结果仍然是权威。
 
-## Composite Snapshot And Delivery
+## 组合快照与传递
 
-The immutable application view contains a private binding token, complete
-Session identity, a binding-scoped metadata revision, active execution, latest
-terminal summary and Q: the last quiescent Product observation. A Product source
-snapshot carries the existing content cursor and a coherent observation.
+不可变应用程序视图包含一个私有的绑定令牌，完整的 Session 标识，一个绑定扫描的元数据修订版本，活动执行，最新的终端摘要和 Q：最后一个 quiescent Product 观测结果。Product 来源快照携带着现有的内容游标和一个连贯的观测结果。
 
-Capture reserves subscriptions to both streams, then reads application E0,
-awaits Product snapshot P, and reads application E1. Both application reads
-validate current authority. Installation requires the same binding and Session,
-an unchanged revision and the following matching rule:
+抓取保留订阅流两种版本，然后读取应用程序 E0，等待 Product 快照 P，并读取应用程序 E1. 两个应用程序都读作验证当前决定权。安装要求绑定和 Session 均相同、修订版本未变，且满足以下匹配规则：
 
-| Application view | Required Product observation |
+| 应用视图 | 所需 Product 观测结果 |
 | --- | --- |
-| Active B is running | Running B |
-| Active B is accepted | Q, including completed A |
-| No active execution | Q |
+| 活动 B 正在运行 | 运行 B |
+| 活动 B 被接受 | Q，包括已完成的 A |
+| 无活动执行 | Q |
 
-Latest terminal is a display summary, not a second simultaneous matching
-condition. A pre-entry interruption leaves Q unchanged. Reopening a canonical
-Session creates a new binding, initially idle Q and new cursor/revision domains;
-retained history must not be inserted into this new view's baseline.
+最新终端是显示摘要，而不是第二个同时匹配的条件。条目前中断使 Q 不变。重新打开一个规范 Session 创建一个新的绑定，最初是闲置的 Q 和新的 cursor/revision 域；保留的历史不得插入到新的视图基线中。
 
-No application lock spans Product IO. Capture retries at most three times.
-Lost authority or a replaced binding fails immediately. Delivery activates
-synchronously after verification, dropping content through P's cursor and
-metadata through E1's revision independently. Duplicate positions are ignored;
-a gap, malformed stream or full mailbox invalidates the attachment and requires
-a new snapshot. The caller unsubscribes a failed/retired buffer. Lifecycle
-settlement must have a separate owner and cannot depend on delivery filtering.
+无应用程序锁片段 Product IO。捕捉重试最多3次。丢失决定权或替换的绑定立即失效。交付在验证后同步激活，将内容通过 P 的游标和元数据通过 E1 的修订版本独立投放。重复位置被忽略；间隙，错误的流或完整的邮箱使附着无效，需要一个新的快照。调用方未订阅 failed/retired 缓冲区。生命周期收尾必须有一个单独的负责方，不能依赖于交付过滤。
 
-The mailbox defaults to 256 entries and permits at most 1,024. Product snapshot
-records retain existing V1 bounds; the draft has a 16,384-character bound and
-replaces the client draft. The Product sets `truncated` whenever this bounded
-projection omits content. The final transcript replaces an active draft. These
-are bounded recovery views, not lossless replay or arbitrary transcript export.
+邮箱默认值到 256 条目，最多允许 1,024。Product 快照记录保留现有的 V1 界限；草案有 16,384 - 特征约束并替换客户端草案。Product 设定了 `truncated`，只要这个限定的投影省略内容。最终会话记录取代了活跃的草稿。这些是恢复视图，不是无损失的回放或任意的会话记录导出。
 
-## Real Coding Adapter
+## 真实 Coding 适配器
 
-The opt-in adapter inherits the legacy Hosted Session surface and owns one
-execution guard. Its `start_turn` submits a private invocation and waits for
-its result; the original default adapter continues to use its existing prompt
-operation. New and old interruption on the optional binding both check the
-same guard; turn-only interruption tests the current Agent without setting a
-pending command/preparation interrupt.
+选入的适配器继承了旧版托管会话接口，并拥有一个执行保护机制。其 `start_turn` 提交一个私有调用并等待其结果；原默认适配器继续使用其现有的提示词操作。可选绑定上的新旧中断都检查相同的保护机制；轮次只中断测试当前 Agent 不设置待决 command/preparation 中断。
 
-Coding reads explicit input disposition through the existing Harness prompt
-pipeline. A per-call controller copy observes command dispatch and preflight;
-it does not mutate shared callbacks or reimplement input ordering. Extension
-command dispatch retains a bounded failure code independently of its legacy
-result. Agent outcomes come from the actual last assistant result, including
-normal-return failures and interruption. Successful automatic retries replace
-the failed attempt's result while retaining one execution ID. Accepted input
-handled without an Agent run can succeed independently of model output.
+Coding 通过现有的 Harness 提示词处理流程读作明确的输入处置。每调用控制器份记录命令分发和预检；它不会变更共享回调或重执行输入命令。Extension 命令分发独立于其遗留的结果而保留了有边框的失败代码。Agent 结果来自实际的最后一个助手结果，包括正常返回失败和中断。成功的自动重试替换失败的尝试的结果，同时保留一个执行 ID。没有 Agent 运行处理的接受输入可以独立于模型输出而成功。
 
-Whole-call interruption is checked again before entering subsequent work
-phases, so a preparation owner that consumes coroutine cancellation cannot
-accidentally start a model call. Retry continuations and deferred Agent runs
-are retained and joined beyond the legacy idle observation. Cancellation already
-delivered to a continuation is not repeated during settlement. Final settlement
-drains ordered Session projections after the last owner cleanup, including events
-scheduled by that cleanup. Product/tool owners remain responsible
-for joining their own effects, including threads and processes that outlive a
-cancelled await; the adapter never infers such settlement from task cancellation.
+在进入后续工作阶段前再次检查整个调用中断，因此消耗 colutin 取消的准备负责方无法意外启动模型调用。重试的续作和延期的 Agent 运行被保留下来，并在旧版闲置的观测结果之外加入。取消已交付继续执行在收尾期间不再重复。最后的收尾排水管在最后的负责方清理之后排序 Session 投影，包括清理预定的事件排水管。Product/tool 负责方仍然负责加入它们自己的效应，包括线程和进程，它们活过一个被取消的等待期；适配器从未从任务取消中推断出这样的收尾。
 
-Failed preparation retires the binding. Its staged runtime cleanup uses the
-existing retryable Product cleanup path; a failed cleanup leaves the execution
-running and rejects new input. Retrying settlement performs no prompt replay.
-The binding must be closed even after that cleanup eventually succeeds.
+准备失败退役绑定。其级运行时清理使用现有的可重试的 Product 清理路径；失败的清理使执行运行并拒绝新的输入。重试收尾执行无提示词回放。绑定即使在清理最终成功后也必须关闭。
 
-Closing the optional adapter rejects new input immediately, interrupts active
-work, joins or retries settlement, then closes the real binding. Cancellation of
-a close waiter leaves the retained close task owned. An interrupt received after
-successful work entered cleanup preserves the actual successful outcome.
+关闭可选的适配器立即拒绝新的输入，中断活动工作，加入或重试收尾，然后关闭真实的绑定。一个近侍者的取消离开保留下来的任务拥有。成功工作进入清理后受到中断，保留了实际成功的结果。
 
-Snapshots cache content at the synchronous Product projection boundary and
-capture execution observation without yielding. Terminal publication refreshes
-the final content after settlement. Drafts are replacements, capped at 16,384
-characters, and cleared by final messages. Both truncated deltas and omitted
-transcript records propagate an explicit omission flag. Reopening a persisted
-Session retains its conversation but starts a fresh execution observation and
-cursor domain; execution-history persistence remains an AppService concern.
+快照缓存内容在同步 Product 投影边界中，并捕获执行观测结果而不屈服。终端发布在收尾之后刷新了最终的内容。草稿是替换的，封顶为 16,384 字符，最后由消息清除。双截的增量和省略的会话记录记录都宣传了明显的省略旗。重新打开一个持续 Session 保留其会话，但开始一个新鲜的执行观测结果和游标领域；执行历史持久化仍然是 AppService 关注。
 
-The legacy snapshot shape remains stable. Submission mode is optional and scoped to the execution contract.
+旧版的快照形状保持稳定。提交模式是可选的，范围为执行契约。

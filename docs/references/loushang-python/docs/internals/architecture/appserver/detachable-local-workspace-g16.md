@@ -1,53 +1,36 @@
-# Detachable Local Hosted Workspace G16
+# G16 · 支持断开和重连的本地托管工作区
 
-> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/appserver/detachable-local-workspace-g16.md)
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/appserver/detachable-local-workspace-g16.md) · [译前摘编](https://github.com/chesterlincoln/loushang/blob/56a962d392b1cec9377d11419e1b65ee030e8490/docs/references/loushang-python/docs/internals/architecture/appserver/detachable-local-workspace-g16.md)（机器辅助翻译）
 
-## Outcome, Requirements And Non-Goals
+## 结果、要求与范围之外
 
-An explicitly running local application hosts several named muxes and real
-Product Sessions. Two terminal clients can control different muxes. Closing
-one terminal releases only its control authority; already accepted execution
-continues under the application owner. A new connection attaches through a
-fresh snapshot barrier. Restarting the application restores G13 desired state
-and canonical Session history, not in-flight execution.
+一个明确运行的本地应用程序宿主几个命名的 muxes 和 real Product 会话。两个终端客户端可以控制不同的黏液。关闭一个终端只释放其控制决定权；已接受的执行继续适用负责方程序。新连接通过新鲜的快照屏障连接。重新启动应用程序恢复了 G13 所期望的状态和规范 Session 历史，而不是进行中的执行。
 
-| ID | Acceptance condition |
+| ID | 验收条件 |
 | --- | --- |
-| `G16-LOCAL-AUTH` | only the literal local endpoint is usable; wrong/stale credentials, replay, reflection and unauthenticated operations fail before semantic admission |
-| `G16-PRIVATE-RECORD` | credentials are private from creation, exact-root, bounded, no-follow and instance-fenced; insecure POSIX modes or Windows DACLs fail closed |
-| `G16-PROFILE` | detachable negotiation is distinct from foreground-stdio/v1; neither profile silently changes the other's EOF or Ack contract |
-| `G16-MULTI-MUX` | one application owns multiple names and concurrent Sessions; independent clients control different muxes without extra application processes |
-| `G16-CONTROLLER` | only one client scope controls a mux; another client gets AlreadyAttached; every mutation is scoped, not just turn operations |
-| `G16-ACCEPTED-WORK` | the application's admission point transfers accepted work out of a connection's cancellation lifetime; no connection close cancels that work |
-| `G16-APPROVAL` | losing a controller revokes its unanswered interactions; later unattached approvals fail closed; an old token cannot be answered by a new controller |
-| `G16-REATTACH` | new connection/attachment generations and fresh membership/snapshot/cursor barriers replace old local views; no future, request, decision or event is replayed implicitly |
-| `G16-BOUNDS` | connection, authentication, application-operation, Session, frame, queue and shutdown bounds remain enforceable across repeated disconnects |
-| `G16-STOP` | explicit application stop fences admission, settles retained work/Product owners and releases G13 last; failed cleanup is not reported as clean shutdown |
-| `G16-RECOVERY` | fresh process recovers cwd/home Sessions and stable mux/member identities with fresh credentials and attachments; stale endpoint state grants no process authority |
-| `G16-CLIENT` | installed server and interactive terminal client support create/list/attach/detach/close and safe controls through AppClient |
-| `G16-EVIDENCE` | deterministic tests, real processes/terminals, installed wheel and non-skipped Linux/macOS/Windows fault gates prove the complete profile |
+| `G16-LOCAL-AUTH` | 仅可使用本地端点字面；wrong/stale 凭据，回放，反射和未认证的操作在语义准入之前失败 |
+| `G16-PRIVATE-RECORD` | 凭据是从创建开始的私有，精确的根目录，有界限的，不跟随的和实例栅栏的；不安全 POSIX 模式或 Windows DACLs 失败时拒绝操作 |
+| `G16-PROFILE` | 可分解的谈判不同于前台-stdio/v1；既非配置无声变更对方的 EOF 或 Ack 契约 |
+| `G16-MULTI-MUX` | 一个应用程序拥有多个名称和并发会话；独立客户端不另加应用控制不同的黏液进程 |
+| `G16-CONTROLLER` | 只有一个客户端作用域控制着一个黏液；另外一个客户端得到 AlreadyAttached；每个变更都有范围，不只是轮次操作 |
+| `G16-ACCEPTED-WORK` | 应用程序的准入点传输接受了连接的取消生命周期的工作；没有连接关闭取消此工作 |
+| `G16-APPROVAL` | 失去控制器将取消其未答复的相互作用；后无附件审批失败时拒绝操作；旧的令牌无法用新的控制器回答 |
+| `G16-REATTACH` | 新 connection/attachment 代次和新鲜 membership/snapshot/cursor 障碍物取代旧的本地视图；没有未来，请求，决策或事件被默认回放 |
+| `G16-BOUNDS` | 连接，认证，应用程序操作，Session，帧，队列和关闭边框仍然可以通过反复断开执行 |
+| `G16-STOP` | 明确应用停止隔离标记准入，结算保留 work/Product 负责方，最后释放 G13；失败的清理未报告为 clean 关闭 |
+| `G16-RECOVERY` | 新进程回收 cwd/home 会话，稳定 mux/member 标识与新凭据和附着；过期端点状态授权项无进程决定权 |
+| `G16-CLIENT` | 安装服务端和交互式终端客户端支持 create/list/attach/detach/close 和通过 AppClient 的安全控制 |
+| `G16-EVIDENCE` | 确定性测试，真 processes/terminals，安装的车轮和非滑动的 Linux/macOS/Windows 断层关卡证明了完整的配置 |
 
-Non-goals: public-network/HTTP/WebSocket endpoints, multi-user tenancy,
-read-only observers or takeover, several writers to one mux, live execution
-replay after process death, automatic mutation retry, service installation,
-automatic daemon launch, a new Hosting service controller, live Embedded
-Session migration, legacy transcript adoption, image upload or default-route
-activation. One endpoint admits one Product ID; it is not a cross-Product mux.
+不在范围内的事项：公-network/HTTP/WebSocket 端点，多用户借用，只读观察者或收购，数个写入方到一个 mux，进程死后实时执行回放，自动变更重试，服务安装，自动守护进程启动，新 Hosting 服务控制器，实时嵌入式 Session 迁移，遗留会话记录采用，图像上传或默认路由激活。一个端点接纳一个 Product ID；它不是跨产品 mux。
 
-G15's full launcher and resumable-Session picker remain design-only. G16
-implements the shared hosted shell and its independently connected Product
-entrypoint, not the attached-launcher lifecycle. Existing mux/member selection,
-explicit scoped member creation/resume and automatic G13 recovery are included;
-a global resumable-Session discovery UI is not claimed without G15's new API.
+G15 的完整启动器和可恢复 Session 选择器仍处于设计阶段。G16 执行共享的托管 Shell 及其独立连接的 Product 入口，而不是附加的启动器生命周期。现有 mux/member 选择、明确范围的成员 creation/resume 和自动 G13 恢复也包括在内；没有 G15 新的 API，则不索赔全球可收回的 Session 发现 UI。
 
-## Logical And Physical Context
+## 逻辑环境与物理环境
 
-Logical boundary: an authenticated local client receives an application-scoped
-capability and an independently owned logical client scope. Mux controller
-authority is granted by AppService inside that scope. Product policy and the
-canonical Session owner remain authoritative for actual effects and storage.
+逻辑边界：经认证的本地客户端接收一个应用扫描的能力和一个独立拥有的逻辑客户端作用域。Mux 控制器决定权由该作用域内部的 AppService 授予。Product 策略和规范 Session 负责方在实际效果上仍为权威，存储。
 
-Physical composition (edges mean constructs/binds):
+物理装配(对角表示 constructs/binds )：
 
 ```text
 explicit foreground server / external supervisor
@@ -65,273 +48,94 @@ client EOF -> that connection/scope settles
 application stop -> all connections/scopes/work/Product owners settle -> G13 lease
 ```
 
-The server is independently started. It is not spawned as a TUI-owned G15
-child whose exit would end the application. No Hosting service dependency is
-needed for this profile; an external supervisor may own process continuity.
+服务端独立启动。它不是 TUI-owned G15 子项的产物，它的退出会终止应用。此配置不需要 Hosting 服务依赖；外部主管可拥有进程连续性。
 
-## Component Discovery And Allocation
+## 构成部分发现和分配
 
-| Candidate function | Refine / primary owner | Collaborator | Explicit non-owner |
+| 候选项函数 | 完善/初级负责方 | 协作者 | 明确的非负责方 |
 | --- | --- | --- | --- |
-| local listener, credential record and authentication | keep one AppServer local connection component | private native filesystem adapter, existing framing | Hosting, Product Session, AppService |
-| connection-bound mux control and accepted-work lifetime | keep one optional AppService client-scope component | existing mux registry and Product ports | socket, transport and UI |
-| controller-bound interaction invalidation | extend AppService Session ownership | Product's existing approval decision port | transport, UI persistence |
-| aggregate start/stop order | keep optional AppHost local deployment edge | injected listener and G13 application | listener internals, Product implementation |
-| trusted executable/configuration and installed CLI | keep Product outer composition | existing real Session factory and scope catalog | generic AppServer and UI |
-| hosted terminal experience | reuse/extend G15 Harnesstui shell boundary | AppClient and generic TUI | process owner, filesystem discovery |
+| 本地监听器，凭据记录和认证数据 | 保留一个 AppServer 本地连接组件 | 私有原生文件系统适配器，现有分帧 | Hosting、 Product Session、 AppService |
+| 连接绑定的黏液控制和接受工作生命周期 | 保留一个可选的 AppService 客户端作用域组件 | 已存在的 mux 注册表和 Product 端口 | 套接字，传输和 UI |
+| 控制器绑定的交互无效 | 扩展 AppService Session 职责归属 | Product 的现有审批决定端口 | 传输、UI 持久化 |
+| 合计 start/stop 顺序 | 保持可选 AppHost 本地部署边 | 注入的监听器与 G13 应用 | 监听器内部，Product 实现 |
+| 信任的 executable/configuration 并安装了 CLI | 保留 Product 外部装配 | 已存在的真 Session 工厂和作用域目录 | 通用 AppServer 与 UI |
+| 托管终端经验 | reuse/extend G15 Harnesstui Shell 边界 | AppClient 与通用 TUI | 进程负责方、文件系统发现 |
 
-Authentication and credential files are a transport trust boundary, not a
-generic secret-management subsystem. Retained operations belong to application
-coordination, not a detached task pool in the connection. Native private-file
-helpers remain inside the local endpoint resource owner; no dependency on
-Hosting's private Win32 implementation is allowed.
+认证和凭据文件是传输信任边界，而不是通用的敏感信息——管理子系统。保留操作属于应用程序协调，而非连接中的已分离的任务池。原生私有文件辅助函数仍留在本地端点资源负责方内；不允许在 Hosting 的私有 Win32 实现上使用依赖。
 
-## Local Endpoint Decision
+## 本地 Endpoint 决策
 
-Choose one explicit loopback-only TCP profile on Linux, macOS and Windows.
-Bind IPv4 literal `127.0.0.1` on an OS-assigned port. No hostname resolution,
-wildcard, caller-selected remote address, proxy, alternate address fallback,
-port sharing or public listener is supported. The endpoint record contains
-the actual port and one random application instance identity. A browser HTTP
-request cannot be interpreted as the binary authenticated profile.
+在 Linux，macOS 和 Windows 上选择一个明确的回回回转的 TCP 配置。将 IPv4 升 `127.0.0.1` 装在 OS-assigned 端口上。不支持主机名解析，通配符，由调用方选择的远程地址，代理地址，替代地址回退，端口共享或公用监听器。端点记录包含实际端口和一个随机应用程序实例标识。浏览器 HTTP 请求无法解释为二进制文件认证的配置。
 
-Alternatives considered: Unix sockets plus Windows named pipes provide native
-local addressing but require two distinct connection implementations. TLS
-adds certificate provisioning/rotation to the local bootstrap boundary.
-Neither is prohibited as a later adapter, but G16 chooses an explicit
-authenticated loopback profile with a trusted local kernel, not a network
-security or confidentiality claim. Same-account malicious code, administrator
-access, kernel compromise and deliberate port forwarding are outside this
-trust boundary. Credential confidentiality from other ordinary accounts is
-still mandatory; loopback alone is not authentication.
+考虑的替代品：Unix 套接字加 Windows 命名的管道提供原生本地地址，但需要两种不同的连接执行。TLS 在本地的初始化边界中增加了证书 provisioning/rotation。也不作为后期的适配器禁止，但 G16 选择了带有可信赖的本地内核的经明确认证的回路配置，而不是网络安全或保密声明。同账户恶意代码，管理员访问，内核妥协和故意端口转发都在本信任边界之外。凭据对其他普通账户的保密仍然是强制性的；单是回转就不是认证。
 
-The existing stdlib-only AppServer boundary is retained. Only its exact local
-endpoint adapter may open sockets; no general permission for connections,
-codecs or semantic adapters to spawn, discover Products or access Hosting.
+保留了现有的 stdlib 仅限 AppServer 边界。只有精确的本地端点适配器才能打开套接字；没有用于连接的通用权限，编解码器或语义适配器到创建子进程，发现产品或访问 Hosting。
 
-### Credential Record And Publication
+### 凭据记录与发布
 
-The outer Product composition supplies one immutable canonical runtime root
-and endpoint name. Default placement belongs to the existing PlatformPaths
-authority; an explicit Product command may instead admit a runtime-root override
-once. The current development command requires that override and an existing
-parent directory; it introduces no second default-path resolver or discovery.
-The AppServer record owner derives only narrow children. It never reads home,
-cwd or environment again. No record field selects executable code, a Session
-root or a Product factory.
+外的 Product 装配供应一个不可变规范运行时根目录和端点名称。默认投放属于现有的 PlatformPaths 决定权；明示的 Product 命令可以允许一次运行时根目录的覆写。当前的开发命令需要这一功能和现有的父目录；它没有引入秒默认路径解析器或发现。AppServer 记录负责方只衍生出狭小的子项。它从不读回家，cwd 或环境了。没有记录字段选择可执行文件代码，一个 Session 根目录或一个 Product 工厂。
 
-The owner acquires an OS-released lock before changing the named record. The
-lock inode is stable and is not unlinked on release. A stale record or PID is
-not permission to signal a process. A competing process using another G13
-store but the same endpoint still cannot publish over the live reservation.
+负责方在更改命名的记录之前获得一个 OS-released 锁。锁 inode 是稳定的，在释放上没有脱钩。过期记录或 PID 不是权限信号的进程。竞争的进程使用另一个 G13 存储，但同样的端点仍然无法在实时预定上发布。
 
-The strict record is at most 8 KiB and contains schema/profile, application
-identity, random instance ID, numeric local port, a 32-byte random key and
-bounded public scope/capability facts. PID is optional diagnostic data, never
-authority. Records are not logged or printed by inspect/help. Secrets are not
-passed through argv, inherited environment, Session metadata or child tools.
+严格的记录最多为 8 KiB，包含 schema/profile，应用程序标识，随机实例 ID，数字本地端口，一个 32 - 字节随机键和限定的公 scope/capability 事实。PID 是可选的诊断数据，从不决定权。记录不由 inspect/help 登录或打印。敏感信息不通过 argv，继承的环境，Session 元数据或子项工具传递。
 
-POSIX creation requires owner-only directories/files, the current owner and
-stable regular no-follow objects; symlinks and multiple hard links are
-rejected. Windows creation supplies a protected non-null DACL restricted to
-the current user and SYSTEM at creation, and checks owner/DACL/reparse/identity
-on the opened handle before reads or replacement. `chmod(0600)` is not a
-Windows security proof. Native validation must reject permissive/absent DACLs.
+POSIX 创建需要负责方只 directories/files，当前负责方和稳定的正则无跟踪对象；符号链接和多个硬链接被拒绝。Windows 创建时提供一个限于当前用户和 SYSTEM 创建时的受保护的非 null DACL，并在读取或替换前在打开的句柄上检查 owner/DACL/reparse/identity。`chmod(0600)` 不是 Windows 安全证明。原生校验必须拒绝 permissive/absent DACLs。
 
-Recover G13 and bind the listener before atomically publishing the complete
-record. Start admission only when the complete ready state exists. Failed
-startup closes the listener and reservation. Retirement removes only the
-exact record owned by that instance; never remove a replacement's record.
-Restart rotates the instance and key. Old credentials cannot authenticate a
-new process even if the OS reuses its port.
+在解剖发布完整的记录前恢复 G13 并绑定监听器。只有当完整的准备的状态存在时，才能启动准入。启动失败关闭监听器并保留。停用只删除该实例拥有的确切记录；从不删除替换的记录。重新开始旋转实例和键。旧的凭据即使 OS 重新使用其端口也无法认证新的进程。
 
-### Authentication And Frames
+### 认证与帧
 
-The distinct profile is `local-detachable/v1`, carrying `loushang.app/v1`
-semantic operations. It cannot negotiate down to `foreground-stdio/v1`.
-Use fresh 32-byte server/client nonces and HMAC-SHA256 challenge/proof with
-different role labels and an unambiguous transcript binding profile,
-application/instance identity and both nonces. Verify fixed-size proofs with
-constant-time comparison. The key itself never crosses the connection.
+不同的配置是 `local-detachable/v1`，携带 `loushang.app/v1` 语义操作。它不能谈判到 `foreground-stdio/v1`。使用新鲜的 32 - 字节 server/client unces 和 HMAC-SHA256 challenge/proof，并带有不同的角色标签和清晰的会话记录绑定配置，application/instance 标识和两个 unces。用常时比较来验证固定大小的证明。键本身从未跨越连接。
 
-No semantic scope or request may be admitted until mutual authentication
-finishes. No early data. Reject unknown fields, invalid sizes, role reflection,
-reused proofs, wrong key, stale instance and unsupported versions with one
-redacted authentication failure. A fresh connection gets fresh derived
-direction-specific keys and sequence counters; none is persisted.
+在相互认证完成前，不得录用语义作用域或请求。无早期数据。拒绝未知字段，大小无效，角色反射，重用证明，错误的键，过期实例和不支持的版本，并有一个编辑的认证失败。新的连接获得新的衍生方向特定键和序列计数器；没有一项是坚持不变的。
 
-The authentication exchange consists of three strict, length-prefixed JSON
-objects: server challenge (`profile`, `protocol`, `instance`, `server_nonce`),
-client proof (`client_nonce`, `proof`) and server proof (`proof`). Nonces and
-proofs are exactly 64 lowercase hex characters. Instance identity is the exact
-32-character lowercase hex value in the admitted record. No optional or
-unknown fields are accepted. The transcript is the fixed ASCII profile and
-protocol labels separated by NUL, the 32-byte SHA-256 digest of the canonical
-public record (all fields except the key), then server and client nonce bytes.
-Proofs are HMAC(key, role + NUL + transcript) for distinct `client` and `server`
-roles. Direction keys use distinct `c2s` and `s2c` role labels instead.
+认证交换由三个严格，长度前缀的 JSON 对象组成：服务端挑战(`profile`，`protocol`，`instance`，`server_nonce`)，客户端证明(`client_nonce`，`proof`)和服务端证明(`proof`)。Nonces 和证明完全就是 64 小写十六进制字符。实例标识是被接纳的记录中准确的 32 - 特征小写十六进制值。不接受可选或未知的字段。会话记录是 NUL，32 - 字节 SHA-256 摘要在规范公共记录(除键外的所有字段)中分离的固定 ASCII 配置和协议标签，然后是服务端和客户端非 ce 字节。证明是 HMAC(键，角色+NUL+会话记录)，用于鲜明的 `client` 和 `server` 角色。方向键则使用截然不同的 `c2s` 和 `s2c` 角色标签代替。
 
-After authentication, the first authenticated frame selects exactly `app` or
-`stop`. The app path creates a semantic scope and uses the local profile hello
-before any AppClient request. The stop path is a separate bounded management
-exchange, never an extra reflected method on AppClient. Neither can downgrade
-or switch mode after admission. Credential values are excluded from repr,
-exceptions, logs and help output as well as from protocol messages.
+认证之后，第一个认证的帧精确选择 `app` 或 `stop`。app 路径创建了语义作用域，并在任何 AppClient 请求之前使用本地的配置 hello。停站路径是单独的限值管理交换机，从未在 AppClient 上额外反映方法。也不能在准入之后降级或切换模式。凭据值不包括在 repr，异常，日志和帮助输出以及协议消息中。
 
-Authenticated frames bind direction, sequence and payload with HMAC. The
-application payload remains capped at 1 MiB; a separate fixed 40-byte
-sequence/tag envelope is the only additional frame allowance. Check outer
-length before allocation, MAC and monotonically increasing sequence before
-semantic decoding. No encryption is claimed. Existing G14 framing and message
-limits remain unchanged; the new envelope cannot weaken its defaults.
-The authenticated envelope is an unsigned 8-byte big-endian sequence, a
-32-byte tag and the unchanged semantic payload. Sequences start at one in
-each direction and cannot wrap. The tag covers the sequence and payload with
-the corresponding direction key. The stream uses one writer serialization
-owner so sequence allocation and complete frame writes cannot reorder.
+经认证的帧用 HMAC 绑定方向，顺序和载荷。申请载荷的上限为 1 MiB；单独的固定 40 - 字节 sequence/tag 消息封装是唯一额外的帧津贴。在分配前检查外长，MAC 和单调增序在语义解码前。没有加密要求。现有的 G14 分帧和消息限额保持不变；新的消息封装无法削弱它的默认值。经认证的消息封装是无符号的 8 - 字节大-endian 序列，32 - 字节标签和不变的语义载荷。顺序从每个方向一个开始，不能包扎。标签覆盖序列，载荷则对应方向键。流使用一个写入方序列化负责方，因此序列分配和完整的帧写法不能重排。
 
-## Semantic Client Scope And Acceptance
+## 语义客户端范围与验收
 
-AppHost asks the ready application for one owned client scope only after
-authentication. AppServer receives its AppClient and close port through an
-injected factory; it neither imports nor constructs AppService. AppService
-owns the logical scope, opaque identity, attached muxes and retained operation
-budget. Transport connection IDs never become user-supplied authority.
+AppHost 仅在认证之后询问一个拥有的客户端作用域的即时应用程序。AppServer 通过注入的工厂接收其 AppClient 和关闭端口；它既不是导入，也不是构造 AppService。AppService 拥有逻辑的作用域，不透明标识，附着的穆克斯并保留操作预算。传输连接 IDs 从未成为用户提供的决定权。
 
-All selectors resolve canonically inside AppService. Listing/reading mux
-metadata is available to the authenticated application client. Mutating
-membership or closing a mux requires that scope's controller lease. Attach to
-an already controlled mux returns `AlreadyAttached` without changing its
-generation. The same scope may explicitly refresh its own attachment barrier;
-replacement is atomic and does not expose an intermediate takeover window.
-No token from another scope grants read-events, snapshot, mutation or approval
-authority, even when it is otherwise a well-formed current-generation token.
-Add the closed error value `already_attached` to the shared error vocabulary
-and schema; do not overload `already_exists` or silently take over a mux. G14
-does not begin emitting the new deployment-specific failure by default.
+选择器在 AppService 内部解析。Listing/reading mux 元数据可供经认证的应用程序客户端使用。变换成员关系或关闭 mux 需要作用域的控制器租约。附加在已经控制的 mux 返回 `AlreadyAttached` 而不更改其代次。同一作用域可以明确刷新本身的附着屏障；替换为原子，不显示中间接管窗口。另一作用域的标志没有授予读物，快照，变更或审批权威，即使它本来是相当的成形的当代标志。将闭合的错误值 `already_attached` 加入共享的错误词汇和模式；不要超载 `already_exists`或默默地接管一个黏液。G14 没有开始在默认之前排放新的部署特有失败。
 
-Admission is the linearization point where the application validates current
-authority, reserves bounded capacity and publishes an owned operation before
-its first Product effect. Work not yet admitted is rejected on scope loss.
-Once admitted, connection cancellation cancels only the delivery waiter; the
-application retains and observes the exact operation until completion or
-explicit application/member stop. There is no automatic retry or exactly-once
-claim after an unknown outcome. G13 create identities retain their existing
-limited idempotency guarantee, not a general RPC replay log.
+准入是应用程序验证当前决定权的线性化点，在它的第一个 Product 副作用之前保留限定容量并发布一个拥有的操作。Work 尚未受理的，以作用域损失驳回。一旦获准，连接取消只取消交付服务员；应用程序保留并遵守操作，直到完成或明确 application/member 站。在未知结果后，没有自动重试或完全一次性声明。G13 创建标识保留其现有的有限幂等性保证，而不是通用的 RPC 回放日志。
 
-`start_turn` Ack keeps its existing completion meaning; a cancelled waiter
-does not receive an invented acceptance/completion Ack. While the call waits,
-snapshot/events expose running state. New connections reconcile that state
-instead of retrying the lost request. Only one active start per Session is
-admitted; other starts return busy rather than accumulating a hidden queue.
-Accepted structural mutations also retain commit/cleanup ownership across a
-disconnect; an attach that finishes after its scope closes must be reclaimed
-without publication to that dead scope.
+`start_turn` Ack 保持其现有的完成意义；已取消的服务员不会收到发明的 acceptance/completion Ack。在调用等待的同时，snapshot/events 曝光运行状态。新连接调和了状态而不是重试丢失的请求。每 Session 只允许一个活动开始；其他则开始忙于返回，而不是积累隐藏的队列。接受的结构变更还保留 commit/cleanup 职责归属断开；在其作用域关闭后完成的附件必须重新开垦，而不公布给那个死去的作用域。
 
-## Detach, Approval And Reattach
+## 分离、审批与重新附着
 
-Logical detach and EOF both fence that scope's affected control generations.
-They do not interrupt ordinary accepted work. AppService releases the mux
-controller reservation only after fencing the old authority and registering
-required interaction settlement. Cleanup ownership survives cancellation.
+逻辑解析和 EOF 都隔离标记，作用域影响控制代次。他们不会打断普通工作。AppService 在将旧的决定权栅栏栅栏和注册所需的交互收尾后，才释放 mux 控制器保留。清理职责归属生存于取消中。
 
-An interaction belongs to the controller generation present when it is
-published, not whichever client later happens to be newest. On control loss,
-unanswered interactions are denied through the existing Product decision port.
-An approval requested with no controller is also denied; it cannot create an
-unbounded parked waiter or execute implicitly. No transfer of old questions
-or approvals to a new controller. A decision already admitted before loss may
-finish; disconnect does not roll back an authorized effect.
+一个交互在发布时属于在场的控制器代次，而不管哪个客户端后来碰巧是最新的。关于控制损失，通过现有的 Product 决策端口拒绝进行未经答复的相互作用。请求的审批没有控制器的，也被驳回；它不能创建一个没有限制的停靠服务员，也不能隐含地执行。不转让旧题或审批到新控制器。决策在损失结束前已获准；断开不会回滚授权的副作用。
 
-Application locks are not held while calling Product decision/cleanup ports.
-Pending denial failure becomes bounded application cleanup debt and keeps
-unsafe control re-grant fenced; it cannot be suppressed and called success.
-The Product owns how a denied tool result affects its still-running turn.
-Scope closure separates short attachment-initialization/interaction cleanup
-from long accepted turns. Only the former can delay release of controller
-authority; waiting for a detached turn to finish before allowing reattach
-would defeat this profile. A late attachment result is compensated exactly
-once and cannot leave a ghost controller. Generation replacement also denies
-old unanswered interactions rather than transferring them to a refreshed UI.
+调用 Product decision/cleanup 端口时不持有锁应用程序。在拒绝前，失败成为受约束的申请清理债务，并维持不安全的控制再授权项的围栏；它不能被压制和称为成功。Product 拥有一个被否定的工具结果如何影响其仍然运行的轮次。作用域闭合将短附着 initialization/interaction 清理与长期接受的轮次分离。只有前者才能延迟控制器决定权的释放；等待已分离的轮次完成后再允许重接会击败这个配置。附着结果晚期得到一次补偿，不能离开控制器鬼魂。代次替换也否定了旧的未解的相互作用，而不是将其转移到刷新的 UI。
 
-Reattach gets a new logical scope/attachment generation and the existing
-membership-revision plus per-member snapshot/cursor barrier. UI applies only
-that generation, preserving local unsubmitted drafts by member identity when
-the member still exists. Cursor gaps require a new snapshot, not guessed
-events. An explicit reconnect action is supported; automatic command replay
-is not. Repeated reconnect cannot bypass global capacity or leak attachments.
+Reattach 获得一个新的逻辑 scope/attachment 代次和现有的成员关系修订版本加每个成员 snapshot/cursor 屏障。UI 仅适用于代次，在成员仍然存在时保留成员标识未提交的本地草稿。游标缺口需要一个新的快照，而非猜测的事件。支持明确重联动作；自动命令回放不是。重复重联无法绕过全球容量或泄露附着。
 
-## Bounds And Whole-Application Stop
+## 资源上限与整个应用的停止
 
-Defaults: 8 admitted authenticated connections, of which at most 7 are in app
-mode and one slot is reserved for stop; 8 additional negotiating attempts
-(authentication and the first authenticated mode frame share that pending
-budget); 32 retained ordinary application operations plus 8
-reserved control/settlement operations; 32 muxes, 64 live Sessions, 128 total
-live/initializing attachments. Each connection retains G14's 16 ordinary plus
-4 control slots. Authentication frames are at most 2 KiB and have one 5-second
-deadline. Public record size is separately bounded at 8 KiB.
+默认值：8 被认可认证的连接，其中 7 最多在 app 模式中，一个槽位被预留停用；8 附加谈判尝试(认证和第一个认证的模式帧份额，待预算))；32 保留普通应用操作+8 保留 control/settlement 操作；32 muxes，64 live 会话，128 共 live/initializing 附着。每个连接保留 G14 的 16 普通加上 4 控制槽位。认证帧最多为 2 KiB，拥有一个 5-秒截止时间。公记录大小分别以 8 KiB 为界。
 
-Each stream has bounded asyncio read/write watermarks; application payloads
-are limited before buffer allocation. Authentication failures and full
-admission close only the offending peer. Ordinary capacity cannot consume
-the reserved interrupt/denial/stop path. Detached work continues to occupy
-application capacity until actually settled, not merely until its peer exits.
-The listener's synchronous accept callback reserves capacity before scheduling
-an authentication coroutine; rejected peers are closed without allocating an
-unbounded task queue. Authentication-to-ready transfer releases/reserves the
-corresponding counters atomically. Cleanup debt continues to consume capacity
-until its actual owner settles. No per-disconnect recreation resets limits.
-The mode frame has its own deadline of at most five seconds after mutual
-authentication; it grants no semantic scope before admission. This allocation
-retains the original total of 16 tracked peer owners and keeps the stop path
-available when all ordinary client slots are occupied.
+每个流都有 asyncio read/write 水印；应用程序载荷在缓冲区分配前是有限的。认证失败和全准入只关闭违法的同伴。普通容量不能消耗保留的 interrupt/denial/stop 路径。已分离的工作继续占用应用能力，直到实际解决，而不仅仅是在同行退出之前。监听器的同步在调度认证胸膛前接受回调的储备能力；被拒绝的对等器关闭时不分配一个无约束的任务队列。认证准备转移 releases/reserves 对应的计数器在原子上。清理债务继续消耗能力，直到其实际负责方结算为止。没有每次断开的娱乐重排限制。模式帧在相互认证后最多5秒拥有自己的截止时间；它在准入前没有给予语义作用域。这一分配保留了原先的 16 跟踪对等负责方的总数，并在所有普通客户端槽位被占用时保留了停站路径的可用性。
 
-Application stop has one 30-second monotonic budget. Fence listener and all
-logical scopes, close delivery waiters, revoke interactions, interrupt/join
-retained execution, close Sessions/Product owners, then release the G13
-application lease. The optional AppHost edge owns this ordering. Failed
-dependencies prevent a false lease-last success; retain retryable owners and
-exit nonzero if bounded fatal settlement is required. An external supervisor
-is the hard process-termination owner. Never kill a PID taken from a record.
+应用停止有一个 30 - 秒单音节预算。隔离标记监听器和所有逻辑作用域，关闭交付服务员，取消交互，interrupt/join 保留执行，关闭 Sessions/Product 负责方，然后释放，G13 应用程序租约。可选的 AppHost 边缘拥有此命令。依赖失败防止了租约最后一次失败；需要保留可重试的负责方和退出非零，如果有限制的致命收尾。外部主管是硬进程终结负责方。永远不要终止一个 PID 从一个记录。
 
-One authenticated local control request may request application stop through
-an injected AppHost callback, outside AppClient's Session API. Its response
-means `stop_requested`, not `cleanup_completed`; attempt that response within
-the write deadline before starting connection teardown. Once stop is admitted,
-a failed response write does not discard the stop request. Its single-flight
-owner is published before the write and cannot await itself through the
-connection that requested it. The CLI reports acknowledgement separately from actual process exit. A normal client detach never
-invokes that stop callback.
+一个经过认证的本地控制请求可以通过 AppClient 的 Session API 以外的注射 AppHost 回调停止请求应用。其响应表示 `stop_requested`，而不是 `cleanup_completed`；响应在开始连接资源释放前写入截止时间中的尝试。一旦停止被承认，一个失败的响应写法不会丢弃停止请求。它的单飞负责方在写入之前发布，不能通过请求它的连接等待自己。CLI 报告确认与实际进程退出分开。普通的客户端拆解器从不引用回调停止。
 
-## Product And Terminal Integration
+## Product 与终端集成
 
-Add an explicit installed `loushang-mux` command with `serve`, `list`,
-`create`, `attach`, `close` and `stop` actions. The existing installed commands
-retain their targets and behavior. `serve` requires admitted workspace,
-application and Session roots, constructs real Coding Sessions and remains a
-foreground process. Clients receive an explicit endpoint record selector; no
-daemon auto-discovery, auto-start or installation is added.
-The source entrypoint is `coding/cli/mux.py`. Harness CLI handles retained Git
-workspaces through `harness/cli/git_workspaces.py`. Coding binds that workflow
-to `loushang workspace` and its Product state directory in
-`coding/cli/application.py`.
+加入一个装有 `serve`，`list`，`create`，`attach`，`close` 和 `stop` 动作的明确安装的 `loushang-mux` 命令。现有安装的命令保留了目标及行为。`serve` 需要被接纳的工作区，应用和 Session 根目录，构建真实的 Coding 会话，并且仍然是前身进程。客户端得到一个明确的端点记录选择器；没有添加守护进程自动发现，自动启动或安装。来源入口为 `coding/cli/mux.py`。Harness CLI 句柄保留 Git 工作区至 `harness/cli/git_workspaces.py`。Coding 将该工作流程绑定在 `loushang workspace` 及其 Product 状态目录在 `coding/cli/application.py` 中。
 
-The client can create/list named muxes and attach the Harnesstui hosted shell.
-The shell supports scoped member creation/resume, local window navigation,
-drafts, streamed output, approvals, interrupt and detach. Close is a separately
-confirmed destructive intent affecting the selected mux/member, not a synonym
-for exit. The application connection key grants local management authority,
-so `stop` requires an explicit command and is not a UI disconnect fallback.
+客户端可以 create/list 命名为 muxes，并附加 Harnesstui 托管 Shell。Shell 支持范围成员 creation/resume，局部窗口导航，草稿，流化输出，审批，中断和拆解。Close 是单独确认的破坏意图，影响选定的 mux/member，而不是退出的同义词。应用程序连接键赋予了本地管理决定权，所以 `stop` 需要一个明确的命令，而不是 UI 断开的回退。
 
-Reuse the G15 UI boundary and bounds. The G15 inventory must record which
-planned shell/client files G16 actually implements while keeping its unused
-attached launcher and discovery extension as explicit gaps. No claim of full
-G15 implementation or Embedded feature parity follows from this reuse.
+重新使用 G15 UI 边界和界限。G15 库存必须计划 shell/client 文件 G16 实际执行的记录，同时保留其未使用的附件启动器和发现扩展作为明显的缺口。完全 G15 实现或嵌入式功能等值的声明不从这种再利用中遵循。
 
-## Dependencies, Decisions And Resource Ownership
+## 依赖、决策与资源职责归属
 
-Intended optional dependencies (not current implemented imports):
+预选的依赖(目前尚未执行导入 )：
 
 ```text
 appserver local adapter -> AppServer framing/auth/client ports + stdlib
@@ -346,18 +150,15 @@ AppHost core -/-> local transport adapter / Product / UI
 Hosting -/-> application or protocol semantics
 ```
 
-This parent-level decision accepts a new optional deployment boundary, not a
-relaxation of the standard-library-only AppServer or product-neutral Harness.
-The local edge may consume an application-owned scope factory through an
-explicit port; it must not extract private AppService fields from AppHost.
+此父级级决策接受新的可选部署边界，而不是对标准库只使用 AppServer 或产品无关 Harness 的放松。局部边缘可通过明确的端口消耗一个应用程序拥有的作用域工厂；它不能从 AppHost 中提取私有的 AppService 字段。
 
-| Resource | Sole owner | Lifetime / location |
+| 资源 | 单曲负责方 | 生命周期/ 地点 |
 | --- | --- | --- |
-| endpoint record/key/reservation | AppServer local resource owner | injected runtime child; exact instance publication/retirement |
-| socket, auth nonce, frame queues | AppServer connection owner | one connection |
-| logical scope, controller, mailbox | AppService | attachment/control lifetime |
-| accepted operation and cleanup debt | AppService application owner | actual settlement, independent of client |
-| Session execution/transcript/assets | Product/Harness owner | canonical Session lifetime |
-| application record and writer lease | existing G13 owner | application recovery/shutdown, lease last |
-| draft and terminal state | Harnesstui/TUI | client run, private and bounded |
-| diagnostics | existing producer/sink | bounded observability retention, never protocol secrets |
+| 端点 record/key/reservation | AppServer 本地资源负责方 | 注入的运行时子项; 精确实例发布/停用 |
+| 套接字，认证非 ce，帧队列 | AppServer 连接负责方 | 一个连接 |
+| 逻辑作用域，控制器，邮箱 | AppService | 附着/控制生命周期 |
+| 已接受的操作和清理债务 | AppService 应用负责方 | 收尾，独立，客户端实际数 |
+| Session execution/transcript/assets | Product/Harness 负责方 | 规范 Session 生命周期 |
+| 应用记录与写入方租约 | 现有 G13 负责方 | 应用程序 recovery/shutdown，租约最后一个 |
+| 草案和终态 | Harnesstui/TUI | 客户端运行、私有与有界 |
+| 诊断信息 | 已存在的 producer/sink | 定界可观测性保留，永远不要协议敏感信息 |

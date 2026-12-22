@@ -1,310 +1,107 @@
-# AppHost A0 Contract Model
+# A0 · AppHost 的接口与约束
 
-> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/apphost/contract-model-a0.md)
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/apphost/contract-model-a0.md) · [译前摘编](https://github.com/chesterlincoln/loushang/blob/56a962d392b1cec9377d11419e1b65ee030e8490/docs/references/loushang-python/docs/internals/architecture/apphost/contract-model-a0.md)（机器辅助翻译）
 
-## Purpose
+## 设计目的
 
-A0.1 creates the smallest dependency-safe seam for later Product routing. A0.2
-admits immutable generations and routes exact Session candidates. A0.3 owns
-canonical live runtime bindings and embedded profile attachments. A0.4 maps an
-explicit hosted profile to AppServer-owned structural ports. None performs
-Product discovery, persistence, process launch, server protocol, or production
-composition.
+A0.1 为后期 Product 路由创建最小的依赖安全扩展接口。A0.2 承认不可变代次和路由精确 Session 候选项。A0.3 拥有规范实时运行时绑定和嵌入式配置附着。A0.4 将一个明确的托管配置映射到由 AppServer 负责的结构端口。无执行 Product 发现，持久化，进程启动，服务端协议或生产装配。
 
-## Contract Groups
+## 契约分组
 
-### Identity and discovery values
+### 标识与发现值
 
-`SessionIdentityEnvelopeV1` carries a schema version, explicit Product,
-Product compatibility identity, continuity and Session identity, plus bounded
-opaque provider and locator tokens. It carries no path, credentials, payload,
-mutable runtime state, or trust decision.
+`SessionIdentityEnvelopeV1` 搭载一个模式版本，明确 Product，Product 兼容性标识，连续性和 Session 标识，加上绑定的不透明提供商和定位符。它携带的不是路径，凭据，载荷，可变的运行时状态或信任决策。
 
-`SessionCandidateRefV1` identifies an already projected source/candidate and
-its exact revision. `SessionIdentityProjectionV1` combines the reference,
-discovery scope, candidate mode, and optional envelope. Compatibility entries
-without an envelope are `migration_required`; canonical resumable entries must
-have one. AppHost never derives a root from a scope enum.
+`SessionCandidateRefV1` 识别出一个已经预测的 source/candidate 及其准确的修订版本。`SessionIdentityProjectionV1` 结合了引用，发现作用域，候选项模式和可选消息封装。兼容性条目无消息封装为 `migration_required`；规范可回收的条目必须有一个。AppHost 从未从作用域 enum 中得到根目录。
 
-`SessionCreateRequestV1` carries the explicit Product identity for a new
-Session plus an already authenticated/admitted `creator_scope_id` and a
-trusted-boundary-minted, high-entropy `operation_id`. G12 adds optional
-`requested_continuity_id` and `requested_scope` constraints for hosted
-creation; they travel inside the same create-if-absent intent and Router checks
-the resulting canonical projection before Product factory effect. Neither
-token nor constraint is an authorization claim. The injected canonical Session
-owner uses the complete request, rooted at
-`(product_id, creator_scope_id, operation_id)`, as an idempotency identity and
-retains the mapping. After Product selection, AppHost combines the request
-with the descriptor's compatibility identity as `SessionCreateIntentV1`; the
-canonical owner atomically establishes that identity in the envelope. A
-different intent for the same key conflicts. The owner returns the same exact
-candidate/revision on recovery or retry. AppHost does not mint a path, Session
-ID, continuity ID, provider locator, or persistence authority.
-Commit-before-return cancellation or crash therefore leaves one recoverable
-durable identity rather than an orphaning retry ambiguity.
-The owner retains the mapping for the durable Session lifetime; an operation
-ID is never reused within its creator scope, and the same operation token in a
-different creator scope cannot alias the Session.
+`SessionCreateRequestV1` 为新 Session 加上已经 authenticated/admitted `creator_scope_id` 和可信任的边界 - mind，high entropy `operation_id` 搭载了明确的 Product 标识。G12 为托管的创建增加了可选的 `requested_continuity_id` 和 `requested_scope` 限制；它们在同一创造如果存在的意图内旅行，路由器在 Product 工厂副作用之前检查产生的规范投影。令牌和约束都不是授权声明。注入的规范 Session 负责方使用植根于 `(product_id, creator_scope_id, operation_id)` 的完整的请求作为幂等性标识，并保留映射。Product 选择后，AppHost 将请求与描述符的兼容性标识结合为 `SessionCreateIntentV1`；规范负责方在解剖学上确定消息封装中的标识。同一键冲突的不同意图。负责方在恢复或重试上返回同样准确的 candidate/revision。AppHost 不铸造路径，Session ID，连续性 ID，提供商定位器或持久化决定权。提交返回前取消或崩溃，因此留下一个可回收的持久化标识，而不是一个孤零零的重试模糊。负责方为持久化 Session 生命周期保留映射；操作标识在创建者作用域中从未重复使用，在不同的创建者作用域中相同的操作令牌不能别名 Session。
 
-### Product and profile values
+### Product 与配置值
 
-`ProductDescriptorV1` identifies one Product compatibility boundary and the
-profile IDs it supports. `ProfileDescriptorV1` identifies an orthogonal
-delivery profile. Both are data-only and contain no import path or callable.
+`ProductDescriptorV1` 识别一个 Product 兼容性边界和它支持的配置 IDs。`ProfileDescriptorV1` 识别出一个正交交付配置。两者都只使用数据，不含导入路径或可调用对象。
 
-`ProductRegistrationV1` pairs a descriptor with already admitted process-local
-factory/validator/importer ports and a subject-bound admission-generation
-source plus its concrete frozen `AdmissionIdentityV1` snapshot.
-`ProfileRegistrationV1` does the same for a profile factory. Trusted outer
-composition creates registrations; AppHost performs no package discovery.
+`ProductRegistrationV1` 配对为一对描述符，已经允许进程本地 factory/validator/importer 端口，并装有标的准入代次来源+其具体冻结 `AdmissionIdentityV1` 快照。`ProfileRegistrationV1` 对一个配置工厂也一样。信任的外部装配创建注册；AppHost 执行无软件包发现。
 
-### Required and provided ports
+### 所需端口与提供的端口
 
-- `SessionIdentityCatalogPortV1` lists bounded projections and opens an exact
-  candidate reference, or asks the canonical owner to mint a new candidate
-  from an explicit `SessionCreateRequestV1`.
-- `SessionCandidateLeaseV1` supports final `verify_current`, one claim, and
-  idempotent close without revealing a path or Store.
-- `ProductCandidateValidatorV1` borrows a claimed create-or-resume candidate
-  and returns a separately owned Product-opened candidate only after
-  Product/continuity validation.
-- `ProductFactoryV1` returns one scoped Product Runtime handle.
-- `ProductCompatibilityImporterV1` performs a future explicit copy-first
-  import through a canonical destination owner.
-- `ProfileFactoryV1` receives only `ProductProfileBindingV1`, a restricted
-  non-owning view with no runtime-close capability, and returns an independently
-  releasable profile lease.
-- `AdmissionGenerationSourceV1` is a borrowed subject-bound source. A later
-  catalog acceptance obtains its own independent `AdmissionGenerationLeaseV1`
-  pin; failed acquisition transfers no ownership. Before publication, it must
-  read the returned lease identity once and match generation, subject kind,
-  and subject ID exactly against the registration snapshot. A mismatch is
-  closed and rejected.
-- admission, candidate, runtime, and profile leases have owner-specific,
-  idempotent close semantics; no lease is interchangeable with another.
+- `SessionIdentityCatalogPortV1` 列出绑定的投影，并打开一个精确的候选项引用或者要求规范负责方从一个明确的 `SessionCreateRequestV1` 中薄荷一个新的候选项。
+- `SessionCandidateLeaseV1` 支持最后的 `verify_current`，一个声明和幂等的关闭而不透露一个路径或存储。
+- `ProductCandidateValidatorV1` 借用一个声称的创建或恢复候选项，并返回一个单独拥有的 Product 仅在 Product/continuity 校验之后打开的候选项。
+- `ProductFactoryV1` 返回一个范围为 Product Runtime 句柄。
+- `ProductCompatibilityImporterV1` 通过规范目的地负责方执行未来的明确复制第一导入。
+- `ProfileFactoryV1` 只收到 `ProductProfileBindingV1`，一个限制不拥有的视图，没有运行时关闭的能力，并返回一个可独立放行的配置租约。
+- `AdmissionGenerationSourceV1` 是借入的标的来源。后目录验收获得自己的独立 `AdmissionGenerationLeaseV1` 披针；获取失败时不发生所有权转移。在发布之前，它必须读出返回的租约标识一次，并匹配代次，主题类型，而主题 ID 准确对应注册快照。错配被关闭并被拒绝。
+- 准入，候选项，运行时和配置租约具有负责方特有，幂等的近语义；无租约可与另一个互换。
 
-A0.1 defines these shapes but invokes no effect-bearing operation on them.
-Catalog-input validation reads only the concrete frozen admission identity
-snapshot; trusted composition is responsible for supplying the corresponding
-already-admitted source. Validation never reads a source property and does not
-acquire or close a pin.
+A0.1 定义了这些形状，但在其上引用的不是副作用含有操作。目录输入校验只读取凝结的准入标识快照；信任的装配负责提供相应的已经获得的来源。校验从不读来源属性，也不获取或关闭一针。
 
-AppHost core imports neither AppServer nor Hosting. It also imports no Harness,
-AppService, UI, Plugin implementation, or concrete Product package; optional
-edges belong to later adapter slices.
+AppHost 核心导入既不是 AppServer，也不是 Hosting。亦为导入号，无 Harness 号，AppService 号，UI 号，Plugin 实现号或具体产品软件包号；可选边缘属于后期的适配器切片。
 
-## A0.2 Catalog And Router
+## A0.2 目录与路由器
 
-`AppHostCatalogV1` owns one active immutable admitted generation. Admission
-acquires one independent pin for every Product and profile, reads each returned
-identity exactly once, and compares generation, subject kind, and subject ID
-with the frozen registration. Publication occurs only after all pins pass.
-Mismatch, source retirement, cancellation, or invalid cleanup capability
-publishes nothing; rollback attempts every acquired pin in reverse order. A
-cleanup failure is retained as closed `cleanup_incomplete` evidence with only a
-safe primary category and debt count, never an external exception chain.
+`AppHostCatalogV1` 拥有一个活跃的不可变注册代次。准入每 Product 和配置获得一个独立披针，每个返回的标识精确读一次，并将代次对象类比较，将主题 ID 与冻结的注册比较。发布只在所有针过后出现。错配，来源停用，取消或无效的清理能力发布无；回滚尝试每一个获得的固定句柄按反序排列。清理失败作为闭合的 `cleanup_incomplete` 证据保留，只有安全的初级类别和债务计数，从不为外部的异常链。
 
-Replacement admits its new generation before an exact generation-ID CAS. A
-successful CAS routes new work only to the new immutable snapshot and retires
-the old catalog-owned pins. A private route lease owns a separate subject pin,
-so retirement cannot close, mutate, or retarget a prepared route. A
-catalog-owned base pin proves generation retention only; it never impersonates
-route drain.
+替换在准确的代次 ID CAS 之前承认其新的代次。成功 CAS 路由新作品只给新不可变快照退役老由目录负责的固定句柄。私有的路由租约拥有一个单独的主题针，因此停用不能关闭，变更，也不能重新瞄准一个准备的路由。目录型自有底针仅证明代次保留；它从不冒充路由排水管。
 
-`AppHostRouterV1` requires an explicit Product for every operation. Resume
-pins the explicit selected Product, opens one exact path-free candidate, checks
-its envelope, executes final verify and claim, then invokes only the Product
-candidate validator. Create first performs the read-only idempotency
-lookup without acquiring a current pin. Only an absent record pins the Product
-and calls create-if-absent with the descriptor compatibility identity. Recovery
-pins the current Product only after the durable candidate is found. Explicit
-migration requires a migration-only candidate and an admitted Product-owned
-importer. No branch derives a Product, imports a Product module, or invokes a
-Product/profile factory.
+`AppHostRouterV1` 每操作需要一个明确的 Product。恢复时先固定显式选择的 Product，打开唯一精确匹配且不含路径的候选项，检查其封装，完成最终校验与认领，然后只调用该 Product 的候选项校验器。创建先执行只读幂等性查找而不获取当前 pin。只有缺席的记录将 Product 和调用与描述符兼容性标识创建- if- 缺席。恢复只在找到持久化候选项后将当前 Product 标定。明确迁移需要迁移专用候选项和被接纳的由 Product 负责的导入商。无分支生成一个 Product，导入 Product 模块或引用一个 Product/profile 工厂。
 
-Success returns one independently owned implementation of the public minimal
-`PreparedProductRouteV1` protocol. It retains the opened candidate, claimed
-candidate, request lease, and exact route pin, but exposes only frozen
-descriptor/generation/binding identity plus close. A0.2
-hands out no factory or Product execution capability. Close settles those
-owners in reverse acquisition order. Failure and cancellation register every
-actually acquired unpublished owner in a Router-owned pending-cleanup registry
-before settlement; failed items remain retryable through
-`settle_pending_cleanup` and Router close, while successful items never repeat.
+成功返回一个独立拥有的实现最小公共 `PreparedProductRouteV1` 协议。它保留了开口的候选项，声称的候选项，请求租约以及准确的路由固定句柄，但只暴露了冻结的 descriptor/generation/binding 标识加近。A0.2 手无工厂或 Product 执行能力。关闭以反向购货订单结算这些负责方。失败和取消在收尾之前的路由器 -- -- 拥有 -- -- 清理注册表中注册每个实际获得但未公布的负责方；失败的项目仍然可以通过 `settle_pending_cleanup` 和路由器关闭重试，而成功的项目则永远不会重复。
 
-The AppHost-owned optional `HarnessAppHostSessionAdapterV1` integration is
-outside AppHost core. Outer
-composition explicitly binds existing `SessionDiscoverySource` identities to
-AppHost scopes; the adapter asks the existing directory owner for its bounded,
-deduplicated projection, retains the exact no-follow revision under a private
-lease, and exposes current JSONL candidates only as `migration_required`. It
-does not derive cwd/home roots, rescan a directory, create an index, or interpret
-candidate tokens as paths. A migration candidate is accepted only after a full
-pre/post stat-stable read from the same no-follow descriptor, bounded by the
-AppHost-owned `HARNESS_SESSION_SNAPSHOT_MAX_BYTES_V1` constant (8 MiB). Claim
-hands the Product sealed bytes, never a mutable descriptor or path; oversize or
-read-time mutation fails closed. Canonical create/recovery is an optional
-injected owner and remains absent by default. Every returned canonical owner is
-bound to a static close descriptor and registered in the adapter's private
-pending-cleanup registry before its projection or remaining callbacks are
-validated. A rejected return therefore remains retryable even when its first
-close fails or is cancelled, without requiring the Router to receive it. The
-adapter's close fences new calls, joins in-flight validation, and settles that
-registry; concurrent settlement joins the same attempt and retries only
-unsettled owners. Canonical delegation is absent unless explicitly injected and
-is capped by `HARNESS_SESSION_MAX_ACTIVE_CANONICAL_OPS_V1` at eight concurrent
-provider calls. Every later provider call first drains existing unpublished
-cleanup debt; if debt remains, the call fails before entering the provider.
-Since every returned raw is still adopted before validation, the concurrent
-permit bound also bounds registry strong references. The adapter itself has no
-production consumer.
+由 AppHost 负责的可选 `HarnessAppHostSessionAdapterV1` 集成位于 AppHost 核心之外。外部装配明确将已有的 `SessionDiscoverySource` 标识与 AppHost 作用域绑定；适配器向现有的目录负责方询问它的边界，减缩的投影，在私家租约下保留了确切的不跟随修订版本，并只将当前 JSONL 候选项暴露为 `migration_required`。它不生成 cwd/home 根目录，重新扫描目录，创建索引或将候选项令牌解释为路径。一个迁移候选项只有在一个完整的 pre/post Stat-stable 从相同的无后描述符读取后才能被接受，以由 AppHost 负责的 `HARNESS_SESSION_SNAPSHOT_MAX_BYTES_V1` 常数(8 MiB)为界。声明交给 Product 密封字节，绝不是可变的描述符或路径；超大小或读时变更失败时拒绝操作。规范 create/recovery 是可选注射的负责方，但默认仍然缺席。每个返回的规范负责方都会绑定在静态关闭的描述符上，并在适配器的私有待发清理注册表中注册，然后才能验证其投影或剩余的回调。因此，被拒绝的返回即使在第一次关闭失败或取消时仍然可以重新进行，而不要求路由器接收。适配器's close 隔离标记新的调用，加入飞行校验，并解决注册表；并发收尾加入了相同的尝试和重试，只有未解决的负责方。除非明确注射，否则规范委派缺席，并在8 并发提供商调用时被 `HARNESS_SESSION_MAX_ACTIVE_CANONICAL_OPS_V1` 封顶。以后每一次提供商调用首先排出现有未公布的清理债务；如果债务仍然存在，则调用在进入提供商之前失败。由于每个返回的原始仍然在校验之前被采用，并发许可绑定也约束了注册表强引用。适配器型机车本身没有生产使用方。
 
-On POSIX, descriptor close has an inherently ambiguous error boundary: the
-kernel may have released the descriptor even when `close(2)` reports failure.
-The private descriptor owner atomically relinquishes its integer before the
-syscall. It records the failed attempt but never retries that integer, avoiding
-accidental close of a subsequently reused descriptor number.
+在 POSIX 上，描述符 close 有一个内在模糊的错误边界：即使 `close(2)` 报告失败时，内核也可能已经释放了描述符。私有描述符负责方在解剖学上在 syscall 之前放弃它的整数。它记录是失败的尝试，但从来没有重试那样的整数，避免了意外地关闭一个后来再利用的描述符号码。
 
-## A0.3 Live Binding And Embedded Profile
+## A0.3 实时绑定与嵌入式配置
 
-`AppHostRuntimeV1` owns one `AppHostRouterV1`, one canonical live-binding
-registry, and the supplied catalog. Public create/resume attachment calls first
-enter a runtime admission fence. Resume opens the exact request-bound candidate
-and derives the complete key before current catalog acquisition. Create keeps
-its A0.2 lookup-first rule: a recovered durable candidate derives its key
-without current admission, while an absent idempotency record acquires a
-provisional current runtime bundle before create-if-absent.
+`AppHostRuntimeV1` 拥有一个 `AppHostRouterV1`，一个规范实时绑定注册表，供应的目录。公用 create/resume 附着调用先输入一个运行时准入隔离标记。恢复打开准确的与请求绑定的候选项，并在当前目录获取之前获得完整的键。创建保存它的 A0.2 查找第一个规则：一个回收的持久化候选项生成它的键而不包含当前准入，而一个缺席的幂等性记录则在创建 - if - acident 之前获得一个临时的当前运行时绑定。
 
-The registry linearizes each binding key once. The first caller installs an
-owner task and constructs one scoped Product Runtime; concurrent callers shield
-and join that task. A waiter then validates its own final candidate through the
-binding's retained validator. A recovered create caller releases any
-provisional current bundle before using the existing binding. Failed
-construction is removed rather than cached, and cancellation cannot abandon a
-published attachment: the owner operation finishes, closes that exact
-attachment, and re-raises cancellation.
+注册表将每个绑定键线性化一次。第一个调用方安装了一个负责方任务，并构造了一个范围 Product Runtime；并发调用方屏蔽并加入该任务。服务员然后通过绑定保留的校验器验证自己的最终候选项。一个回收的创建调用方在使用现有的绑定之前释放任何临时的当前绑定。失败的构造被移除而不是缓存，取消不能放弃一个已公布的附着：负责方操作完成，关闭这个精确的附着，并重提取消。
 
-An absent-key build retains a full-generation runtime bundle containing a
-separate exact Product pin and a separate exact pin for every supported profile
-factory. This is distinct from the catalog's base pins. Catalog replacement may
-retire those base pins, but an existing binding can still validate and attach
-only through its immutable retained Product/profile callbacks. It never consults
-or falls forward to the new generation.
+一个缺键架构保留一个全代次运行时绑定，其中包含一个单独的精确的 Product 披针和每个支持的配置工厂的单独精确的披针。这与目录的底针不同。目录替换器可能退役这些底针，但现有的绑定仍然只能通过它的不可变保留 Product/profile 回调来验证和附加。它从不咨询，也不向新的代次倾斜。
 
-The Product factory borrows a frozen opened-candidate view. Its returned runtime
-must expose the exact binding key, one non-owning `ProductProfileBindingV1`, and
-an idempotent native-async close descriptor. A selected profile factory borrows
-only that frozen view. Its returned lease must state the exact profile ID,
-provide a non-owning `profile_binding`, and close idempotently. The public
-`AppHostSessionLeaseV1` exposes only descriptor/generation/key/profile identity,
-the borrowed profile binding, and close; it cannot close the Product Runtime.
+Product 工厂借用了一个冻结的开口候选项视图。它返回的运行时必须暴露准确的绑定键，一个非拥有的 `ProductProfileBindingV1` 和一个幂等的原生异步关闭的描述符。选定的配置工厂只借到冻结的视图。其返回的租约必须状态精确的配置 ID，提供非拥有的 `profile_binding`，并近亲。公共 `AppHostSessionLeaseV1` 只曝光 descriptor/generation/key/profile 标识，借来的配置绑定，并关闭；它不能关闭 Product Runtime。
 
-Every attachment has a monotonic private token. Close and stale repeat-close
-release only that exact attachment. Profile detach never closes a live Runtime;
-only explicit Session close or process shutdown fences attachment admission,
-waits already admitted validation/profile work, closes all profile leases, then
-closes the scoped Product Runtime. The full-generation bundle is released only
-after runtime close succeeds. An unresolved dependent close fences prerequisite
-release and remains retryable.
+每个附着都有单调的私有令牌。关闭和过期重复关闭的释放精确的附着。配置拆卸从不关闭一个实时的 Runtime；只有明确的 Session 关闭或进程关闭隔离标记附着准入，等待已经获准的 validation/profile 工作，关闭所有配置租约，然后关闭范围 Product Runtime。完整的代次绑定只有在运行时关闭成功后才会发布。尚未解决的依赖性关闭隔离标记先决条件释放，仍然可以重试。
 
-`AppHostShutdownBudgetV1` supplies finite overall and per-phase monotonic
-deadlines. Concurrent shutdown callers join one operation. The phases fence and
-drain runtime admission, close bindings, close Router cleanup, then close the
-catalog only when every dependency has settled. A timed-out phase remains
-owned by its task; a later shutdown retries or rejoins it. The bounded
-`AppHostShutdownReportV1` records closed phase identifiers only. It never treats
-process, transport, Session persistence, or Product evidence as interchangeable.
+`AppHostShutdownBudgetV1` 总供应量有限，每阶段单体供应量为截止时间。并发关闭调用方加入一个操作。隔离标记阶段和排水运行时准入阶段，关闭绑定，关闭路由器清理阶段，然后每依赖个阶段都收尾下来后，才关闭目录阶段。阶段仍为其任务所有；稍后的关闭重试或重新加入。仅限值 `AppHostShutdownReportV1` 记录关闭的阶段标识符。它从未将进程，传输，Session 持久化或 Product 证据视为可互换。
 
-Product, profile, Session, and cleanup callbacks execute without AppHost owner
-locks held. A context-propagated runtime callback-domain fence rejects recursive
-attach, Session close, pending-cleanup, or process-close calls on the same
-runtime before they can wait on themselves.
+Product，配置，Session 和清理回调执行时没有 AppHost 负责方锁持有。上下文推广的运行时回调领域隔离标记拒绝递归附体，Session 关闭，待发清理或进程关闭调用在同一运行时上，他们才能等待自己。
 
-## A0.4 Hosted Binder
+## A0.4 托管绑定器
 
-`loushang.appserver.ports` owns the immutable generic
-`AppServerProductPortsV1` wiring bundle and its authority-free Session identity.
-This is a contract-only AppServer slice: it contains no protocol, AppService,
-listener, connection, authentication, framing, transport, or daemon runtime.
-The generic Session, Work, projection, and optional interaction type parameters
-preserve the concrete structural types selected by a later AppService contract;
-the bundle is not a `dict`, `Any`, generic command, or lifecycle owner.
+`loushang.appserver.ports` 拥有不可变通用的 `AppServerProductPortsV1` 布线绑定及其决定权无关 Session 标识。这是一个契约专用 AppServer 切片：它包含没有协议，AppService，监听器，连接，认证，分帧，传输或者守护进程运行时。通用 Session、Work、投影和可选的相互作用类型参数保留后期 AppService 契约所选择的具体结构类型；绑定不是 `dict`、`Any`、通用命令或生命周期负责方。
 
-The optional `loushang.apphost.hosted` module is the sole AppServer consumer.
-`AppHostHostedBinderV1` borrows an `AppHostRuntimeV1` and selects one explicit
-hosted profile ID. That profile's outer integration factory maps the Product
-runtime view into `AppServerProductPortsV1`. The binder checks exact
-Product/continuity/Session identity, returns an owned hosted attachment, and
-otherwise closes the attachment before returning a closed
-`profile_unavailable` failure. It never invokes the structural ports, parses an
-App protocol, constructs AppService, or owns transport state. Neither AppHost's
-core facade nor AppServer imports this optional edge.
+可选的 `loushang.apphost.hosted` 模块是唯一的 AppServer 使用方。`AppHostHostedBinderV1` 借用一个 `AppHostRuntimeV1`，并选择一个明确的托管配置 ID。配置的外侧集成工厂将 Product 运行时视图映射为 `AppServerProductPortsV1`。绑定器检查精确的 Product/continuity/Session 标识，返回一个拥有的托管附着，否则在返回一个关闭的 `profile_unavailable` 失败之前关闭附着。它从未引用结构端口，解析一个 App 协议，构造 AppService 或拥有传输状态。AppHost 的核心外观接口和 AppServer 都无法导入此可选边。
 
-## Immutable Catalog Input
+## 不可变目录输入
 
-`AppHostCatalogInputV1` accepts one bounded tuple of Product registrations and
-one bounded tuple of profile registrations for exactly one generation. It
-rejects:
+`AppHostCatalogInputV1` 接受一个 Product 注册的绑定 Tiple 和一个配置注册的绑定 Tiploe for 精确一个代次。它拒绝接受以下情况：
 
-- empty or malformed generation and contract identities;
-- non-tuple or oversized registration inputs;
-- duplicate Product or profile IDs;
-- registration admission identity snapshots declared for another generation;
-- registration admission identity snapshots whose subject does not match the
-  descriptor kind and identity;
-- Product references to profiles absent from the same snapshot; and
-- incompatible contract versions.
+- 空或变形的代次和契约标识；
+- 非圆形或超大小的注册输入；
+- 重复 Product 或配置 IDs；
+- 注册准入标识快照为另一个代次申报；
+- 注册准入标识快照，其对象与描述符型和标识不匹配；
+- Product 引用至配置不在同一快照中；与
+- 不兼容的契约版本。
 
-The validated object remains an input value, not a registry. It has no lookup,
-replacement, mutation, retirement, default, or factory invocation behavior.
-Its admission sources are borrowed. A0.2 must acquire a distinct owned pin for
-each accepted registration before publication and compare the returned
-lease's concrete identity exactly with the frozen registration snapshot.
-Mismatch, retirement during acquire, failure, or cancellation publishes
-nothing and closes any returned pin; rejection leaves every source with
-trusted outer composition.
+经验证的对象仍为输入值，而非注册表。它没有查找，替换，变更，停用，默认或工厂调用行为。它的准入来源是借来的。A0.2 必须在发布之前为每个被接受的注册获得一个明显的自有标针，并将返回的租约的具体标识与被冻结的注册快照进行精确的比较。获取期间如出现不匹配、停用、失败或取消，则不发布任何信息，并关闭已返回的所有固定句柄；拒绝让每个来源带有可信任的外部装配。
 
-## Borrow And Ownership Semantics
+## 借用与所有权语义
 
-Every effectful step is non-consuming. `claim` returns a separately owned
-claimed candidate while the request lease stays caller-owned. The Product
-validator borrows that claimed candidate and returns a separately owned opened
-candidate. The Product factory borrows the opened candidate and returns a
-separately owned scoped runtime. The profile factory receives only the
-runtime's non-owning profile binding and returns an independently owned profile
-lease.
+每个有效的步骤都是不消耗的。`claim` 返回一个单独拥有的声称的候选项，而请求租约则保持调用方负责。Product 校验器借用者主张候选项，并返回一个单独拥有的打开的候选项。Product 工厂借用了打开的候选项，并返回一个单独拥有的运行时范围。配置工厂只接收运行时的非拥有的配置绑定，并返回独立拥有的配置租约。
 
-On success, failure, or cancellation the caller closes acquired values once in
-reverse order. A callee never closes a borrowed input; a failed or cancelled
-callee settles its unpublished partial resources and returns no owned output.
-The live registry alone closes the scoped runtime. A profile lease cannot close
-or otherwise impersonate that owner.
+在成功时，失败或取消关闭调用方以反向顺序一次获取值。被调用者从不关闭借来的输入；失败或被取消的被调用者会结算其未公布的部分资源并返回未拥有的输出。仅活注册表就关闭了范围运行时。配置租约不能关闭或冒充负责方。
 
-## Validation Rules
+## 校验规则
 
-- stable identifiers use lowercase ASCII letters/digits plus `._-`, start with
-  a letter or digit, and are bounded to 128 characters;
-- opaque lookup tokens are bounded ASCII token-alphabet values; Session,
-  continuity, operation, generation, locator, candidate, and revision tokens
-  are never interpreted directly as filesystem operands;
-- operation IDs contain at least 22 token characters; trusted boundaries mint
-  at least 128 bits of entropy and never reuse one within a creator scope;
-- collections are exact immutable tuples, bounded, duplicate-free, and retain
-  their caller-declared order;
-- registration effect ports expose class-defined native-async methods;
-  validation inspects descriptors statically and never executes a property or
-  dynamic attribute hook;
-- validation reads no environment, cwd, home, filesystem, registry, network,
-  clock, random source, or Product module.
+- 稳定的标识符使用小写 ASCII letters/digits + `._-`，从一个字母或数字开始，并绑定在 128 字符上；
+- 不透明查找令牌为 ASCII 令牌 - alphabet 值；Session，连续性，操作，代次，定位器，候选项和修订版本令牌从未被直接解释为文件系统操作符；
+- 操作 IDs 至少包含 22 令牌字符；相信边界薄荷至少 128 位元的，在创建者作用域中从未再使用过；
+- 收集是准确的不可变拖拉、绑定、无重复，并保留其调用方宣布的顺序；
+- 注册副作用端口暴露自定义的原生异步方法；校验静态检查描述符，从不执行属性或动态属性钩子；
+- 校验读作没有环境，cwd，home，文件系统，注册表，网络，时钟，随机来源或 Product 模块。
 
-## Failure And Observation Boundary
+## 失败与观测结果边界
 
-`AppHostFailureCategory` is a closed cross-Product routing/lifecycle taxonomy.
-`InvalidAppHostContractError` retains only a bounded stable field name and a
-closed `InvalidAppHostContractReason`; base error text is derived only from its
-closed category. No public constructor accepts a free-form message, and no
-exception preserves a rejected value or arbitrary reason payload.
-`AppHostObservationV1` contains only bounded component, transition, identity,
-generation, and closed failure fields. It contains no message, details, path,
-environment, Product payload, or authorization claim.
+`AppHostFailureCategory` 是一种封闭的跨产品 routing/lifecycle 分类法。`InvalidAppHostContractError` 只保留一个有界限的稳定字段名称和一个封闭的 `InvalidAppHostContractReason`；碱性错误文本仅来源于其关闭的类别。没有公共架构师接受自由形式消息，也没有异常保留一个被拒绝的值或任意的理由载荷。`AppHostObservationV1` 只包含边框组件，状态转换，标识，代次以及关闭的失败字段。它包含没有消息，细节，路径，环境，Product 载荷或授权声明。

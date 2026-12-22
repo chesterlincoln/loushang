@@ -1,71 +1,52 @@
-# Loushang AppHost Architecture
+# AppHost 应用宿主架构
 
-> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/apphost/README.md)
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/apphost/README.md) · [译前摘编](https://github.com/chesterlincoln/loushang/blob/56a962d392b1cec9377d11419e1b65ee030e8490/docs/references/loushang-python/docs/internals/architecture/apphost/README.md)（机器辅助翻译）
 
-## Accepted Resume Contract
+## 会话恢复契约
 
-AppHost retains one canonical Product binding and its final close owner. Resume readiness is an internal Product state within that binding.
+AppHost 保留唯一的规范 Product 绑定，以及负责最终关闭该绑定的对象。恢复就绪情况属于该绑定内的 Product 内部状态。
 
-Related Resume contracts
-[ARD-004](../decisions/accepted/ARD-004-resume-history-and-current-authority.md),
-[ARD-005](../decisions/accepted/ARD-005-resume-continuation-commit.md), and
-[ARD-006](../decisions/accepted/ARD-006-hosted-resume-readiness-and-admission.md).
-Acceptance does not establish writable release or performance readiness.
+相关恢复契约 [ARD-004](../decisions/accepted/ARD-004-resume-history-and-current-authority.md)，[ARD-005](../decisions/accepted/ARD-005-resume-continuation-commit.md)和 [ARD-006](../decisions/accepted/ARD-006-hosted-resume-readiness-and-admission.md)。该设计获接受并不意味着可写版本已具备发布条件或性能已达标。
 
-## Scope
+## 适用范围
 
-AppHost is the Product-neutral process-local composition root for admitted
-Products. It gives the logical Platform Host one physical owner without making
-Harness, Hosting, AppServer, AppService, or a concrete Product own the others.
+AppHost 是进程内的装配根，负责装配已获准的 Product，且不依赖特定的 Product。它为逻辑上的平台宿主指定唯一的物理归属，Harness、Hosting、AppServer、AppService 和各具体 Product 之间仍保持独立。
 
-AppHost is a sibling Architecture Scope and initially remains in the main
-`loushang` distribution. A separate distribution requires independent demand
-and a later packaging decision.
+AppHost 是与其他模块平级的架构范围，初期仍随 `loushang` 主包分发。只有出现独立需求，并在后续作出打包决策后，才会单独分发。
 
-## Composition
+## 组件装配
 
-1. an immutable admitted Product/profile catalog and explicit router;
-2. request-bound, revision-pinned Session candidate routing and explicit
-   Product-owned compatibility import;
-3. one canonical live Product Runtime binding per Session identity;
-4. orthogonal embedded delivery-profile composition; and
-5. optional hosted and serialized-launch adapters.
+1. 不可变的已准入 Product 与配置目录，以及显式路由器；
+2. 与请求绑定并固定修订版本的 Session 候选项路由，以及由 Product 负责的显式兼容性导入；
+3. 每个 Session 标识只对应一个存活的规范 Product Runtime 绑定；
+4. 独立的嵌入式交付配置装配；与
+5. 可选的托管适配器和序列化启动适配器。
 
-A203 places complete shared client connection configuration in the existing
-optional `client_preferences` owner, reusing the original Harness Config atomic
-writer. The preference SQLite table and connection JSON/serialization lock keep
-their separate existing protocols. Code retains request/platform policy and
-public reexports; this adds no core facade or runtime construction. See the
-[accepted connection-state design](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/key-designs/client-connection-state-convergence.md).
+A203 将完整共享的客户端连接配置置于现有的可选 `client_preferences` 负责方中，重用原 Harness 配置原子写入方。偏好 SQLite 表和连接 JSON/serialization 锁保持各自独立的现有协议。代码保留 request/platform 策略和公开再导出；此处不添加核心外观接口或运行时构造。参见 [已接受连接状态设计](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/key-designs/client-connection-state-convergence.md)。
 
-A205 adds complete same-object managed command run/close/probe/native retirement
-within the optional integration family. Existing managed owners retain actual IO;
-Code keeps qualification, selection, presentation and UI/Runner bindings. No new
-core facade, command instance or Task engine is introduced. See the
-[managed lifetime design](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/key-designs/managed-command-lifecycle-convergence.md).
+A205 在可选的集成家族中添加了完全相同对象管理的命令 run/close/probe/native 停用。现有管理的负责方保留实际 IO；代码保存资格，选择，呈现和 UI/Runner 绑定。没有引入新的核心外观接口，命令实例或任务引擎。参见 [受管生命周期设计](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/key-designs/managed-command-lifecycle-convergence.md)。
 
-## Owns
+## 负责的事项
 
-- AppHost Product/profile contract vocabulary;
-- immutable admitted catalog projection and explicit Product routing;
-- canonical process-local Product Runtime binding identity and lifetime;
-- deployment-profile selection and binding;
-- process-level admission fencing and ordered Product Runtime release; and
-- optional outward hosted/launcher adapters when separately accepted.
+- AppHost Product/profile 契约词汇；
+- 不可变接纳目录投影和明确 Product 路由；
+- 规范进程本地 Product Runtime 绑定标识和生命周期；
+- 部署配置选择和绑定；
+- 进程级准入围栏和排序 Product Runtime 释放；与
+- 当单独接受时，可选择向外 hosted/launcher 适配器。
 
-## Does Not Own
+## 不负责的事项
 
-- Product kernels, Product policy, prompts, tools, resources, or presentation;
-- Harness Runtime Profile, Capability, Plugin, Session, Transcript, Blob, Work,
-  Policy, Approval, or Sandbox implementations;
-- cwd, home, `$LOUSHANG_HOME`, Session store, or filesystem discovery;
-- AppServer listener, transport, connection, authentication, or framing;
-- AppService membership, subscription, presenter, or aggregate semantics;
-- Hosting process, endpoint, containment, or service-instance mechanisms;
-- UI rendering, clipboard/image capture, logs, traces, or artifact storage; or
-- implicit Product selection or same-attempt owner fallback.
+- Product 内核、Product 策略、提示词、工具、资源或呈现；
+- Harness Runtime 配置，能力，Plugin，Session，Transcript，Blob，Work，策略，审批或 Sandbox 执行；
+- cwd，家用，`$LOUSHANG_HOME`，Session 存储或文件系统发现；
+- AppServer 监听器，传输，连接，认证或分帧；
+- AppService 成员关系，订阅，介绍者或集合语义；
+- Hosting 进程，端点，封装或服务实例机制；
+- UI 渲染，clipboard/image 捕获，日志，痕迹或交付物存储；或
+- 隐含的 Product 选择或相同尝试负责方回退。
 
-## Dependency Boundary
+## 依赖边界
 
 ```text
 Product package integration -> AppHost contracts
@@ -84,86 +65,31 @@ AppHost core -/-> Harness / Hosting / AppServer / AppService / concrete Product
 AppHost optional application -> AppService + AppServer client contract
 ```
 
-Optional edges may not be introduced through the core facade merely for
-convenience. Concrete Product imports occur only in trusted outer composition,
-after Product/OEM admission, never through a derived module name.
+可选边缘不能仅仅为了方便而通过核心外观接口引入。具体产品导入只在信任的外装配中出现，在 Product/OEM 准入之后，从未通过衍生的模块名称出现。
 
-## Core Invariants
+## 核心不变量
 
-1. Every route carries an explicit `product_id`; AppHost never guesses or
-   silently falls back.
-2. A Session Identity Envelope is routing input, not authority. The selected
-   Product validates the finally claimed candidate and continuity before
-   factory effect. New Sessions begin from an explicit Product request and the
-   canonical Session owner mints and atomically establishes their identity.
-3. AppHost receives path-free candidate references. Discovery owners choose
-   cwd/user-global scopes and retain exact source revisions.
-4. Create and resume have different first linearization points. Resume derives
-   its complete binding key from the envelope before registry lookup. Create
-   first looks up an existing idempotency record. If absent, it pins the
-   explicit current Product and performs create-if-absent; then it branches on
-   the newly known key. An existing compatible binding closes any provisional
-   current pin and joins only its retained generation; a fenced binding fails;
-   only an absent binding may validate/build using the current compatible pin.
-5. Catalog generations are immutable. Replacement fences new pins while old
-   Session bindings retain their exact admission/content generation.
-6. Product identity and delivery profile are orthogonal.
-7. Exactly one live binding owns a Product Runtime for one
-   `(product_id, continuity_id, session_id)` key; profile/mux attachments are
-   leases over a non-owning profile view, not runtime owners.
-8. Python factories and live handles never cross a process boundary.
-9. Cleanup evidence is owner-specific: Product detach, AppServer drain,
-   Hosting process exit, and durable Session persistence cannot synthesize one
-   another.
-10. A0.1 performs validation only. A0.2 may invoke only admission, Session
-    candidate, Product validator, importer, and cleanup ports; it never invokes
-    a Product factory or profile factory. Only A0.3's private runtime path may
-    invoke them.
-11. The optional Harness integration receives exact source bindings from outer
-    composition.
-    It never derives a path from cwd/home scope, treats a candidate token as a
-    path, or creates a second Session index.
-12. The Coding-owned G8 adapter joins PLC9C5 Product/native Worker activation
-    to AppHost without moving Worker policy into AppHost; the route remains
-    default-dark.
-13. The optional Harness integration seals at most 8 MiB from one no-follow
-    descriptor. It accepts only an unchanged pre/post full stat snapshot and
-    claimed reads use immutable bytes rather than the descriptor or path.
-14. Failed unpublished Router cleanup remains Router-owned and retryable;
-    `settle_pending_cleanup` and Router close join it without exposing owners.
-15. The optional Harness integration independently fences its own calls and
-    adopts every raw canonical candidate before projection validation. Rejected
-    returns remain adapter-owned until `settle_pending_cleanup` or adapter close
-    joins their successful settlement; the Router need never observe the raw
-    return.
-16. A POSIX descriptor owner relinquishes its descriptor number before calling
-    `close(2)`. A post-effect or otherwise ambiguous close error is recorded as
-    cleanup evidence, but that integer is never retried because the kernel may
-    already have released and reused it.
-17. Canonical delegation is default-dark and bounded to eight concurrent
-    provider calls. Before starting another call, the adapter drains prior
-    unpublished cleanup debt; unresolved debt rejects the call before the
-    provider runs. Together, the fence and limit bound retained malformed raw
-    owners without weakening adopt-before-validation.
-18. An existing live key validates and attaches only through its retained
-    generation bundle. Catalog replacement cannot redirect it to a new
-    validator, runtime factory, or profile factory.
-19. Runtime close precedes release of its Product/profile generation bundle.
-    An unresolved dependent closer fences every prerequisite owner; retry
-    resumes at the exact debt rather than synthesizing release.
-20. A0.4 carries AppServer-owned typed structural ports but does not call them.
-    Port behavior, logical detach, protocol, listener, and transport ownership
-    remain outside AppHost.
-21. Main promotion, explicit route activation, omitted-owner change, and
-    Current-owner deletion are separate decisions. None is inferred from
-    another, and a valid G9 retention decision may keep Current.
-22. G10 may activate only through the exact installed canary command. Its
-    ephemeral identity cannot read or write user Sessions, and a successful
-    canary cannot authorize normal-session migration or Current deletion.
-23. G12 hosted create carries optional requested continuity and discovery
-    scope in the existing create-if-absent request. Router checks both against
-    the canonical projection before a Product factory effect; callers that omit
-    the fields retain the A0 create contract.
-24. The optional G12 application owner fences and closes AppService before
-    AppHost Runtime shutdown, then settles Product-factory construction debt.
-    It is absent from the core facade and grants no transport or process owner.
+1. 每个路由都带有明确的 `product_id`；AppHost 从不猜测或悄悄倒回。
+2. 一个 Session 标识消息封装是路由输入，而不是决定权。选定的 Product 验证了工厂副作用之前最后索赔的候选项和连续性。新会话从一个明确的 Product 请求开始，规范 Session 负责方薄荷和解剖法确定它们的标识。
+3. AppHost 接收无路径候选项引用。发现负责方选择 cwd/user - 全球作用域，并保留准确的来源修订版本。
+4. 创建和恢复有不同的第一个线性化点。恢复的完整绑定键来源于注册表查找之前的消息封装。创建先查看已有的幂等性记录。如果缺席，它会固定明显的 Product，并进行创建如果缺席；然后是分支在新发现的键上。若已有兼容的绑定，则关闭所有临时固定句柄，只加入该绑定保留的代次；栅栏绑定失败；只有缺席的绑定可以使用当前兼容的标注 validate/build。
+5. 目录代次为不可变。替换隔离标记新针，而老 Session 绑定则保留其准确的 admission/content 代次。
+6. Product 标识和交付配置为正交形。
+7. 一个活绑定拥有一个 Product Runtime，一个 `(product_id, continuity_id, session_id)` 键；profile/mux 附着在非拥有的配置视图上是租约，而不是运行时负责方。
+8. Python 工厂和 Live 句柄从不跨越进程边界。
+9. 清理证据是负责方特有：Product 拆卸，AppServer 排水，Hosting 进程退出和持久化 Session 持久化不能相互合成。
+10. A0.1 只执行校验。A0.2 只能调用准入、Session 候选项、Product 校验器、导入商和清理端口；它从不引用 Product 工厂或配置工厂。只有 A0.3 的私有运行时路径可以引用它们。
+11. 可选 Harness 集成从外装配接收到准确的来源绑定。它从未从 cwd/home 作用域中获取路径，将候选项令牌作为路径来对待或者创建第二个 Session 指数。
+12. 由 Coding 负责的 G8 适配器加入 PLC9C5 Product/native Worker 激活到 AppHost 不将 Worker 策略移动到 AppHost；路由仍为默认不启用。
+13. 可选的 Harness 集成封存最多为 8 MiB，来自一个不跟随描述符。它只接受一个不变的 pre/post 完整 stat 快照，并声称读取使用不可变字节而不是描述符或路径。
+14. 未公布的路由器清理仍为路由器 -- -- 拥有和可重试；`settle_pending_cleanup` 和路由器在不暴露负责方的情况下紧密地加入。
+15. 可选 Harness 集成独立隔离标记其自己的调用并采用投影校验之前的每个原始规范候选项。被拒绝的返回仍为适配器负责，直到 `settle_pending_cleanup` 或适配器关闭加入其成功的收尾；路由器不需要观察原始返回。
+16. POSIX 描述符负责方在拨打 `close(2)` 前放弃其描述符号码。后副作用或其他模棱两可的近错误被记录为清理证据，但该整数从未被重试，因为内核可能已经释放并重新使用。
+17. 规范委派为默认不启用，以8个并发提供商调用为界。在开始另一个调用之前，适配器排出以前未公布的清理债务；未解决的债务拒绝提供商运行之前的调用。隔离标记和极限约束合在一起，保留了不正确的原始负责方而不削弱采用前校验。
+18. 现有的活键只能通过其保留的代次绑定来验证和附加。目录替换不能重定向到新的校验器，运行时工厂或配置工厂上。
+19. Runtime 关闭在它的 Product/profile 代次绑定的释放之前。一个未解决的依赖性更接近隔离标记的每个先决条件负责方；重试恢复了确切的债务，而不是合成释放。
+20. A0.4 搭载由 AppServer 负责的有类型的结构端口，但不搭载调用。端口行为，逻辑解析，协议，监听器和传输职责归属仍保留在 AppHost 之外。
+21. 主提升，明文路由激活，省略负责方变更和 Current 负责方删除分别是决策。没有从另一个假设，有效的 G9 保留决策可能保留 Current。
+22. G10 只能通过精确安装的金丝雀命令激活。它的 ephemeral 标识不能读写用户会话，成功的金丝雀也不能授权普通的会话迁移或 Current 删除。
+23. G12 托管创建在现有的创建-if-absent 请求中带有可选请求的连续性和发现作用域。路由器在 Product 工厂副作用之前对规范投影进行核对；省略字段的调用方保留 A0 创建契约。
+24. 可选的 G12 应用程序负责方隔离标记，并在 AppHost Runtime 关闭前关闭 AppService，然后结算 Product 工厂架构债务。它不在核心外观接口中，因此没有给予传输或进程负责方。
