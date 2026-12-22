@@ -1,22 +1,18 @@
-# ARD-005: Source-Aware SQLite v3
+# ARD-005 · 支持多来源记录的 SQLite v3 存储
 
-> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/ontology/ARD-005-source-aware-sqlite-v3.md)
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/ontology/ARD-005-source-aware-sqlite-v3.md) · [译前摘编](https://github.com/chesterlincoln/loushang/blob/56a962d392b1cec9377d11419e1b65ee030e8490/docs/references/loushang-python/docs/internals/architecture/ontology/ARD-005-source-aware-sqlite-v3.md)（机器辅助翻译）
 
-## Context
+## 背景
 
-ARD-003 introduced mapped-source materialization and ARD-004 made each selected
-source input content-addressed. The Memory projection adapter could preserve
-those contracts, but the SQLite v2 layout stored only Fact-backed origins and
-no source-input vector. It therefore rejected every source-aware snapshot.
+ARD-003 引入的映射来源物化和 ARD-004 使每个选定的来源输入按内容寻址。记忆投影适配器可以保存这些契约，但 SQLite v2 布局只存储了以 Fact 为后端的起源，没有来源输入向量。因此，它拒绝每感知来源快照。
 
-That rejection prevented silent lineage loss, but it left the implemented
-multi-source runtime without a durable restart and backup path.
+这种拒绝防止了无声的世系丧失，但它使已执行的多来源运行时没有持久化重启和备份路径。
 
-## Decision
+## 设计决策
 
-### 1. Replace v2 with one v3 format
+### 1. 将 v2 替换为一个 v3 格式
 
-The only supported SQLite physical format is now:
+现在唯一支持的 SQLite 物理格式是：
 
 ```text
 storage_format         = loushang.ontology.sqlite
@@ -24,13 +20,11 @@ storage_format_version = 3
 storage_layout         = source-aware-projection
 ```
 
-There is no v2 reader, writer, migration command, or dual-format compatibility
-path. These stores are not deployed legacy state; old development files are
-recreated explicitly.
+没有 v2 读取器，写入方，迁移命令或双格式的兼容性路径。这些存储没有部署遗留的状态；旧的开发文件被明确重制。
 
-### 2. Persist exact materialization cuts
+### 2. 持久化精确的物化数据截面
 
-`projection_source_inputs` stores one row per selected binding:
+`projection_source_inputs` 存储每选定绑定个行：
 
 ```text
 binding_id
@@ -40,47 +34,35 @@ payload_digest
 coverage
 ```
 
-These rows reconstruct the exact `SourceInputCut` vector. Observable source
-heads remain runtime freshness observations and are not persisted as projection
-state.
+这些行重建精确的 `SourceInputCut` 向量。可观察的来源头仍为运行时新鲜度观测结果头，不作为投影状态坚持。
 
-### 3. Persist every origin without inference
+### 3. 逐项持久化来源，禁止推断
 
-Projection object, property, and link rows store:
+投影对象、属性和链接行存储：
 
 ```text
 origin_kind = fact | source | schema_default
 origin_json = strict kind-specific JSON
 ```
 
-The JSON field is not a second generic provenance model. Its accepted fields
-are fixed by `origin_kind` and decoded into exactly one of `FactOrigin`,
-`SourceOrigin`, or `SchemaDefaultOrigin`. Extra, missing, malformed, or
-kind-incompatible fields fail store validation.
+JSON 字段不是第二个通用来源信息模型。其接受的球场由 `origin_kind` 固定，并解码为 `FactOrigin`，`SourceOrigin` 或 `SchemaDefaultOrigin` 的准确之一。额外，缺失，畸形或类型不兼容的字段失败存储校验。
 
-`fact_id` remains a nullable projection convenience for Fact-backed properties
-and links. It must agree with `FactOrigin`; source-backed values carry no
-`fact_id`.
+`fact_id` 仍然是 Fact-后置属性和链接的无效投影便利。它必须同意 `FactOrigin`；来源后置值不包含 `fact_id`。
 
-### 4. Preserve atomic snapshot semantics
+### 4. 保护原子快照语义
 
-Whole-snapshot replacement deletes and inserts source cuts, objects,
-properties, links, and metadata in one `BEGIN IMMEDIATE` transaction. Snapshot
-reconstruction reads all tables in one read transaction. A failed replacement
-leaves the prior installed snapshot and Fact journal unchanged.
+整体快照替换删除并插入来源切片，对象，属性，链接和元数据在1`BEGIN IMMEDIATE` 事务中。快照重建将一个中的全部表读作事务。一个失败的替换使得先前安装的快照和 Fact 日志没有变化。
 
-Startup validation rebuilds the public `ProjectionSnapshot`. Its existing
-invariants then verify that:
+启动校验重建公众 `ProjectionSnapshot`。其现有的不变量随后证实：
 
-- every `SourceOrigin` references a selected source cut;
-- every `FactOrigin` references a selected Fact ID;
-- every `SchemaDefaultOrigin` matches the installed schema identity;
-- schema shape, endpoints, value types, and required constraints remain valid.
+- 每个 `SourceOrigin` 引用一个选定的来源切；
+- 每个 `FactOrigin` 引用一个选定的 Fact ID；
+- 每个 `SchemaDefaultOrigin` 匹配已安装的模式标识；
+- 模式形状，端点，值类型以及所需的限制仍然有效。
 
-## Consequences
+## 影响与取舍
 
-- Memory and SQLite now implement the same source-aware projection contract.
-- Restart and SQLite backup preserve exact cuts and all origin kinds.
-- v2 files are rejected without modification.
-- The physical schema remains a disposable serving projection, not a business
-  mutation authority or provenance event store.
+- 内存和 SQLite 现在执行相同的感知来源投影契约。
+- 恢复和 SQLite 备份保存精确的切和所有起源种类。
+- v2 文件未经修改即被否决。
+- 物理模式仍然是一次性服务投影，而不是商业变更决定权或来源信息事件存储。

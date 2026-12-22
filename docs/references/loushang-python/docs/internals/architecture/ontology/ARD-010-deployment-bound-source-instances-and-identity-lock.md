@@ -1,37 +1,31 @@
-# ARD-010: Deployment-Bound Source Instances And Identity Lock
+# ARD-010 · 部署绑定的来源实例与身份锁定
 
-> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/ontology/ARD-010-deployment-bound-source-instances-and-identity-lock.md)
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/ontology/ARD-010-deployment-bound-source-instances-and-identity-lock.md) · [译前摘编](https://github.com/chesterlincoln/loushang/blob/56a962d392b1cec9377d11419e1b65ee030e8490/docs/references/loushang-python/docs/internals/architecture/ontology/ARD-010-deployment-bound-source-instances-and-identity-lock.md)（机器辅助翻译）
 
-## Context
+## 背景
 
-ARD-008 v1 locks one compiled Schema and its Adapter manifests, then selects
-binding IDs. ARD-009 adds a separately retained immutable Identity Crosswalk.
-The two-source ERP plus maintenance reference scenario exposed the remaining
-deployment ambiguity:
+ARD-008 v1 锁一个编译的 Schema 及其适配器的表，然后选择绑定 IDs。ARD-009 增加了一个单独保留的不可变标识 Crosswalk。2 - 来源 ERP 加维护引用方案暴露了剩余的部署模糊性：
 
-- an Adapter manifest identifies compatible software, not a concrete ERP,
-  maintenance, warehouse, province, or city instance;
-- a binding ID alone does not say which concrete source instance it reads;
-- the Profile does not prove which Crosswalk bytes were selected;
-- checking only `crosswalk.deployment_id` in Product code is not a deployment
-  compatibility contract.
+- 适配器清单识别兼容软件，而不是具体 ERP，维护、仓库、省或城市实例；
+- 单绑定标识没有说明其写入的来源实例具体；
+- 配置无法证明选择了哪个 Crosswalk 字节；
+- 检查 Product 代码中的 `crosswalk.deployment_id` 不是一个部署兼容性契约。
 
-There is no deployed Ontology Profile compatibility obligation. Preserving v1
-would create two incomplete ways to describe the same greenfield selection.
+没有部署 Ontology 配置兼容性义务。保留 v1 将创造两种不完全的方法来描述同一个绿地选择。
 
-## Decision
+## 设计决策
 
-### 1. Replace Profile v1 with v2 directly
+### 1. 将配置 v1 直接替换为 v2
 
-The only accepted format becomes:
+唯一公认的格式是：
 
 ```text
 loushang.ontology.deployment-profile/v2
 ```
 
-There is no v1 reader, alias, migration, or dual constructor.
+没有 v1 读取器，别名，迁移或双重构造器。
 
-Profile v2 contains:
+配置 v2 包含：
 
 ```text
 deployment_id
@@ -43,12 +37,11 @@ fact_store_ref
 projection_store_ref
 ```
 
-The former top-level `enabled_binding_ids` is removed. Its information is now
-owned by source-instance selections rather than duplicated.
+原顶级 `enabled_binding_ids` 被移除。其信息现在为来源实例选择所拥有，而不是复制。
 
-### 2. Bind concrete source instances to Adapter bindings
+### 2. 将具体来源实例与适配器绑定关联
 
-Each immutable `SourceInstanceSelection` contains:
+每个不可变 `SourceInstanceSelection` 包含：
 
 ```text
 source_instance_id
@@ -56,20 +49,13 @@ adapter_id
 ordered binding_ids
 ```
 
-A source-instance ID is unique within one Profile. Every selection names one
-locked Adapter and at least one binding declared by that Adapter. A binding can
-be selected by exactly one source instance in this first whole-snapshot design;
-selecting the same binding against several instances would require a distinct
-binding-instance input coordinate and is deferred.
+来源实例 ID 在一个配置内是独一无二的。每个选择名称中，一个锁定的适配器，至少一个适配器宣布的绑定。在第一个整体快照设计中，绑定可以由一个来源实例精确选择；将相同的绑定与若干实例相选，需要不同的绑定实例输入坐标并推迟。
 
-The union of all selected binding IDs is the enabled binding set. Every locked
-Adapter must contribute at least one selected binding. Source endpoints,
-credentials, database paths, and client objects remain Product configuration;
-the source-instance ID is only their stable deployment coordinate.
+所有选中的绑定 IDs 的结合是启用的绑定集。每个锁定的适配器必须至少贡献一个选中的绑定。来源端点、凭据、数据库路径和客户端对象仍为 Product 配置；来源实例 ID 只是它们稳定的部署坐标。
 
-### 3. Lock immutable Crosswalk identity and content
+### 3. 锁定不可变的 Crosswalk 标识及内容
 
-`IdentityCrosswalkArtifactLock` independently records:
+`IdentityCrosswalkArtifactLock` 独立记录：
 
 ```text
 identity_namespace
@@ -77,50 +63,34 @@ revision
 content_digest
 ```
 
-`lock_identity_crosswalk(...)` derives it from canonical Crosswalk JSON. Profile
-validation receives the detached `IdentityCrosswalkSnapshot` selected by the
-Product host and checks:
+`lock_identity_crosswalk(...)` 来源于规范 Crosswalk JSON。配置校验接收 Product 宿主所选择的已分离的 `IdentityCrosswalkSnapshot` 并检查：
 
-- lock presence or absence agrees;
-- Crosswalk deployment ID equals Profile deployment ID;
-- namespace, revision, and content digest each match;
-- every Crosswalk entry refers to a selected source-instance/binding pair.
+- 锁的存在或缺席同意；
+- Crosswalk 部署 ID 等于配置部署 ID；
+- 命名空间，修订版本和内容摘要各对齐；
+- 每个 Crosswalk 条目指的是一个选中的来源 instance/binding 对。
 
-The lock is optional so a deployment with no Product source, or an Adapter
-whose source already supplies accepted canonical IDs, need not invent an empty
-identity system. When a lock exists, exact snapshot bytes must be supplied for
-validation.
+锁是可选的，所以一个没有 Product 来源的部署或者一个适配器，其来源已经提供被接受的规范 IDs，不需要发明一个空的标识系统。当锁存在时，必须为校验提供精确的快照字节。
 
-### 4. Keep validation detached and non-executable
+### 4. 校验保持独立，不执行代码
 
-`validate_deployment_profile(...)` still receives values, not loaders. It
-validates exact Schema, Adapter, source-instance, and Crosswalk selections and
-returns canonical enabled `SourceBinding` values. It does not:
+`validate_deployment_profile(...)` 仍然得到值，而不是加载器。它验证准确的 Schema，适配器，来源实例和 Crosswalk 选择并返回规范启用的 `SourceBinding` 值。它没有：
 
-- resolve source-instance IDs into endpoints or credentials;
-- instantiate Adapter code;
-- open source or Ontology stores;
-- mutate, query, or review identity state;
-- activate or switch a deployment.
+- 将来源实例 IDs 解为端点或凭据；
+- 即时适配器代码；
+- 打开来源或 Ontology 存储；
+- 变更，查询或评审标识状态；
+- 激活或切换一个部署。
 
-Product constructs concrete Adapters with the source instance and immutable
-resolver that passed validation, then reads detached mapped snapshots.
+Product 用经过校验的来源实例和不可变解析器构造了适配器具体，然后读作已分离的映射的快照。
 
-### 5. Define the reproducibility boundary without claiming a global transaction
+### 5. 明确可复现性边界，不承诺全局事务
 
-The Profile digest proves the selected Schema, Adapter manifests, source
-instances, bindings, Crosswalk, and opaque store references. A
-`MaterializationCut` proves the exact Fact selection and resolved mapped source
-payloads. Product must retain the Profile, Crosswalk, and resulting Projection
-cut together as deployment evidence.
+配置摘要证明了所选的 Schema，适配器清单，来源实例，绑定，Crosswalk 和不透明存储引用。`MaterializationCut` 证明了准确的 Fact 选择并解析了映射的来源载荷。Product 必须保留配置，Crosswalk，由此投影切合为部署证据。
 
-Projection does not import Deployment or Identity, and `MaterializationCut`
-does not duplicate Profile or Crosswalk fields. There is no atomic transaction
-across external source databases. Consistency comes from immutable artifact
-selection, Adapter-local snapshot reads, exact mapped-payload digests, and
-explicit source revision coordinates.
+投影不重复导入部署或标识，`MaterializationCut` 不重复配置或 Crosswalk 字段。外部来源数据库没有原子事务。一致性来自不可变交付物选择，适配器局部快照读数，精确地映射到载荷摘要以及清晰的来源修订版本坐标。
 
-## Dependency Direction
+## 依赖方向
 
 ```text
 identity -----------------------------> Foundation JSON
@@ -133,27 +103,19 @@ schema / source / facts / projection / query / storage -X-> identity
 deployment -X-> Product endpoints, credentials, Adapter implementations
 ```
 
-Identity remains a lower-level immutable contract. Deployment may validate an
-Identity artifact; Identity does not depend back on Deployment.
+标识仍然是下级的不可变契约。部署可验证一个标识交付物；标识并不依赖于部署。
 
-## Consequences
+## 影响与取舍
 
-- the same Adapter package can be selected for distinct bureau source
-  instances without treating its manifest as an endpoint;
-- a Profile now records which binding belongs to which source instance;
-- Crosswalk content drift is detected independently from its human revision;
-- an identity entry for an unselected instance or binding cannot leak into the
-  deployment selection;
-- v1 JSON fails explicitly instead of being interpreted with incomplete
-  semantics;
-- Profile validation still does not prove source availability or replace
-  Adapter output conformance.
+- 同一适配器软件包可选入不同的来源实例局，而不将其清单视为端点；
+- 现为配置的记录，绑定属于来源实例；
+- Crosswalk 内容漂移独立于它的人类修订版本探测；
+- 未选择的实例或绑定的标识条目不能漏入部署选择；
+- v1 JSON 明显失败，而不是用不完整的语义来解释；
+- 配置校验仍然不能证明来源可用性或者替换适配器输出符合性。
 
-## Relationship To Earlier Decisions
+## 与其他决策的关系
 
-- The Profile pins the Crosswalk identity. The Product owns mutable matching and review state.
-  ownership of mutable matching and review state.
-- ARD-004 and ARD-005 remain authoritative for mapped source cuts, operational
-  origins, freshness, and SQLite projection persistence.
-- ARD-006 remains authoritative for Product-hosted Adapter execution and
-  detached output conformance.
+- 配置号钉上 Crosswalk 标识。Product 拥有可变配对和可变配对的评审状态. 职责归属和评审状态。
+- ARD-004 和 ARD-005 仍为权威，用于映射来源切割图，操作源头，新鲜度和 SQLite 投影持久化。
+- ARD-006 为 Product 托管适配器执行和已分离的输出符合性保留权威。

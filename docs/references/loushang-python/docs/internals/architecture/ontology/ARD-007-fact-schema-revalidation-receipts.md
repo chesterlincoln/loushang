@@ -1,40 +1,26 @@
-# ARD-007: Fact Schema Revalidation Receipts
+# ARD-007 · 事实在新模式下的重新校验凭据
 
-> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/ontology/ARD-007-fact-schema-revalidation-receipts.md)
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/ontology/ARD-007-fact-schema-revalidation-receipts.md) · [译前摘编](https://github.com/chesterlincoln/loushang/blob/56a962d392b1cec9377d11419e1b65ee030e8490/docs/references/loushang-python/docs/internals/architecture/ontology/ARD-007-fact-schema-revalidation-receipts.md)（机器辅助翻译）
 
-## Context
+## 背景
 
-Fact v2 binds each immutable record to a complete `SchemaIdentity`. This prevents
-accidental cross-schema use, but it also means an old Fact selection cannot be
-silently presented to a newer schema even when stable semantic IDs would make
-the selected data compatible.
+Fact v2 将每个不可变记录绑在一个完整的 `SchemaIdentity` 上。这可以防止意外的交叉模式使用，但也意味着旧的 Fact 选择不能默默地呈现给较新的模式，即使稳定的语义 IDs 能使选定的数据兼容。
 
-Changing old Fact payloads in place would violate append-only authority.
-Allowing the materializer to ignore schema versions would discard the identity
-boundary established by ARD-004. Treating every schema-diff `breaking` label as
-a data-migration failure is also too coarse: an API-name rename is breaking for
-generated clients but safe for Facts that already use stable semantic IDs.
+更改旧的 Fact 载荷将违反仅附加的决定权。允许物化器忽略模式版本会丢弃 ARD-004 建立的标识边界。将每个模式差异 `breaking` 标签作为数据处理迁移失败也是太粗糙了：API-name 重命名正在突破生成的客户端，但对于已经使用稳定语义 IDs 的事实来说是安全的。
 
-## Decision
+## 设计决策
 
-### 1. Revalidate an exact detached Fact selection
+### 1. 重新校验精确选定的独立 Fact 集合
 
-`revalidate_fact_selection(selection, source_schema, target_schema)` is a pure
-operation. It first proves that the selected Facts target the complete source
-schema identity and that the source selection still materializes correctly.
-It then creates only an in-memory identity-rebound view and validates that view
-through the normal target materializer.
+`revalidate_fact_selection(selection, source_schema, target_schema)` 是纯操作。它首先证明了所选的事实瞄准完整的来源模式标识，来源选择仍然正确实现。然后它只生成一个内存中标识重排的视图，并通过正常的目标物化器验证视图。
 
-The original Fact records, FactStore, schema, and installed projection are never
-modified.
+最初的 Fact 记录，FactStore，模式以及安装的投影从未被修改过。
 
-Schema package lineage must match. A namespace change is blocked. Different
-schema content under the same complete identity is invalid and must be released
-under a new version.
+Schema 软件包沿袭关系必须匹配。命名空间变更被屏蔽了。同一完整标识下的不同模式内容无效，必须在新版本下释放。
 
-### 2. Record a content-addressed receipt
+### 2. 记录内容寻址的回执
 
-The immutable `FactSchemaRevalidationReceipt` contains:
+不可变 `FactSchemaRevalidationReceipt` 包含：
 
 ```text
 source and target SchemaIdentity
@@ -46,27 +32,19 @@ accepted | blocked status
 deterministic diagnostics
 ```
 
-The selection digest covers sequence numbers, canonical Fact v2 documents,
-watermark, valid time, and recorded time. The receipt digest is SHA-256 over the
-canonical receipt JSON.
+选择摘要包含序列号，规范 Fact v2 文档，水印，有效时间以及录制时间。回执摘要型为 SHA-256 型，高于规范回执 JSON。
 
-An accepted receipt has no diagnostics. A blocked receipt has at least one
-diagnostic and cannot authorize materialization.
+一个被接受的回执没有诊断信息。被封锁的回执至少有一个诊断，不能授权物化。
 
-### 3. Require the receipt at target materialization
+### 3. 要求目标物化提供回执
 
-Without a receipt, the existing exact-schema check remains unchanged. With an
-accepted receipt, materialization verifies target identity and content,
-selection identity, selection content, Fact IDs, watermark, and both temporal
-coordinates before accepting source-schema Facts.
+没有回执，现有的精确模式检查保持不变。以接受的回执，物化验证目标标识和内容，选择标识，选择内容，Fact IDs 水印以及接受来源模式事实前的两个时间坐标。
 
-The installed `MaterializationCut` records `fact_revalidation_digest`; SQLite
-v3 persists it. `FactOrigin` continues to reference the original immutable Fact
-ID, not a synthetic rewritten record.
+已安装的 `MaterializationCut` 记录 `fact_revalidation_digest`；SQLite v3 坚持下去。`FactOrigin` 继续到引用的原不可变 Fact ID，而不是合成重写记录。
 
-### 4. Use side-by-side upgrade, not in-place mutation
+### 4. 并行保留新旧版本完成升级，避免原地变更
 
-This contract supports the safe first workflow:
+此契约支持安全的第一个工作流程：
 
 ```text
 old FactStore + old installed projection remain readable
@@ -80,5 +58,4 @@ old FactStore + old installed projection remain readable
                     Product/deployment verifies before switching
 ```
 
-If revalidation or target projection fails, no old state has changed. The
-deployment-level switch is outside Ontology and remains a later decision.
+如果重新验证或目标投影失败，则没有旧的状态改变。部署关卡开关位于 Ontology 之外，仍为后期的决策。

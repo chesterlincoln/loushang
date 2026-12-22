@@ -1,43 +1,29 @@
-# ARD-012: Authority-Aware Action Planning And Product-Hosted Write-Back
+# ARD-012 · 按状态归属规划操作并由产品执行回写
 
-> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/ontology/ARD-012-authority-aware-action-planning-and-product-hosted-write-back.md)
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/ontology/ARD-012-authority-aware-action-planning-and-product-hosted-write-back.md) · [译前摘编](https://github.com/chesterlincoln/loushang/blob/56a962d392b1cec9377d11419e1b65ee030e8490/docs/references/loushang-python/docs/internals/architecture/ontology/ARD-012-authority-aware-action-planning-and-product-hosted-write-back.md)（机器辅助翻译）
 
-## Context
+## 背景
 
-The pre-Phase-2 Ontology runtime could describe operational state, materialize
-one immutable read snapshot, and explain whether each value was source-backed,
-ontology-owned, or derived. It could not change that state through a published
-semantic Action.
+前阶段 2 Ontology 运行时可以描述操作状态，实现一个不可变读作快照，并解释每个值是来源后置，本体学拥有，还是衍生。它不能通过一个已出版的语义 Action 来改变这种状态。
 
-Treating every Action as object CRUD would break the authority boundary already
-accepted by ARD-003:
+将每个 Action 作为对象 CRUD 将打破 ARD-003 已经接受的权限边界：
 
-- an ontology-owned note may be committed as a Fact;
-- an ERP-owned budget must be requested from the ERP through a Product adapter;
-- a derived risk score must be recomputed, not edited;
-- an accepted external request is not proof that a later read projection
-  contains the requested value.
+- 本体自有的注解可作为 Fact 执行；
+- 必须在 ERP 至 Product 适配器之间请求 ERP-owned 预算；
+- 得出的风险分数必须重算，而不是编辑；
+- 一个接受的外部请求并不能证明后读投影包含所请求的值。
 
-The first Action decision therefore needs to establish planning, concurrency,
-idempotency, authorization, execution, acknowledgement, and reconciliation
-boundaries before adding code. It must reuse existing Schema identity,
-Deployment Profile v2, `MaterializationCut`, Fact commit, and source-binding
-contracts without inventing a distributed transaction.
+因此，第一个 Action 决策在添加代码之前需要建立规划，并发，幂等性，授权，执行，确认和核对边界。它必须在不发明分布式事务的情况下重新使用现有的 Schema 标识，部署配置 v2，`MaterializationCut`，Fact 提交和来源绑定契约。
 
-## Decision
+## 设计决策
 
-### 1. Put published Action semantics in the compiled Schema
+### 1. 在编译后的 Schema 中声明对外发布的 Action 语义
 
-`ActionDefinition` is versioned semantic metadata. Phase 2 adds it to the Schema
-draft and `CompiledOntologySchema`, so it is content-addressed inside
-`OntologyPackageArtifact` and selected by the existing Schema lock in
-Deployment Profile v2.
+`ActionDefinition` 是版本的语义元数据。阶段 2 在 Schema 草案和 `CompiledOntologySchema` 中添加了它，所以它是按内容寻址在 `OntologyPackageArtifact` 内部，由部署配置 v2. 中现有的 Schema 锁选择
 
-There will not be a second mutable Action catalog or registry beside the
-compiled Schema. Phase 2 directly replaces the undeployed schema v3 contract
-with `loushang.ontology.schema/v4`; there is no v3 compatibility reader.
+在编译的 Schema 之外，不会有第二个可变的 Action 目录或注册表。阶段 2 直接将未部署的模式 v3 契约替换为 `loushang.ontology.schema/v4`；没有 v3 兼容性读取器。
 
-The first format is deliberately narrow:
+第一个格式刻意缩小：
 
 ```text
 ActionDefinition
@@ -50,24 +36,15 @@ ActionDefinition
   description
 ```
 
-The action and every referenced target use package-local stable semantic IDs.
-Parameters use the existing Ontology value types. The compiler validates the
-target object type, property, parameter, and value-type agreement. The action
-does not override the property's `StateAuthority`.
+动作和每个被引用的目标使用软件包局部稳定的语义 IDs。参数使用现有的 Ontology 值类型。编译器验证目标对象类型，属性，参数和值类型协议。动作并不凌驾于房产的 `StateAuthority`。
 
-The first effect vocabulary contains only `SetProperty` on one existing object.
-Object creation/deletion, property clearing, link mutation, multiple effects,
-arbitrary expressions, embedded HTTP, SQL, shell, and Python are deferred.
-This is enough to prove both writable authority paths without designing a
-general workflow language.
+第一个副作用词汇只包含一个现存对象上的 `SetProperty`。对象 creation/deletion，财产清理，链接变更，多效，任意表达，嵌入式 HTTP，SQL，Shell 和 Python 被推迟。这足以在不设计一般工作流程语言的情况下，证明两种可写决定权路径。
 
-### 2. Make Action planning pure and snapshot-guarded
+### 2. 使用纯函数规划 Action，并通过快照校验
 
-The implemented `loushang.ontology.action` package accepts immutable values and
-returns an immutable plan. It does not open stores, call APIs, write databases,
-evaluate identity credentials, or execute tools.
+已执行的 `loushang.ontology.action` 软件包接受不可变值并返回一个不可变计划。它不打开存储，调用 APIs，写入数据库，评价标识凭据或执行工具。
 
-An `ActionRequest` conceptually contains:
+一个 `ActionRequest` 概念中包含：
 
 ```text
 deployment_id
@@ -86,19 +63,9 @@ valid_from
 recorded_at
 ```
 
-The guard identifies the exact projection against which the user, service, or
-Agent chose the action. `built_at` is not part of the semantic guard. The
-planner requires one matching immutable `ProjectionSnapshot` and the detached
-`FactSelection` that exactly reproduces its Fact IDs, watermark, `valid_at`, and
-`recorded_at`. The selection supplies any predecessor Fact envelope needed to
-preserve lineage without giving the planner a Store. The planner validates the
-target and arguments and emits an `ActionPlan` with a canonical `plan_digest`.
-A mismatched Schema, projection version, cut, Fact selection, object type,
-parameter, or target fails explicitly; the planner never silently replans
-against newer state. Explicit `valid_from` and `recorded_at` values keep Fact
-planning deterministic and free from a hidden wall clock.
+保护机制识别出用户服务或 Agent 选择动作时所选择的确切投影。`built_at` 不是语义保护机制的一部分。规划器需要一个匹配的不可变 `ProjectionSnapshot` 和已分离的 `FactSelection`，它们完全复制它的 Fact IDs，水印，`valid_at` 和 `recorded_at`。选择提供任何前身 Fact 消息封装保存世系所需的，而不给规划器存储。规划器验证目标与参数，并用规范 `plan_digest` 发出一个 `ActionPlan`。不匹配的 Schema，投影版本，切，Fact 选择，对象类型，参数或目标明显失败；规划器从不默不作声地针对新状态重新计划。明确 `valid_from` 和 `recorded_at` 值保持 Fact 规划确定性，并免去隐藏的墙钟。
 
-The accepted target contains one of two mutually exclusive effects:
+公认的目标包括两个相互排斥的效果之一：
 
 ```text
 OntologyFactEffect
@@ -114,94 +81,45 @@ SourceWriteRequirement
   semantic SetProperty intent
 ```
 
-Phase 2 implements only `OntologyFactEffect`. A published source-backed Action
-fails with `source_backed_action_unsupported`; `SourceWriteRequirement` is not
-present as a placeholder public class. Derived properties fail as non-writable.
+阶段 2 只执行 `OntologyFactEffect`。已发布的以来源为后端的 Action 与 `source_backed_action_unsupported` 失败；`SourceWriteRequirement` 不作为占位公共阶层出现。衍生属性失败为不可写入。
 
-Planning uses the exact validated Deployment Profile v2 selection and enabled
-`SourceBinding` values to resolve a source-backed property to one concrete
-source instance and binding. Zero or multiple matching enabled bindings fail.
-The request locks the Profile content digest so the same deployment ID cannot
-silently change routing beneath an idempotency key. The plan contains no
-endpoint, credential, database handle, or executable adapter object.
+规划使用精确验证的部署配置 v2 选择，使 `SourceBinding` 值能够解决一个来源备份属性到一个具体来源实例和绑定。0或多个匹配启用绑定失败。请求锁的配置内容摘要，所以同一个部署 ID 不能默默地在幂等性键下方的变更路由。计划包含没有端点，凭据，数据库句柄或可执行文件适配器对象。
 
-### 3. Route strictly by the target property's StateAuthority
+### 3. 严格按目标属性的 StateAuthority 路由
 
-The property referenced by the Action effect determines the route:
+Action 副作用引用的属性决定路由：
 
-- `ontology-owned` produces exactly one `OntologyFactEffect`;
-- `source-backed` produces exactly one `SourceWriteRequirement`;
-- `derived` is rejected as non-writable.
+- `ontology-owned` 产生一个 `OntologyFactEffect`；
+- `source-backed` 产生一个 `SourceWriteRequirement`；
+- `derived` 作为不可写而被拒绝。
 
-The authority of object existence may differ from the property authority. For
-example, a source-backed ERP project may have an ontology-owned review note.
-Setting the review note still follows the property and commits a Fact.
+对象存在的决定权可能不同于属性决定权。例如，由来源支持的 ERP 项目可能有一个本体学拥有的评审注释。设置评审音符仍然跟随该属性，提交 Fact。
 
-The first slice has one effect and therefore one primary authority. A future
-multi-effect Action must not be accepted until a separate decision defines
-cross-authority ordering and partial failure. It must not claim database-level
-atomicity across Ontology and external systems.
+第一个片段有一个副作用，因此有一个初级决定权。在单独的决策定义交叉决定权顺序和部分失败之前，不得接受未来的多副作用 Action。它不能跨越 Ontology 和外部系统声明数据库级原子性。
 
-### 4. Commit ontology-owned effects as guarded Fact batches
+### 4. 通过带条件检查的 Fact 批次提交本体负责的变更
 
-The Fact effect uses the current immutable Fact model and an idempotent
-`FactBatch`. Its batch identity is deterministically scoped by deployment,
-action, and request ID; reusing that identity with different content remains a
-conflict.
+Fact 副作用使用当前的不可变 Fact 模型和一个幂等的 `FactBatch`。其批次标识的范围由部署、动作和请求标识确定；用不同的内容重用标识，仍然是冲突。
 
-Normal Fact ingestion remains unconditional. Action execution, however,
-atomically compares the plan's `expected_fact_watermark` and commits its
-Fact batch. A caller-side read followed by an ordinary commit is not sufficient
-because it creates a time-of-check/time-of-use race. Phase 2 therefore adds an
-explicit guarded Fact commit operation to both Memory and SQLite rather than
-pretending `commit_fact_batch(...)` supplies optimistic concurrency. Existing
-same-content replay and same-ID content conflict are evaluated before the
-watermark guard, so a recovered request can retrieve its prior result after the
-journal has advanced.
+正常的 Fact 摄入量仍然是无条件的。然而 Action 执行，在解剖学上比较了计划的 `expected_fact_watermark` 和提交的 Fact 批次。调用方随同普通的提交读取的侧面是不够的，因为它创造了 check/time - 使用时间竞态。阶段 2 因此在记忆和 SQLite 中都增加了一个明确的守护 Fact 提交操作，而不是假装 `commit_fact_batch(...)` 供应乐观的并发。现存的同内容回放和同-ID 内容冲突在水印保护机制之前被评价，因此一个恢复的请求可以在日志推进后检索到之前的结果。
 
-An accepted Fact commit is durable semantic state. It does not mutate the
-installed Projection. Materialization and atomic Projection replacement remain
-a separate read-model refresh, and refresh failure leaves the previous
-Projection installed and observably stale.
+被接受的 Fact 提交是持久化语义的状态。它不会变更安装的投影。物化和原子投影的替换仍为单独的读模型刷新，刷新失败则离开之前的投影安装，并可以注意过期。
 
-### 5. Execute source-backed effects only in Product-hosted adapters
+### 5. 外部来源的变更仅由 Product 托管的适配器执行
 
-Ontology emits a detached semantic requirement. A Product-hosted write adapter
-translates it to the vendor operation, whether the concrete integration uses an
-application API, a supported direct database write, or another governed
-transport. Ontology does not distinguish those transports and never imports
-their clients.
+Ontology 发出一个已分离的语义要求。Product 托管写适配器将其转换为供应商操作，无论是具体集成使用应用程序 API，还是支持的直接数据库写法，还是另一个被治理的传输。Ontology 没有区分这些运输，从不导入它们的客户端。
 
-The selected binding and source instance provide routing. The write adapter
-must bind `expected_source_revision` to a source-native conditional-write or
-equivalent concurrency mechanism. If it cannot enforce the precondition, the
-first source-backed slice is not safe to publish as writable and must reject
-execution. A successful API or database acknowledgement means only that the
-external system accepted the command; it does not mutate Ontology Facts or the
-Projection.
+所选的绑定和来源实例提供了路由。写入适配器必须将 `expected_source_revision` 绑定在来源原生有条件的写法或等效的并发机制上。如果它不能执行先决条件，第一个由来源支持的切片不能安全地作为可写文件发布，必须拒绝执行。一个成功的 API 或数据库确认只意味着外部系统接受了命令；它不会变更 Ontology 事实或投影。
 
-A source route is not writable merely because its read binding owns the
-property. A future Adapter manifest format must explicitly declare a stable
-write capability for the Action, binding, and semantic target, including
-conditional-write and idempotency support. The capability is covered by the
-Adapter manifest digest already locked by the Profile. The planner emits its
-`write_capability_id`, and the Product write adapter must present the same
-manifest. The current read-only `SourceAdapterManifest` v1 declares no write
-capabilities, so it authorizes no source-backed Action and is not widened by
-this decision.
+来源路由不能仅仅因为其读作的绑定拥有财产而写入。未来的适配器清单格式必须为 Action，绑定和语义目标明确声明一个稳定的写法能力，包括有条件的写法和幂等性支持。能力被配置已经锁定的适配器清单摘要覆盖。规划器发出它的 `write_capability_id`，Product 写适配器必须呈现相同的清单。当前的只读 `SourceAdapterManifest` v1 宣布不写入能力，因此它授权不写入以来源为后端的 Action，并且不会被这个决策拓宽。
 
-The changed value becomes observable only after the Product read adapter reads
-a later immutable source snapshot and the ordinary materialization path installs
-a Projection whose `MaterializationCut` includes that source revision.
+只有在 Product 读适配器读作后不可变来源快照，普通物化路径安装投影，其 `MaterializationCut` 包括该来源修订版本后，更改的值才成为可观测值。
 
-### 6. Bind authorization to the exact plan, outside Ontology
+### 6. 在 Ontology 外将授权绑定到具体计划
 
-`policy_requirement_ref` is an opaque semantic requirement, not an embedded
-policy language. Product supplies authenticated actor context and invokes its
-policy/approval boundary. Ontology does not authenticate actors, load policy,
-manage credentials, or grant capabilities.
+`policy_requirement_ref` 是一种不透明语义的要求，而不是嵌入式策略语言。Product 用品认证执行主体上下文并引用其 policy/approval 边界。Ontology 不认证参与者，加载策略，管理凭据或授予能力。
 
-The order is:
+命令为：
 
 ```text
 read guarded Projection
@@ -216,46 +134,29 @@ Product policy / approval decision bound to plan_digest
 guarded Fact commit OR Product-hosted source write
 ```
 
-Execution accepts a stable authorization-decision reference that covers the
-exact plan digest. A decision for one plan cannot authorize another plan after
-arguments, target, route, or projection coordinates change. Product must also
-enforce object visibility and action discovery before exposing sensitive data
-to an untrusted caller.
+执行接受一个包含准确计划摘要的稳定的授权决策引用。参数，目标路由或投影坐标变更后，一个计划的决策不能授权另一个计划。Product 还必须强制执行对象可见度和动作发现，然后才能将敏感数据暴露给一个不信任的调用方。
 
-### 7. Separate request idempotency, execution receipt, and observation
+### 7. 区分请求幂等性、执行回执和观测结果
 
-The canonical request digest covers deployment and exact Profile digest,
-Schema, Action, request ID, actor context reference, target, arguments, and
-Projection guard. Within one deployment and Action:
+规范请求摘要涵盖部署和准确配置摘要，Schema，Action，请求标识，执行主体上下文引用目标，参数和投影保护机制。在一个部署和 Action 之内：
 
-- the same request ID and digest returns the same durable execution record;
-- the same request ID with another digest fails as an idempotency conflict;
-- changing the guard for a retry requires a new request ID.
+- 相同的请求标识和摘要返回相同的持久化执行记录；
+- 与另一个摘要相同的请求标识失败为幂等性冲突；
+- 更改保护机制的重试需要一个新的请求标识。
 
-Product owns the durable Action execution ledger because it owns authorization,
-external effects, and process recovery. FactStore does not become a generic
-Action-run log, and ProjectionStore remains a disposable read model.
-HarnessWork may be selected by Product as the durable executor/evidence host,
-but it is optional and shares only stable references; Ontology does not import
-HarnessWork types.
+Product 拥有持久化 Action 执行台账，因为它拥有授权，外部效应和进程恢复。FactStore 并没有成为通用的 Action 运行日志，ProjectionStore 仍然是一次性的读取模型。HarnessWork 可以被 Product 选为持久化 executor/evidence 宿主，但它是可选的，只共享稳定的引用；Ontology 不为导入 HarnessWork 类型。
 
-The minimum execution acknowledgement is one of:
+最小执行确认是：
 
-- `accepted`: the guarded Fact commit succeeded, or the external endpoint
-  accepted the idempotent command;
-- `rejected`: execution definitely did not accept the effect;
-- `unknown`: the caller cannot prove whether the external effect occurred.
+- `accepted`：被守卫的 Fact 提交成功或外部的端点接受幂等的命令；
+- `rejected`：执行绝对没有接受副作用；
+- `unknown`：调用方无法证明外部的副作用是否发生。
 
-An external `accepted` acknowledgement is never reported as observed Ontology
-state. Reconciliation is a separate comparison against a later Projection cut
-and reports `observed`, `not_observed`, or `unknown`. An `unknown` external
-result must not be blindly retried under a new idempotency key. Safe retry uses
-the same key only when the external adapter can preserve its semantics;
-otherwise the Product reconciles or requests manual resolution.
+外部的 `accepted` 确认从未报告为观测到的 Ontology 状态。核对是和后来的投影剪切和报告 `observed`，`not_observed` 或 `unknown` 的单独比较。`unknown` 外部的结果在新幂等性键下不得盲目重试。安全重试只有在外部适配器能够保存其语义时才使用相同的键；否则，Product 调节或请求手动解析。
 
-### 8. Keep the dependency direction one-way
+### 8. 保持依赖方向单向
 
-The accepted future dependency direction is:
+公认的未来依赖方向是：
 
 ```text
 ontology.action ---------------------> schema + projection read/model
@@ -268,53 +169,32 @@ ontology.action -X-> Product implementation, vendor SDK, network, database
 ontology        -X-> harness, harnesswork, method, agent
 ```
 
-No existing Ontology package depends on `ontology.action`. In particular,
-Schema, Facts, Source, Projection, Query, Storage, Package, and Deployment stay
-below it. Product remains the composition root.
+现有 Ontology 软件包不取决于 `ontology.action`。特别是 Schema，事实，来源，投影，查询，存储，软件包和部署留在它下面。Product 仍然是装配根。
 
-## Failure Contract
+## 失败处理契约
 
-- invalid Action definition, request, value, target, authority, or route fails
-  before authorization or effect execution;
-- a changed Projection guard fails as stale rather than replanning silently;
-- an ontology-owned watermark mismatch commits no Action Fact;
-- a source revision precondition failure is rejected, not accepted as a local
-  overlay;
-- an external timeout or lost acknowledgement is `unknown`, not success;
-- Action execution never writes Projection tables directly;
-- materialization or Projection replacement failure cannot undo an accepted
-  Fact or external effect and cannot make the old Projection claim freshness;
-- derived properties cannot be changed by routing through another authority.
+- 无效的 Action 定义，请求，值，目标，决定权或路由在授权或副作用执行之前失败；
+- 更改后的投影保护机制作为过期失败，而不是静默地重新规划；
+- 本体自有水印不匹配提交，不匹配 Action Fact；
+- 来源修订版本先决条件失败被否决，不接受为本地叠加；
+- 外部超时或丢失的确认是 `unknown`，不成功；
+- Action 执行从不直接写投影表；
+- 物化或投影替换失败不能取消一个被接受的 Fact 或外部副作用，也不能使旧的投影声明新鲜度；
+- 衍生属性不能被路由通过另一个决定权更改。
 
-## Consequences
+## 影响与取舍
 
-- one published Action has portable semantic meaning while deployment selects
-  its concrete source route;
-- API and direct-database integrations can share the same Ontology contract
-  without placing connector code in Ontology;
-- ontology-owned and source-backed writes have different commit mechanics but
-  the same planning, authorization-binding, idempotency, and acknowledgement
-  concepts;
-- write success, read-model refresh, and semantic observation remain distinct;
-- the first implementation can be tested without a workflow engine, policy
-  engine, environmental package, or external vendor connector.
+- 一个已公布的 Action 具有可移植语义意义，而部署则选择其具体来源路由；
+- API 和直接数据库集成可以共享相同的 Ontology 契约，而不将连接器代码放置在 Ontology 中；
+- 本体负责的写入与由来源支持的写入采用不同的提交机制，但使用相同的规划、授权绑定、幂等和确认概念；
+- 写成功，读模型刷新和语义观测结果仍然不同；
+- 第一个实现可以在没有工作流程引擎，策略引擎，环境软件包或外部供应商连接器的情况下进行测试。
 
-## Relationship To Earlier Decisions
+## 与其他决策的关系
 
-- ARD-001 remains authoritative for FactStore semantic records. Ontology-owned
-  Action effects use Facts rather than a mutable ObjectStore.
-- ARD-003 remains authoritative for `StateAuthority`; this ARD resolves its
-  first write-routing, acknowledgement, idempotency, and reconciliation
-  deferrals, and explicitly rejects cross-authority Actions in the first slice,
-  without adding an overlay or saga.
-- ARD-004 and ARD-005 remain authoritative for exact source cuts, immutable
-  Projection state, freshness, and durable read-model persistence.
-- ARD-006 remains authoritative for Product-hosted source reads. This ARD uses
-  the same detached-contract pattern for future writes but does not widen the
-  existing read-only `SourceAdapter` protocol or manifest v1.
-- ARD-010 remains authoritative for source-instance/binding selection. Action
-  routing consumes that validated selection and does not add endpoints or
-  credentials to Deployment Profile v2.
-- ARD-011 remains authoritative for package artifacts. Schema v4 Action
-  definitions now enter the existing package digest without changing the
-  package envelope format.
+- ARD-001 仍为权威表示 FactStore 语义记录。由 Ontology 负责的 Action 效果使用事实而不是可变的 ObjectStore。
+- ARD-003 为 `StateAuthority` 的权威；此 ARD 解决了它的首个写入路由，确认，幂等性和核对推迟，并在第一个切片中明确拒绝交叉决定权动作，不添加一个覆盖或 saga。
+- ARD-004 和 ARD-005 是来源的精确切口，不可变投影状态，新鲜度和持久化改为模型持久化的权威。
+- ARD-006 仍为权威，为 Product 托管来源读数。此 ARD 对未来写入使用相同的已分离的契约模式，但不会扩展现有的只读 `SourceAdapter` 协议或清单 v1.
+- ARD-010 仍为来源 instance/binding 选择的权威。Action 路由消耗了验证的选择，不将端点或凭据添加到部署配置 v2. 中
+- ARD-011 仍为软件包交付物的权威。Schema v4 Action 定义现在在不改变软件包消息封装格式的情况下输入现有的软件包摘要。

@@ -1,62 +1,26 @@
-# Loushang Ontology Architecture
+# Ontology 本体架构
 
-> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/ontology/README.md)
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/ontology/README.md) · [译前摘编](https://github.com/chesterlincoln/loushang/blob/56a962d392b1cec9377d11419e1b65ee030e8490/docs/references/loushang-python/docs/internals/architecture/ontology/README.md)（机器辅助翻译）
 
-## Accepted Direction And Implementation Boundary
+## 已确认的设计方向和实现范围
 
-[ARD-003](ARD-003-declared-state-authority-and-multi-source-materialization.md)
-defines how mapped inputs from multiple systems of record enter materialization. State authority, semantic-record ownership and observed freshness are distinct.
+[ARD-003](ARD-003-declared-state-authority-and-multi-source-materialization.md) 定义了记录多个系统的映射输入如何输入物化。状态决定权，语义记录职责归属和观测到的新鲜度是截然不同的。
 
-The implemented ARD-003 foundation includes materialization correctness
-(atomic Fact selection, immutable build coordinates, explicit Fact freshness,
-and snapshot-consistent SQLite reads), stable semantic identity, and declared
-state ownership (now carried forward by schema v4 and schema-diff v4), plus
-the Memory-only source composition and origin-contract slices. They add
-concrete source bindings, full mapped object/property/link snapshots,
-`MaterializationCut`, complete operational origins, explicit authority failure
-contracts, and source-head freshness.
+已执行的 ARD-003 基础包括物化正确性(原子 Fact 选择，不可变构建坐标，明确 Fact 新鲜度和快照一致的 SQLite 读)，稳定的语义标识和宣布的状态职责归属(现在由模式 v4 和模式差异 v4 承接)，加上仅内存的来源装配和来源契约切片。他们增加了具体来源绑定，全图 object/property/link 快照，`MaterializationCut`，完整运行起源，明确决定权失败契约以及来源头新鲜度。
 
-[ARD-004](ARD-004-schema-identity-semantic-references-and-source-input-cuts.md)
-closes the first runtime identity boundary: schema owns the single-package
-`SchemaIdentity`; Facts and source bindings target it explicitly; Fact
-assertions use stable semantic IDs; and a selected source cut includes coverage
-and the exact mapped-payload digest while freshness continues to compare cheap
-observable heads. Whole-snapshot materialization accepts only complete source
-coverage.
+[ARD-004](ARD-004-schema-identity-semantic-references-and-source-input-cuts.md) 关闭了第一个运行时标识边界：模式拥有单机软件包 `SchemaIdentity`；事实和来源绑定明确针对它；Fact 断言使用稳定的语义 IDs；和选定的来源切数包括覆盖和精确的映射载荷摘要，而新鲜度则继续比较便宜的可观测头。整个快照物化只接受完整的来源覆盖。
 
-[ARD-005](ARD-005-source-aware-sqlite-v3.md) specifies SQLite v3, a format
-that round-trips exact source cuts, `FactOrigin`, `SourceOrigin`, and
-`SchemaDefaultOrigin`. ARD-006 defines a serializable adapter manifest,
-structural Product-hosted protocol, and public output conformance boundary;
-Ontology still does not run vendor code. ARD-007 permits an exact old-schema
-Fact selection to be validated for a target schema through a content-addressed
-receipt recorded in the materialization cut. Change sets, logic bindings,
-derived computation origins, source write routing, multi-package dependency
-profiles, full Fact journal migration, and deployment switching remain deferred.
+[ARD-005](ARD-005-source-aware-sqlite-v3.md) 指定了 SQLite v3，一种回合精确来源切，`FactOrigin`，`SourceOrigin` 和 `SchemaDefaultOrigin` 的格式。ARD-006 定义了可序列的适配器清单，结构 Product 托管协议和公用输出符合性边界；Ontology 仍然没有运行供应商代码。ARD-007 允许通过按内容寻址回执对物化剪辑中记录的目标模式进行验证，以验证准确的旧模式 Fact 选择。变更集，逻辑绑定，衍生的计算来源，来源写路由，多软件包依赖配置，全 Fact 日志迁移和部署切换仍然被推迟。
 
-ARD-009 defines the first executable identity boundary. A source record is
-scoped by source instance, binding, record type, and source key; only an
-explicitly confirmed resolution may become a canonical UUID.
+ARD-009 定义了第一个可执行文件标识边界。来源记录被来源实例，绑定，记录型和来源键型标定范围；只有明确确认的解析才能成为规范 UUID。
 
-ARD-010 defines the current Profile v2 contract. Source instances select
-bindings through locked Adapters, and an optional Crosswalk lock validates
-deployment, namespace, revision, content, and selected source scope. It still
-does not load endpoints, credentials, stores, or Adapter implementations.
+ARD-010 定义了当前配置 v2 契约。来源实例通过锁定的适配器选择绑定，一个可选的 Crosswalk 锁验证部署，命名空间，修订版本，内容，并选择来源作用域。它仍然不装载端点，凭据，存储或适配器执行。
 
-ARD-011 defines a pure package artifact and exact dependency-closure check. It
-does not merge Schemas, resolve versions, publish artifacts, or alter the
-single-Schema runtime and Deployment Profile.
+ARD-011 定义了纯软件包交付物和准确的依赖闭合检查。它不合并模式，解析版本，发布交付物或更改单-Schema 运行时和部署配置。
 
-ARD-012's ontology-owned Phase 2 slice is implemented. Published
-`ActionDefinition` values belong to compiled Schema v4 and package content; a
-pure planner validates one exact Profile, Projection guard, and detached Fact
-selection before emitting a deterministic guarded Fact batch. Derived state is
-not writable and source-backed Actions fail explicitly until the locked write
-capability and Product-hosted adapter slice exists. Authorization remains
-outside Ontology. External acknowledgement, cross-authority Actions, overlays,
-sagas, and generic effect DSLs remain deferred.
+已实现 ARD-012 第二阶段中由本体负责的部分。已公布的 `ActionDefinition` 值属于汇编的 Schema v4 和软件包内容；纯规划器在排放确定性守护 Fact 批次之前验证一个精确的配置，投影保护机制和已分离的 Fact 选择。衍生的状态不可写，以来源为后端的动作明确失败，直到锁定的写法能力和 Product 托管适配器切片存在。授权仍留在 Ontology 门外。外部确认，横决定权动作，叠加，sagas 和通用副作用 DSLs 仍然被推迟。
 
-## Runtime Shape
+## 运行时结构
 
 ```text
 OntologyPackageArtifact --> compiled Schema ---------------------+
@@ -84,12 +48,9 @@ CompiledOntologySchema -----------------------------------------+
                                                     QueryRequest/Result
 ```
 
-A failed materialization or projection replacement cannot undo an accepted
-Fact batch. A later Fact commit or source revision never mutates the installed
-snapshot's build coordinates. Callers compare its cut with explicitly observed
-Fact and source heads through `evaluate_projection_freshness(...)`.
+物化或投影失败的替换不能取消一个接受的 Fact 批次。后期的 Fact 提交或来源修订版本从不变更已安装的快照的构建坐标。调用方通过 `evaluate_projection_freshness(...)` 将其切口与明确观测到的 Fact 和来源头进行对比。
 
-The implemented ontology-owned Action path is separate from materialization:
+已执行的本体学拥有的 Action 路径与物化是分开的：
 
 ```text
 ActionRequest + DeploymentProfile v2
@@ -112,7 +73,7 @@ ProjectionSnapshot + exact FactSelection
         refreshed Projection
 ```
 
-## Dependency Direction
+## 依赖方向
 
 ```text
 schema.identity ----------------------> Foundation JSON
@@ -150,56 +111,32 @@ schema / source / facts / projection / query / storage / deployment
                 -X-> action
 ```
 
-Product or domain adapters may depend on public Ontology contracts when they
-need semantic typing. Ontology does not depend back on an execution runtime or
-product subsystem.
+Product 或领域适配器在需要语义类型化时可能依赖于公共 Ontology 契约。Ontology 不依赖于一个执行运行时或产品子系统。
 
-## Source Ownership
+## 数据来源的职责归属
 
-- `schema/`: drafts, stable semantic identity, StateAuthority declarations,
-  compiler, immutable schemas, diagnostics, and diff;
-- `facts/model.py`: immutable Fact envelope, typed assertions, provenance, and
-  FactBatch;
-- `facts/ports.py`: Fact read/write ports, stable commit values, and atomic
-  `FactSelection`, including explicit guarded Action commit;
-- `facts/commit.py`: pure commit planning, journal validation, lineage, and
-  bitemporal selection;
-- `source/`: immutable schema-bound source authority bindings, mapped
-  object/property/link snapshots, exact content-digested cuts, declared
-  coverage, observable source revision coordinates, adapter manifests, and
-  detached conformance checks; no concrete connector;
-- `identity/`: immutable deployment-scoped explicit crosswalk snapshots,
-  source-record identity, resolution states, and a read-only resolver port; no
-  matching, review, mutable registry, or persistence service;
-- `package/`: one compiled Schema, exact package dependency locks, canonical
-  artifact digests, and pure closed-set validation; no registry, version solver,
-  multi-Schema composition, Alignment payload, or Standards payload;
-- `deployment/`: immutable Schema/Adapter/Crosswalk artifact locks,
-  source-instance/binding selection, opaque store references, and pure
-  compatibility validation; no runtime loader or deployment service;
-- `action/`: strict request/guard/plan contracts and pure ontology-owned
-  `SetProperty` planning; no Store access, authorization, source write, Product,
-  Harness, or HarnessWork execution;
-- `projection/model.py`: immutable object, property, link, build state,
-  value origins, materialization cut, freshness observation, and snapshot;
-- `projection/ports.py`: projection reads and atomic replacement;
-- `projection/materializer.py`: schema validation and deterministic snapshot
-  construction;
-- `projection/revalidation*.py`: immutable schema-revalidation receipts and
-  pure validation of an exact Fact selection against a target schema;
-- `query/`: immutable requests/results, fluent builder, and reference evaluator;
-- `storage/memory.py`: independent reference Fact and Projection adapters;
-- `storage/sqlite.py`: direct SQLite Fact and Projection adapters plus physical
-  compatibility failures.
+- `schema/`：草稿，稳定的语义标识，StateAuthority 声明，编译器，不可变模式，诊断信息和差异；
+- `facts/model.py`：不可变 Fact 消息封装，有类型的断言，来源信息和 FactBatch；
+- `facts/ports.py`：Fact read/write 端口，稳定提交值以及原子 `FactSelection`，包括明确守卫的 Action 提交；
+- `facts/commit.py`：纯提交规划，日志校验，亲缘关系和咬痕选择；
+- `source/`：不可变模式绑定的来源决定权绑定，映射 object/property/link 快照，精确的内容凹陷的切口，申报覆盖，观测到的来源修订版本坐标，适配器清单和已分离的符合性检查；没有具体连接器；
+- `identity/`：不可变部署作用域明确的横道快照，来源记录标识，解析状态和一个只读解析器端口；没有匹配，评审，可变的注册表或持久化服务；
+- `package/`：一个编译的 Schema，准确的软件包依赖锁，规范交付物摘要和纯闭合集校验；无注册表、版本解析器、多 Schema 装配、对齐载荷或标准载荷；
+- `deployment/`：不可变 Schema/Adapter/Crosswalk 交付物锁，来源 instance/binding 选择，不透明存储引用和纯兼容性校验；无运行时加载器或部署服务；
+- `action/`：严格 request/guard/plan 契约和纯本体拥有的 `SetProperty` 规划；没有存储访问、授权、来源写、Product、Harness 或 HarnessWork 执行；
+- `projection/model.py`：不可变对象，属性，链接，构建状态，值源，物化切，新鲜度观测结果和快照；
+- `projection/ports.py`：投影读数和原子替换；
+- `projection/materializer.py`：模式校验和确定性快照建造；
+- `projection/revalidation*.py`：不可变模式回执和纯校验对准目标模式的 Fact 选择；
+- `query/`：不可变 requests/results，流利的构建器和引用评估器；
+- `storage/memory.py`: 独立引用 Fact 与投影适配器；
+- `storage/sqlite.py`：直接 SQLite Fact 和投影适配器加上物理兼容性失败。
 
-The complete package deliberately has no `ontology/core/` directory.
+完整的软件包刻意没有 `ontology/core/` 目录。
 
 ## SQLite v3
 
-The only supported physical identity is `loushang.ontology.sqlite`, version 3,
-with `storage_layout=source-aware-projection`. Any other storage version or
-layout is rejected; there is no v2 compatibility reader or migration path for
-development stores.
+唯一被支持的物理标识是 `loushang.ontology.sqlite`，版本 3，与 `storage_layout=source-aware-projection`。拒绝任何其他存储版本或布局；没有 v2 兼容性读取器或迁移路径用于发展存储。
 
 ```text
 ontology_metadata       ontology_schema
@@ -209,8 +146,4 @@ projection_objects
 projection_properties   projection_links
 ```
 
-`authority_objects`, `mutation_journal`, and `projection_unique_values` are
-not part of the current layout. Every projected object, property, and link
-stores a constrained origin kind plus strict kind-specific JSON. Startup
-reconstructs the public snapshot and rejects missing cuts, malformed origins,
-or origin/cut mismatches.
+`authority_objects`，`mutation_journal`和 `projection_unique_values` 不是当前布局的一部分。每个投影对象，财产和链接存储都是受限制的原产地种类加上严格的种类特异性 JSON。启动重建了公共快照，并拒绝缺失的剪切，畸形起源或 origin/cut 不匹配。

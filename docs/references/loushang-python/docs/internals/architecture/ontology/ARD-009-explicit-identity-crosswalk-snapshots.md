@@ -1,34 +1,20 @@
-# ARD-009: Explicit Identity Crosswalk Snapshots
+# ARD-009 · 身份映射与显式确认快照
 
-> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/ontology/ARD-009-explicit-identity-crosswalk-snapshots.md)
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/ontology/ARD-009-explicit-identity-crosswalk-snapshots.md) · [译前摘编](https://github.com/chesterlincoln/loushang/blob/56a962d392b1cec9377d11419e1b65ee030e8490/docs/references/loushang-python/docs/internals/architecture/ontology/ARD-009-explicit-identity-crosswalk-snapshots.md)（机器辅助翻译）
 
-## Context
+## 背景
 
-Mapped source objects and links already carry canonical Ontology object UUIDs,
-but ARD-003 deliberately deferred the contract that turns a source record key
-into that UUID. The fixed ERP reference Adapter previously generated UUIDs
-inside Adapter code. That was deterministic, but it silently made one Adapter
-the owner of an enterprise identity decision and could not represent ambiguity.
+Mapped 来源天体和链接已经携带规范 Ontology 天体 UUIDs，但 ARD-003 故意将轮次来源记录键的契约推迟至该 UUID。固定的 ERP 引用适配器先前在适配器代码内生成 UUIDs。这是确定性，但它默默地使一个适配器成为企业标识决策的负责方，不能表示模糊。
 
-Identity matching, review queues, and mastered identifiers vary by Product and
-deployment. Bringing those capabilities into the Ontology kernel would create
-a second operational system of record before its persistence, review, and
-governance requirements are known. The first needed boundary is smaller: an
-Adapter must consume an explicit, immutable identity-provider result and must
-refuse to guess when that result is missing or ambiguous.
+标识匹配，评审队列以及掌握的标识符因 Product 和部署而异。把这些能力带入 Ontology 内核将在其持久化，评审和治理要求已知之前创建第二个记录的操作系统。第一个需要的边界更小：一个适配器必须消耗一个明示的，不可变标识提供商结果，并且必须拒绝猜测该结果何时缺失或模糊。
 
-## Decision
+## 设计决策
 
-### 1. Add a leaf `ontology.identity` contract
+### 1. 新增叶级 `ontology.identity` 契约
 
-`loushang.ontology.identity` owns only serializable identity result values and
-a read-only resolver port. It depends on Foundation JSON and the standard
-library. Schema, Source, Facts, Projection, Query, Storage, and Deployment do
-not depend on it.
+`loushang.ontology.identity` 只拥有可序列化的标识结果值和一个只读解析器端口。它依赖于 Foundation JSON 和标准库。Schema，来源，事实，投影，查询，存储和部署并不依赖于它。
 
-A Product composition root may inject the resolver into a concrete Product
-Adapter. The Adapter may then emit ordinary `MappedSourceInput`; the existing
-Source and materialization contracts remain unchanged.
+Product 装配根可以将解析器注入具体产品适配器。适配器然后可以发出普通的 `MappedSourceInput`；现有的来源和物化契约保持不变。
 
 ```text
 Product identity provider --> immutable CrosswalkSnapshot --+
@@ -42,12 +28,11 @@ Source system -----------> Product Adapter + Resolver -----+
                                                    Ontology materializer
 ```
 
-Ontology does not host or invoke a matcher, review UI, or mutable identity
-registry.
+Ontology 既不是宿主，也不是引用匹配者评审 UI 或者是可变的标识注册表。
 
-### 2. Scope source record identity explicitly
+### 2. 明确作用域来源记录标识
 
-`SourceRecordIdentity` is the tuple:
+`SourceRecordIdentity` 是 Tuple：
 
 ```text
 source_instance_id
@@ -56,33 +41,23 @@ record_type
 source_record_key
 ```
 
-The same vendor key may occur in different database instances, bindings, or
-record types; none of those dimensions may be omitted. Display values are not
-identity keys. Alternate-key discovery and entity matching remain provider
-responsibilities.
+同一供应商键可能出现在不同的数据库实例，绑定或记录类型中；不得忽略其中任何一个方面。显示值不是标识键。备用键发现和实体匹配仍为提供商职责。
 
-### 3. Represent confirmation, absence, and ambiguity without guessing
+### 3. 明确区分已确认、缺失和有歧义的情况
 
-Each `IdentityResolution` has exactly one state:
+每个 `IdentityResolution` 都有一个状态：
 
-- `confirmed`: contains one canonical UUID and a non-empty decision reference;
-- `unresolved`: contains no canonical UUID and no candidates;
-- `conflict`: contains at least two candidate UUIDs, a decision reference, and
-  no selected UUID.
+- `confirmed`：包含一个规范 UUID 和一个非空决策引用；
+- `unresolved`：不包含规范 UUID 和候选项；
+- `conflict`：包含至少两个候选项 UUIDs，一个决策引用，没有选中的 UUID。
 
-Only `confirmed` may become an object ID. `require_confirmed_identity(...)`
-returns that UUID or raises a stable failure code: `identity_missing`,
-`identity_unresolved`, `identity_conflict`, or `identity_source_mismatch`.
-Candidate order cannot influence selection because the helper never selects a
-candidate.
+只有 `confirmed` 才能成为天体 ID。`require_confirmed_identity(...)` 返回 UUID 或提出稳定的失败代码：`identity_missing`，`identity_unresolved`，`identity_conflict`或 `identity_source_mismatch`。候选项顺序不能影响选择，因为辅助函数从不选择候选项。
 
-The decision reference is opaque. It can point to a Product-owned master-data
-record, review case, approval, or another durable explanation without making
-Ontology understand that system.
+决策引用为不透明。它可以指：由 Product 负责的主数据记录，评审 case，审批或另一个持久化解释，而不使 Ontology 理解这个系统。
 
-### 4. Make provider output immutable and content-addressed
+### 4. 提供方输出保持不可变，按内容寻址
 
-`IdentityCrosswalkSnapshot` contains:
+`IdentityCrosswalkSnapshot` 包含：
 
 ```text
 format
@@ -92,29 +67,17 @@ revision
 ordered resolution entries
 ```
 
-It has strict deterministic JSON and a SHA-256 `crosswalk_digest`. Entry order
-is canonicalized by the complete source-record identity, and duplicate source
-records fail construction. `identity_namespace` identifies the provider's
-canonical object-ID space; it is not an instruction for Ontology to generate
-UUIDs.
+它有严格的确定性 JSON 和一个 SHA-256 `crosswalk_digest`。条目订单通过完整的来源记录标识进行光学化，重复来源记录故障构造。`identity_namespace` 识别提供商的规范对象 - ID 空间；它不是 Ontology 生成 UUIDs 的指令。
 
-The snapshot is deployment-scoped provider output, not the mutable source of
-truth for identity decisions. Product is responsible for selecting and
-retaining it and for ensuring that its `deployment_id` matches the deployment
-being composed.
+快照是部署瞄准提供商输出，而不是标识决策的可变来源真伪。Product 负责选择和保留它，并确保它的 `deployment_id` 与正在构成的部署匹配。
 
-### 5. Deployment Profile binding
+### 5. 部署配置绑定
 
-[ARD-010](ARD-010-deployment-bound-source-instances-and-identity-lock.md) defines the Profile v2 lock for immutable Crosswalk namespace, revision, digest and source scope.
+[ARD-010](ARD-010-deployment-bound-source-instances-and-identity-lock.md) 定义了不可变 Crosswalk 命名空间，修订版本，摘要和来源作用域的配置 v2 锁。
 
-The current `MaterializationCut` remains exact for the detached mapped payload:
-canonical object UUIDs are part of that payload and therefore affect its
-digest. It does not record the crosswalk revision or digest, so audit of the
-source-key-to-UUID decision additionally requires the Product host to retain
-the selected crosswalk snapshot. This limitation is explicit rather than
-papered over with a second implicit provenance model.
+已分离的映射载荷的当前 `MaterializationCut` 仍然准确：规范对象 UUIDs 是该载荷的一部分，因此影响它的摘要。它不是记录的横道修订版本或摘要，所以来源键的审计对 UUID 决策还需要 Product 宿主保留选定的横道快照。这一限制是明确的，而不是用第二个隐含的来源信息模型来表述。
 
-## Dependency Direction
+## 依赖方向
 
 ```text
 ontology.identity -------------------> Foundation JSON
@@ -125,25 +88,16 @@ schema / source / facts / projection / query / storage / deployment
 ontology.identity           -X-------> Product, database, matcher, review UI
 ```
 
-## Consequences
+## 影响与取舍
 
-- Concrete Adapters no longer manufacture canonical identities from local
-  conventions hidden in their implementation.
-- Missing and ambiguous records fail before they can be silently fused.
-- Multiple application instances can reuse the same Adapter without colliding
-  solely because their vendor record keys are equal.
-- Identity-provider technology and persistence can vary by Product without
-  entering the Ontology kernel.
-- A large or frequently changing identity registry will need an indexed
-  provider implementation; the in-memory snapshot is a contract and reference
-  slice, not a claim of production-scale storage.
+- 适配器具体不再从隐藏在其实现中的本地约定中制造规范标识。
+- 缺少且模棱两可的记录在被无声熔化之前失败。
+- 多个应用程序实例可以重用相同的适配器而不会仅仅因为它们的供应商记录键是等价的而发生碰撞。
+- 标识提供商技术和持久化可以在不进入 Ontology 内核的情况下由 Product 而变化。
+- 大型或频繁变化的标识注册表需要一个指数化的提供商实现；内存中快照是一个契约和引用切片，而不是生产级存储的声明。
 
-## Relationship To Earlier Decisions
+## 与其他决策的关系
 
-- ARD-003's requirement to preserve uncertain identities as separate records
-  now has an executable explicit-resolution boundary; its broader multi-source
-  identity policy remains deferred.
-- ARD-004 still owns canonical UUIDs in mapped inputs and their content-digested
-  cuts. This ARD only defines how Product Adapter code may obtain those UUIDs.
-- ARD-006 still keeps concrete Adapter execution in Product. The new resolver
-  is injected at that same Product boundary.
+- ARD-003 的要求作为单独的记录来保存不确定的标识，现在有一个可执行文件显式解析边界；其范围更广的多来源标识策略仍被推迟。
+- ARD-004 在映射输入中仍然拥有规范 UUIDs 以及它们的内容 - digest cuts。此 ARD 仅定义 Product 适配器代码如何获得这些 UUIDs。
+- ARD-006 仍然保留 Product 中的具体适配器执行。新的解析器在同一 Product 边界处注入。
