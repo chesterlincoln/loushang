@@ -1,5 +1,7 @@
 # Loushang Coding Built-in Tool Family Expansion Design
 
+> Rust 版参考摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/specs/2026-05-18-loushang-coding-built-in-tool-family-expansion-design.md)
+
 ## Goal
 
 Define the next built-in tool family for `loushang-coding` so the runtime moves beyond `bash` and starts to look like a real coding agent product layer.
@@ -8,7 +10,7 @@ The design target is:
 
 - align the built-in tool surface with `pi`'s core coding tool family
 - keep `ToolDefinition` as the only stable runtime tool protocol
-- keep tool failure semantics aligned with [ARD-002: Loushang Coding Tool Error Semantics](../architecture/coding/ARD-002-coding-tool-error-semantics.md)
+- keep tool failure semantics aligned with [ARD-002: Loushang Coding Tool Error Semantics](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/coding/ARD-002-coding-tool-error-semantics.md)
 - stage delivery so read-only tools land before file-mutation tools
 
 This design covers the built-in tools themselves. It does not redesign the core authoring surface, which is covered by [Loushang Coding ToolDefinition-Centered Tool Authoring Design](2026-05-18-loushang-coding-tool-definition-centered-tool-authoring-design.md).
@@ -154,7 +156,7 @@ That means:
 
 ### Error Semantics Stay Strict
 
-Built-in tools must follow [ARD-002](../architecture/coding/ARD-002-coding-tool-error-semantics.md):
+Built-in tools must follow [ARD-002](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/coding/ARD-002-coding-tool-error-semantics.md):
 
 - success returns `AgentToolResult`
 - failure raises

@@ -1,5 +1,7 @@
 # Architecture Drafts
 
+> Rust 版参考摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/drafts/README.md)
+
 ## Status
 
 - Authority: proposed — non-normative architecture draft catalog
@@ -23,8 +25,8 @@ Current live references:
 
 - [Architecture Overview](../architecture-overview.md)
 - [Subsystems](../subsystem.md)
-- [Coding Product Boundaries](../coding/ARD-001-coding-product-boundaries.md)
-- [RPC Mode Transitional Channel Positioning](../coding/ARD-005-rpc-mode-transitional-channel-positioning.md)
+- [Coding Product](../coding/README.md)
+- [Harness Session/RPC](../harness/session-rpc-operation-boundary.md)
 - [TUI Method Integration Constraints](../coding/ARD-006-tui-method-integration-constraints.md)
 
 ## Documents
@@ -44,9 +46,9 @@ Standalone drafts:
 - [Loushang Future Target Architecture V3.1](future-loushang-architecture-v3.1.md)
 - [Application Service Refactor](application-service-refactor.md)
 - [AppService Hosted Boundary With An Embedded TUI](appservice-embedded-tui-hosted-boundary-plan.md)
-- [AppHost Top-Level Placement (promoted to ARD-003)](apphost-top-level-placement.md)
+- [AppHost Top-Level Placement](../decisions/ARD-003-apphost-top-level-placement.md)
 - [AppHost A0 Component Discovery (completed validation)](apphost-component-discovery-a0.md)
-- [AppHost A0 Contract Baseline (promoted to canonical AppHost scope)](apphost-contract-baseline-a0.md)
+- [AppHost A0 Contract Model](../apphost/contract-model-a0.md)
 - [Hosted Product Runtime V1 Delivery Plan](hosted-product-runtime-v1-plan.md)
 - [App Service Port Rename Plan (R2)](appclient-contract-rename-plan.md)
 - [Harnesstui Named Mux And Daemon Attach](harnesstui-named-mux-daemon-attach-design.md)

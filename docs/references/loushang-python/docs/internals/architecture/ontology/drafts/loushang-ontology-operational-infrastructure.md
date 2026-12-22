@@ -1,5 +1,7 @@
 # Loushang Ontology Operational Infrastructure Architecture
 
+> Rust 版参考摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/ontology/drafts/loushang-ontology-operational-infrastructure.md)
+
 ## 状态
 
 Draft.
@@ -1260,7 +1262,7 @@ binding 误称为 Action write-back。
   conformance；concrete Product adapters、SDK/包分发仍未实现；
 - [ARD-007](../ARD-007-fact-schema-revalidation-receipts.md) 已支持精确 FactSelection
   在兼容新 schema 下的不可变重校验；source mapping/input 的升级凭据与部署切换仍未实现；
-- [ARD-008](../ARD-008-immutable-deployment-profile-and-artifact-locks.md) 保留
+- [ARD-008](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/ontology/ARD-008-immutable-deployment-profile-and-artifact-locks.md) 保留
   Profile v1 的历史 artifact-lock 理由，其格式已被 ARD-010 取代；
 - [ARD-009](../ARD-009-explicit-identity-crosswalk-snapshots.md) 已完成最小显式
   identity 边界：按 source instance、binding、record type 和 source key 定位记录，

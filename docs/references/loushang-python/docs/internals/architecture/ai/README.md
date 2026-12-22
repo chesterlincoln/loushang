@@ -1,5 +1,7 @@
 # Loushang AI Architecture
 
+> Rust 版参考摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/ai/README.md)
+
 This directory keeps the current architecture notes for the frozen
 `loushang.ai` core. Public usage and API examples live in
 [`src/loushang/ai/README.md`](../../../../src/loushang/ai/README.md) and
@@ -45,8 +47,8 @@ This directory keeps the current architecture notes for the frozen
 - `protocols/` owns the three core protocol adapters:
   `openai-completions`, `openai-responses`, and `anthropic-messages`.
 - `auth/` resolves catalog API-key defaults or typed request auth such as
-  `OAuthBearerAuth` into request headers. OAuth lifecycle and credential storage
-  remain outside the package.
+  `OAuthBearerAuth` into request headers. [OAuth credentials](../../../auth/oauth.md) are
+  managed by `loushang.ai.auth`. Interactive prompts remain with the application.
 - Product-backed routes reuse the three protocol adapters through catalog data;
   they do not introduce product-specific provider modules.
 - `usage.py` owns response usage payload helpers only; account or platform quota

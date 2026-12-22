@@ -1,8 +1,10 @@
 # Hosting Support Boundary For Hosted Applications
 
+> Rust 版参考摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/hosting/key-designs/hosted-application-support-boundary.md)
+
 [Hosting](../README.md) ·
 [System Context](../system-context.md) ·
-[AppHost Top-Level Placement](../../drafts/apphost-top-level-placement.md) ·
+[AppHost Top-Level Placement](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/drafts/apphost-top-level-placement.md) ·
 [AppService Hosted Boundary](../../drafts/appservice-embedded-tui-hosted-boundary-plan.md) ·
 [Application Service Refactor](../../drafts/application-service-refactor.md)
 
@@ -55,7 +57,7 @@ mix one child Session's ownership with independent client admission.
 AppHost placement, sibling dependencies, Product catalog ownership, deployment
 profiles, and application responsibility allocation are governed by the
 parent-level
-[AppHost Top-Level Placement](../../drafts/apphost-top-level-placement.md).
+[AppHost Top-Level Placement](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/drafts/apphost-top-level-placement.md).
 This Hosting child design specifies only Hosting's black-box relationship with
 trusted external consumers:
 
@@ -141,7 +143,7 @@ mechanism. From Hosting's black-box perspective, the external consumer supplies
 a versioned, serialized application readiness/stop adapter; Hosting schedules
 and observes it without interpreting listener, application, Session, or Product
 state. External-supervisor profiles bypass this candidate. The parent
-[AppHost Top-Level Placement](../../drafts/apphost-top-level-placement.md) owns
+[AppHost Top-Level Placement](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/drafts/apphost-top-level-placement.md) owns
 the target-process mapping and sibling orchestration. Promotion requires its
 own requirements, system context, component discovery, and acceptance gate
 under the architecture method.
@@ -149,7 +151,7 @@ under the architecture method.
 ## Hosting Resource Contract
 
 The parent
-[AppHost Top-Level Placement](../../drafts/apphost-top-level-placement.md) and
+[AppHost Top-Level Placement](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/drafts/apphost-top-level-placement.md) and
 accepted
 [Machine-Local Runtime Storage](../../harness/machine-local-runtime-storage.md)
 decision govern cross-scope placement. At Hosting's black-box edge:

@@ -1,5 +1,7 @@
 # Loushang-TUI Architecture
 
+> Rust 版参考摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/tui/README.md)
+
 本目录收纳 `loushang-tui` 子系统的架构文档。
 
 ## Current Design Track
@@ -11,16 +13,6 @@ Current target design:
 `native-terminal-core/` is the target whitebox design track for the
 `feat/loushang-tui-native` branch. It defines the next `loushang.tui` runtime and
 component model. It is not a separate loushang subsystem.
-
-## Historical Material
-
-Older TUI architecture documents are preserved under:
-
-- [History: v1 prompt-toolkit/Rich](./history/v1-prompt-toolkit/README.md)
-
-Those documents describe the previous prompt-toolkit/Rich implementation track
-and v1 API release gate. They are useful for migration context, but they are not
-the target core runtime strategy for this branch.
 
 ## Source Entrypoints
 

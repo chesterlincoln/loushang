@@ -1,5 +1,7 @@
 # Loushang Harness Architecture
 
+> Rust 版参考摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/README.md)
+
 `loushang.harness` is the cross-product substrate that lets product adapters
 prepare and run agent work without depending on another product package.
 
@@ -280,12 +282,8 @@ description.
 - [Extension And Resource Generation Lifecycle](extension-generation-lifecycle-boundary.md)
   defines candidate admission, exact owner/generation registrations,
   synchronous runtime/resource publication, rollback, and reverse unload.
-- [Control Plane Runtime Boundary](control-plane-runtime-boundary.md) defines
-  deterministic extension routing, neutral policy subjects and evaluator
-  composition, pending approval lifecycle, and the Product adapters that retain
-  risk defaults, result semantics, and presentation.
-- [Policy And Approval Redesign](policy-approval-redesign.md) replaces the
-  current tool-shaped policy and boolean approval model with an action-based
+- [Control Plane Runtime Boundary](control-plane-runtime-boundary.md) defines deterministic extension routing.
+- [Policy And Approval Redesign](policy-approval-redesign.md) defines an action-based
   authorization runtime, scoped grants, execution-time revalidation, common
   approval coordination, and explicit Coding/TUI/Work/daemon/MCP/multi-agent
   integration boundaries.
@@ -347,14 +345,9 @@ description.
   defines the optional common Agent/AI transcript schema and codec profile,
   opaque preservation, Native v3 migration, idempotent application-message
   commit, Product extension points, and its narrow AI/Agent import allowlist.
-- [Agent Transcript File Store Boundary](agent-transcript-file-store-boundary.md)
-  defines the Conversation JSONL provider, file layout and lock ownership,
-  Product store selection, and the separation between native loading and
-  external importers.
-- [Agent Transcript Catalog Boundary](agent-transcript-catalog-boundary.md)
-  defines the common Conversation JSONL transcript discovery, summary/query, projection
-  index, and branch-label read model while Products retain roots and
-  presentation policy.
+- [Conversation Persistence](conversation-persistence-refactor.md) defines storage,
+  discovery, indexing and write ownership. See also the [Agent transcript
+  binding](agent-transcript-file-store-boundary.md) and [catalog projections](agent-transcript-catalog-boundary.md).
 - [Agent Transcript Lifecycle Boundary](agent-transcript-lifecycle-boundary.md)
   defines common create, restore, detached-copy, fork, disposal, and active
   Native-file deletion mechanics while Products retain binding and resume

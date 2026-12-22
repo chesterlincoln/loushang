@@ -1,5 +1,7 @@
 # Loushang Coding JSON Mode Design
 
+> Rust 版参考摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/coding/loushang-coding-json-mode-design.md)
+
 ## Scope
 
 本文档定义 `loushang-coding` 中 `json mode` 的设计口径。
@@ -220,10 +222,10 @@ session
 
 ## Related Docs
 
-- [Loushang Coding Component Interfaces](loushang-coding-component-interfaces.md)
+- [Harness Current Owner Map](../harness/current-owner-map.md)
 - [Loushang Coding Core Data Objects](loushang-coding-core-data-objects.md)
 - [Core Data Object Notes](core-data-objects/README.md)
 - [event-family.md](core-data-objects/event-family.md)
 - [message-family.md](core-data-objects/message-family.md)
-- [mode.md](component-interfaces/mode.md)
+- [Harness Mode/Host Boundary](../harness/mode-host-boundary.md)
 - [Loushang Coding Rendered Tool Events](loushang-coding-rendered-tool-events.md)

@@ -1,5 +1,7 @@
 # Internal Architecture
 
+> Rust 版参考摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/README.md)
+
 [Internals](../README.md)
 
 ## Status
@@ -110,10 +112,9 @@ Established nested Architecture Scopes include:
 - [Harness Multi-Agent](harness/multiagent/README.md), a Harness-owned technical
   capability.
 
-The [Harness Plugin Architecture](harness/plugin/README.md) is the active
-nested-scope catalog for a proposed canonical V2 target plus implemented
-incremental contracts. Its presence in the scope tree does not advance that
-target to accepted status.
+[Harness Plugin Architecture](harness/plugin/README.md) documents the
+[accepted V2 design](harness/plugin/architecture.md) and individual delivery
+contracts. Check the status of each increment separately.
 
 The accepted [AppHost Top-Level Placement](decisions/ARD-003-apphost-top-level-placement.md)
 gives the existing cross-Product Platform Host role one physical owner.

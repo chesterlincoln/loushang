@@ -1,5 +1,7 @@
 # Loushang Coding Architecture
 
+> Rust 版参考摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/coding/README.md)
+
 ## Status
 
 - Scope: `coding`
@@ -206,16 +208,21 @@ Read in this order:
 
 1. this Product overview;
 2. [Coding System Context](loushang-coding-system-context.md);
-3. [Coding Product Boundaries](ARD-001-coding-product-boundaries.md), noting its
-   superseded ownership sections;
+3. [Harness Mode/Host Boundary](../harness/mode-host-boundary.md) for command routing;
 4. [Harness Current Owner Map](../harness/current-owner-map.md) for shared
    mechanism ownership;
 5. the relevant nested scope README;
 6. feature specifications, accepted ARDs and executable tests.
 
-Older candidate component inventories and pre-Harness component maps are
-historical design inputs when their status points to the Harness owner map.
-They are not a second Current Coding topology.
+### Tool failures and package operations
+
+The Agent loop records tool failures as `ToolResultMessage.is_error=True` for
+the model. Ordinary tool failures do not produce duplicate Session diagnostics.
+
+[Package and Plugin](../../glossary/loushang-product.md) remain distinct.
+Removing a materialized package and removing a registered Plugin source are
+separate CLI/RPC operations. [Harness resources](../harness/platform-resource-layout-boundary.md)
+own their shared mechanics. Coding selects Product defaults.
 
 ## Low-Token Closeout Slice
 

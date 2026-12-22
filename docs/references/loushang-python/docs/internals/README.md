@@ -1,5 +1,7 @@
 # Internal Architecture And Design Notes
 
+> Rust 版参考摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/README.md)
+
 [Public docs](../) | [English](../en/) | [中文](../zh-CN/)
 
 This directory keeps historical and contributor-facing material that used to live at the top level of `docs/`.
@@ -7,14 +9,13 @@ This directory keeps historical and contributor-facing material that used to liv
 ## Contents
 
 - [Architecture](./architecture/) - accepted architecture, subsystem boundaries, component notes, and design decisions.
-- [Architecture Governance Profile](./architecture/governance-profile.md) - Loushang-specific architecture governance; historical notes are under `architecture/history/`.
+- [Architecture Governance Profile](./architecture/governance-profile.md) - Loushang-specific architecture governance.
 - [Strategy](./strategy/) - product strategy, roadmap thinking, and product surface notes.
 - [Glossary](./glossary/) - terminology drafts and internal vocabulary.
 - [Specs](./specs/) - iteration design specs.
-- [Plans](./plans/) - implementation plans, including archived plans moved from the former `docs/superpowers/plans/`.
+- [Plans](./plans/) - implementation plans.
 - [Experimental](./experimental/) - research and methodology experiments.
 - [Testing](./testing/) - internal testing notes.
-- [Legacy](./legacy/) - older root-level documents kept for continuity.
 
 These documents may describe target architecture, historical design decisions, or implementation plans. For current user-facing behavior, start with the public documentation and the code/tests.
 
@@ -26,9 +27,7 @@ Internal docs are not all live architecture.
   sources. Its governance profile records Loushang-specific method governance.
 - `architecture/drafts/` records exploratory architecture and unresolved design options.
 - `specs/` records dated implementation designs; use them for rationale, not as current API truth.
-- `plans/archive/` records completed or abandoned execution plans.
 - `experimental/` records research inputs and methodology experiments.
-- `legacy/` preserves older boundary protocols and design notes.
 
 When these documents conflict, prefer current code/tests and the live architecture
 docs. Historical terms such as `loushang-methods`, `methods/**`, Textual, or old

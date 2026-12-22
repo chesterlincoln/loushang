@@ -1,5 +1,7 @@
 # Loushang Ontology Architecture
 
+> Rust 版参考摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/ontology/README.md)
+
 ## Current State
 
 The ontology subsystem has completed the schema kernel, the Wave 2A
@@ -18,9 +20,7 @@ is implemented. [ARD-005](ARD-005-source-aware-sqlite-v3.md),
 [ARD-006](ARD-006-product-hosted-source-adapter-contract.md), and
 [ARD-007](ARD-007-fact-schema-revalidation-receipts.md) now close durable
 source-aware projection, the Product-hosted adapter boundary, and exact
-Fact-selection reuse across schema versions. [ARD-008](ARD-008-immutable-deployment-profile-and-artifact-locks.md)
-adds the first immutable deployment selection without adding an executable
-deployment runtime. [ARD-009](ARD-009-explicit-identity-crosswalk-snapshots.md)
+Fact-selection reuse across schema versions. [ARD-009](ARD-009-explicit-identity-crosswalk-snapshots.md)
 adds a Product-injected, immutable explicit identity crosswalk without adding
 an identity matcher or registry. [ARD-010](ARD-010-deployment-bound-source-instances-and-identity-lock.md)
 replaces Profile v1 with source-instance-aware v2 and locks the selected
@@ -142,9 +142,6 @@ Fact selection to be validated for a target schema through a content-addressed
 receipt recorded in the materialization cut. Change sets, logic bindings,
 derived computation origins, source write routing, multi-package dependency
 profiles, full Fact journal migration, and deployment switching remain deferred.
-
-ARD-008 records the historical Profile v1 rationale. Its v1 shape is superseded
-by ARD-010 and has no compatibility reader.
 
 ARD-009 defines the first executable identity boundary. A source record is
 scoped by source instance, binding, record type, and source key; only an
@@ -366,7 +363,6 @@ the source-backed command boundary, which remains unimplemented.
 5. [ARD-005: Source-Aware SQLite v3](ARD-005-source-aware-sqlite-v3.md)
 6. [ARD-006: Product-Hosted Source Adapter Contract](ARD-006-product-hosted-source-adapter-contract.md)
 7. [ARD-007: Fact Schema Revalidation Receipts](ARD-007-fact-schema-revalidation-receipts.md)
-8. [ARD-008: Immutable Deployment Profile And Artifact Locks](ARD-008-immutable-deployment-profile-and-artifact-locks.md)
 9. [ARD-009: Explicit Identity Crosswalk Snapshots](ARD-009-explicit-identity-crosswalk-snapshots.md)
 10. [ARD-010: Deployment-Bound Source Instances And Identity Lock](ARD-010-deployment-bound-source-instances-and-identity-lock.md)
 11. [ARD-011: Deterministic Ontology Package Artifacts](ARD-011-deterministic-ontology-package-artifacts.md)

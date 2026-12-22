@@ -1,5 +1,7 @@
 # Loushang Coding System Context
 
+> Rust 版参考摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/coding/loushang-coding-system-context.md)
+
 [Coding Architecture](README.md)
 
 ## Status
@@ -243,10 +245,6 @@ runtime and durable recovery behavior must remain labeled until implemented.
 
 ## Related Decisions
 
-- [ARD-001: Coding Product Boundaries](ARD-001-coding-product-boundaries.md),
-  retained for accepted Product principles but superseded for old Coding-owned
-  shared topology and mode placement;
-- [ARD-005: RpcMode Transitional Positioning](ARD-005-rpc-mode-transitional-channel-positioning.md),
-  superseded by the completed Harness Host separation;
+- [Coding Architecture](README.md);
 - [Harness Mode/Host Boundary](../harness/mode-host-boundary.md);
 - [Harness Session/RPC Operation Boundary](../harness/session-rpc-operation-boundary.md).

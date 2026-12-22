@@ -1,5 +1,7 @@
 # Internal Specs
 
+> Rust 版参考摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/specs/README.md)
+
 ## Status
 
 Dated implementation specs.
@@ -21,6 +23,6 @@ which tradeoffs were made during an iteration.
 
 Current live references:
 
-- [Coding Product Boundaries](../architecture/coding/ARD-001-coding-product-boundaries.md)
-- [Coding Component Interfaces](../architecture/coding/loushang-coding-component-interfaces.md)
+- [Coding Product](../architecture/coding/README.md)
+- [Harness Current Owner Map](../architecture/harness/current-owner-map.md)
 - [Coding Core Data Objects](../architecture/coding/loushang-coding-core-data-objects.md)

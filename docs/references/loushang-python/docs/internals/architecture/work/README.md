@@ -1,23 +1,20 @@
 # Loushang Work Architecture
 
+> Rust 版参考摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/work/README.md)
+
 [Architecture](../README.md)
 
 ## Status
 
-Canonical compatibility note for the legacy `loushang.work` namespace.
-
-The product-neutral kernel is being migrated to `loushang.harnesswork`; see the accepted
-[HarnessWork Architecture](../harnesswork/README.md) and active
-[Migration Ledger](../harnesswork/migration-ledger.md). During migration this document remains the
-contract for existing Work semantics, while `loushang.work` forwards migrated kernel symbols to the
-single canonical implementation.
+`loushang.work` 是兼容入口，向 [HarnessWork](../harnesswork/README.md) 转发已迁移的符号。
+下文的 Work 表示工作履约语义，内核归属以 HarnessWork 的现行边界为准。
 
 代码和测试定义当前已实现契约。本文件同时记录目标边界，但所有尚未落地的对象或
 语义都明确标为 target；不得把 target 描述当作当前公共 API。
 
 ## Definition
 
-`loushang.work` 是 LouShang 的业务工作与方法履约运行时。
+Work 描述 Loushang 中的业务工作与方法履约。
 
 Work 是系统对一个已接受业务意图的持久承诺：它必须把该意图推进到一个可判定、
 可查询、可回放的终局。使用 Method 时，Work 把已编译、裁剪并绑定的
@@ -37,7 +34,7 @@ event/log/projection 工具包。事件、日志和 projection 是 Work 履行�
 
 ## Current Owner Boundary
 
-`loushang.work` 当前拥有：
+`loushang.harnesswork` 当前拥有：
 
 - `WorkOperation` 的接受与 `operation_id` 去重
 - `WorkRun` 标识和运行状态
@@ -49,7 +46,7 @@ event/log/projection 工具包。事件、日志和 projection 是 Work 履行�
 - executor 返回、异常和取消到业务终态的归约
 - `ArtifactRef` 与 `WorkStepDeviation` 等通用工作事实
 
-`loushang.work` 不拥有：
+`loushang.harnesswork` 不拥有：
 
 - Method resource、选择、编译或 `MethodPlan` 定义
 - agent loop、turn、tool-call、abort、wait 或 dispose 的底层实现
@@ -228,7 +225,7 @@ LouShang 的对应关系是：
 
 - `loushang.method` 接近 Method Content、Process definition、configuration 和 tailoring。
 - `MethodPlan` 是已编译、裁剪的 LouShang 过程定义，不是一次真实运行。
-- `loushang.work` 接近 process enactment 与具体 plan/run evidence。
+- `loushang.harnesswork` 接近 process enactment 与具体 plan/run evidence。
 - target `WorkPlanSpec` 接近一个具体工作上下文中的 plan instantiation manifest。
 - `ArtifactRef` 记录具体 work product instance 的引用。
 
@@ -255,7 +252,7 @@ terminology**，不声明 SPEM compliance 或 conformance。
 | Responsibility | Owner |
 | --- | --- |
 | method assets, selection, compile, tailoring, `MethodPlan` semantics | Method |
-| operation acceptance, run/plan/step lifecycle, terminal outcome, event log and replay | Work |
+| operation acceptance, run/plan/step lifecycle, terminal outcome, event log and replay | HarnessWork |
 | product payload, prompt, domain error policy, concrete artifact and acceptance logic | Coding/Research/PPT 等产品 |
 | turn/invocation/tool queues, abort/wait/dispose, approval mechanics | Harness/Agent |
 | operation/event transport, framing, delivery and reconnect | Channel |

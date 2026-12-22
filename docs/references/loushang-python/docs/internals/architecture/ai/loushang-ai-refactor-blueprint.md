@@ -1,5 +1,7 @@
 # `loushang.ai` 重构蓝图
 
+> Rust 版参考摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/ai/loushang-ai-refactor-blueprint.md)
+
 本文档现在只保留当前重构后的结构结论，不再保留旧中间方案。
 
 ## 当前目标结构
@@ -18,7 +20,7 @@
    - raw part 与统一流式事件组装
 6. `auth/`
    - 调用凭证解析与 provider auth header 生成
-   - OAuth 生命周期、账号选择、quota、billing 和产品级认证策略不属于 AI 包
+   - `auth/` 管理 [OAuth 凭据生命周期](../../../auth/oauth.md)。账号选择、quota、billing 和产品级认证策略由应用负责
 
 ## 当前原则
 

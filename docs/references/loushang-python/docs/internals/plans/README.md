@@ -1,11 +1,12 @@
 # Internal Plans
 
+> Rust 版参考摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/plans/README.md)
+
 [Internals](../) | [Public docs](../../)
 
 This directory contains implementation plans for documentation and development work.
 
 - Current internal plans live directly in this directory.
-- Historical plans moved from the former `docs/superpowers/plans/` live in [archive](./archive/).
 
 ## Current Plans
 

@@ -1,5 +1,7 @@
 # Loushang Product Surfaces And Roadmap
 
+> Rust 版参考摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/strategy/loushang-product-surfaces-and-roadmap.md)
+
 ## Scope
 
 本文档用于收敛 `loushang` 的对外产品面、核心入口语义与分阶段路线图。
@@ -24,7 +26,7 @@
 本文档建立在以下文档与讨论结论之上：
 
 - [Loushang Strategy](strategy.md)
-- [ARD-001: Loushang Coding Product Boundaries](../architecture/coding/ARD-001-coding-product-boundaries.md)
+- [Coding Product](../architecture/coding/README.md)
 - [Loushang Coding System Context](../architecture/coding/loushang-coding-system-context.md)
 
 同时吸收以下外部参考的启发：

@@ -1,5 +1,7 @@
 # Loushang Coding Development Priority And Stability Strategy
 
+> Rust 版参考摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/coding/loushang-coding-development-priority-and-stability-strategy.md)
+
 ## Scope
 
 本文档定义 `loushang-coding` 的开发优先级与稳定性策略。
@@ -21,7 +23,7 @@
 
 本文档建立在以下文档之上：
 
-- [Loushang Coding Component Dependencies](loushang-coding-component-dependencies.md)
+- [Coding Product](README.md)
 - [Loushang Coding Core Service Objects](loushang-coding-core-service-objects.md)
 - [Loushang Coding Core Data Objects](loushang-coding-core-data-objects.md)
 - [Loushang Coding Key Mode Sequences](loushang-coding-key-mode-sequences.md)

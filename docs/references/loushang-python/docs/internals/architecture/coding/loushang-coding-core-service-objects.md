@@ -1,5 +1,7 @@
 # Loushang Coding Core Service Objects
 
+> Rust 版参考摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/coding/loushang-coding-core-service-objects.md)
+
 ## Scope
 
 本文档给出 `loushang-coding` 的核心服务对象清单。
@@ -23,7 +25,7 @@
 本文档建立在以下文档之上：
 
 - [Loushang Coding System Context](loushang-coding-system-context.md)
-- [Loushang Coding Component Structure And Responsibilities](loushang-coding-component-structure-and-responsibilities.md)
+- [Coding Product](README.md)
 - [Loushang Coding Core Data Objects](loushang-coding-core-data-objects.md)
 - [reference coding agent Internal Dependency Overview](reference/reference-coding-agent/architecture-dependencies.md)
 - [reference coding agent 架构分析](reference/reference-coding-agent/reference-coding-agent-reference.md)

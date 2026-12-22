@@ -1,5 +1,7 @@
 # Loushang Coding Tools Substrate Hardening And Pi-Aligned File Tool Semantics Design
 
+> Rust 版参考摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/specs/2026-05-19-loushang-coding-tools-substrate-hardening-and-pi-aligned-file-tool-semantics-design.md)
+
 ## Goal
 
 Harden `loushang-coding`'s built-in tools by introducing a shared tool substrate and migrating the existing file/search tool family onto it.
@@ -48,7 +50,7 @@ This design should:
 - `ToolRegistry`
 - `@tool` authoring layer
 - `ToolContext`
-- strict error semantics via [ARD-002: Coding Tool Error Semantics](../architecture/coding/ARD-002-coding-tool-error-semantics.md)
+- strict error semantics via [ARD-002: Coding Tool Error Semantics](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/coding/ARD-002-coding-tool-error-semantics.md)
 
 It also already has the core built-in tool names:
 
@@ -345,7 +347,7 @@ It does require `edit` to become a mature structured file-edit tool whose semant
 
 ## Error Semantics
 
-This design continues to follow [ARD-002](../architecture/coding/ARD-002-coding-tool-error-semantics.md):
+This design continues to follow [ARD-002](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/coding/ARD-002-coding-tool-error-semantics.md):
 
 - success returns `AgentToolResult`
 - failure raises

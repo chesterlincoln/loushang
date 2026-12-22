@@ -1,5 +1,7 @@
 # Application Service Refactor
 
+> Rust 版参考摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/drafts/application-service-refactor.md)
+
 ## Status
 
 - ID: `APP-DP-SERVICE-REFACTOR`
@@ -22,9 +24,9 @@ the default native TUI remains on the direct embedded path. References below
 to an embedded `AppClient` or Harnesstui migration are optional Product
 elections, not a prerequisite for AppService or the default local composition.
 Platform Host identity and Product catalog/routing ownership follow
-[AppHost Top-Level Placement](apphost-top-level-placement.md).
+[AppHost Top-Level Placement](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/drafts/apphost-top-level-placement.md).
 The refined Product, Session identity/catalog, and scoped-runtime contracts are
-in the [AppHost A0 Contract Baseline](apphost-contract-baseline-a0.md).
+in the [AppHost A0 Contract Baseline](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/drafts/apphost-contract-baseline-a0.md).
 OS process and daemon mechanisms follow the separate
 [Hosting Support Boundary](../hosting/key-designs/hosted-application-support-boundary.md).
 
@@ -239,7 +241,7 @@ cross-Product Platform Host delivery. It owns Product contracts,
 catalog/routing, scoped Runtime lifecycle, and deployment-profile assembly,
 not an alternative App protocol or concrete Product adapter. Its component
 discovery and delivery are governed separately by
-[AppHost Top-Level Placement](apphost-top-level-placement.md).
+[AppHost Top-Level Placement](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/drafts/apphost-top-level-placement.md).
 
 ## Responsibilities
 

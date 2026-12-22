@@ -1,5 +1,7 @@
 # Loushang Coding Key Mode Sequences
 
+> Rust 版参考摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/coding/loushang-coding-key-mode-sequences.md)
+
 ## Scope
 
 本文档描述 `loushang-coding` 关键 mode 的运行时序。
@@ -30,8 +32,8 @@
 本文档建立在以下文档之上：
 
 - [Loushang Coding System Context](./loushang-coding-system-context.md)
-- [Loushang Coding Component Interfaces](./loushang-coding-component-interfaces.md)
-- [Loushang Coding Component Dependencies](./loushang-coding-component-dependencies.md)
+- [Harness Current Owner Map](../harness/current-owner-map.md)
+- [Coding Product](README.md)
 - [reference coding agent Internal Dependency Overview](./reference/reference-coding-agent/architecture-dependencies.md)
 
 ## Shared Runtime Spine

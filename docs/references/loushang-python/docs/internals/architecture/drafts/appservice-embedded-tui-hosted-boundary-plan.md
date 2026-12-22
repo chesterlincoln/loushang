@@ -1,10 +1,12 @@
 # AppService Hosted Boundary With An Embedded TUI
 
+> Rust 版参考摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/drafts/appservice-embedded-tui-hosted-boundary-plan.md)
+
 [Architecture](../README.md) · [Drafts](README.md) ·
 [Future Architecture V3.1](future-loushang-architecture-v3.1.md) ·
 [Application Service Refactor](application-service-refactor.md) ·
-[AppHost Top-Level Placement](apphost-top-level-placement.md) ·
-[AppHost A0 Contract Baseline](apphost-contract-baseline-a0.md) ·
+[AppHost Top-Level Placement](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/drafts/apphost-top-level-placement.md) ·
+[AppHost A0 Contract Baseline](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/drafts/apphost-contract-baseline-a0.md) ·
 [Hosting Support Boundary](../hosting/key-designs/hosted-application-support-boundary.md)
 
 ## Status
@@ -676,7 +678,7 @@ Plugin-manager, or private Harness capability modules. Product-specific hosted
 integration lives at the Product Package's outer integration edge and is
 registered with AppHost. AppHost placement and runtime/launcher composition
 are governed by
-[AppHost Top-Level Placement](apphost-top-level-placement.md).
+[AppHost Top-Level Placement](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/drafts/apphost-top-level-placement.md).
 
 ## Delivery Slices And Gates
 

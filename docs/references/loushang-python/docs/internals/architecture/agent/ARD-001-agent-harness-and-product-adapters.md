@@ -1,5 +1,7 @@
 # ARD-001: Agent Harness and Product Adapter Boundaries
 
+> Rust 版参考摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/agent/ARD-001-agent-harness-and-product-adapters.md)
+
 ## Status
 
 Accepted
@@ -270,4 +272,4 @@ It should not include:
 - work/method projection inside `agent`
 
 The ownership inventory is tracked in
-[Agent Harness Module Ownership Inventory](agent-harness-module-ownership-inventory.md).
+[Harness Current Owner Map](../harness/current-owner-map.md).

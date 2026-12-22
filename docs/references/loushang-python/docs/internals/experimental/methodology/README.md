@@ -1,5 +1,7 @@
 # Experimental Methodology Notes
 
+> Rust 版参考摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/experimental/methodology/README.md)
+
 ## Status
 
 Experimental.
@@ -36,6 +38,6 @@ Current live references:
 
 - [Loushang Method Architecture](../../architecture/method/README.md)
 - [Loushang Work Architecture](../../architecture/work/README.md)
-- [Coding Domain Component](../../architecture/coding/component-interfaces/domain.md)
+- [Coding Product](../../architecture/coding/README.md)
 - [Domain And Work Projection Objects](../../architecture/coding/core-data-objects/domain-work.md)
 - [TUI Method Integration Constraints](../../architecture/coding/ARD-006-tui-method-integration-constraints.md)

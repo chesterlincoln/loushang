@@ -1,5 +1,7 @@
 # AI Core Verification
 
+> Rust 版参考摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/ai/core-freeze-verification.md)
+
 Date: 2026-07-18
 
 Branch: `refactor/ai-package`
@@ -31,7 +33,7 @@ make check-ai
 
 ## Removed Surface
 
-Production source no longer contains the deleted simple-call wrappers, endpoint transport/routing objects, generic request-body overrides, product-specific providers, OAuth lifecycle/store APIs, or the former provider-adapter package path. Negative tests still construct selected legacy names dynamically to verify they are rejected or absent.
+Production source no longer contains the deleted simple-call wrappers, endpoint transport/routing objects, generic request-body overrides, product-specific providers, or the former provider-adapter package path. Negative tests still construct selected legacy names dynamically to verify they are rejected or absent.
 
 ## Scope
 

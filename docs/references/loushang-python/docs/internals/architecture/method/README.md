@@ -1,5 +1,7 @@
 # Loushang Method Architecture
 
+> Rust 版参考摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/method/README.md)
+
 [Architecture](../README.md)
 
 ## Scope
@@ -232,7 +234,6 @@ These fields are not yet closed enums. The experimental methodology documents re
   changes are already implemented; `loushang.work` remains only a tested compatibility namespace.
 - [Architecture Overview](../architecture-overview.md)
 - [Loushang Work Architecture](../work/README.md)
-- [Coding Domain Component](../coding/component-interfaces/domain.md)
-- [Method Compatibility Note](../coding/component-interfaces/method.md)
+- [Coding Product](../coding/README.md)
 - [Method P1 Resource Compatibility Design](../../specs/2026-06-02-method-p1-resource-compatibility-design.md)
 - [Fixed MethodPlan P3 Design](../../specs/2026-06-03-fixed-methodplan-p3-design.md)

@@ -1,5 +1,7 @@
 # Loushang Coding Core Data Objects
 
+> Rust 版参考摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/coding/loushang-coding-core-data-objects.md)
+
 ## Scope
 
 本文档作为 `loushang-coding` 核心数据对象设计的总入口。
@@ -18,7 +20,7 @@
 
 本文档建立在以下文档之上：
 
-- [Loushang Coding Component Structure And Responsibilities](loushang-coding-component-structure-and-responsibilities.md)
+- [Coding Product](README.md)
 - [Loushang Coding Core Service Objects](loushang-coding-core-service-objects.md)
 - [Loushang Coding Deployment Unit Terminology](loushang-coding-du-terminology.md)
 - [Loushang Agent Types](../agent/loushang-agent-types.md)
@@ -159,6 +161,6 @@
 ## Related Docs
 
 - [Loushang Coding Core Service Objects](loushang-coding-core-service-objects.md)
-- [Loushang Coding Component Interfaces](loushang-coding-component-interfaces.md)
+- [Harness Current Owner Map](../harness/current-owner-map.md)
 - [Loushang Coding Deployment Unit Terminology](loushang-coding-du-terminology.md)
 - [Core Data Object Notes](core-data-objects/README.md)

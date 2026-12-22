@@ -1,5 +1,7 @@
 # AppHost A0 Component Discovery And Refinement
 
+> Rust 版参考摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/drafts/apphost-component-discovery-a0.md)
+
 ## Status
 
 - ID: `APPHOST-A0-DISCOVERY`
@@ -16,7 +18,7 @@ This record applied the Loushang component-identification method before an
 AppHost package or public API existed. It validated the proposed top-level
 placement with candidate functions, candidate components, an explicit
 function mapping, and `split / merge / keep` decisions. It is evidence for the
-[AppHost placement proposal](apphost-top-level-placement.md). ARD-003 now owns
+[AppHost placement proposal](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/drafts/apphost-top-level-placement.md). ARD-003 now owns
 the accepted placement and the canonical AppHost scope owns current status.
 
 ## Discovery Inputs

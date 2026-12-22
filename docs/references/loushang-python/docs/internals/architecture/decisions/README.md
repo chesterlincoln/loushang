@@ -1,5 +1,7 @@
 # Cross-Scope Architecture Decisions
 
+> Rust 版参考摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/decisions/README.md)
+
 ## Status
 
 - Authority: normative — cross-scope decision catalog and placement policy
@@ -88,7 +90,13 @@ draft/proposed and superseded groups only when they contain records.
 | [ARD-021: Bounded Skill Discovery And Safe Selection](accepted/ARD-021-bounded-skill-discovery.md) | Accepted | Harness Resource owner and Coding | Six-level bounded discovery, explicit roots, partial-safe first startup and complete refresh through versioned readers. |
 | [ARD-022: Command execution lifetime](accepted/ARD-022-command-execution-lifetime.md) | Accepted | Harness, Agent, Coding, HarnessTUI, AppService, AppServer, AppHost and Hosting | Session commands can outlive a wait. Execution ownership, input isolation and bounded observation apply to both bindings. |
 
+### Proposed
+
+- [ARD-018 — Goal 复用现有执行与输入组件](proposed/ARD-018-goal-reuse-existing-runtime.md)
+
 ### Draft
+
+- [ARD-010 — Deferred Capability Provider Slot](draft/ARD-010-deferred-capability-provider-slot.md)
 
 | Record | Status | Boundary | Decision question |
 | --- | --- | --- | --- |

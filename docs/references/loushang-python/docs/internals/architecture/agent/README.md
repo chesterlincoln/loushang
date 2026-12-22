@@ -1,5 +1,7 @@
 # Loushang Agent Runtime
 
+> Rust 版参考摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/agent/README.md)
+
 `loushang.agent` 是一个有状态的 agent runtime，负责：
 
 - 维护对话状态
@@ -61,7 +63,7 @@ See also [ARD-001: Agent Loop Ownership And Extension Shape](../decisions/ARD-00
 Detailed harness refactoring rules now live in
 [Loushang Harness Architecture](../harness/README.md).
 The current module ownership inventory is
-[Agent Harness Module Ownership Inventory](agent-harness-module-ownership-inventory.md).
+[Harness Current Owner Map](../harness/current-owner-map.md).
 
 ## Event Flow
 

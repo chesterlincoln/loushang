@@ -1,5 +1,7 @@
 # Loushang AI Adaptability Design
 
+> Rust 版参考摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/ai/loushang-ai-adaptability-design-v1.md)
+
 ## Status
 
 This document records the implemented adaptability boundary for `loushang.ai`. Product, session, account lifecycle, and endpoint-selection policy remain outside the package.
@@ -66,7 +68,7 @@ The selected model already contains its endpoint URL, API family, effective auth
 2. Add adapter configuration only for a protocol payload or stream-decoding difference.
 3. Add a protocol adapter only for a genuinely different wire protocol.
 4. Register custom adapters once through `loushang.ai.advanced.registry` before invoking the root API.
-5. Keep product routing, session affinity, quota products, OAuth lifecycle, and account entitlement outside the package.
+5. Keep product routing, session affinity, quota products, and account entitlement outside the package. [OAuth credential management](../../../auth/oauth.md) belongs to `loushang.ai.auth`.
 
 ## Failure Contract
 

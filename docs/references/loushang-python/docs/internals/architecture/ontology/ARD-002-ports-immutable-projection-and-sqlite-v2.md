@@ -1,5 +1,7 @@
 # ARD-002: Ports, Immutable Projections, And The Phase 2 SQLite v2 Layout
 
+> Rust 版参考摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/ontology/ARD-002-ports-immutable-projection-and-sqlite-v2.md)
+
 Status: Accepted, 2026-08-09.
 
 Tracking: [#438](https://github.com/zhnt/loushang/issues/438).
@@ -109,58 +111,9 @@ snapshot.
 
 ## Failure And Freshness Contract
 
-- A successful Fact commit is never rolled back because later materialization
-  or projection replacement fails.
-- Rejected Fact batches leave the fact journal, batch identities, and watermark
-  unchanged.
-- Rejected projection replacement leaves the previously installed graph and
-  projection version unchanged.
-- A later Fact commit does not mutate an installed snapshot's build
-  coordinates. `evaluate_projection_freshness(...)` compares its captured Fact
-  watermark with an explicit runtime observation.
-- Memory and SQLite apply the same replacement contract: structural validity
-  and the next monotonic projection version. Installation freshness policy
-  belongs to the caller, not an adapter-local hidden check.
-- SQLite reconstructs one projection under one read transaction.
-- Projection rows are disposable. Rebuilding from schema, Facts, and explicit
-  time coordinates is the recovery operation.
-
-## SQLite v2 Physical Layout
-
-The physical identity is `loushang.ontology.sqlite`, version `2`, with the
-required layout marker `storage_layout=phase2`. A file without that marker, or
-with the removed authority/journal tables, is rejected with an instruction to
-recreate the development store. There is no reader, migration, alias, or
-silent repair for obsolete development layouts.
-
-The complete Phase 2 table set is:
-
-```text
-ontology_metadata
-ontology_schema
-semantic_facts
-fact_batches
-projection_metadata
-projection_objects
-projection_properties
-projection_links
-```
-
-The following tables no longer exist:
-
-```text
-authority_objects
-mutation_journal
-projection_unique_values
-```
-
-`projection_metadata` retains the Phase 2 physical columns
-`source_fact_watermark` and `projected_fact_watermark`. The adapter requires
-them to be equal and writes the immutable `ProjectionState.fact_watermark` to
-both; Fact commits never update them. A later multi-source layout may replace
-these historical column names. The table also records `schema_version`,
-`valid_at`, `recorded_at`, `projection_version`, `built_at`, and the selected
-Fact identities.
+See [ARD-003](ARD-003-declared-state-authority-and-multi-source-materialization.md)
+for materialization and freshness, and [ARD-005](ARD-005-source-aware-sqlite-v3.md)
+for the physical SQLite layout.
 
 ## Public Package Shape
 
@@ -205,7 +158,6 @@ Benefits:
 
 Costs:
 
-- old development SQLite v2 files must be recreated;
 - projection replacement currently rewrites the complete SQLite serving graph;
 - the reference query engine reads the projection port in memory and does not
   push predicates into SQL;

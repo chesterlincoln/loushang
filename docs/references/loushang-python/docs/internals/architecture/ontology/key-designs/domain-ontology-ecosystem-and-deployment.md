@@ -1,5 +1,7 @@
 # Domain Ontology Ecosystem And Multi-Application Deployment
 
+> Rust 版参考摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/ontology/key-designs/domain-ontology-ecosystem-and-deployment.md)
+
 ## Status
 
 - ID: `ONT-KD-DOMAIN-ECOSYSTEM`
@@ -692,7 +694,7 @@ must not claim future validation as current evidence.
 - [ARD-007](../ARD-007-fact-schema-revalidation-receipts.md) controls exact
   Fact-selection revalidation and the evidence required to build a target
   projection without mutating historical Facts.
-- [ARD-008](../ARD-008-immutable-deployment-profile-and-artifact-locks.md)
+- [ARD-008](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/ontology/ARD-008-immutable-deployment-profile-and-artifact-locks.md)
   preserves the historical Profile v1 artifact-lock rationale; its Profile
   shape is superseded by ARD-010.
 - [ARD-009](../ARD-009-explicit-identity-crosswalk-snapshots.md) controls the

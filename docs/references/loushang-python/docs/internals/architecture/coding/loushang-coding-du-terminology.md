@@ -1,5 +1,7 @@
 # Loushang Coding Deployment Unit Terminology
 
+> Rust 版参考摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/coding/loushang-coding-du-terminology.md)
+
 ## Scope
 
 本文档定义 `loushang-coding` 架构讨论中的部署单元术语。
@@ -244,7 +246,7 @@
 
 ## Related Docs
 
-- [Loushang Coding Component Structure And Responsibilities](loushang-coding-component-structure-and-responsibilities.md)
+- [Coding Product](README.md)
 - [Loushang Coding Core Service Objects](loushang-coding-core-service-objects.md)
 - [Loushang Coding Core Data Objects](loushang-coding-core-data-objects.md)
-- [Loushang Coding Component Interfaces](loushang-coding-component-interfaces.md)
+- [Harness Current Owner Map](../harness/current-owner-map.md)

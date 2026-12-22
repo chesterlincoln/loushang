@@ -1,5 +1,7 @@
 # Loushang Architecture Governance Profile
 
+> Rust 版参考摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/governance-profile.md)
+
 ## Status
 
 - Authority: normative — Loushang method adoption profile
@@ -22,7 +24,7 @@ The profile is deliberately separate from the
 - this profile owns Loushang-specific governance policy;
 - `architecture/` owns Loushang Current, Target, Delta and History;
 - source, generated facts and executable tests establish repository Facts;
-- [local historical records](history/loushang-documentation-model-v1.md) preserve superseded Loushang rationale.
+- [local historical records](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/history/loushang-documentation-model-v1.md) preserve superseded Loushang rationale.
 
 ## Adopted Local Practices
 

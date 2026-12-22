@@ -1,8 +1,10 @@
 # ARD-006: Product-Hosted Source Adapter Contract
 
+> Rust 版参考摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/ontology/ARD-006-product-hosted-source-adapter-contract.md)
+
 Status: Accepted, 2026-08-10.
 
-[ARD-008](ARD-008-immutable-deployment-profile-and-artifact-locks.md) later
+[ARD-008](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/ontology/ARD-008-immutable-deployment-profile-and-artifact-locks.md) later
 locks exact Adapter manifest content and selects enabled bindings without
 moving Adapter execution into Ontology.
 
