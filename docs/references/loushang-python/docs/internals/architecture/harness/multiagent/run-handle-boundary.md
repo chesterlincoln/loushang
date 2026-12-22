@@ -1,8 +1,8 @@
-# Multi-Agent Run Handle Boundary
+# 多智能体的运行句柄
 
 > Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/multiagent/run-handle-boundary.md)
 
-## Scope
+## 适用范围
 
 `SubagentRunHandle` 是每个子 agent incarnation 一份的运行载体：它把
 一次性的 `run_agent()` 调用组织成跨多轮、可投递、可中断、可关闭的
@@ -24,7 +24,7 @@ session-owned 执行实体。它持有的是 incarnation-safe `AgentRef`，
 - 状态机推导与事实发射（属 LifecycleProjection）
 - 并发名额与回收决策（属 Limits）
 
-## Why A Dedicated Handle
+## 使用专用句柄的原因
 
 `run_agent(spec)` 是一次性 async 调用：给一个 `AgentRunSpec`，返回
 `AgentRunResult`。子 agent 需要的能力超出单次调用：
@@ -41,7 +41,7 @@ session-owned 执行实体。它持有的是 incarnation-safe `AgentRef`，
 `LocalAgentTask`（任务表条目 + 后台生命周期闭包）、harness
 `HostRuntime` 的 run / abort / wait_for_idle / dispose 编排。
 
-## Interface
+## 接口
 
 ```text
 SubagentRunHandle
@@ -148,7 +148,7 @@ LifecycleProjection（事实由它 shape，handle 只转接原始 result）；
 实现 `EventDecorator` 包装默认转接、追加 metadata，经扩展贡献注册；
 handle、状态机、通知合成全部不受影响。
 
-## Multi-Round Driving Model
+## 多轮驱动模型
 
 子 agent 的执行被组织为"轮（round）"序列：
 
@@ -164,7 +164,7 @@ round 2: deliver(消息)  ──run_agent(continue)──► ...
 2. **后续轮**只在实体 idle（无活跃 run）时由 `deliver` 触发；实体
    running 时 deliver 不新起 run，而是：
    - system `mailbox`：在下一模型采样安全边界优先注入，不进入用户
-     pending-input UI
+     待处理输入界面
    - `steering` 语义：经 `AgentLoopConfig.get_steering_messages` 挂点
      注入当前 turn 的下一工具边界（harness host queue 的既有语义）
    - `follow_up` 语义：排队，当前 run 结束后作为下一轮输入
@@ -200,7 +200,7 @@ round 2: deliver(消息)  ──run_agent(continue)──► ...
 - 后续若引入同步 spawn：同步子 agent 的 signal 链接父 AbortController
   （父取消传播），异步维持独立——接口无需变更，仅 signal 来源不同。
 
-## Event Tap And Terminal Production
+## 事件监听与终态生成
 
 - `run_agent()` 的 `event_sink` 由 handle 提供：每个事件先转接给订阅者
   （LifecycleProjection 必须最先订阅，保证状态推导先于装配层消费者
@@ -229,7 +229,7 @@ round 2: deliver(消息)  ──run_agent(continue)──► ...
 - 因此 handle 的构造必须允许"从快照重建"路径，接口一期就定型
   （`from_snapshot` 可作为二期工厂方法预留，一期不实现）。
 
-## Ownership And Boundaries
+## 职责与边界
 
 拥有：
 
@@ -251,7 +251,7 @@ round 2: deliver(消息)  ──run_agent(continue)──► ...
   的实现归产品装配层
   或 OEM 扩展；handle 只定义缝的契约与默认
 
-## Failure Semantics
+## 失败语义
 
 - run 抛错 → `AgentRunResult(status="failed")` → 实体转为 failed
   （终态），保持 open 可 deliver 恢复（新一轮 run）。

@@ -1,8 +1,8 @@
-# Multi-Agent Registry Boundary
+# 多智能体注册表
 
 > Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/multiagent/registry-boundary.md)
 
-## Scope
+## 适用范围
 
 `AgentRegistry` 回答两个问题：**这个 agent 叫什么**（寻址）与**谁和
 谁是父子**（拓扑）。它是纯数据组件，不含执行与协调逻辑。
@@ -42,7 +42,7 @@
   registry 持有，RunHandle 重建（二期回收恢复）后 path 不变、映射
   更新。
 
-### Resolution
+### 解析
 
 工具面与路由收到目标引用时的解析规则：
 
@@ -52,12 +52,9 @@
    结构化错误，要求用全路径。
 3. 解析失败（未找到 / 歧义）返回结构化错误，不猜测。
 
-参照 Codex v2 的语义："You are able to refer to this agent as `task_3`
-or `/root/task1/task_3` interchangeably. However an agent
-`/root/task2/task_3` would only be able to communicate with this agent
-via its canonical name"——相对名只在调用者自己的子树内有意义。
+按 Codex v2 的语义，调用者可以用 `task_3` 或 `/root/task1/task_3` 指代同一个 Agent，另一个 Agent `/root/task2/task_3` 则只能通过规范全名与它通信——相对名只在调用者自己的子树内有意义。
 
-## Two-Phase Reservation
+## 两阶段预留
 
 spawn 的寻址安全依赖两阶段预留：
 
@@ -82,7 +79,7 @@ reservation.rollback()       # 窗口内任一步失败：释放 path，无残�
   回写。
 - 参照：Codex `reserve_spawn_slot` / `SpawnReservation.commit`。
 
-## Tree Topology
+## 树形拓扑
 
 registry 维护 parent→child 边，支持：
 
@@ -98,7 +95,7 @@ registry 维护 parent→child 边，支持：
 二期持久化：父子边与元数据外置（供回收恢复重建 registry），一期
 内存态；接口一期定型，持久化是 SnapshotCodec 缝的实现细节。
 
-## Entry Shape
+## 入口结构
 
 ```text
 RegistryEntry
@@ -111,7 +108,7 @@ RegistryEntry
   snapshot_ref: str | None     # 二期：已回收条目的状态外置引用
 ```
 
-## Product Injection Seams
+## 产品注入接口
 
 | 缝 | 注入内容 | 默认 |
 |---|---|---|
@@ -119,7 +116,7 @@ RegistryEntry
 | `ResolutionPolicy` | 相对名解析顺序与歧义处理 | 先直接子、后子树唯一者 |
 | `RegistryStore` | 二期：条目与拓扑的持久化 | 一期内存 |
 
-## Ownership And Boundaries
+## 职责与边界
 
 拥有：
 
@@ -135,7 +132,7 @@ RegistryEntry
 - 状态的推导（LifecycleProjection 推导后由 Control 回写）
 - 类型的内容（AgentTypeRecord 由装配层注入）
 
-## Failure Semantics
+## 失败语义
 
 - 同名 reserve 冲突：结构化错误（`agent_name_conflict`），已有 agent
   不受影响。

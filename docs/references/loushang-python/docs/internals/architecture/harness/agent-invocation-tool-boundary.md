@@ -1,8 +1,8 @@
-# One-Shot Agent Invocation Tool Boundary
+# 单次 Agent 调用工具的职责边界
 
 > Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/agent-invocation-tool-boundary.md)
 
-## Decision
+## 设计决策
 
 `delegate_agent` 是一个有限、同步、一次性的 admitted tool，不是
 `harness.multiagent` 中的 child actor，也不是 Session、Work 或异步 job。
@@ -22,7 +22,7 @@ model tool call
 这个边界有意不复用 `spawn_agent` 的树、mailbox、round、follow-up、approval
 bubbling 和 child registry 语义。子进程退出后调用即结束。
 
-## Ownership
+## 职责归属
 
 Harness 拥有：
 
@@ -43,7 +43,7 @@ Coding 拥有：
 Harness 不认识 `loushang` CLI flag、Coding 角色或 plain-mode 事件 schema；
 Coding 不自行执行或绕过 Harness Gateway。
 
-## P0 Security Contract
+## P0 安全契约
 
 1. Product 先生成完整的 `ExecRequest`，再交给 Policy/Approval；授权对象包含
    精确 argv、cwd、timeout、模型引用、工具白名单以及 task/environment 摘要。
@@ -52,7 +52,7 @@ Coding 不自行执行或绕过 Harness Gateway。
 3. handler 在执行前重新计算并核对上述授权事实；执行时把 Gateway 产生的
    `EffectiveExecutionProfile` 绑定到同一个冻结请求。
 4. 子工具集合是“父会话允许的工具 ∩ Coding 只读角色工具”。无论父集合为何，
-   都删除 `delegate_agent`、整个 multi-agent tool pack 以及 `bash/write/edit`。
+   都删除 `delegate_agent`、整个多 Agent 工具包 以及 `bash/write/edit`。
    因而 P0 既不能跨进程递归派生，也不把提示词层面的“只读”误当成权限边界。
    只有只读 execution profile 或等价的可验证策略传递落地后，才重新评估给
    subprocess explorer 开放 shell。
@@ -70,7 +70,7 @@ Coding 不自行执行或绕过 Harness Gateway。
 `ProcessEffect` 是必要但不充分的保护。真正的不放大来自外层执行授权、Sandbox
 ceiling 和子工具非扩张三者同时成立。
 
-## Explicit Non-Goals
+## 不涉及的范围
 
 P0 不提供：
 

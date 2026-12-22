@@ -2,7 +2,7 @@
 
 > Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/glossary/loushang-product-zh.md)
 
-本文档是 [Loushang Product And OEM Glossary](./loushang-product.md) 的中文
+本文档是 [Loushang Product 与 OEM 术语详解](./loushang-product.md) 的中文
 对照表。英文术语及完整边界定义以
 `loushang-product.md` 为规范源。
 
@@ -125,9 +125,9 @@ OEM 通常不是 Product。一个 OEM Package 可以启用 `coding`、`ppt` 和
 ## 能力组合模型
 
 本节只定义术语。绑定、冲突、依赖、权限与生命周期规则见
-[Harness Capability Variation And Replacement Boundary](../architecture/harness/capability-variation-and-replacement-boundary.md)；
+[Harness 能力变体与替换边界](../architecture/harness/capability-variation-and-replacement-boundary.md)；
 顶层依赖方向与 Mount 生命周期见
-[Capability Dependency And Mount Lifecycle](../architecture/harness/capability-dependency-and-mount-lifecycle.md)。
+[能力依赖与挂载生命周期](../architecture/harness/capability-dependency-and-mount-lifecycle.md)。
 
 | 英文术语 | 中文术语 | 中文简介 |
 | --- | --- | --- |

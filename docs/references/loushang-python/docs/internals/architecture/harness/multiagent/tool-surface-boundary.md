@@ -1,8 +1,8 @@
-# Multi-Agent Tool Surface Boundary
+# 多智能体的工具接口
 
 > Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/multiagent/tool-surface-boundary.md)
 
-## Scope
+## 适用范围
 
 `loushang.harness.tools.multiagent.MultiAgentToolPack` 是公共
 multiagent 内核之外唯一依赖 agent 工具框架的位置：它把
@@ -13,7 +13,7 @@ Control / AgentInputFacade / Registry 的能力封装为模型可调用工具，
 远端能力。一次性远端 Agent 应注册为普通 `invoke -> result` tool；长时但
 不可交互的调用应使用最小 job contract。只有需要 steering、follow-up、
 等待 activity 或显式关闭时，才使用本工具面。远程与本地的边界决策见
-[Remote Agent Capability Boundary](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/multiagent/remote-agent-capability-boundary.md)。
+[远程 Agent 能力边界](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/multiagent/remote-agent-capability-boundary.md)。
 
 本文定义：
 
@@ -28,7 +28,7 @@ Control / AgentInputFacade / Registry 的能力封装为模型可调用工具，
 - 类型的业务内容（属装配层注入的 AgentTypeRecord）
 - 工具在 UI 中的呈现（属产品 UI）
 
-## Tool Set
+## 工具包
 
 ### `spawn_agent`
 
@@ -117,7 +117,7 @@ round_id。原接收方可按字符偏移分段读取原文，无须启动子 ag
 读取限于当前 Control 生命周期；关闭子 agent 不删除既有结果，路径重用
 也不改变结果归属。`wait_agent` 仍只报告活动，不承载正文。
 
-## Prompt Discipline Resources
+## 提示词约束资源
 
 工具描述与纪律文本是**可替换资源**（OEM 可覆盖），核心内容：
 
@@ -137,7 +137,7 @@ round_id。原接收方可按字符偏移分段读取原文，无须启动子 ag
 6. **结果归属**：子 agent 的终态消息用户看不到；由父 agent 总结
    给用户。子 agent 的输出一般应当信任。
 
-## Product Customization
+## Product 自定义
 
 产品装配层对工具面的裁剪（不改变工具语义）：
 
@@ -153,7 +153,7 @@ round_id。原接收方可按字符偏移分段读取原文，无须启动子 ag
 工具描述（cc 的 agent_listing_delta 教训），类型清单经系统消息/
 附件注入，工具描述保持静态。
 
-## Ownership And Boundaries
+## 职责与边界
 
 拥有：
 
@@ -169,7 +169,7 @@ round_id。原接收方可按字符偏移分段读取原文，无须启动子 ag
 - 工具 UI 呈现（产品 UI）
 - 审批冒泡（ContextFactory 装配）
 
-## Failure Semantics
+## 失败语义
 
 - 校验/准入/寻址失败：结构化工具错误（正常结果），无副作用。
 - spawn 后首轮启动失败：spawn 已返回（异步），子 agent 以 failed

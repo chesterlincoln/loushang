@@ -1,4 +1,4 @@
-# ARD-006: TUI + Method Integration Constraints and Preconditions
+# ARD-006 · TUI 与 Method 集成的前提及约束
 
 > Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/coding/ARD-006-tui-method-integration-constraints.md)
 
@@ -49,7 +49,7 @@ TUI transcript 中每步的开始/结束应有可辨识的标记：
 
 这些操作通过 TUI 的 composer/surface 系统暴露，不直接操作 `AgentSession`。
 
-#### Approval Gate
+#### 审批关卡
 
 Method step 可声明 `approval_gates`。TUI 需要：
 

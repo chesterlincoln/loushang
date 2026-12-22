@@ -1,8 +1,8 @@
-# Multi-Agent AgentInputFacade Boundary
+# 多智能体的统一输入接口
 
 > Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/multiagent/agent-input-facade-boundary.md)
 
-## Scope
+## 适用范围
 
 AgentInputFacade 是 session adapter 的统一同步原语：子 agent 完成通知、其他 agent
 的消息、用户 steer 都经同一机制进入目标 agent 的运行，而 `wait_agent`
@@ -23,7 +23,7 @@ AgentInputFacade 是 session adapter 的统一同步原语：子 agent 完成通
 - 寻址与拓扑（属 AgentRegistry）
 - 模型可见的 wait 工具参数面（属 ToolSurfaceAdapter）
 
-## User Queue And System Mailbox
+## 用户队列和系统邮箱
 
 AgentInputFacade 不复制用户队列。harness 已有 `HostInputQueue`，原生支持：
 
@@ -47,7 +47,7 @@ Agent loop 在首轮采样前和每个 tool/result 安全边界优先 drain mail
 再处理用户 steering；mailbox 不进入 HostInputQueue snapshot、TUI pending
 preview 或可编辑队列计数。
 
-## Message Types And Delivery Mapping
+## 消息类型与交付映射
 
 ```text
 AgentInputMessage
@@ -69,13 +69,12 @@ AgentInputMessage
 
 - Codex v2：send_message 不触发 turn（follow_up），followup_task 触发；
   完成通知 `trigger_turn=false`。
-- cc：SendMessage 到 running agent "queued for delivery at its next tool
-  round"（steering），到 stopped agent 自动 resume。
+- cc：SendMessage 发给运行中的 Agent 时，消息排队等到下一轮工具调用时投递（steering）。发给已停止的 Agent 时会自动恢复运行。
 
 loushang 统一为：**消息的 kind 决定排队语义，目标状态决定是否唤醒**；
 唤醒本身是 RunHandle 的 deliver 驱动，AgentInputFacade 只负责排队与标注。
 
-## Completion Notice Synthesis
+## 完成通知的合成
 
 子 agent 终态时，Control 先发布独立的 `AgentCompletionNotice`；随后
 AgentInputFacade 合成父 input 文本：
@@ -107,7 +106,7 @@ completion_notice
    session 需提供自己的 wake callback。recipe 直接等待 terminal 时不得
    同时启用隐式父轮次。
 
-## Wait Primitive
+## 等待原语
 
 `wait_agent` 的语义：**等待自己 input activity，不轮询子状态**。
 
@@ -133,7 +132,7 @@ wait_agent(timeout_ms?) -> WaitOutcome
 4. **steer 优先**：等待期间用户 steer 注入立即结束等待（
    `Steered`），保证用户输入永远不被 agent 间等待阻塞。
 
-## Open / Closed Delivery Rules（ARD-002）
+## 打开 / 已关闭交付规则（ARD-002）
 
 | 目标状态 | deliver 结果 |
 |---|---|
@@ -145,7 +144,7 @@ wait_agent(timeout_ms?) -> WaitOutcome
 寻址解析（名字/相对路径 → agent_path）在 AgentRegistry；AgentInputFacade 只
 消费解析后的 path。
 
-## Product Injection Seams
+## 产品注入接口
 
 AgentInputFacade 的机制写死，以下为产品/OEM 可注入的缝：
 
@@ -159,7 +158,7 @@ AgentInputFacade 的机制写死，以下为产品/OEM 可注入的缝：
 OEM 场景示例：替换 `NoticeComposer` 以本地化完成通知、或在通知中附
 加其审计系统要求的字段——经扩展贡献注册，AgentInputFacade 机制不变。
 
-## Ownership And Boundaries
+## 职责与边界
 
 拥有：
 
@@ -176,7 +175,7 @@ OEM 场景示例：替换 `NoticeComposer` 以本地化完成通知、或在通�
 - 用户队列本身的账本操作（HostInputQueue）
 - 通知的业务解释（是否构成"产物"由装配层/work 判定）
 
-## Failure Semantics
+## 失败语义
 
 - 投递到 closed：结构化工具错误（`agent_not_addressable`），返回给
   调用方作为正常工具结果。

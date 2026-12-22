@@ -1,8 +1,8 @@
-# Loushang HarnessWork Architecture
+# HarnessWork 工作执行架构
 
 > Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harnesswork/README.md)
 
-## Definition
+## 定义
 
 [Work 事实留存与重放](key-designs/fact-retention-replay.md)和 [Transcript 引用](key-designs/transcript-references.md)规定事实记录与共享边界，见 [ARD-019](../decisions/accepted/ARD-019-work-facts-and-transcript-sharing.md)。
 
@@ -26,7 +26,7 @@ HarnessWork 是 Harness 的可选持久履约扩展。它负责把一个已接�
 
 `loushang.harnesswork` 负责 Work 类型、运行、日志、投影和 Session 集成。`loushang.work` 仅用于兼容转发。Product 将 Method 的计划绑定到具体 Work，选择存储位置、留存策略及呈现方式。Method 可以复用 Harness 的资源与前置信息解析接口，核心不依赖 HarnessWork。
 
-## Package And Dependency Topology
+## 包与依赖拓扑
 
 ```text
 Product / App composition root
@@ -66,20 +66,20 @@ harnesstui  -/-> method / ontology domain types
 物理目录不是判断边界的充分条件。只有同时需要领域包与 HarnessWork 类型的代码，才能进入
 领域包的 `integrations.harnesswork`；不能把跨层代码塞进 HarnessWork core。
 
-## Ownership
+## 职责归属
 
-| Owner | Owns | Does not own |
+| 负责方 | 职责 | 不负责的事项 |
 | --- | --- | --- |
-| Harness | execution scope、tool/capability、approval mechanics、policy enforcement、interrupt、sandbox、runtime/presentation event envelope | Work admission、业务终局、Method/Ontology 语义 |
-| HarnessWork | operation admission、run/plan/step lifecycle、journal mechanics、replay、WorkHandle、cancel/settle、artifact/evidence refs、handler registry | 领域 payload、方法定义、ontology action、产品 policy/default/UI、storage root/provider/retention policy |
-| Method | method resource、selection、compile、tailoring、MethodPlan | Work persistence、工具执行、业务终局 |
-| Ontology | schema/fact/query/decision/action/outcome 语义，ActionPlan/MutationPlan | Work lifecycle、审批队列、tool/sandbox 实现 |
-| Product | 用户意图、领域 payload、capability binding、具体 artifact、错误解释、最终 UI | 通用 Work/Harness 机制 |
-| Harnesstui | 中立运行/Work presentation 的终端交互 | Work authority、领域状态解释 |
+| Harness | 执行作用域、工具与能力、审批机制、策略执行、中断、沙箱、运行时与展示事件的封装 | Work 准入、业务终局、Method 和 Ontology 的语义 |
+| HarnessWork | 操作准入、运行/计划/步骤的生命周期、日志机制、回放、WorkHandle、取消与收尾、制品和证据引用、处理器注册表 | 领域载荷、方法定义、本体动作、产品策略/默认值/UI、存储根目录/提供方/保留策略 |
+| Method | 方法资源、选择、编译、裁剪、MethodPlan | Work 持久化、工具执行、业务终局 |
+| Ontology | 模式、事实、查询、决策、动作、结果的语义，以及 ActionPlan 与 MutationPlan | Work 生命周期、审批队列、工具与沙箱实现 |
+| Product | 用户意图、领域载荷、能力绑定、具体制品、错误解释、最终 UI | 通用 Work 与 Harness 机制 |
+| Harnesstui | 与产品无关的运行和 Work 展示所需的终端交互 | Work 决策权、领域状态解释 |
 
 [ARD-019](../decisions/accepted/ARD-019-work-facts-and-transcript-sharing.md) 规定 HarnessWork 提供通用记录、映射、确认和读取机制，Product 选择场景策略并绑定资源。
 
-## Core Model
+## 核心模型
 
 Work 核心对象如下。
 
@@ -111,7 +111,7 @@ WorkResultRecord    持久化 typed result/error/reconciliation 的 target 记�
 通过 authenticated `HarnessWorkClient`，principal 来自服务端 transport/session binding，
 不能由调用参数伪造。HarnessWork 在读取、订阅和控制入口重新执行 scope/policy projection。
 
-## WorkHandle Contract
+## WorkHandle 契约
 
 SDK 语义示例
 
@@ -135,13 +135,13 @@ class WorkHandle:
   Work。只有授权后的 `request_cancel()` 可以请求改变 Work；
 - cancel 是请求，不保证外部 effect 可以撤销；
 - approval 不做成无 actor 的 `handle.approve()`，必须经过带 actor、policy 和审计上下文的
-  approval command；
+  审批命令；
 - 公共订阅只返回 `WorkEventView`；包含原始 opaque payload 的 `WorkEvent` 只通过受限
   diagnostics port 访问。长连接在授权变更时必须重新投影、拒绝或终止；
 - 第一版 WorkHandle 不承诺 `result[T]`。只有 `WorkResultRecord`、codec owner、handler/version
   mismatch、失败/取消/orphan 行为和 restart hydration 测试明确后，才增加 typed result。
 
-## Lifecycle And Invariants
+## 生命周期与不变量
 
 第一阶段原样保留当前权威状态机：
 
@@ -189,7 +189,7 @@ Work cancel 必须单次 settle pending wait；terminal 后的迟到或重复 ap
 结果或结构化拒绝，不能追加事件。第一阶段崩溃后仍只能投影 orphan，不根据 approval fact
 自动恢复执行。
 
-## Work Is Not A Harness Invocation
+## Work 与 Harness 调用的区别
 
 HarnessWork 必须保留不同层级的身份：
 
@@ -215,7 +215,7 @@ session-owned，父 Work 取消不得直接关闭仍可投递或被共享的 age
 通过 Product execution binding 请求 settle 当前 Work-scoped round/invocation。递归 close、
 incarnation dispose 和父子 agent ownership 继续属于 MultiAgent Control。
 
-## Handler And Integration Model
+## 处理器与集成模型
 
 Phase 1 原样保留当前已经验证的 split protocols，不提前合并成一个包含 capability、approval、
 cancel 和 typed result 的总 Handler：
@@ -272,7 +272,7 @@ projection.rebuild       owning subsystem integration
 
 HarnessWork 不 import 注册者。composition root 构造 resolver/registry 并注入 Runtime。
 
-## Method Integration
+## Method 集成
 
 `MethodPlan` 仍是定义，不是运行：
 
@@ -289,7 +289,7 @@ Method resource
 
 Method 的可选 HarnessWork helper 最多拥有无损、产品中立的结构投影：
 
-- MethodPlan 到 run-bound Work plan 的冻结映射；
+- 从 MethodPlan 到与运行绑定的 Work 计划的冻结映射；
 - Method step identity 与定义侧 expected artifact/acceptance criteria 的保留。
 
 最终 capability、具体 artifact acceptance、operation payload、错误策略和执行 handler 仍由
@@ -297,24 +297,24 @@ Product work preparer/executor 拥有。Method helper 不能自行注册一个�
 通用 `method.run` handler。Method core 不 import HarnessWork；没有 HarnessWork 时，它仍可在
 当前 Harness resource 基础上加载、选择、编译和静态验证，但不能声称已经真实履约。
 
-## Harness, HarnessWork And Harnesstui
+## Harness、HarnessWork 与 Harnesstui
 
 HarnessWork 复用 Harness 的：
 
 - capability composition 和 execution scope；
 - tool execution、effects 和 sandbox；
-- policy/approval mechanics；
-- cancellation/interrupt primitives；
+- 策略与审批机制；
+- 取消与中断原语；
 - runtime event envelope、diagnostics 和 presentation projection seams。
 
 HarnessWork 自己拥有：
 
 - Work admission 和 idempotency；
 - Work lifecycle 与 terminal authority；
-- journal、query、subscribe、replay；
+- 日志、查询、订阅、回放；
 - WorkHandle/WorkSnapshot；
-- handler resolution；
-- Work artifact/evidence correlation。
+- 处理器解析；
+- Work 制品与证据关联。
 
 Harnesstui 只消费中立 presentation projection，例如：
 
@@ -326,27 +326,27 @@ Work completed             -> result_available presentation
 
 Harnesstui 不读取 Method/Ontology payload，也不拥有 Work 状态机。
 
-## Optional Composition Matrix
+## 可选装配矩阵
 
 | Harness | HarnessWork | Method | Ontology | 合法能力 |
 | --- | --- | --- | --- | --- |
-| yes | no | no | no | 普通 session、agent、tool、approval、capability execution |
-| yes | yes | no | no | 通用 durable operations 和 Product handler |
-| yes | no | yes | no | Method authoring/compile/static validation；不形成真实 Work |
-| no | no | no | yes | Ontology schema/fact/query/decision 和受限 inline Action |
-| yes | yes | yes | no | Method-guided durable enactment |
-| yes | yes | no | yes | durable ontology Action/Outcome observation |
-| yes | yes | yes | yes | Method + Decision + Action + Work + Tool + Outcome 闭环 |
+| 是 | 否 | 否 | 否 | 普通会话、Agent、工具、审批与能力执行 |
+| 是 | 是 | 否 | 否 | 通用持久化操作和 Product 处理器 |
+| 是 | 否 | 是 | 否 | Method 编写、编译和静态校验，不产生真实的 Work |
+| 否 | 否 | 否 | 是 | Ontology 模式、事实、查询、决策和受限的内联 Action |
+| 是 | 是 | 是 | 否 | 由 Method 指导的持久化执行 |
+| 是 | 是 | 否 | 是 | 持久化的本体 Action/Outcome 观测 |
+| 是 | 是 | 是 | 是 | Method + Decision + Action + Work + Tool + Outcome 闭环 |
 
 HarnessWork 不支持脱离 Harness 独立安装；这正是取消独立 Work 包后的所有权选择。如果未来
 出现不允许依赖 Harness、但又需要相同 durable Work runtime 的第二执行底座，应重新评估
 是否提取更低层 kernel，而不是预先保留两个 runtime。
 
-## Persistence And Recovery
+## 持久化与恢复
 
 HarnessWork 通过 Memory 或 JSONL 事件日志提供顺序记录、查询、订阅、重放和投影。启动时将未完成的历史运行标记为 `orphaned`。持久化保证运行事实可回放。进程中断后，界面和 API 必须明确显示孤立或需要核对的状态，不能将回放报告为执行已自动恢复。
 
-## Non-Goals
+## 范围之外
 
 - 不让每个 Agent turn 或 ToolCall 自动成为 Work；
 - 不把 HarnessWork 做成通用 BPMN/DAG workflow engine；

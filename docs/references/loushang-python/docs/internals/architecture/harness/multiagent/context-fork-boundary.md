@@ -1,8 +1,8 @@
-# Multi-Agent Context Fork Boundary
+# 多智能体的上下文分叉
 
 > Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/multiagent/context-fork-boundary.md)
 
-## Scope
+## 适用范围
 
 `SubagentContextFactory` 回答一个问题：**子 agent 出生时看到什么**。
 它从父上下文构造子 agent 的 `AgentContext`（system_prompt、messages、
@@ -23,7 +23,7 @@ tools）与运行配置，是 multi-agent 中最复杂、安全问题最集中�
 - 消息投递与唤醒（属 AgentInputFacade / RunHandle）
 - 模型的提示词纪律文本内容（属 ToolSurfaceAdapter 的资源）
 
-## Why This Component
+## 组件的设计依据
 
 cc 的 `createSubagentContext` 证明了这条边界的重要性：默认全隔离、
 显式 opt-in 共享，但**任务注册必须穿透到 root**（否则后台 agent 的
@@ -31,7 +31,7 @@ cc 的 `createSubagentContext` 证明了这条边界的重要性：默认全隔�
 证明了另一件事：fork 不是"复制历史"，而是"按规则重建一份对子 agent
 有意义的历史"。两条规则合并，就是本组件的契约。
 
-## Isolation Model
+## 隔离模型
 
 构造子上下文时，按以下矩阵处理父上下文的每一部分：
 
@@ -49,7 +49,7 @@ cc 的 `createSubagentContext` 证明了这条边界的重要性：默认全隔�
 纪律：**默认隔离，共享必须显式声明且逐条审查**。任何新增的上下文
 部分默认落入"隔离"列，除非有明确理由。
 
-## Fork Tiers
+## 分叉层次
 
 spawn 的 `fork` 参数决定子 agent 的消息历史来源：
 
@@ -66,7 +66,7 @@ spawn 的 `fork` 参数决定子 agent 的消息历史来源：
 - 档位的**边界单位是轮（turn）不是消息条数**：一轮 = 一组 user
   输入 + assistant 响应 + 其工具往返。`last N` 截断在轮边界。
 
-## Fork History Source（与 session fork 的统一）
+## 分叉历史来源（与会话分叉保持一致）
 
 fork 档的父历史**以 harness transcript 为源**，不从内存
 `AgentContext.messages` 读取。这是 Codex 统一路线的采纳：
@@ -99,7 +99,7 @@ fork 档的父历史**以 harness transcript 为源**，不从内存
 因此“记录 → AgentMessage”的映射是**产品注入的缝**（见后文
 `TranscriptMessageMapper`）；本组件不假设产品记录格式。
 
-## History Filter Rules（fork 档适用）
+## 历史过滤规则（适用于分叉模式）
 
 fork 的历史**不是复制**，而是按规则重建。对父历史中的每条
 消息（经 `TranscriptMessageMapper` 映射为 AgentMessage 后逐条判定）：
@@ -160,7 +160,7 @@ fork_history(
 这与 harness 现有的 `ForkProfile` / `ForkTargetResolver`模式一致：
 harness 提供保守默认，产品通过注入扩展位置与解析器。
 
-## Determinism And Optional Cache Prefix
+## 确定性与可选的缓存前缀
 
 `all` / `last N` 首先保证的是**可重建的语义历史**。当父运行时还能
 提供已渲染请求前缀时，同一父 fork 出的多个子 agent 可以额外共享
@@ -175,11 +175,11 @@ prompt cache；前缀缺失不得让 spawn 失败。因此：
    spawn 之后提交的新记录不进入该子上下文。产品 mapper 若保留
    tool-call 结构，必须在 mapper 内保证消息配对完整。
 4. **fork 档禁止 model 覆盖**：不同 model 的请求参数不同，前缀
-   无法共享（cc 的 "Don't set `model` on a fork" 纪律）。
+   无法共享（cc 的 “分叉时不要设置 `model`” 纪律）。
 
 `none` 档不受此约束（无共享前缀可言）。
 
-## Approval Bubbling Assembly
+## 审批向上转发的装配方式
 
 子上下文的审批回调（`can_use_tool` 类）在构造时**固定装配为冒泡
 闭包**：
@@ -195,7 +195,7 @@ prompt cache；前缀缺失不得让 spawn 失败。因此：
    **重置**：子 agent 不继承父的"本会话已批准"状态（cc 的
    `localDenialTracking` 隔离）。
 
-## Context Plan And Initial Delivery
+## 上下文计划和初始交付
 
 工厂的最终产出是给产品 child factory 的不可变 context plan；spawn
 简报不放进 plan，而由 session runtime 经 RunHandle 的 `deliver()`
@@ -220,7 +220,7 @@ SessionMultiAgentRuntime
 后续轮由 RunHandle 以 `mode="continue"` 驱动，context.messages 在
 运行中累积——工厂只负责首轮的出生状态。
 
-## Product Injection Seams
+## 产品注入接口
 
 | 缝 | 注入内容 | 默认 |
 |---|---|---|
@@ -234,7 +234,7 @@ SessionMultiAgentRuntime
 出口呈现），不改变**结构不变式**（默认隔离、cache 字节约束、冒泡
 必须到 root、任务注册穿透）。
 
-## Ownership And Boundaries
+## 职责与边界
 
 拥有：
 
@@ -252,7 +252,7 @@ SessionMultiAgentRuntime
 - 审批请求的策略判定与呈现（harness approval / 装配层）
 - 消息投递（AgentInputFacade）
 
-## Failure Semantics
+## 失败语义
 
 - fork 档历史为空或过滤后为空：降级为 `none` 档语义（仅简报），
   记录诊断，不报错——fork 是优化，不是正确性依赖。

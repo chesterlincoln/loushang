@@ -1,8 +1,8 @@
-# Multi-Agent Limits And Lifecycle Projection Boundary
+# 多智能体的并发限制与生命周期投影
 
 > Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/multiagent/limits-and-projection-boundary.md)
 
-## Scope
+## 适用范围
 
 两个小组件合写一文：Limits 决定"**能不能生**"（准入），
 LifecycleProjection 决定"**现在是什么状态、发生了什么**"（事实）。
@@ -20,9 +20,9 @@ LifecycleProjection 决定"**现在是什么状态、发生了什么**"（事实
 - 事实的消费者形态（属装配层）
 - 回收的状态外置编解码（属 SnapshotCodec 缝 / RunHandle）
 
-## Limits
+## 限制
 
-### Concurrency Gate
+### 并发关卡
 
 一期名额模型（简化：避免 per-turn 计数的时序问题）：
 
@@ -41,7 +41,7 @@ LifecycleProjection 决定"**现在是什么状态、发生了什么**"（事实
 "已加载 agent 数（LRU 回收）、registry 不设限"——与 Codex v2 的演进一致，
 届时 close 释放名额、回收释放加载位。
 
-### Depth Limit
+### 深度限制
 
 - spawn depth = 父 depth + 1（root 为 0）；超过 `max_spawn_depth`
   拒绝派生。
@@ -57,7 +57,7 @@ LifecycleProjection 决定"**现在是什么状态、发生了什么**"（事实
 - 回收候选判定、idle 阈值、保护规则（如"pinned" agent 不回收）均为
   可注入策略。
 
-### Policy Parameters
+### 策略参数
 
 全部由装配层注入，harness 只提供保守默认：
 
@@ -70,7 +70,7 @@ LifecycleProjection 决定"**现在是什么状态、发生了什么**"（事实
 
 ## LifecycleProjection
 
-### State Machine
+### 状态机
 
 ```text
 pending ──首轮 run 开始──► running ──终态──► completed | failed
@@ -91,7 +91,7 @@ pending ──首轮 run 开始──► running ──终态──► completed
   run result → completed/failed；interrupt → interrupted；close →
   closed）。projection 不监听模型内容，只映射 run 生命周期。
 
-### Technical Facts
+### 技术事实
 
 ```text
 AgentFact
@@ -114,7 +114,7 @@ AgentFact
 4. **registry ↔ projection 分工**：registry 是控制面视图（协调以它为
    准），projection 是事实视图（展示/审计/work 投影以它为准）。
 
-### Consumer Interface
+### 使用方接口
 
 ```text
 subscribe(consumer: AgentFactConsumer)
@@ -122,7 +122,7 @@ subscribe(consumer: AgentFactConsumer)
   # 消费者收到的是不可变事实快照；不回调进 multiagent
 ```
 
-## Product Injection Seams
+## 产品注入接口
 
 | 缝 | 注入内容 | 默认 |
 |---|---|---|
@@ -131,7 +131,7 @@ subscribe(consumer: AgentFactConsumer)
 | `TerminalFactMapper` | 终态事实的产品附加字段（经 metadata，不改核心 shape） | 标准终态（status/终态消息/usage/时长/tool 计数） |
 | `FactSinks` | 额外事实消费者（OEM 审计等） | 无 |
 
-## Ownership And Boundaries
+## 职责与边界
 
 Limits 拥有：名额计数（spawn 获取、close 释放）、depth 判定、回收决策（二期执行由
 Control/RunHandle 完成）。不拥有：spawn 协调、状态存储。
@@ -140,7 +140,7 @@ LifecycleProjection 拥有：状态机推导、事实 shape 与发射（经 `Ter
 丰富终态事实；丰富后的事实供 AgentInputFacade 合成完成通知）。不拥有：
 registry 的协调视图、消费者的处理、业务解释。
 
-## Failure Semantics
+## 失败语义
 
 - 超限/超深：结构化错误返回调用方，无预留残留。
 - 回收冲突（回收与 deliver 并发）：deliver 优先——回收前检查

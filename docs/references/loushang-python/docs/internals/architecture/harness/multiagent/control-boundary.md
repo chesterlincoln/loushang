@@ -1,8 +1,8 @@
-# Multi-Agent Control Boundary
+# 多智能体的控制边界
 
 > Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/multiagent/control-boundary.md)
 
-## Scope
+## 适用范围
 
 `MultiAgentControl` 是 multiagent 的唯一协调者。它不实现任何具体机制
 （上下文构造、队列、准入、执行载体各自独立），而是按确定的顺序编排
@@ -22,7 +22,7 @@
 - 模型可见的工具参数面（属 ToolSurfaceAdapter）
 - 并发名额与回收的具体策略（属 Limits）
 
-## Scope And Ownership
+## 范围与职责归属
 
 - **每 root run 树一个实例**：Control 由装配层在 root run 建立时创建，
   同一棵树的所有子 agent（无论深度）共享它。registry 按树作用域，
@@ -34,7 +34,7 @@
   （TranscriptRepository，经 ContextFactory 使用）、类型定义
   （AgentTypeRecord，装配层注入）。
 
-## Spawn Pipeline
+## 子 Agent 的创建流程
 
 spawn 请求（来自 ToolSurfaceAdapter 或装配层）按以下固定顺序执行：
 
@@ -68,7 +68,7 @@ spawn(request: SpawnRequest) -> SpawnHandle | SpawnError
 - **步骤 1-2 的错误是正常工具结果**：类型未知、名额已满都返回
   结构化错误给调用方（模型可据此调整策略），不抛异常。
 
-## Message Routing
+## 消息路由
 
 `send_message(target, message, kind?)` 的路由规则：
 
@@ -116,7 +116,7 @@ send_message(request) -> DeliveryReceipt | DeliveryError
   运行，除非显式逐个中断）。
 - **幂等**：重复 close / interrupt 返回当前状态，不报错。
 
-## Event Egress
+## 事件出口
 
 Control 是 multiagent 事实的唯一出口（经 LifecycleProjection 发射，
 Control 触发时机）：
@@ -134,7 +134,7 @@ Control 不知道消费者的形态。它保证同一 agent 的事实按状态�
 中断其他消费者或回滚控制面状态。需要跨进程不丢失时由 Work 的 durable
 event log 承担。
 
-## Assembly Injection Points
+## 装配注入点
 
 装配层（产品 / OEM）在创建 Control 时注入：
 
@@ -150,7 +150,7 @@ event log 承担。
 OEM 场景：OEM 注入自己的类型注册表（品牌化 agent 类型）、调整
 policy 上限、注册审计消费者——Control 机制不变。
 
-## Ownership And Boundaries
+## 职责与边界
 
 拥有：
 
@@ -167,7 +167,7 @@ policy 上限、注册审计消费者——Control 机制不变。
 - 业务编排与终局判定（method / work）
 - 审批的策略判定与呈现（harness approval / 装配层）
 
-## Failure Semantics
+## 失败语义
 
 | 失败 | 语义 |
 |---|---|
