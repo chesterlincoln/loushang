@@ -68,7 +68,7 @@ continuous collaboration
 
 前两个是普通的 Harness 能力，不只因为实现使用 Agent 远程而输入 `harness.multiagent`。对于持续协作，`MultiAgentToolPack` 仍然是对模型可见的外观，其注入的实时协作扩展接口会将当前本地的 `SessionMultiAgentRuntime` 或 Session / 能力配置的一个远程协作客户端绑定。工具模式和远程传输协议仍然不同。
 
-`AgentExecutionPort` 仍然是推迟的可选提取，而不是阶段 - 1 公用接口。单靠远程客户端并不能证明这样做是合理的。Harness 只有在至少两个物理的后端必须透明地参与同一逻辑树或共享附着，租约，栅栏，检查点，孤立项和恢复语义的情况下，才会提取最小的被验证的内部端口。宿主基础设施供应这些物质后端。`loushang.harnesswork` 不执行端口：Work 拥有接受业务生命周期和持久化事实；Product `WorkDomainExecutor` 映射业务步骤到 Harness 执行和执行事实映射回 `WorkEvent` 值。
+`AgentExecutionPort` 是后续可按需提取的接口，不属于第一阶段公共 API。仅有远程客户端不足以证明需要提取该接口。只有至少两个物理后端必须透明地参与同一逻辑树，或必须共享附着、租约、隔离、检查点、孤立任务和恢复语义时，Harness 才提取经验证的最小内部端口。物理后端由宿主基础设施提供。`loushang.harnesswork` 不实现该端口。Work 负责已受理业务的生命周期及持久化事实，Product 的 `WorkDomainExecutor` 将业务步骤映射为 Harness 执行，并将执行事实映射回 `WorkEvent` 值。
 
 client/server 依赖方向和状态模型号的编号参见 [远程 Agent 能力边界](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/multiagent/remote-agent-capability-boundary.md)。
 
@@ -108,13 +108,13 @@ session event consumers  -> AgentFact listeners
 session before_release   -> close session-owned executions
 ```
 
-它不得实施叉过滤、审批策略或工具形状；这些规则仍保留在 `harness.multiagent.context` 中。
+它不得实施分叉过滤、审批策略或工具形状；这些规则仍保留在 `harness.multiagent.context` 中。
 
 Harness 定义了 `SessionSubagentFactory` 契约，并使用现有的 Agent Session 契约为产品提供了受限的 `AgentSessionSubagentFactory`。Product 运行时建造、模型、工具、沙箱和持久化仍然是明确的 Product 投入；残疾或缺席的绑定仍为失败时拒绝操作。共享的工厂拥有创建，圆调适和依赖有序的清理，重用现有的输入外观接口，历史安装器，结果投影器和 workspace/approval 端口。它不构建任意的 Product 本身。
 
 用户授权的 [子会话合并](child-session-composition.md) 取代了之前的双生产产品这个限定提取的先决条件。Coding 是目前生产的使用方；非 Coding 测试使用方验证扩展接口的构件，而非 Product 较广的采用中的声明。
 
-完成通知默认至 `queue_only`：不可变通知进入父 Agent 的系统邮箱，但闲置的父级并未意外启动。Agent 循环在下一个安全边界的采样前排出邮箱，包括在工具结果之后立即排出。该通知从未输入可编辑的 steering/follow - 上队列或它们的 TUI 预览。`wake_if_idle` 是一个明确的策略。异步通知交付任务由会话运行时拥有并排水。
+完成通知默认采用 `queue_only`。不可变通知会进入父 Agent 的系统邮箱，但不会意外启动空闲的父 Agent。Agent 循环在下一个安全边界、下一次采样前排空该邮箱，工具结果返回后也可立即处理。通知不进入可编辑的引导或跟进队列，也不出现在这些队列的 TUI 预览中。`wake_if_idle` 需要显式选择。所有异步通知投递任务均由会话运行时管理并等待其结束。
 
 当会话被替换或处置时，其 `before_release` 钩子只关闭由会话负责的执行。持久化 Work 操作是已分离的，没有取消；Work 运行时仍然是它的决定权，后期的会话可能附着在它上。
 
@@ -133,7 +133,7 @@ CommunicationPolicy
   sibling/cross-branch:   denied by default; explicitly granted by product policy
 ```
 
-终态事实在通知，清理之前写成或者概括。注册表是实时控制器层面决定权。阶段 - 1 事实使用方是最佳效果，每 Agent 排序；他们不是持久化事件日志。
+写入终态事实后才能通知、清理或生成摘要。注册表是运行时控制面的权威来源。第一阶段只保证按各 Agent 的顺序尽力向使用方提供事实，不提供持久化事件日志。
 
 ### 通信模型
 
@@ -160,7 +160,7 @@ host   -> agent:  host sends through the same delivery path with HostCaller iden
 
 ## 模型可调用的工具
 
-以下是**Harness - 自主协作工具定义**：他们的模式，决定权检查，调用进入 `MultiAgentControl` 在产品之间是常见的。Product 通过正常的实时工具注册表注册被接纳子集，当前 `MultiAgentControl` 关闭；它不重新执行它们的语义，也不通过静态 capability/profile 绑定注册它们。
+以下**协作工具定义由 Harness 管理**。不同 Product 共用其模式、权限检查及对 `MultiAgentControl` 的调用。Product 在常规的活动工具注册表中注册已获准的子集，并在闭包中捕获当前 `MultiAgentControl`。不得重写这些工具的语义，也不得通过静态能力或配置绑定注册。
 
 ```text
 spawn_agent
@@ -212,7 +212,7 @@ group + branch    -> one child group shares a branch-backed worktree
 
 一个没有单独工作树的分支不是隔离。第二阶段只执行 `parent + current` 和 `agent + detached`；以分支为后端的配置是为后置的 Work/group 职责归属预留，并不意味着当前合并，提交，push，PR 或 group 生命周期支持。详细的职责归属，交付物适用，清理设计在 [工作区协作与 Git 变更交接](workspace-collaboration-and-git-handoff.md) 中。
 
-已执行的阶段 - 2 模型工具尚未直接接受这两个字段。`AgentTypeSpec.workspace_mode` 选择继承的或孤立的策略；Coding 的 `implementation_worker` 和 `test_runner` 强制使用隔离的受管工作树。Coding 明确获准的 `shared_implementation_worker` 代替使用父会话已经授权，解析的 `cwd`，因此它编辑了相同的工作树和分支，并可以看到现有的未提交的变更。它以 Product 的普通子项并发限制而不是单写入方限制为界。父级必须指定明确、不相连的文件或职责职责归属；工作进程不能返回对等端变更，父级不能在工作进程运行时编辑一个工作由进程负责的文件。同文件或紧密结合的变更保持序列或使用孤立的工作树。这是 Codex 型的编排契约型，不是通用的文件系统锁型或自动合并的协议。它也不是任意的 `cwd` 附着：模型供给的路径仍然被推迟，直到其允许的根目录策略和用户的 Facing 决定权被执行。
+已实现的第二阶段模型工具尚不直接接收这两个字段。`AgentTypeSpec.workspace_mode` 在继承与隔离策略间选择。Coding 的 `implementation_worker` 和 `test_runner` 强制使用隔离的受管工作树。显式准入的 `shared_implementation_worker` 则使用父会话已经授权并解析好的 `cwd`，因此可以编辑同一工作树和分支，并看到现有的未提交变更。其并发度受 Product 常规子任务上限约束，不限于单个写入方。父级必须明确分配互不重叠的文件或职责。工作单元不得撤销其他工作单元的改动。工作单元运行期间，父级不得编辑分配给它的文件。同一文件内或耦合紧密的修改应串行执行，或使用隔离工作树。这是 Codex 风格的编排约定，不提供通用文件系统锁或自动合并协议。它也不允许任意附着到 `cwd`。模型指定的路径须等到允许根目录策略和面向用户的授权机制实现后才能接入。
 
 工具暴露为每 Agent。探险者可能没有创建子进程或近工具；协调器可以管理其后代；可要求工作进程使用孤立的工作区。可用的类型列表作为产品上下文注入，而不是烘焙成一个变化的工具模式。
 
@@ -239,7 +239,7 @@ AgentFact
 
 control/registry 拥有一个 Agent 化身和运行圆键的原子终端通知标记。完成，失败，明确停站，清理或赛车观察者都可能发现一个终态，但为该轮完全发布一个结构化的完成通知。会话输入外观接口将通知插入父级的系统邮箱中。通知中包括保留的 `workspace_ref` 和不透明制品引用，因此一个父级可以定位一个工作进程的输出，而不读取它的原始侧链会话记录。过渡的 `change_set_ref` 仍然是一个无效的，提供商被解释的兼容性字段，但 Coding 的目标 Git 路径使其空出，并使用不可变 `artifact_refs`；此边界中没有额外的 Product 特有公共类型。
 
-阶段 - 1 取消策略是 `link_parent_cancel = false`：一个异步后台子项存活了它的父级轮次中的取消。球场是内部的执行策略，从未是模型供给的创建子进程参数。它留给未来的 foreground/in 进程执行模式，明确链接子项中止作用域到它的父级。
+第一阶段的取消策略为 `link_parent_cancel = false`。父轮次取消时，异步后台子任务继续运行。该字段属于内部执行策略，不接受模型在创建子任务时指定。它为后续的前台或进程内执行模式预留，以便在该模式下显式关联父子任务的中止作用域。
 
 Workspace 生命周期和版本操作仍为内部端口：
 

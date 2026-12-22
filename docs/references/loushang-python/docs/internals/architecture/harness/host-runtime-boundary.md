@@ -88,7 +88,7 @@ Coding 采用宿主 Runtime 核心如下：
 - Coding 供应 SessionRuntime 的 Product 回调，用于提示词内容，扩展，重试，压缩，诊断信息和会话记录接入；
 - 资源和扩展控制器向 Harness 生命周期协调员提供 Product 发现，事件，诊断和绑定回调。
 
-接受 Coding 外观接口行为号文件。由 Harness 负责的记录保留其 Harness `__module__`；兼容性路径仅在 Product - 表示导入仍然是接受的 API 的一部分时才予以保留。
+已接受的 Coding 外观接口行为保持不变。Harness 定义的记录保留自身的 `__module__`。只有面向 Product 的导入路径仍属于已接受的 API 时，才保留相应兼容路径。
 
 ## 由 Product 负责的行为
 

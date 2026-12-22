@@ -15,7 +15,7 @@
 | `ordered` | 在确定性顺序中保留单独的 implementation/version 标识，替换同一标识中较早的选择 |
 | `append_only` | 按确定性顺序保留每个被接纳的选择，包括重复的标识 |
 
-可执行文件变体接口单独声明其解析值的相互作用。Product 专用密封的槽位不需要暴露外部变体接口。`Override` 只是一个总括术语；它从来不是一个足够的解析规则。
+可执行文件变体接口单独声明其解析值的相互作用。Product 专用密封的槽位不需要暴露外部变体接口。`Override` 只是一个总括术语；它从不是一个足够的解析规则。
 
 三个可执行文件装配语义是：
 
@@ -46,7 +46,7 @@ Product provider -> Product port and Harness public capabilities
 Harness          -X-> Product package or Product vocabulary
 ```
 
-Harness 可以在运行时上引用一个被注入的对象，而不会产生反向的来源依赖。它不得通过生成导入路径而发现 Product 实现，检查 Product - 只检查类型，Product 标识上的分支或要求 Product 注册表解释注入的契约。
+Harness 可以在运行时调用注入的对象，无须建立反向源码依赖。不得通过推导导入路径来发现 Product 实现，不得检查 Product 专用类型、按 Product 标识分支，也不得要求依赖 Product 注册表才能解释所注入的契约。
 
 ## 装配生命周期
 
@@ -96,7 +96,7 @@ Product-selected provider
 
 ## 顶层能力与内部分面
 
-公认的目标顶级 Harness 能力 IDs 是 `harness.workspace`，`harness.resources` 和 `harness.session`。公认的 Coding 目标 -- -- 具体的可挂载能力 IDs 是 `coding.lsp` 和 `coding.arch`；匹配 Coding 常数已存在。通用的规划器，绑定器，sive 挂载 Runtime 和投影器被执行，而生成的 [Harness 能力目录](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/capability-catalog.md) 记录目标套装目前则有完整的来源备份定义 / Provider / 使用方扩展接口。
+已确认的顶层 Harness 目标能力 ID 为 `harness.workspace`、`harness.resources` 和 `harness.session`。Coding 专用且可挂载的目标能力 ID 为 `coding.lsp` 和 `coding.arch`，已有相应的 Coding 常量。通用规划器、绑定器、活动挂载运行时和投影器均已实现。生成的 [Harness 能力目录](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/capability-catalog.md) 记录哪些目标组合包在源码中已具备完整的定义、提供方和使用方接口。
 
 被接受的目标能力依赖图有意保持比当前 Runtime 配置库存更紧的状态：
 
@@ -129,7 +129,7 @@ Extension 可以促进一个被宣布的面，如 LSP 服务端定义，架构�
 | `skill.activation` | 带有 Harness 资源机制的 Product 激活策略 | `single`; Session; 轮次; Product/OEM/Extension/会话 | 完全替换 | 一个选中的策略转换已接受的资源绑定 | 可执行文件：完全一个激活运行时绑定。|
 | `tool.packs` | Product 工具策略与 Harness 包装配 | `single`; Session; 轮次; Product/OEM/Extension | 完全替换输入编辑器 | 接受的 `CapabilityPack` 值的贡献 | 对应：完全一个输入编辑器绑定，而被允许的软件包仍然是定购的聚合物。|
 | `command.packs` | Product 命令策略与 Harness 包装配 | `single`; Session; 轮次; Product/OEM/Extension | 完全替换输入编辑器 | 接受的 `CapabilityPack` 值的贡献 | 对应：完全一个输入编辑器绑定，而被允许的软件包仍然是定购的聚合物。|
-| `interaction.side_question` | 绑定到 Harness Session 的 Product 交互端口 | 可选 `single`，作用域为 Session，绑定后封存，来源为 Product、OEM 或 Extension | 独占替换 | 无 | 可执行。Coding 在发现后对已启用扩展的声明进行准入，由配置优先级选出唯一工厂，Session 负责取消与释放。 |
+| `interaction.side_question` | 绑定到 Harness Session 的 Product 交互端口 | 可选 `single`，作用域为 Session，绑定后封存，来源为 Product、OEM 或 Extension | 独占替换 | 无 | 可执行。Coding 在发现后对已启用扩展的声明进行准入，由配置优先级选出唯一工厂，Session 负责取消与释放。|
 | `continuity.provider_packs` | Harness 连续性装配 | 可选 `ordered`; 进程; 密封；Product/OEM | 聚合贡献 | 每包贡献一个或多个的连续性提供方 | 可执行文件：所有按配置顺序组成的解包和重复的提供商标识均被拒绝。5B 阶段在不打开槽位的情况下添加便携式导入契约，输入 Extension。|
 
 目前没有标准运行时槽位被归类为有序拦截。Extension 路由拦截器链是一个单独的可执行文件接口，必须保留自己的订单，错误和委派契约，而不是借用 `ordered` 运行时槽位的语义。
@@ -158,8 +158,8 @@ Coding 装配根将所选语言提供商绑定为执行作用域绑定的 `Autho
 
 ## 后果和不在范围内的事项
 
-- 产品可以不用叉 Harness 机制来替换语义提供方。
-- Plugin - 携带的贡献项只能通过 Product/OEM - 接收的接口参与或装饰。
+- 产品可以不用分叉 Harness 机制来替换语义提供方。
+- Plugin 携带的贡献项只能通过 Product 或 OEM 已准入的接口参与处理或添加装饰行为。
 - 解析是可以诊断的，因为语义，负责方，所选的来源和回退是明确的。
 - 安全敏感的机制即使在策略或提供商执行方式各异时仍保持集中执行。
 - 这款决策不创建通用的 Plugin 基级，全球服务定位器，公用进程后端，跨 Session 提供商集合或隐含的动态导入常规。

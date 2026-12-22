@@ -36,7 +36,7 @@ Coding 内部使用方导入焦点 Harness 负责方直接：
 - 会话上下文使用组装调用 Harness 预算计算器；
 - Coding 消息估计值构建 Harness 使用率估计值记录。
 
-`loushang.coding.compaction` 不再重现导出 Harness 记录。产品导入 Harness -- -- 从规范负责方中拥有的类别和职能；Coding 只保留其 prompt/profile 和输出质量策略。
+`loushang.coding.compaction` 不再重新导出 Harness 记录。各产品从实际负责的 Harness 模块直接导入类和函数。Coding 仅保留自身的提示词、配置及输出质量策略。
 
 ## Coding 负责的行为
 
@@ -47,7 +47,7 @@ Coding 内部使用方导入焦点 Harness 负责方直接：
 - (a) `should_compact` 和决策触发压缩；
 - 模型能力查找或上下文窗口适应；
 - `ContextUsage`、`ContextUsageSnapshot`或 `CompactionDecision`；
-- 过期 -- -- 之后 -- -- 压缩和分支条目解释；
+- 判断压缩后哪些内容已过期，并解释分支条目的含义。
 - `CompactionPlan`，消息切点，会话记录重建或重试行为；
 - 提示词、分支摘要、显要规则或包装策略。
 

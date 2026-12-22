@@ -28,7 +28,7 @@ Harness 不导入 Product 软件包或更高等级的 Product 运行时。特别
 
 ### PackageProduct 与 Plugin 管理边界
 
-PackageProduct 是软件包的 Harness 侧负责方级编排大于 Worker 和资源原始：POSIX 载荷 quiescence/GC/root 作用域，规划，物化，绑定，恢复，回执新鲜度以及候选项的证明。`plugin_management` 拥有理想状态，操作和实例分类账；`resources/packages/plugin_lifecycle` 拥有物理物化，时代切换和平台原生 file/ACL 适配器。
+PackageProduct 是软件包的 Harness 侧负责方级编排大于 Worker 和资源原始：POSIX 载荷 quiescence/GC/root 作用域，规划，物化，绑定，恢复，回执新鲜度以及候选项的证明。`plugin_management` 拥有期望状态，操作和实例分类账；`resources/packages/plugin_lifecycle` 拥有物理物化，时代切换和平台原生 file/ACL 适配器。
 
 Coding 保留了它的公共名义外观，精确的 Product 准入，query/Base 策略，diagnostic/error 配置和薄的构造绑定。在历史腌菜或传输路径必须保持稳定的地方，`_coding_*.py` 兼容性锚地保留已公布的模型标识(通过 `_restore_identity`)，而不引入第二个运行时决定权或导入 `loushang.coding`。
 
@@ -130,7 +130,7 @@ Session 启动还配置了现有的资源加载器上的 Skill 发现：为附�
 
 - 提示词，模型默认值，领域词汇和策略默认值；
 - 用户意向解析和 Product 操作解析；
-- Method - 对 Work 准备和 Product Work 执行；
+- 将 Method 准备为 Work，以及执行 Product 的 Work。
 - Product 事件词汇和最终 UI 投影；
 - Product 存储根目录，保留策略和交付物含义；
 - 云租房，计费策略，凭据和 AppService 授权。

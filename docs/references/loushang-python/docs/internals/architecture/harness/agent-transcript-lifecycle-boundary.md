@@ -34,6 +34,6 @@ Product 首先决定其标题元数据，`cwd`，持久化模式，选定 `Conve
 
 ## Product 边界
 
-Coding 保留运行时和能力配置解析，标题快照校验，会话根目录和 cwd 策略，persist/default 决策，Product 特有的元数据和索引字段，CLI/TUI 行为，诊断信息以及兼容性 `SessionManager` 外观接口。它通过 `ProductRuntimePlan` 供应绑定；它不会重现生命周期算法，原生已分离的复制行为，分支路径叉机制或活动文件删除保护。
+Coding 保留运行时和能力配置解析，标题快照校验，会话根目录和 cwd 策略，persist/default 决策，Product 特有的元数据和索引字段，CLI/TUI 行为，诊断信息以及兼容性 `SessionManager` 外观接口。它通过 `ProductRuntimePlan` 供应绑定；它不会重现生命周期算法，原生已分离的复制行为，分支路径分叉机制或活动文件删除保护。
 
 其他产品可能提供不同的标题，文件名策略，存储和会话记录配置。Product 特有的语义记录仍然留在 Product 的配置或投影中，而不是扩展这个常见的生命周期。

@@ -23,7 +23,7 @@ Coding 保留：
 - Coding 消息、model/thinking 策略、标签和提供商注册的 `ExtensionAPI` 加法；
 - 模型注册表和认证解析；
 - Coding 命令描述符，代码工具语义，权限默认值和 Agent 工具调用结果适应；
-- 压缩和分支 -- -- content/prompt 决策摘要；
+- 确定压缩与分支摘要的内容和提示词。
 - RPC、终端、HTML 和 TUI 呈现投影。
 
 ## UI 命名契约
