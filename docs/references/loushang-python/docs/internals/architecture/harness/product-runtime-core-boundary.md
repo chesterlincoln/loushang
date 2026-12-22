@@ -4,7 +4,7 @@
 
 ## 职责归属堆栈
 
-运行时依赖方向为：
+运行时依赖方向如下。
 
 ```text
 Product adapter
@@ -16,16 +16,16 @@ Product adapter
 loushang.harness.session -> loushang.agent -> loushang.ai
 ```
 
-相关数据契约与它们实际的较低层负责方而不是 Harness 存在：
+相关数据契约由实际负责它们的下层模块定义，Harness 不重复定义。
 
-- `loushang.foundation.json` 拥有严格的十字层 JSON 值代数；
-- `loushang.ai.json_codec` 拥有 AI 消息，内容部件，使用量和助手事件 JSON 编解码器；
-- `loushang.ai.model.ModelSelection` 拥有稳定的模型引用；
-- `loushang.ai.auth` 拥有请求已准备好的凭据型和凭据对头解析型；
-- `loushang.agent.json_codec.AgentMessageJsonCodec` 与产品注册定制消息编解码器组成 AI 消息；
-- `loushang.agent.tool_output.ToolOutputProjector` 拥有生工具结果投影进入会话记录，事件，钩子和诊断预览视图。
+- `loushang.foundation.json` 定义跨层使用的严格 JSON 值类型及其组合规则。
+- `loushang.ai.json_codec` 负责 AI 消息、内容片段、用量及助手事件的 JSON 编解码。
+- `loushang.ai.model.ModelSelection` 定义稳定的模型引用。
+- `loushang.ai.auth` 定义可直接用于请求的凭据类型，并负责根据凭据生成请求头。
+- `loushang.agent.json_codec.AgentMessageJsonCodec` 将 AI 消息与产品注册的自定义消息编解码器组合起来。
+- `loushang.agent.tool_output.ToolOutputProjector` 负责将原始工具结果投影为会话记录、事件、钩子及诊断预览所需的视图。
 
-AI 不包含导入 Agent，Harness 或 Product。Agent 不导入 Harness 或 Product。Harness 不导入 AI 或 Product。
+AI 不导入 Agent、Harness 或 Product。Agent 不导入 Harness 或 Product。Harness 不导入 AI 或 Product。
 
 ## Harness Runtime 职责归属
 
@@ -66,7 +66,7 @@ Coding 和未来 Product 适配器保留：
 - 会话记录 header/custom 记录模式和编解码器、会话路径、命名、保留、import/clone 决策和 Product query/summary 字段；通用仓库、tree/fork、回放、目录和查询机制位于 Harness；
 - 具体扩展 events/decisions，诊断信息 classification/remediation，命令，控制器 policy/adapters，UI 上下文和呈现。共享的控制器状态机和生命周期顺序在 Harness 中实时。
 
-Coding 的 `ExtensionRuntimeBindings` 现在只有 `ProductRuntimeBindings` 的有类型的专业。其扩展上下文类为零逻辑命名适配器比 Harness 上下文。`AgentSessionRuntime` 供应产品回调到 `SessionTransitionHost` 和导航事务，同时保留每架 Coding 特有会话决策和投影。`AgentTranscriptDirectoryRuntime` 拥有可重复使用的目录查询，索引刷新，并联结其消耗的刷新调度。
+Coding 的 `ExtensionRuntimeBindings` 现在只有 `ProductRuntimeBindings` 的带类型的专业。其扩展上下文类为零逻辑命名适配器比 Harness 上下文。`AgentSessionRuntime` 供应产品回调到 `SessionTransitionHost` 和导航事务，同时保留每架 Coding 特有会话决策和投影。`AgentTranscriptDirectoryRuntime` 拥有可重复使用的目录查询，索引刷新，并联结其消耗的刷新调度。
 
 ## 不涉及的范围
 

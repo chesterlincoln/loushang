@@ -4,7 +4,7 @@
 
 ## 设计决策
 
-`loushang.harness.events` 拥有事件事实，中性 `RuntimeEvent` 消息封装，传输已准备好的 `RuntimeEventView` 值契约，通用 selection/projection 原始以及递归 JSON 键正常化。`loushang.harness.session` 拥有 Agent 会话字典类型，标准会话视图序列化，工具递增，完整的 RuntimeEvent−至视图路径，包括交付提示和关联 IDs。`harness.events.recording_policy` 拥有中性决策，其中运行时事实变为会话记录记录，共享取消的错误分类器。`loushang.channel` 拥有可以交付一个已经创建的视图的外部消息封装，JSON 编解码器和 JSONL 帧。Product 代码只拥有从一个 Product/runtime 来源转换成一个会话映射的转换，外加任何真实的产品特有最终呈现策略。共享的运行时事件载荷使用一个 snake_case 词汇；Pi/camelCase 别名不被接受或排放。
+`loushang.harness.events` 负责事件事实、通用的 `RuntimeEvent` 封装、可以直接传输的 `RuntimeEventView` 值契约、通用选择与投影原语，以及 JSON 键的递归规范化。`loushang.harness.session` 负责 Agent 会话字典类型、标准会话视图序列化、工具渲染信息补充，以及从 RuntimeEvent 到视图的完整转换，包括投递提示和关联 ID。`harness.events.recording_policy` 负责判断哪些运行时事实应形成会话记录，并提供共享的取消错误分类器。`loushang.channel` 负责外部封装、JSON 编解码和传递现成视图的 JSONL 帧。Product 代码只需将产品或运行时数据源转换为会话映射，并确定产品特有的最终展示策略。共享运行时事件载荷统一采用 snake_case，既不接收也不生成 Pi 或 camelCase 别名。
 
 ```text
 RuntimeEvent (Harness)

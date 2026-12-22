@@ -4,14 +4,14 @@
 
 ## 设计决策
 
-Harness 拥有一个焦点来源信息记录和一个资源诊断工厂：
+Harness 分别提供资源来源记录和资源诊断工厂。
 
-- `loushang.harness.resources.source` 拥有 `SourceInfo`，`SourceScope` 和 `SourceOrigin`。
-- `loushang.harness.resources.diagnostics` 拥有 `resource_diagnostic`。
+- `loushang.harness.resources.source` 定义 `SourceInfo`、`SourceScope` 和 `SourceOrigin`。
+- `loushang.harness.resources.diagnostics` 定义 `resource_diagnostic`。
 
-`SourceInfo` 在路径表述上是通用的。Harness 保存了适配器提供的路径值和 Base-目录值，而不是选择文件系统或序列化表示法。Coding 命令接口可能使用 `SourceInfo[str]`，而扩展运行时接口可能使用 `SourceInfo[pathlib.Path]`。这些是同一类的由 Harness 负责的类，而不论产品代表路径。
+`SourceInfo` 的路径表示采用泛型。Harness 原样保留适配器提供的路径和基目录值，不指定文件系统或序列化形式。Coding 命令接口可以使用 `SourceInfo[str]`，扩展运行时接口可以使用 `SourceInfo[pathlib.Path]`。无论产品接口选用哪种路径表示，底层都使用 Harness 定义的同一组类。
 
-`resource_diagnostic` 将一个代码，消息，可选来源路径，资源标识，不透明来源-kind 字符串和中性元数据映射到一个 `loushang.harness.diagnostics.types.DiagnosticDraft` 的 `details` 中。Harness 不定义 Coding 资源类型，资源检查 phase/source 任务，补救文本或显示策略。
+`resource_diagnostic` 接收代码、消息、可选的来源路径、资源标识、不透明的来源类型字符串和通用元数据，将其映射到 `loushang.harness.diagnostics.types.DiagnosticDraft` 的 `details`。Coding 的资源类型、资源检查阶段和来源的分配规则、修复提示及展示策略均不由 Harness 定义。
 
 ## 兼容性
 

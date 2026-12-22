@@ -10,13 +10,13 @@ Harness 负责：
 - `FrontmatterParseError`
 - `parse_frontmatter`
 - `strip_frontmatter`
-- 新线正常化、分隔符提取、支持的 YAML 子集、scalar/list/map 解析、块 scalar 处理和解析位置
+- 规范化换行符、提取分隔符、解析支持范围内的 YAML 标量、列表和映射、处理块标量，并记录解析位置。
 
-解析器仍为有意限定。此迁移保留了当前 YAML 子集和错误消息；它不添加一般 YAML 依赖或扩展已接受的语法。
+解析器有意限制语法范围。本次迁移保留原有 YAML 子集和错误消息，不引入通用 YAML 依赖，也不扩大可接受的语法范围。
 
 ## 规范导入
 
-Harness 负责方是唯一的 Coding 导入路径型机车：
+Coding 只能通过以下 Harness 模块导入这些定义。
 
 ```python
 from loushang.harness.resources.frontmatter import parse_frontmatter

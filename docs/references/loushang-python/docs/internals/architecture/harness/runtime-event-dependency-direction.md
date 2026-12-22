@@ -4,7 +4,7 @@
 
 ## 设计决策
 
-Harness runtime/event/session 软件包形成定向环绕关系图：
+Harness 的运行时、事件和会话包之间的依赖构成有向无环图。
 
 ```text
 host (RPC, channel, mode adapters)
@@ -19,24 +19,24 @@ transcript -> runtime -> events
 transcript ----------> events
 ```
 
-职责归属测试语义：
+按语义确定各模块的职责。
 
-| 负责方 | 负责的事项 |
+| 负责方 | 职责 |
 | --- | --- |
-| `events` | 不可变 host/session 事实，运行时信封，bus/publisher，通用选择器和 JSON 正常化 |
-| `runtime` | 宿主执行、队列台账、轮次编排、重试协调、运行时快照 |
-| `transcript` | Agent 消息编解码器、会话记录持久化机制、compaction/navigation/catalog/export 引擎 |
-| `session` | Agent 会话装配，有类型的会话字典，传输视图，实时会话导出适配器 |
-| `host` | RPC/channel/mode 适配器和适配器结果数值 |
+| `events` | 不可变的宿主及会话事实、运行时事件封装、总线与发布器、通用选择器和 JSON 规范化 |
+| `runtime` | 宿主执行、队列台账、轮次编排、重试协调和运行时快照 |
+| `transcript` | Agent 消息编解码、会话记录持久化，以及压缩、导航、目录和导出引擎 |
+| `session` | Agent 会话装配、类型化会话字典、传输视图和活动会话导出适配器 |
+| `host` | RPC、渠道和模式适配器及其返回值 |
 
-事件载荷记录不导入释放它们的运行时行为。Session 特有投影不位于 `events` 中，因为它们需要 Agent 消息编解码器和 presentation/tool 渲染。实时的导出适配器不位于 `transcript` 中，因为它消耗 `SessionFacade`。
+事件载荷记录不导入发出事件的运行时实现。会话专用投影需要 Agent 消息编解码器及展示和工具渲染能力，因此不放在 `events` 中。活动会话导出适配器依赖 `SessionFacade`，因此不放在 `transcript` 中。
 
 ## 已执行边界
 
 - `events` 不得导入 `runtime`，`transcript`，`session` 或者 `host`。
 - `transcript` 严禁导入 `session` 或 `host`。
 - `session` 严禁导入 `host`。
-- 兼容性重制导出绝不能重制一个反向边缘。
-- `tests/architecture/test_import_boundaries.py` 计算出跨越顶层 Harness 负责方的紧密连接组件。它包括普通的导入，`TYPE_CHECKING` 下的导入以及字面的模块目标在 `_EXPORT_MODULES` 中。
+- 兼容性再导出不得重新引入反向依赖。
+- `tests/architecture/test_import_boundaries.py` 计算 Harness 顶层模块之间的强连通分量。检查范围包括普通导入、`TYPE_CHECKING` 条件下的导入，以及 `_EXPORT_MODULES` 中用字面量指定的模块。
 
-此保护机制有意比此重构所移动的文件宽：任何未来的 Harness 子包循环都失败架构校验。
+检查范围覆盖整个 Harness。今后任何子包引入循环依赖，都会导致架构校验失败。

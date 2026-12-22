@@ -4,9 +4,9 @@
 
 ## 1. 决策
 
-Harness 拥有一个产品无关，协议基于进程执行的沙箱运行时。Session/runtime 装配拥有 `SandboxService`，并将其执行后端注入 `ExecService`。产品、工具和子 Agent 继续消耗 `ExecService`；它们不选择操作系统执行或包含平台分支。
+Harness 为进程执行提供基于协议且与具体产品无关的沙箱运行时。Session 和运行时装配组件管理 `SandboxService`，并把它的执行后端注入 `ExecService`。产品、工具和子 Agent 继续使用 `ExecService`，不选择操作系统实现，也不包含平台分支。
 
-第一个实现是进程内运行时服务，不是守护进程。其运行时调用路径为：
+首版采用进程内运行时服务，不启动守护进程。调用路径如下。
 
 ```text
 Product / tool / child Agent
@@ -39,7 +39,7 @@ loushang.harness.session composition
 
 `workspace.exec` 严禁导入 `sandbox`。Sandbox 执行一个 `ExecBackend`，session/runtime 装配将实现注入 `ExecService`。
 
-" 服务 " 一词描述一个具有状态的对象，作用域职责归属和清理。它不需要独立安装的背景进程。未来的守护进程客户端可能在不改变调用方的情况下执行相同的协议。
+" 服务 " 一词描述一个具有状态的对象，作用域职责归属和清理。它不需要独立安装的后台进程。未来的守护进程客户端可能在不改变调用方的情况下执行相同的协议。
 
 沙箱隔离是可选的，被默认禁用。一个缺席的沙箱配置行为类似克劳德代码的默认：正常的执行通过现有的本地 `ExecService` 和语义策略继续活动。启用沙箱本身不能导致常规沙盒命令请求审批。这也并不意味着网络隔离：一个作用域保留宿主网络命名空间，除非授权的作用域配置明确请求 `restricted` 或 `denied` 网络访问。因此，普通的 `git`，`gh`，`curl`，依赖查找和类似的开发命令不能仅仅因为沙箱隔离被启用而被禁用。
 
@@ -76,7 +76,7 @@ Omitting `sandbox` 或留下 `enabled` 假，保留了准确的注入的 `ExecSe
 - 保证进程内 Python 文件 APIs 的安全；
 - 提供第一阶段的持久化或远程执行。
 
-严格封装进程内工具需要将工具移动到子进程中。猴斑 Python APIs 不是沙箱型机车。
+要严格隔离进程内工具，必须将其移入子进程。运行时替换 Python API 的做法无法提供沙箱隔离。
 
 ## 3. 默认与失败语义
 
@@ -98,10 +98,10 @@ class SandboxSettings:
 | 配置 | 后端状态 | 结果 |
 |---|---|---|
 | 省略或 `enabled=false` 数据 | 任何 | 沙箱已停用；正常执行 |
-| `enabled=true`、 `best_effort` | 备有 | 沙箱已启用 |
-| `enabled=true`、 `best_effort` | 不可用 | 警告一次，不使用沙箱执行 |
-| `enabled=true`、 `required` | 备有 | 沙箱已启用 |
-| `enabled=true`、 `required` | 不可用 | 创建子进程之前的激活或执行失败 |
+| `enabled=true`、`best_effort` | 备有 | 沙箱已启用 |
+| `enabled=true`、`best_effort` | 不可用 | 警告一次，不使用沙箱执行 |
+| `enabled=true`、`required` | 备有 | 沙箱已启用 |
+| `enabled=true`、`required` | 不可用 | 创建子进程之前的激活或执行失败 |
 
 如果初始检测成功但后端初始化，作用域创建或请求的能力的强制执行失败，则同样规则适用：
 
@@ -277,7 +277,7 @@ class HostEnvironmentProbe(Protocol):
     def detect(self) -> HostEnvironment: ...
 ```
 
-`LocalHostEnvironmentProbe` 在提供时读作注入值，另外使用 `sys.platform`，`platform.machine()`以及一小组环境或宿主标记。检测是纯的，副作用是免费的。
+若调用方注入了值，`LocalHostEnvironmentProbe` 就读取这些值。否则读取 `sys.platform`、`platform.machine()` 及少量环境或宿主标记。检测过程是纯函数，没有副作用。
 
 ### 6.2 重用现有代码
 
@@ -289,7 +289,7 @@ Harness 目前没有一台通用的宿主环境探测器。现有代码提供了
 
 沙箱设计重用注入值图案和现有的 `sys.platform` 词汇。它不将导入原生 TUI 输入 Harness，也不使沙箱代码依赖于工作区外部工具下载器。新的最小 `HostEnvironmentProbe` 以后可能取代重复的 Harness OS 检查，如果这样做是独立证明的清理。
 
-终端能力探测仍为 TUI-owned。宿主环境探测器不得吸收终端协议，剪贴板行为或渲染事实。
+终端能力检测仍由 TUI 负责。宿主环境检测不得接管终端协议、剪贴板行为或渲染信息。
 
 ### 6.3 静态事实与后端健康状态
 
@@ -344,7 +344,7 @@ runtime composition
   -> ExecService(backend=SandboxExecBackend)
 ```
 
-有一个选择边界。Bash，Python，Coding，子 Agent，TUI 和 Product 软件包包含没有 `if linux / if darwin / if windows` 沙箱分支。后端模块可能包含自己的原生实现细节。
+后端选择只有一个入口。Bash、Python、Coding、子 Agent、TUI 和 Product 包均不包含 `if linux / if darwin / if windows` 沙箱分支。后端模块可以封装各自的原生实现细节。
 
 这台注册表不是第一阶段的插件市场或动态包装器。
 

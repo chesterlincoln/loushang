@@ -4,14 +4,14 @@
 
 ## 设计决策
 
-`loushang.harness.host.product_host` 拥有一个注入面向 Product 的宿主的可重用生命周期机制。它提供三个独立机制：
+`loushang.harness.host.product_host` 为通过注入接入、面向 Product 的宿主提供可复用的生命周期管理机制。以下机制可以独立使用。
 
-- `ProductHostAction` 和 `ProductHostAdapter` 用于启动、停止、输入、事件渲染、闲置等待、会话重新绑定、状态读写和处置；
-- `ProductHostRuntime` 用于同步，面向行的输入，直到 EOF，停止或一个终端处理器故障；与
-- `ProductHostTaskTracker` 用于排水 Product - 在有序宿主关闭期间启动的后台任务；
-- `ProductHostStreams` 和 `dispose_product_host(...)` 为进程 stdio 绑定，并明确 Product 选择关闭回退。
+- `ProductHostAction` 和 `ProductHostAdapter` 负责启动、停止、输入、事件渲染、等待空闲、重新绑定会话、读取状态和释放资源。
+- `ProductHostRuntime` 按行异步读取输入，直到遇到 EOF、收到停止请求或处理器发生不可继续的错误。
+- `ProductHostTaskTracker` 在宿主正常关闭期间等待 Product 启动的后台任务执行完毕。
+- `ProductHostStreams` 和 `dispose_product_host(...)` 负责绑定进程标准流，并在关闭时执行 Product 显式选择的回退方案。
 
-这些机制没有定义客户端传输模式。`ChannelHost` 继续拥有标准 Channel JSONL 操作协议；Product 的旧版 RPC 或终端宿主可能使用下层的运行时而不成为 Channel 操作协议实现。
+这些机制不定义客户端传输格式。`ChannelHost` 仍负责标准 Channel JSONL 操作协议。Product 的旧版 RPC 或终端宿主可以使用下层运行时，无须因此实现 Channel 操作协议。
 
 ```text
 stdin
@@ -29,8 +29,8 @@ Product tasks
 一套 Product 用品：
 
 - 输入解析和 output/error 表述；
-- 状态读取器用于其本身的 Product 状态投影；
-- 会话绑定、操作准入、prompt/model/tool 行为和取消策略；与
+- 用于读取自身 Product 状态投影的读取器。
+- 会话绑定、操作准入、prompt/model/tool 行为和取消策略；
 - 所有 Product 命令名称，参数校验和响应载荷。
 
 运行时既未提供 Agent 会话协议，也未提供通用命令注册表。一个需要 Agent 控制的 Product 在此软件包之外绑定自己的 `SessionControlPort` 或等效。
@@ -41,7 +41,7 @@ Product tasks
 
 Coding CLI 解决了通过 `ProductHostStreams` 注入或进程 stdio，并在通用关闭回退中使用 `dispose_product_host(runtime, session)`。它的 `--mode`，`--tui`，`--render-tool-events`和命令旗仍然是 Coding 语法：Channel 刻意供应没有通用的 CLI parser。
 
-`ChannelHost` 为 Channel 消息封装 JSONL 输入使用 `ProductHostRuntime`。`harness.host.rpc.RpcHost` 对单独的 Product 命令传输使用相同的输入运行时和任务跟踪器。RPC 事件和诊断词汇仍然注入 Product 投影；命令路由，响应分帧，扩展 UI 关联和背景任务排水没有 Coding 兼容性负责方。
+`ChannelHost` 为 Channel 消息封装 JSONL 输入使用 `ProductHostRuntime`。`harness.host.rpc.RpcHost` 对单独的 Product 命令传输使用相同的输入运行时和任务跟踪器。RPC 事件和诊断词汇仍然注入 Product 投影；命令路由，响应分帧，扩展 UI 关联和后台任务排水没有 Coding 兼容性负责方。
 
 ## 依赖规则
 
