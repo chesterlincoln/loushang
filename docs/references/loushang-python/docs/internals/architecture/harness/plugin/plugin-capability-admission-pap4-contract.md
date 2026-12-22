@@ -4,9 +4,9 @@
 
 ## 职责归属与无副作用边界
 
-`CapabilityProviderOwnerAuthority` 是一个不可变决定权，用于一个带负责方限定能力和一个 `CapabilityProviderOwnerPolicy`。它不是一个全球性的可变负责方注册表。只有决定权构造 `CapabilityProviderEligibilityGrant`，`CapabilityProviderAdmissionRecord` 和当前的 `CapabilityProviderOwnerSnapshot`；他们的公共构造器失败了。
+`CapabilityProviderOwnerAuthority` 是不可变的权威对象，只对应一个由负责方限定的能力和一个 `CapabilityProviderOwnerPolicy`。它不作为全局可变的负责方注册表。只有该对象能构造 `CapabilityProviderEligibilityGrant`、`CapabilityProviderAdmissionRecord` 和当前的 `CapabilityProviderOwnerSnapshot`，直接调用这些类型的公共构造器会失败。
 
-`ProductCapabilityProviderResolver` 拥有的只有 Product 选择，而不是那些已经获得获准的记录。它不能建造或导入负责方决定权或策略，也不能制造、更新、扩大或撤销负责方记录。现存的 `RuntimeCapabilityGraphPlanner` 仍然是唯一的关系图校验器，只接收解析器已经独一无二的 Provider 元数据图案。
+`ProductCapabilityProviderResolver` 只负责按 Product 的选择在已经准入的记录中筛选。它既不能构造或导入负责方的权威对象和策略，也不能伪造、续期、扩大或撤销负责方的记录。原有 `RuntimeCapabilityGraphPlanner` 仍是唯一的图校验器，接收的输入仅为解析器已经去重的提供方元数据元组。
 
 模块导入工厂都没有解析一个符号，打开一个软件包字节，构造一个实时的 Provider，绑定一个关系图，创建一个注册作用域，发布一个代次，变更 Runtime 配置或者添加一个 MCP 接口。
 
@@ -19,7 +19,7 @@
 - 要求的权限和贡献项执行模型；
 - Product 有效的配置对惰性绑定输入；
 - 软件包 content/dependency 锁摘要、declaration/evidence 指纹；
-- Product、作用域、策略、来源信任与 Plugin 实例修订版本事实；与
+- Product、作用域、策略、来源信任与 Plugin 实例修订版本事实；
 - 选定的 Product 决定权上限。
 
 能力层从不导入 `plugin_authoring`；该桥将验证过的结果投射到其纯记录中，保留了循环依赖方向。相邻的候选项指纹 canonically 涵盖了完整的能力定义，Provider 元数据和要求，绑定 spec，声明和证据指纹，package/dependency 标识，Product/scope/policy，来源信任，实例修订版本和决定权的上限。较古老的语义指纹仅保留诊断，而非准入标识。
@@ -32,7 +32,7 @@
 
 资格记录绑定了准确的候选项指纹，允许的方位和权限，来源信任策略修订版本，负责方策略修订版本，吊销时代和半开 issue/expiry 间隔。它不是最终的准入或 Product 选择。
 
-最终准入精确比对相同候选项和资格。它不能扩展方位或权限，超过资格间隔，跨越负责方策略 revision/revocation 时代或开始 at/after 资格到期。它的记录绑定了完整的候选项，合格指纹，有效的 facets/authorities 和自己的半开 issue/expiry 间隔。
+最终准入必须精确匹配原候选项和资格记录。不得扩大可访问的接口或权限，不得超出资格的有效期或跨越负责方的策略修订版本及撤销代次，也不得在资格到期时或之后开始。准入记录绑定完整候选项、资格指纹、生效的接口与权限，以及自身的有效区间。该区间包含签发时刻，不包含到期时刻。
 
 ## Product 闭合选择
 
@@ -43,7 +43,7 @@
 3. 精确比对 Product ID，负责方策略修订版本和吊销时代；
 4. 拒绝一个非当前或过期的准入；
 5. 跟踪每个需要的 Provider 要求；
-6. 仅在 Product 提供选择时和记录提供满意或未满意的决策时才遵循可选要求；与
+6. 只有 Product 提供了选择，才继续处理可选需求，并记录需求已满足或未满足的判定。
 7. 拒绝在产生的转录闭合以外的任何选择。
 
 未选择的替代品是惰性投入，不会成为闭合成员。现有关系图规划器诊断周期作为元数据保留；此解析器不成为第二个关系图校验器。

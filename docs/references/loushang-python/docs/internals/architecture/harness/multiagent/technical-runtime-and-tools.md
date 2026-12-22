@@ -4,16 +4,16 @@
 
 ## 决策摘要
 
-多 Agent 有两个故意分开的层：
+多 Agent 设计将以下两层明确分开。
 
 ```text
 technical multi-agent runtime     scheduling multi-agent
 how agents cooperate             why, when, and until what outcome they run
 ```
 
-技术运行时先行实施。它拥有 Agent 标识，上下文隔离，訊息，决定权，执行附着和实时事实。它不知道一个 Method 计划，一个 Work 运行，一个验收规则或者一个 Product 交付物。
+优先实现的是技术运行时。它负责 Agent 标识、上下文隔离、消息传递、权限、执行附着和实时事实。它无须了解 Method 计划、Work 运行实例、验收规则或 Product 制品。
 
-Product 选择了任务策略和验收条件。它可以将 Method 计划与持久化 Work 绑定到 [HarnessWork](../../harnesswork/README.md)。技术的运行时坐标为活 Agent，且不依赖于 Method 或 Work。
+Product 决定任务策略和验收标准，可通过 [HarnessWork](../../harnesswork/README.md) 将 Method 计划绑定到可持久化的 Work。技术运行时协调运行中的 Agent，既不依赖 Method，也不依赖 Work。
 
 ## 技术 Runtime
 
@@ -48,7 +48,7 @@ loushang.harness.session/
 
 第一阶段有一个实际执行环境：即当前的会话。纯 `control.py` 仍为同步；`session/multiagent.py` 由现有的 `HostRuntime` 和 `HostInputQueue` 组成，而 Product 子项工厂则通过 `SubagentRoundDriver` 调整其准备的 `run_agent(AgentRunSpec)`/会话回合。它确实**不**引入一个 `AgentExecutionPort`，只是为了隐藏一个实现。
 
-`SessionSubagentFactory.create()` 返回一个有类型的 `SessionSubagentBinding`：圆驱动程序，一个可选的输入活动端口和一个可选的初始工作区引用。驱动处理返回 `SubagentDisposeResult`，包括可选释放的工作区快照和清理错误。这些显式值在保留当前由会话负责的执行结构的同时，取代属性检测。它们都是进程内装配契约，不是远程协议对象。
+`SessionSubagentFactory.create()` 返回一个带类型的 `SessionSubagentBinding`：圆驱动程序，一个可选的输入活动端口和一个可选的初始工作区引用。驱动处理返回 `SubagentDisposeResult`，包括可选释放的工作区快照和清理错误。这些显式值在保留当前由会话负责的执行结构的同时，取代属性检测。它们都是进程内装配契约，不是远程协议对象。
 
 远程放置不会自动添加第二个多剂运行时。远程扩展接口遵循满足使用大小写的最弱交互契约：
 
@@ -94,7 +94,7 @@ Research-> document revision or draft sandbox
 
 它的 `execution_ref` 是不透明到 Harness：Coding 将其解释为一个管理的文件系统路径，而另一个 Product 可能将其解释为甲板，帆布或修订版本句柄。
 
-多 Agent 运行时携带不透明工作区和交付物引用；它不解析 Git 差异、幻灯片文档，也不解析模型。
+多 Agent 运行时携带不透明工作区和制品引用；它不解析 Git 差异、幻灯片文档，也不解析模型。
 
 ### 会话适配器
 
@@ -199,7 +199,7 @@ workspace.mode = "isolated"  -> request a managed Git worktree lease
 cwd = absolute existing path  -> attach to an existing permitted directory
 ```
 
-`cwd` 与管理的隔离是相互排斥的。一个管理好的工作树的真路径由系统分配并作为 `workspace_ref` 返回；它不是模型选择的。在 Product 允许的根目录下，供应的 `cwd` 必须是现有的目录。同一通用的请求由甲板，帆布代表或非 Coding 产品中的交付物引用代表。
+`cwd` 与管理的隔离是相互排斥的。一个管理好的工作树的真路径由系统分配并作为 `workspace_ref` 返回；它不是模型选择的。在 Product 允许的根目录下，供应的 `cwd` 必须是现有的目录。同一通用的请求由甲板，帆布代表或非 Coding 产品中的制品引用代表。
 
 Workspace 共享和 Git 退出标识是独立。目标模型在有效组合上使用命名为配置的：
 
@@ -212,7 +212,7 @@ group + branch    -> one child group shares a branch-backed worktree
 
 一个没有单独工作树的分支不是隔离。第二阶段只执行 `parent + current` 和 `agent + detached`；以分支为后端的配置是为后置的 Work/group 职责归属预留，并不意味着当前合并，提交，push，PR 或 group 生命周期支持。详细的职责归属，交付物适用，清理设计在 [工作区协作与 Git 变更交接](workspace-collaboration-and-git-handoff.md) 中。
 
-已执行的阶段 - 2 模型工具尚未直接接受这两个字段。`AgentTypeSpec.workspace_mode` 选择继承的或孤立的策略；Coding 的 `implementation_worker` 和 `test_runner` 强制使用隔离的受管工作树。Coding 明确获准的 `shared_implementation_worker` 代替使用父会话已经授权，解析的 `cwd`，因此它编辑了相同的工作树和分支，并可以看到现有的未承诺的变更。它以 Product 的普通子项并发限制而不是单写入方限制为界。父级必须指定明确、不相连的文件或职责职责归属；工作进程不能返回对等端变更，父级不能在工作进程运行时编辑一个工作由进程负责的文件。同文件或紧密结合的变更保持序列或使用孤立的工作树。这是 Codex 型的编排契约型，不是通用的文件系统锁型或自动合并的协议。它也不是任意的 `cwd` 附着：模型供给的路径仍然被推迟，直到其允许的根目录策略和用户的 Facing 决定权被执行。
+已执行的阶段 - 2 模型工具尚未直接接受这两个字段。`AgentTypeSpec.workspace_mode` 选择继承的或孤立的策略；Coding 的 `implementation_worker` 和 `test_runner` 强制使用隔离的受管工作树。Coding 明确获准的 `shared_implementation_worker` 代替使用父会话已经授权，解析的 `cwd`，因此它编辑了相同的工作树和分支，并可以看到现有的未提交的变更。它以 Product 的普通子项并发限制而不是单写入方限制为界。父级必须指定明确、不相连的文件或职责职责归属；工作进程不能返回对等端变更，父级不能在工作进程运行时编辑一个工作由进程负责的文件。同文件或紧密结合的变更保持序列或使用孤立的工作树。这是 Codex 型的编排契约型，不是通用的文件系统锁型或自动合并的协议。它也不是任意的 `cwd` 附着：模型供给的路径仍然被推迟，直到其允许的根目录策略和用户的 Facing 决定权被执行。
 
 工具暴露为每 Agent。探险者可能没有创建子进程或近工具；协调器可以管理其后代；可要求工作进程使用孤立的工作区。可用的类型列表作为产品上下文注入，而不是烘焙成一个变化的工具模式。
 
@@ -237,9 +237,9 @@ AgentFact
   terminal: {final_message, usage, duration_ms} | None
 ```
 
-control/registry 拥有一个 Agent 化身和运行圆键的原子终端通知标记。完成，失败，明确停站，清理或赛车观察者都可能发现一个终态，但为该轮完全发布一个结构化的完成通知。会话输入外观接口将通知插入父级的系统邮箱中。通知中包括保留的 `workspace_ref` 和不透明交付物引用，因此一个父级可以定位一个工作进程的输出，而不读取它的原始侧链会话记录。过渡的 `change_set_ref` 仍然是一个无效的，提供商被解释的兼容性字段，但 Coding 的目标 Git 路径使其空出，并使用不可变 `artifact_refs`；此边界中没有额外的 Product 特有公共类型。
+control/registry 拥有一个 Agent 化身和运行圆键的原子终端通知标记。完成，失败，明确停站，清理或赛车观察者都可能发现一个终态，但为该轮完全发布一个结构化的完成通知。会话输入外观接口将通知插入父级的系统邮箱中。通知中包括保留的 `workspace_ref` 和不透明制品引用，因此一个父级可以定位一个工作进程的输出，而不读取它的原始侧链会话记录。过渡的 `change_set_ref` 仍然是一个无效的，提供商被解释的兼容性字段，但 Coding 的目标 Git 路径使其空出，并使用不可变 `artifact_refs`；此边界中没有额外的 Product 特有公共类型。
 
-阶段 - 1 取消策略是 `link_parent_cancel = false`：一个异步背景子项存活了它的父级轮次中的取消。球场是内部的执行策略，从未是模型供给的创建子进程参数。它留给未来的 foreground/in 进程执行模式，明确链接子项中止作用域到它的父级。
+阶段 - 1 取消策略是 `link_parent_cancel = false`：一个异步后台子项存活了它的父级轮次中的取消。球场是内部的执行策略，从未是模型供给的创建子进程参数。它留给未来的 foreground/in 进程执行模式，明确链接子项中止作用域到它的父级。
 
 Workspace 生命周期和版本操作仍为内部端口：
 

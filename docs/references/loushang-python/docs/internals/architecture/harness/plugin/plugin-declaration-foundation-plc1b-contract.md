@@ -4,11 +4,11 @@
 
 ## 封闭式贡献类型系统
 
-`loushang.harness.resources.plugins.contribution_types` 是贡献项型联盟及其兼容指数声明 IR，文档执行模型和 request-决定权规则的唯一决定权。模型版本 1 中正好包含这五条臂：`capability_provider`，`continuity_provider`，`resource_item`，`tool_pack` 和 `command_pack`。增加臂或改变允许的执行模型需要一个新的经审查的模式版本；解码器，构建器或负责方桥不得长出私有弦臂。
+`loushang.harness.resources.plugins.contribution_types` 统一定义贡献类型的联合及其兼容规则，涵盖索引、声明中间表示、文档、执行模型和所请求的权限。类型系统第 1 版只有 `capability_provider`、`continuity_provider`、`resource_item`、`tool_pack` 和 `command_pack` 五种分支。新增分支或修改允许的执行模型时，必须使用经评审的新模式版本。解码器、构建器或负责方的桥接组件不得私自增加字符串分支。
 
-传输 `owner` 字段是一个惰性的规范标识符，它命名了确切的由宿主负责的准入边界。它不是一个负责方对象，注册表，服务定位器，回调或活上下文，它给出的不是决定权。精确的字段编解码器拒绝任何对等定位字段，拒绝 `owner` 中的结构值。公共作者规格可能带有 `capability` 或 `owner_namespace` 等标识符；只有宿主在选择后解决这些引用，并将惰性候选项数据传递到匹配的负责方。一个贡献从未收到负责方，关系图，注册表或服务定位器本身。
+传输字段 `owner` 是不带执行能力的规范标识符，用于指定由宿主负责的确切准入边界。它不代表负责方对象、注册表、服务定位器、回调或活动上下文，也不授予任何权限。严格按字段集合校验的编解码器拒绝任何同级定位字段，也拒绝将结构化值写入 `owner`。面向作者的公开规范可携带 `capability` 或 `owner_namespace` 等标识符。只有宿主在完成选择后才能解析这些引用，并将不含执行逻辑的候选数据交给匹配的负责方。贡献项绝不会获得负责方对象、图、注册表或服务定位器本身。
 
-Index/IR v2 只允许 `in_process` 用于能力和连续性提供方和 `data_only`，只允许资源，工具和命令贡献项。Index/IR v3 只为能力提供方臂增加了 `local_worker`。资源，工具和命令启用仍然保持决定权每支支援的模式中都是空的。
+Index/IR v2 仅允许能力和连续性提供方使用 `in_process`，仅允许资源、工具及命令贡献项使用 `data_only`。Index/IR v3 仅在能力提供方分支新增 `local_worker`。在所有受支持的模式中，资源、工具和命令分支本身都不授予权限。
 
 ## 标识层和"无自"引用规则
 
@@ -24,7 +24,7 @@ Index/IR v2 只允许 `in_process` 用于能力和连续性提供方和 `data_on
 
 规则适用于每个软件包内部定位器，包括能力提供方工厂和处置器引用。软件包内部定位器仅是规范修订版本根相对于目录的 JSON 字符串外加在适用情况下的符号和贡献运行时执行模型标签。它包含没有内容摘要，经核实的修订版本标识，来源决定权，信任事实，Product 事实或被接受的用途标识。宿主在发布之后才将该相对定位器与 `PublishedPluginPackage`/`VerifiedRevisionHandle` 结合，并将软件包摘要附加于由宿主负责的组，候选项，证据，并解决符号视图。不含软件包字节的声明含有它的软件包树的摘要。
 
-`package_source_identity` 仍然是目前作为 `PluginSourceBinding.source_identity` 和 `PluginSourceTrust.source_identity` 储存的 installation/trust 事实。PLC1B 可能会在不重写持久化锁文件字段的情况下暴露一个不太模糊的有类型的属性。它绝不能产生具有相同含义的第二个持续存在的标识。
+`package_source_identity` 仍然是目前作为 `PluginSourceBinding.source_identity` 和 `PluginSourceTrust.source_identity` 储存的 installation/trust 事实。PLC1B 可能会在不重写持久化锁文件字段的情况下暴露一个不太模糊的带类型的属性。它绝不能产生具有相同含义的第二个持续存在的标识。
 
 ## 严格规范 JSON 配置
 
@@ -41,14 +41,14 @@ no Unicode normalization
 
 严格的解码拒绝一个 UTF-8 BOM，重复对象键，未知或省略字段，整数字段的布尔值，NaN/Infinity，未发售的 Unicode 代词，除非该精确的模式字段明确允许，无效，且不支持的版本或联盟标签。特别是，无法替代贴有标签的工会臂；Provider 载荷要求的 `disposer` 字段是明确的 `SymbolReference v2 | null` 异常。`PluginDeclarationDocument` 字节必须等于其规范重编码；因此，白空，键命令，逃逸或后继的新线变体不是替代接受的编码。`documentBytesDigest` 是那些精确核实的字节中的 SHA-256。语义声明和候选项指纹是独立的逻辑标识，从不取代字节摘要。
 
-PLC1B 引擎上限是这个版本的一部分：一个声明文档最多为 4,194,304 字节，包含最多为 1,024 声明，并且拥有最多为 64 的 JSON 巢穴深度，计算根对象为深度 1，每个输入的对象或阵列一次递增。严格的清单边界在提取 `contributions` 前采用重复键检测；有类型的 Index/Source 编解码器错误保留了精确的诊断，而不是崩溃成通用的清单错误。这些是硬安全性的上限，而不是 Product 配置。
+PLC1B 引擎上限是这个版本的一部分：一个声明文档最多为 4,194,304 字节，包含最多为 1,024 声明，并且拥有最多为 64 的 JSON 巢穴深度，计算根对象为深度 1，每个输入的对象或阵列一次递增。严格的清单边界在提取 `contributions` 前采用重复键检测；带类型的 Index/Source 编解码器错误保留了精确的诊断，而不是崩溃成通用的清单错误。这些是硬安全性的上限，而不是 Product 配置。
 
 `loushang.harness.resources.plugins._strict_json` 中一个私有低级 `StrictPluginJsonCodec` 拥有 UTF-8/BOM/constant / 重复的 key/depth 解码和规范重编码。`PluginManifestParser` 与规范字节平等被禁用后使用，然后将解码索引通过严格的索引编解码器。`PluginDeclarationDocumentCodec`，与 `resources.plugins` 下的低位声明记录合用同一原始，需要规范字节平等。较高的 `PluginDeclarationCoordinator` 导入既不是 `json`，也不是生的 JSON 解码器：它的一个文档组读取的正是一个合格接收的 `VerifiedRevisionHandle.open_file()` 调用，之后是调用 `PluginDeclarationDocumentCodec.decode_bytes()`。从来没有调用 `Path.open`，`read_text`，`read_bytes` 或者另一个字节辅助函数。
 
 这个边界是由精确的 import/call 边缘冻结的，而不是由解码器名称的 heuristic 冻结。协调器将字节内侵隔离在一个私有 `_read_and_decode_document(handle: VerifiedRevisionHandle, locator)` 方法中。方法中正好包含一个 `handle.open_file(locator)`，一个从返回的流读取和一个直接 `PluginDeclarationDocumentCodec.decode_bytes(verified_bytes)` 调用；它不接受读取器或解码器回调，也不产生其他调用。`decode_bytes` 为无状态 class/static 模式编解码器入口。协调器存储 no 编解码器实例或编解码器值属性，所以没有构建器注入，实例重新绑定，属性或动态覆盖扩展接口。协调器直接且无别名导入，编解码器来自 `resources.plugins.declarations`，`VerifiedRevisionHandle` 来自 `resources.plugins.revisions`；输入的名称都不可能反弹。协调器模块不允许使用导入通配符，因为其导出的名称可以影子精确的边界绑定。
 ## 精确 PLC1B 传输记录
 
-下面的所有对象字段都准确无误。所分类的清单必须已经按输入的顺序排列；解码器不会静默地重排传输字节。
+下面的所有对象字段都准确无误。所分类的清单必须已经按输入的顺序排列；解码器不会静默重排传输字节。
 
 ### `PluginDeclarationSource` v1
 
@@ -223,12 +223,12 @@ sourceTrustPolicyRevision
 | `instanceRevisionRef` | 准确的 `{instanceId, pluginId, revision}`；非空字符串 IDs，匹配 `pluginId`，正非布尔整数修订版本 |
 | `packageContentDigest` | 小写 SHA-256 |
 | `packageSourceIdentity` | 非空 installation/trust 标识字符串 |
-| `pluginId`、 `productId`、 `scopeId`、 `policyRevision` | 非空规范 identity/revision 字符串 |
+| `pluginId`、`productId`、`scopeId`、`policyRevision` | 非空规范 identity/revision 字符串 |
 | `requestedAuthorities` | 排序了非空字符串的独特列表；`allowedAuthorityCeiling` 的子集 |
 | `reservationClosureFingerprint` | 小写 SHA-256 |
 | `schemaVersion` | 整数 `2` |
 | `sourceDescriptorFingerprint` | 小写 SHA-256 |
-| `sourceTrustClass`、 `sourceTrustPolicyRevision` | 接受的信任快照的非空字符串 |
+| `sourceTrustClass`、`sourceTrustPolicyRevision` | 接受的信任快照的非空字符串 |
 
 重复的每个主题字段均来自并必须精确匹配其一个 `PluginDeclarationSourceProposal`；调用方无法独立组装记录。本科目不含 `preflightUseId`：在接受的尝试存在之前，审批可以录制。
 
@@ -245,7 +245,7 @@ subjectDigest
 subjectSchemaVersion
 ```
 
-`decisionId` 和 `policyRevision` 是非空字符串，`subjectDigest` 是小写 SHA-256，`disposition` 是正 `"approved"` 或 `"denied"`，两个版本字段都是等于 `2` 的非布尔整数。策略修订版本，主题模式版本和摘要必须精确匹配被询问的主题。这是审批负责方预测的有类型的只读视图；这不是另一个审批存储或记录决定权。PAP2 提供了 `PluginApprovalDecisionRecord` 持久化的支持，必须在声明导入之前解决并消耗该通用记录。
+`decisionId` 和 `policyRevision` 是非空字符串，`subjectDigest` 是小写 SHA-256，`disposition` 是正 `"approved"` 或 `"denied"`，两个版本字段都是等于 `2` 的非布尔整数。策略修订版本，主题模式版本和摘要必须精确匹配被询问的主题。这是审批负责方预测的带类型的只读视图；这不是另一个审批存储或记录决定权。PAP2 提供了 `PluginApprovalDecisionRecord` 持久化的支持，必须在声明导入之前解决并消耗该通用记录。
 
 ### `PluginDeclarationEvidence` v1
 
@@ -340,9 +340,9 @@ evidenceFingerprint
 
 他们的 SHA-256 是 `bab38106e94908a0e7385da2c5576aa3ce0898348a0521aec1c83d3d8732fb3c`。
 
-## 语义学指纹 v1
+## 语义指纹 v1
 
-`PluginContributionSemanticFingerprint` 是 UPA 定义的单独的前-owner/pre 宿主符合性诊断。声明编译器是其唯一的构建器。调用方提供一台 `PluginDeclaration`；它们不能单独提供模式标识，模式版本，目录标识，目录修订版本或已经正常的载荷。编译器首先通过一个严格的类型特异性的载荷编解码器解码，精确的比对它的负责方事实，然后在散列前重新编码有类型的载荷。
+`PluginContributionSemanticFingerprint` 是 UPA 定义的单独的前-owner/pre 宿主符合性诊断。声明编译器是其唯一的构建器。调用方提供一台 `PluginDeclaration`；它们不能单独提供模式标识，模式版本，目录标识，目录修订版本或已经正常的载荷。编译器首先通过一个严格的类型特异性的载荷编解码器解码，精确的比对它的负责方事实，然后在散列前重新编码带类型的载荷。
 
 版本 1 哈希值严格的规范 JSON 字节完全这个逻辑记录(在结构上而不是作为金色规范字节)：
 
@@ -357,7 +357,7 @@ evidenceFingerprint
 }
 ```
 
-空对象是说明性有类型的值位置，而不是允许性载荷。确切的投影是：
+空对象是说明性带类型的值位置，而不是允许性载荷。确切的投影是：
 
 | 贡献项类别 | `payloadSchema` | `catalogRevisions` |
 | --- | --- | --- |
@@ -377,7 +377,7 @@ evidenceFingerprint
 
 他们的 SHA-256 是 `4f2924b72efe84918324a0b37a3c70921b6584a8c390d343bd702d9791e4e1b1`。否则则包含预先编组的 `café` 和将 `cafe\u0301` 哈希值分别合并到 `ca6d0cda904d6289148c26acb48996a90dcfea9012b98ab4002bd3c7b5072928` 和 `df8f5399b527fa31a2a99fac3e7fb61e04ec057ed92a1fb2e7114f767c8d1023` 的完全相同的定位器。未发音的代词在产生任何语义摘要之前，会失败严格的声明数据边界。
 
-此诊断不包括声明的 `pluginId`/`contributionId` 消息封装字段，软件包修订版本，声明来源，保留，执行证据，Product/scope 和准入事实。有类型的载荷内部的精确语义字段仍然是载荷的一部分；编译器不剥离或重新解释它们。诊断提供标识，兼容性，选择，审批，负责方准入，目录解析，绑定或执行权限等授权项，不取代上述表中的任何指纹。完整的声明和候选项指纹仍为 source/reservation / 证据带宽。
+此诊断不包括声明的 `pluginId`/`contributionId` 消息封装字段，软件包修订版本，声明来源，保留，执行证据，Product/scope 和准入事实。带类型的载荷内部的精确语义字段仍然是载荷的一部分；编译器不剥离或重新解释它们。诊断提供标识，兼容性，选择，审批，负责方准入，目录解析，绑定或执行权限等授权项，不取代上述表中的任何指纹。完整的声明和候选项指纹仍为 source/reservation / 证据带宽。
 
 ## 预检上下文、尝试、与职责归属
 
@@ -385,7 +385,7 @@ PLC1B 引入了纯数据的 `PluginPreflightContextV1`，精确的 `contextVersi
 
 `PluginSelectionPlanV2` 是唯一传入 `preflight()` 的 Product 决定权。其冻结的进程本地数据类有 `planVersion: 2`，`context`，`selectedPluginIds`，`selectedContributions`，`sourceTrustSnapshots`，`effectiveConfigurationSet` 和 `allowedAuthorityCeiling` 的准确性。Plugin IDs 和决定权上限被排序为独特的非空弦拖曳；贡献项严格来说是 `(pluginId, contributionId)` -- -- 各种确切的参考。它拥有的完全是一个上下文而不是对等 `productId`/`scopeId`/策略参数。`PluginSourceTrustSnapshotV1` 有 `trustSnapshotVersion: 1`，`pluginId`，`packageSourceIdentity`，`sourceTrustClass`，`sourceTrustPolicyRevision` 和布尔 `trusted`；它必须精确匹配已发布的绑定并完全覆盖所选集。只有 `trusted: true` 才能达到 `pending_approval` 或 `accepted`；未信任的来源是决策查找之前的 `rejected`。要求的权限是完整来源闭合的排序结合，必须是排序的 Product 上限的一个子集，两个列表都被绑定在 group/Subject 指纹中。计划缺少，额外或重复的 refs，信任快照或有效的配置条目被拒绝。发布的软件包和绑定也组成了 Plugin ID 独一对一的映射，并精确覆盖计划。SourceProposals 是严格独特的，由 `(pluginId, sourceDescriptorFingerprint)` 进行排序；一个 package/source 键无法拆分或重复。
 
-Product 配置负责方执行所有默认值，OEM/Product 的超载，删除，灵敏分类以及预检之前的敏感信息解析策略。PLC1B 只接收到已解冻的 `PluginEffectiveConfigurationSetV1`，与 `configurationSetVersion: 1` 和 `entries` 完全一致。每个条目都有 `configuration`，`contributionId` 和 `pluginId`；条目由 `(pluginId, contributionId)` 严格排序，并准确覆盖计划中每一个拟议来源保留的闭合的结合。对于每个 SourceProposal/SourceGroup，PLC1B 项目，来源的完全保留闭合中的条目准确，并从本地排序的投影中计算 `configurationMapFingerprint`。没有计划全球配置指纹，一个组可能不会哈希值或者保留另一个组的条目。因此，只更改 B 配置组并不改变变更组 A 的配置指纹，组指纹，主体或审批查找键，除非 A 和 B 是相同的来源闭合。PLC1B 验证和哈希值这些投影；它没有覆盖、删除、合并或敏感分类算法，不接受对等 `overlays` 参数。敏感信息值从未输入此映射。在任何筑巢深度，一个包含 `$secretRef` 的对象必须只包含该键，其值是精确标记的引用 `{"$secretRef":{"authorityClass":...,"providerId":...,"referenceId":..., "rotationEpoch":...,"secretReferenceVersion":1}}`，其中前三个值是非空字符串，而 `rotationEpoch` 是非负非布尔整数。PLC1B 拒绝标记错误的引用，但不能推断普通的 JSON 字符串是否敏感。Product 配置负责方在构建 Set 之前必须拒绝模式敏感的路径的原始值；PLC1B 集成固定图证明，负责方移交，而 PLC1B 固定图证明只有标签结构，而解析的敏感信息没有到达它的输入，摘要或诊断。
+Product 配置负责方执行所有默认值，OEM/Product 的超载，删除，灵敏分类以及预检之前的敏感信息解析策略。PLC1B 只接收到已解冻的 `PluginEffectiveConfigurationSetV1`，与 `configurationSetVersion: 1` 和 `entries` 完全一致。每个条目都有 `configuration`，`contributionId` 和 `pluginId`；条目由 `(pluginId, contributionId)` 严格排序，并准确覆盖计划中每一个拟议来源保留的闭合的结合。对于每个 SourceProposal/SourceGroup，PLC1B 项目，来源的完全保留闭合中的条目准确，并从本地排序的投影中计算 `configurationMapFingerprint`。没有计划全局配置指纹，一个组可能不会哈希值或者保留另一个组的条目。因此，只更改 B 配置组并不改变变更组 A 的配置指纹，组指纹，主体或审批查找键，除非 A 和 B 是相同的来源闭合。PLC1B 验证和哈希值这些投影；它没有覆盖、删除、合并或敏感分类算法，不接受对等 `overlays` 参数。敏感信息值从未输入此映射。在任何筑巢深度，一个包含 `$secretRef` 的对象必须只包含该键，其值是精确标记的引用 `{"$secretRef":{"authorityClass":...,"providerId":...,"referenceId":..., "rotationEpoch":...,"secretReferenceVersion":1}}`，其中前三个值是非空字符串，而 `rotationEpoch` 是非负非布尔整数。PLC1B 拒绝标记错误的引用，但不能推断普通的 JSON 字符串是否敏感。Product 配置负责方在构建 Set 之前必须拒绝模式敏感的路径的原始值；PLC1B 集成固定图证明，负责方移交，而 PLC1B 固定图证明只有标签结构，而解析的敏感信息没有到达它的输入，摘要或诊断。
 
 预检拥有单一的逻辑符号 `preflight(packages, bindings, plan, decision_lookup)`。`PluginExecutionDecisionLookupPort` 是审批负责方只读查找乘以准确的主体 v2/`subjectDigest`；调用方不能提供决策的 Tuple 或映射。它的严格结果是 `missing` 或 `current(DecisionRecordV2)`。审批负责方项目是该主题的最新有效、未过期、未撤销、未消耗的记录项目；负责方腐败产生多流记录是 `rejected`，有效拒绝是 `denied`，已经消费的审批是 `missing` 而不是可重复使用。在 PAP2 之前，生产 `PendingOnlyPluginExecutionDecisionLookup` 只返回 missing/pending，因此没有可执行文件来源可以产生一个被接受的令牌。私有测试双胞胎可能返回一个严格的决策 v2 视图只用来证明 pending/denied 路由和 PLC1B 混合来源中止隔离标记；它没有存储、消费、导入、回执或证据路径，无法生产装配。
 
@@ -413,7 +413,7 @@ Product 配置负责方执行所有默认值，OEM/Product 的超载，删除，
 - 一种 32 - 小写-hex `hostBootId`(进程局部 `hostEpoch` 是这个值，从来没有第二次标识)和单调 `expiresAt` 截止时间；
 - 一个内部终端句柄；
 - 在接受值可见之前注册的一个进程负责方到期 task/reaper；
-- 准确的尝试绑定的 SourceGroups；与
+- 准确的尝试绑定的 SourceGroups；
 - 仅含 `sourceGroupId` 和 `sourceGroupFingerprint` 引用的单用途保留。
 
 被接受的 SourceGroup 完全拥有其 `data_only` 或 `execution_preflight` 关卡。稳定组指纹不包括尝试非 ce；ID，证据，批次和候选项组将尝试绑定。最终化要求每个证据 `preflightUseId` 和 `sourceGroupId` 都要匹配当前的 ACTIVE_OPEN 令牌，以原子方式标记这些证据使用终端。错配失败 `plugin_declaration_evidence_attempt_mismatch`。
@@ -468,7 +468,7 @@ PLC1B 在接受任何声明输入之前扫描已接受的组合。如果有任�
 
 协调器型和评估器型位于较高的 `loushang.harness.plugin_authoring` 装配层。下方的 `resources.plugins` declarations/selection 代码从不层的导入。
 
-同一高的层正好暴露了一种生产装配条目，`PluginDeclarationHost.resolve()`。一个宿主实例构造并保留一个 Resolver/Coordinator 对。它通过 `pending_approval`，`denied` 和 `rejected`，作为其现有的不可变结果启用，但直接将 `accepted` 转移给协调器，并仅曝光 `PluginSelection` 成功。它从不写审批决定，也不返回接受的令牌到 Product 代码。因此在 PLC3 之前，一个可执行文件接受的臂仍然跟随协调器的有类型的 `execution_not_consumed` 聚合中止隔离标记。
+同一高的层正好暴露了一种生产装配条目，`PluginDeclarationHost.resolve()`。一个宿主实例构造并保留一个 Resolver/Coordinator 对。它通过 `pending_approval`，`denied` 和 `rejected`，作为其现有的不可变结果启用，但直接将 `accepted` 转移给协调器，并仅曝光 `PluginSelection` 成功。它从不写审批决定，也不返回接受的令牌到 Product 代码。因此在 PLC3 之前，一个可执行文件接受的臂仍然跟随协调器的带类型的 `execution_not_consumed` 聚合中止隔离标记。
 
 后期的 Product 协调驱动器 `PluginDeclarationHost.resolve_for_product()` 构造了这个相同的宿主和调用 `resolve()` 一次，然后最多在询问了明确供应的 Product 发行人关于返回的待决对象之后再制造一次。它要求发行人；它不推断审批，签名或消费决策，返回一个接受的令牌或调用 preflight/terminal 端口直接。现有的 `resolve()` 仍然是上述唯一的声明装配条目。日志拥有持久化，Product 发行机保留决策决定权。Denied/rejected/still - 将结果保留 Product error/diagnostic 契约。
 
@@ -562,6 +562,6 @@ invalid_plugin_effective_configuration
 
 解码优先级为确定性：UTF-8/BOM/JSON/duplicate 键失败先；然后是版本歧视者的严格整数类型和辅助值；之后加入标签联盟；然后是精确的字段集、字段类型和字段值；然后进行 ordering/duplicate 专门检查；然后横跨 field/closure 校验；最后是规范字节平等。对于已知的未公布的旧版索引，声明，主题，决策，能力提供方载荷，资源项载荷，Tool/Command 包载荷和符号引用形状，缺少版本歧视者映射，与该记录精确的 `unsupported_*_version` 代码而不是精确的场错配。缺少对等字段的当前支持的版本是精确的字段错配。因此，决策与 `decisionRecordVersion: 2` 和 `subjectSchemaVersion: 1` 是 `unsupported_plugin_execution_approval_subject_version`；未转录的决策为 `unsupported_plugin_execution_decision_record_version`；而一个有支持的 `evidenceVersion` 但错误的 `documentSchemaVersion` 的证据是 `unsupported_plugin_declaration_document_version`。
 
-涅盘令亦定。索引 envelope/version 在项目 field/type 之前，贡献 kind/model，然后嵌入来源 version/kind/cross - 实地检查；order/duplicate/closure 检查遵循成功的项目解码。通用声明解码在负责方载荷解码之前。资源项目载荷版本先于它的子类型，精确的字段集，字段类型，定位器型和子类型特定路径的制约，然后是 reservation/package 跨字段检查。Tool/Command pack 载荷版本在它的精确的战地集，战地类型，catalog/item 的犬形化，筑巢有类型的要求，最后 reservation/owner 的交叉战地检查。在包装要求命令和重复检查前，Nested 要求契约范围及侧面解码。能力提供方载荷版本先于它的字段 set/types，然后 Provider 元数据需要工厂，最后需要失效的处置器。缺少的处置者为 `plugin_declaration_exact_field_mismatch`；`disposer: null` 是有效的；无效的工厂是 `plugin_declaration_field_type_mismatch`。
+涅盘令亦定。索引 envelope/version 在项目 field/type 之前，贡献 kind/model，然后嵌入来源 version/kind/cross - 实地检查；order/duplicate/closure 检查遵循成功的项目解码。通用声明解码在负责方载荷解码之前。资源项目载荷版本先于它的子类型，精确的字段集，字段类型，定位器型和子类型特定路径的制约，然后是 reservation/package 跨字段检查。Tool/Command pack 载荷版本在它的精确的战地集，战地类型，catalog/item 的犬形化，筑巢带类型的要求，最后 reservation/owner 的交叉战地检查。在包装要求命令和重复检查前，Nested 要求契约范围及侧面解码。能力提供方载荷版本先于它的字段 set/types，然后 Provider 元数据需要工厂，最后需要失效的处置器。缺少的处置者为 `plugin_declaration_exact_field_mismatch`；`disposer: null` 是有效的；无效的工厂是 `plugin_declaration_field_type_mismatch`。
 
-未知的结合标签不是版本错误，并使用其记录——上面的精确限定 `unsupported_*_kind` 诊断。在 PLC1B 中已知的 `in_process_evaluated` 证据失败 `unsupported_plugin_declaration_evidence_kind` 之后，任何可执行文件字段才能被接受。准确的字段不匹配，重复的键，非卡通字节，闭合不匹配和证据尝试不匹配仍然是独立的诊断信息。清单 parser 保存这些有类型的编解码器代码，从未用 `invalid_plugin_contribution_index` 替换它们：`PluginManifestError.code` 是未改变的嵌入码，其路径仅添加清单位置。
+未知的联合标签不属于版本错误，应使用上文为该记录限定的确切 `unsupported_*_kind` 诊断码。PLC1B 遇到已知的 `in_process_evaluated` 证据时，必须在接受任何可执行字段之前以 `unsupported_plugin_declaration_evidence_kind` 失败。字段集合不匹配、键重复、字节形式不规范、闭包不匹配和证据与尝试不匹配分别使用不同的诊断码。清单解析器保留这些带类型的编解码错误码，绝不能统一改为 `invalid_plugin_contribution_index`。`PluginManifestError.code` 保持原嵌套错误码不变，其路径只补充清单位置。
