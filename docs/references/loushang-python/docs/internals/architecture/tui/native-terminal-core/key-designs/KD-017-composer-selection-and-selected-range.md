@@ -39,7 +39,7 @@ class SelectionRange:
 
 `anchor` 是选择开始的地方。`focus` 是游标当前的位置。硬件游标和输入编辑器游标始终是焦点端点。
 
-公众输入编辑器 - Facing 状态应为：
+面向输入编辑器公开的状态应包含以下内容。
 
 ```python
 selected_range: tuple[int, int] | None
@@ -209,7 +209,7 @@ def _apply_buffer_edit(edit, *, last_action, refresh_completion): ...
 - 后空格删除所选范围。
 - 删除所选范围。
 - 游标移动到范围开始。
-- 删除是可撤消的编辑。
+- 删除是可撤销的编辑。
 - 选择清场。
 
 后空格和删除不应删除区域旁边的额外原子。

@@ -25,7 +25,7 @@
 
 Coding `AgentSession` 绑定 `DefaultResourceLoader`，其解析的资源根目录，禁用技能设置，当前 `ExtensionRunner`，prompt/tool 重建以及 `extension_resource_refresh_failed` 诊断投影。其现存的监视器仍然是 Harness 资源监视器，其 Product 回调选择了手表重载和随后的 Coding 扩展运行时刷新行为。
 
-Coding 保留扩展 API 事件类，并绑定共享的 Extension 会话协调器。资源 - watch 变更输入相同的舞台重装路径，而不是刷新绑定两次。前 `coding.session.resource_refresh_controller` 没有平行的实现。
+Coding 保留扩展 API 的事件类并绑定共享的扩展会话协调器。资源监视器检测到的变更进入同一条分阶段重载流程，避免对资源包刷新两次。原有的 `coding.session.resource_refresh_controller` 不再保留并行实现。
 
 ## 依赖规则
 

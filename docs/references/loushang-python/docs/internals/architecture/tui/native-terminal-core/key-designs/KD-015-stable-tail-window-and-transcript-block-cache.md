@@ -88,6 +88,6 @@ committed transcript | active draft | bottom frame
 | 工作计数器 | 底部帧键 |
 | 输入编辑器输入 | 底部帧键 |
 | 新块 | 活动草稿加移到底部的帧 |
-| 无 - op | 无 |
+| 空操作 | 无 |
 
 异常未完成的 Markdown 构造可能使活性草案保持大。此阶段不发明新的 Markdown 边界来分割它。

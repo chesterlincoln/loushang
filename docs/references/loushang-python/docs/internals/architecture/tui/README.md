@@ -27,7 +27,7 @@
 
 ## Coding UI 残余边界
 
-`loushang.coding.ui` 被故意限定为产品 UI 装配和终端绑定。其保留的负责方是 mode/CLI 入口，具体屏幕 app 和接口，plain/screen 运行器绑定，设置-page 构建器，input/clipboard 策略，run/event 上下文，完成，启动和热键呈现。原始意图，动作控制，model/settings 事实，tool/event / 历史投影，审批绑定，恢复发现和 Session - facing 投影适配器则位于他们的 Coding 功能 Python 软件包中。
+`loushang.coding.ui` 只负责 Product 界面组合及终端绑定。它保留模式与 CLI 入口、具体的屏幕应用和界面、纯文本与屏幕模式运行器绑定、设置页构建器、输入与剪贴板策略、运行和事件上下文、补全、启动及快捷键展示。原始意图、动作控制、模型和设置事实、工具与事件及历史记录投影、审批绑定、可恢复会话的发现，以及面向会话的投影适配器，分别归入 Coding 对应功能的 Python 包。
 
 Coding 屏幕应用程序拥有长期存在命的会话记录呈现，cwd 缓存令牌，glyph/theme 映射，路径压缩，工具输出预览，320 行活动窗口策略，并渲染基线重置原因。
 
@@ -39,6 +39,6 @@ Coding 屏幕应用程序拥有长期存在命的会话记录呈现，cwd 缓存
 
 显式入口 `loushang.tui.ui_parts.transcript` 拥有全屏布局所使用的通用增量会话记录区域。它拥有稳定而短暂的记录缓存，提交和起草渲染片段，流式输出 Markdown 片段再利用，尾部剪切，缓存提升以及有限度的驱逐。这些值是终端渲染机制值大于 `DisplayRecord` 值；模块对 Harness 会话，Coding 会话，工具或产品一无所知。
 
-产品绑定一个长期存在命的 `TranscriptPresentation` 实现，项目呈现准备记录，选择记录宽度，装饰制成行，并供应一个缓存令牌。Coding 因此保留了其 glyphs，主题，路径压缩，工具输出预览以及 cwd 策略。呈现对象不每帧重现，区域保留冻结的缓存键，段标识，记录 - list 标识和流式输出调用形状。
+Product 绑定一个长期存活的 `TranscriptPresentation` 实现，由它生成可直接展示的记录、选择记录宽度、修饰渲染行并提供缓存令牌。这样，Coding 仍可自行决定字形、主题、路径缩写、工具输出预览及当前工作目录策略。展示对象不会逐帧重建。该区域保留已固定的缓存键、各分段的标识、记录列表的对象身份和流式调用形式。
 
 `loushang.tui.ui_parts.layout.CappedRenderable` 拥有会话记录和底部帧共享屏幕布局时使用的相应通用高度盖。

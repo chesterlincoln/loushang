@@ -258,7 +258,7 @@ ToolExecutionHost
 
 处理器接收已授权的不可变动作+一个 `AuthorizedToolContext`。上下文只暴露出执行该动作所需的活服务，例如携带有效配置的会话 `ExecService`。
 
-`AuthorizedToolContext` 是闭合的调用状态契约，而不是能力注册表或服务定位器。其现有的 `exec_service` 和 `operation_bindings` 字段支持会话 - scoped 执行覆盖。动作适配器在授权之前没有接收到实时的操作绑定。主机还准备了处理器视图，通过定义的单可选 `operation_binding_key` 过滤，然后将该视图传递到网关；它只在授权成功后才能到达处理器。未申报的键从未达到任一阶段。装饰的工具只接收作为 `ToolContext.operation_binding` 的选定对象，而不是字符串键的映射。标准文件系统定义使用这个一个端口来消耗它们的带类型的 Workspace 使用方面，同时保留它们现有的网关重验证。新的网络，发布，凭据或 Product 服务客户端不得加入这些上下文。第二种证明需要活保护——资源端口需要根据真实的使用方，而不是另一个可选的上下文字段，单独使用边界决策。
+`AuthorizedToolContext` 是字段集封闭的调用状态契约，不承担能力注册或服务定位职责。现有的 `exec_service` 和 `operation_bindings` 字段支持在会话范围内覆盖执行设置。授权前，动作适配器不会收到任何可实际使用的操作绑定。宿主还会根据定义中唯一可选的 `operation_binding_key` 筛选绑定，生成处理器视图并将其交给 Gateway。只有授权成功，视图才会传给处理器。未声明的键在两个阶段均不可见。经装饰器包装的工具只能通过 `ToolContext.operation_binding` 获取选中的对象，不能获取以字符串为键的整个映射。标准文件系统定义通过这一个端口使用类型化的 Workspace 消费方能力面，同时保留 Gateway 的复核流程。不得向这些上下文添加新的网络、发布、凭据或 Product 服务客户端。如果出现第二个确实需要访问受保护资源的实时端口，应根据实际消费方另行确定边界，不得再添加一个可选的上下文字段。
 
 处理器没有收到 `PolicyEngine` 或 `ApprovalResolver`。
 
@@ -314,7 +314,7 @@ Product
 在注册时：
 
 1. `ToolDefinition.execution` 是强制性的；
-2. 只允许 Harness -- -- 拥有的绑定类型；
+2. 仅允许使用由 Harness 管理的绑定类型；
 3. `AuthorizedExecution` 既需要动作适配器，也需要处理器；
 4. 注册表拒绝将一个生可调用对象作为执行绑定；
 5. 迁移退出关卡中去除任意 `AgentTool.execute` 的隐含转换；
@@ -333,7 +333,7 @@ Product
 - `SessionCompositionPorts` 收到带类型的由 Product 选定的策略评估器和现有的审批、审计、环境和执行上限投入；
 - Session 先根据这些实时输入构造一个授权网关，再创建具体工具。
 - 子项会话通过执行主体范围会话网关将同一种根由目录负责的审批协调器绑定起来；
-- 动作适配器从 `ToolCallContext` 接收执行主体和环境事实，而不是从 Product - 全局状态接收。
+- 动作适配器从 `ToolCallContext` 获取执行主体和环境信息，不读取 Product 的全局状态。
 
 无头和互动的会话仅在与会话网关绑定的审批解析器中继续有差异。授权的绑定没有 `None` 策略回退：产品允许授权的工具必须提供策略评估器。这个先决条件在批次 A 中确定后，每工具依赖被删除。
 

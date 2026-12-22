@@ -23,7 +23,7 @@ from loushang.harness.resources.frontmatter import parse_frontmatter
 from loushang.resource.frontmatter import parse_frontmatter
 ```
 
-`loushang.resource.frontmatter` 仍然是顶级资源路径的旧版。Coding 没有提供文档头部元数据导入外观接口。Harness -- -- 拥有的类保留其 Harness `__module__`；焦点资源符号不添加到顶层 `loushang.harness.__all__`。
+`loushang.resource.frontmatter` 仍是原有的顶层资源路径。Coding 不提供用于导入 frontmatter 的统一入口。由 Harness 管理的类保留其在 Harness 中的 `__module__`。专用资源模块中的符号不会加入顶层 `loushang.harness.__all__`。
 
 ## 内部使用方
 

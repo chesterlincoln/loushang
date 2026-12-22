@@ -88,7 +88,7 @@ Coding 控制器现在释放 Harness 载荷，而不是构建 Coding 事件词�
 
 Harness 又拥有 `RuntimeEventView`：一个严格的-JSON，来源保留传输视图和通用 exact/trailing-wildcard 选择器。产品只有在应用标准 Session 映射和任意 Product 策略后才会创建视图。共享的视图载荷使用 snake_case；`harness.session` 拥有标准的事件名称和工具还原浓缩，而产品则保留了最终的流策略而无别名扩展。
 
-`loushang.channel` 可携带已创建的 `RuntimeEventView`；它只依赖于此值契约，而 Harness 则从来不导入 Channel。这既不使 RuntimeEvent 成为持久化事件日志，也不取代 WorkEvent 的单独工作语义。
+`loushang.channel` 可携带已创建的 `RuntimeEventView`；它只依赖于此值契约，而 Harness 则从不导入 Channel。这既不使 RuntimeEvent 成为持久化事件日志，也不取代 WorkEvent 的单独工作语义。
 
 生产这些事实的通用 Session 协调机制在 [Session Runtime 核心](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/product-runtime-injection/components/session-runtime-core.md) 中单独记载。它们仍然是可选的 Agent/AI 配置代码，并不使中性事件核心依赖于 Agent 或 AI。
 

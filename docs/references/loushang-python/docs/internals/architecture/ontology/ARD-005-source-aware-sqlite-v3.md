@@ -45,7 +45,7 @@ origin_kind = fact | source | schema_default
 origin_json = strict kind-specific JSON
 ```
 
-JSON 字段不是第二个通用来源信息模型。其接受的球场由 `origin_kind` 固定，并解码为 `FactOrigin`，`SourceOrigin` 或 `SchemaDefaultOrigin` 的准确之一。额外，缺失，畸形或类型不兼容的字段失败存储校验。
+JSON 字段不是第二个通用来源信息模型。其接受的字段由 `origin_kind` 固定，并解码为 `FactOrigin`，`SourceOrigin` 或 `SchemaDefaultOrigin` 的准确之一。额外，缺失，畸形或类型不兼容的字段失败存储校验。
 
 `fact_id` 仍然是 Fact-后置属性和链接的无效投影便利。它必须同意 `FactOrigin`；来源后置值不包含 `fact_id`。
 

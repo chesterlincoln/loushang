@@ -37,7 +37,7 @@ HarnessTUI 展示已验证的历史、就绪状态，以及明确标为尚未发
 
 ## 设置和编写接口
 
-`loushang.harnesstui.settings.workflow` 拥有可重复使用的设置-dashboard 工作流程：tab 装配，焦点，状态和状态行刷新，模型 - page 刷新以及结构应用效果。产品供应准备 `ConfigRow` 和 `ModelChoice` 快照加回调用于应用配置和模型变更。工作流程从未收到生的 Session 或 SettingsManager。
+`loushang.harnesstui.settings.workflow` 负责可复用的设置面板工作流，包括标签页组合、焦点管理、状态和状态栏刷新、模型页刷新，以及应用设置引起的结构变化。Product 提供已准备好的 `ConfigRow` 和 `ModelChoice` 快照，以及应用配置变更和模型变更的回调。工作流绝不直接接收原始 Session 或 SettingsManager。
 
 Coding 保留了它的六个设置代号，标签，getter/setter 映射，校验副本，模型目录收购，端点策略，模型应用程序和默认模型持久化。这些产品事实住在 `coding.ui` 之外；其剩余设置页模块仅是轮次进入共享工作流程端口的装配适配器。
 
@@ -81,7 +81,7 @@ Coding 产品绑定导入这些负责方直接。兼容性重制导出不得重�
 
 `loushang.harnesstui.conversation.agent_binding` 是可选的 Agent 配置。它由现有的中性历史工具会话记录，平面目标，屏幕目标负责方组成，具有稳定的 Agent 事件和消息契约。它拥有标准的 Agent 历史处置和结果转换而无需重复它们的投影引擎。产品导入这个模块当它们需要 Agent 会话时；中性模块不要急着导入。
 
-`loushang.harnesstui.conversation.agent_application` 拥有准备的 Agent 屏幕和纯应用程序状态。对于活屏幕产品，它也拥有会话记录历史的原子会话开关刷新，事件订阅，状态上下文，完成提供商和审批呈现器。产品注入完成加载器和问题日志。相邻的 `loushang.harnesstui.conversation.agent_surfaces` 模块组成标准恢复，从现有的接口组件中删除，叉，重命名，Agent - 树和侧问题工作流程端口；它不拥有 Product 连续性提供方，设置，诊断信息，热键，模型策略或复制。
+`loushang.harnesstui.conversation.agent_application` 管理已准备好的 Agent 屏幕模式和纯文本模式应用状态。在实时屏幕模式下，它还负责在切换会话时以原子方式刷新历史记录、事件订阅、状态上下文、补全提供方和审批展示组件。Product 注入自己的补全加载器和问题日志记录器。相邻的 `loushang.harnesstui.conversation.agent_surfaces` 模块利用现有界面组件组合出恢复、删除、分叉、重命名、Agent 树和旁路提问的标准工作流端口。它不负责 Product 的会话延续服务、设置、诊断、快捷键、模型策略或界面文案。
 
 Coding 不再拥有一个平行的意向解析器，会话控制器，动作宿主，历史处置表，工具投影器或 plain/screen 事件适配器。它的产品绑定提供命令目录，回调，Product 复制，附着对-AI 转换，设置接口，审批呈现和最终渲染器配置。这保持了依赖从 Coding 到 HarnessTUI 的指向，同时保留了 Agent-自由中性会话核心。
 
@@ -177,8 +177,8 @@ Harnesstui 拥有这些通用界面组件组装的可重复使用的交互：
 - `loushang.harnesstui.surface.factory` 拥有纯信息和命令接口建构器，高于呈现已准备好的文本和中性 `SelectItem` 值；
 - `loushang.harnesstui.surface.controller` 拥有应用程序侧接口意向正常化，提交分发，bottom/overlay 投放簿记以及瞬态审批呈现序列化；
 - `loushang.harnesstui.selection.model` 拥有 scoped/all 模型选择值大于产品提供 `SelectItem` 值；
-- `loushang.harnesstui.selection.catalog` 拥有不透明 `ModelChoice` 及其文本，完成，调色板，匹配，设置列表以及选择器 - row 投影；
-- `loushang.harnesstui.commands.presentation` 拥有鸭子类型的命令文本，完成，调色板，匹配，显示顺序和选择器 - row 投影。
+- `loushang.harnesstui.selection.catalog` 管理不透明的 `ModelChoice`，并负责将其投影为文本、补全项、命令面板项、匹配结果、设置列表和选择器行；
+- `loushang.harnesstui.commands.presentation` 以鸭子类型处理命令，负责命令文本、补全、命令面板、匹配、展示顺序和选择器行投影。
 
 这些模块本身的可重用交互机制，布局，已有的共享副本以及视觉行为，但不包括产品数据或决策。接口协调器使 UI 意图正常化，并将审批演示文稿序列化；它永远不会解决审批策略，执行一个被守护的动作或者拥有审批审计状态。Coding 继续拥有设置——管理器持久化，模型和命令发现，模型应用程序，命令目录和斜线命令策略，状态提供商更新，审批 resolver/runtime 绑定和产品复制，并将产品数据改编为中性标签和选择。通用 `Surface`，`SurfaceHost`，`SelectionSurface`和 `SearchableList` 机制，包括实际聚焦，堆栈，几何和宿主生命周期，仍留在 `loushang.tui` 中。协调器没有参加会话记录渲染，使无效，缓存管理，帧装配或终端写入。
 

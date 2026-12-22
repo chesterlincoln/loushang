@@ -20,14 +20,14 @@ loushang.foundation.json       # canonical strict JSON value algebra
 
 `loushang.foundation.observability` 拥有规范诊断信息运行时，并使用 `loushang.foundation.json.JSONValue`。诊断投影仍然是明确的规范策略，用于记录和问题细节；这不是第二个 JSON 代数。`ai.structured` 通过严格的 `foundation.json`，会话记录，事件，日志，Channel 和产品传输模式验证模式，必须同样做到。
 
-基金会 - > AI - > Agent - > Harness - > Product 依赖方向从下负责方读到上使用方。
+Foundation → AI → Agent → Harness → Product 的顺序从底层职责方指向上层使用方。
 
 ## Agent 职责归属
 
 `loushang.agent.tool_output` 负责：
 
 - `ToolOutputProjector[TDetails]`；
-- `StrictJsonToolOutputProjector`，默认，已经 - JSON 的细节；
+- `StrictJsonToolOutputProjector`，详情本身已是 JSON 时的默认选项；
 - `FunctionalToolOutputProjector`，领域记录的明示适配器；
 - `ToolOutputProjectionError`，包括目标，路径和来源值类型；
 - `ToolOutputPreviewPolicy`，用于限定的诊断预览。
@@ -38,7 +38,7 @@ loushang.foundation.json       # canonical strict JSON value algebra
 | --- | --- |
 | 会话记录 | 持久化 `ToolResultMessage.details` 与回放 |
 | 事件 | 产品无关 Agent 事件序列化 |
-| 钩子 | extension/observer - 安全元数据 |
+| 钩子 | 可安全提供给扩展和观察者的元数据 |
 | 诊断预览 | 确定性边框日志，永远不要持久化状态 |
 
 Transcript，事件和钩子投影在第一次访问时独立地被快照。重复的序列化返回了快照的新鲜的严格 JSON 副本，所以后来对原始细节的变更和有状态投影器回调不能变更是已经观察到的传输载荷。结果包装器甚至为独立执行的投影器协议执行快照拷贝，而不仅仅是内置投影仪。

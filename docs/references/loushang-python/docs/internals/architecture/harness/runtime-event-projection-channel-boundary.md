@@ -29,7 +29,7 @@ RuntimeEvent -> Work projection -> WorkEvent -> ChannelEnvelope
 - `event_id`，`kind`，`stream_id`，`sequence`和时区认识 `occurred_at`；
 - 可选 `session_id`、`run_id`、`source_event_ref` 和 `source_record_id`；
 - Product 创建了 `event_type`，`view`，可选 `correlation_id` 和交付提示；
-- 复制的严格 - JSON 对象载荷。
+- 一份严格符合 JSON 规范的对象载荷副本。
 
 视图构建器拒绝无效的来源元数据，不安全的 JSON 和未知的交付提示。通用选择器只接受精确的匹配和一个后继 `*`；`assistant.*` 等别名不会被任何共享的运行时事件路径所扩展。
 
@@ -71,7 +71,7 @@ Harness 没有 Channel 导入。Channel 核心导入稳定 Harness 宿主和事�
 
 ## Coding 的接入方式
 
-Coding 保留其接受的 `AgentSessionEvent` 导入接口，代表标准为 Agent 会话映射和 JSON 投影至 `harness.session.event_types`，`harness.session.event_projection` 和 `harness.session.runtime_event_views`。`harness.events.recording_policy` 拥有中性会话记录 - write 决策。没有 Coding 事件外观接口；Product/work 映射和最后的呈现仍留在他们的 Product 负责方中。JSON 平原宿主和 Harness RPC 宿主在会话提供时订阅 `subscribe_runtime_events()`。旧的 `subscribe()` 路径仍然只用于文本显示和兼容性会话双倍。
+Coding 保留现行的 `AgentSessionEvent` 导入接口，将标准 Agent 会话映射和 JSON 投影委托给 `harness.session.event_types`、`harness.session.event_projection` 和 `harness.session.runtime_event_views`。是否写入会话记录，由与具体产品无关的 `harness.events.recording_policy` 决定。Coding 不另设事件统一入口。Product 和工作项映射以及最终展示仍由相应 Product 负责。如果会话提供 `subscribe_runtime_events()`，JSON 纯文本宿主和 Harness RPC 宿主均通过它订阅事件。旧的 `subscribe()` 路径仅用于文本展示和兼容性测试中的会话替身。
 
 ## 排除项
 

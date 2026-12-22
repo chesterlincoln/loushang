@@ -8,10 +8,10 @@
 
 | 职责范围 | 负责组件 | Product 职责 |
 | --- | --- | --- |
-| 命令描述符、目录查找、解析和分发 | `harness.commands` | 选择命令、增加产品命令，并投影到本地 UI 或传输层。 |
-| 按顺序组合动态命令来源 | `harness.session.SessionCommandRuntime` | 决定是否接纳 Product、扩展和资源等来源，并指定优先级。 |
-| 带类型的提示词、维护、标识、重试、队列及中止操作 | `harness.session.SessionOperationRuntime` | 选择获准的能力组，并投影操作结果。 |
-| 会话创建、恢复、分叉、替换和释放事务 | `harness.session.SessionLifecycleRuntime` | 绑定存储及工作目录策略、Product 会话构造逻辑和状态转换投影。 |
+| 命令描述符、目录查找、解析和分发 | `harness.commands` | 选择命令、增加产品命令，并投影到本地 UI 或传输层。|
+| 按顺序组合动态命令来源 | `harness.session.SessionCommandRuntime` | 决定是否接纳 Product、扩展和资源等来源，并指定优先级。|
+| 带类型的提示词、维护、标识、重试、队列及中止操作 | `harness.session.SessionOperationRuntime` | 选择获准的能力组，并投影操作结果。|
+| 会话创建、恢复、分叉、替换和释放事务 | `harness.session.SessionLifecycleRuntime` | 绑定存储及工作目录策略、Product 会话构造逻辑和状态转换投影。|
 | Transcript 分支导航和可选分支摘要 | `harness.transcript.AgentTranscriptNavigationRuntime` | 绑定 Product 型简易运行器，钩子策略型和事件投影。|
 | Workspace 命令工具执行、取消、会话记录结果提交和上下文刷新 | `harness.session.SessionCommandExecutionRuntime` | 宾德工具，工作区，审批，提示词和结果呈现端口。|
 | 标准会话命令描述符，参数解析和带类型的结果适应 | `harness.session.command_pack` | 绑定现有的 session/lifecycle/navigation/runtime 端口和 Product 呈现端口。|
@@ -35,7 +35,7 @@ STANDARD_SESSION_COMMAND_PACK
 
 有一个命令目录和一个命令的调度器：现有的 `harness.commands.CommandCatalog` 和 `SessionCommandRuntime`。Product 现存的内置来源代表器只有获准的调用进入标准包，保留其描述符顺序。包不得引入第二个目录，命令注册表，来源订单或回退分发循环。
 
-`harness.session.command_sources` 供应扩展和资源来源适配器。其项目仅通过 Product -- -- 绑定的扩展、资源、诊断和结果端口共享描述符和发送；它既不拥有 Product 错误，也不创建第二个来源顺序策略。
+`harness.session.command_sources` 提供扩展来源和资源来源适配器。它将共享描述符投影为所需形式，并且只通过 Product 绑定的扩展、资源、诊断和结果端口分派操作。它不负责 Product 错误，也不另设来源排序策略。
 
 ## 来源分类
 
@@ -44,7 +44,7 @@ STANDARD_SESSION_COMMAND_PACK
 | Current 命令能力 | 3 负责方波段 | Product 注入或保留负责方 |
 | --- | --- | --- |
 | Session 快照，手动压缩，资源重新装入 | 标准 Harness 命令机制 | Product 供应快照，压缩，并重新装入端口加显示文字。|
-| 新建、恢复、叉、克隆、分支和树导航 | 标准 Harness 会话操作适配器 | Product 用品 lifecycle/navigation 端口，接受参数，叉传译和结果投影。|
+| 新建、恢复、分叉、克隆、分支和树导航 | 标准 Harness 会话操作适配器 | Product 用品 lifecycle/navigation 端口，接受参数，分叉传译和结果投影。|
 | 工具选择和扩展库存 | Harness 命令机制仅由现有的中性 tool/extension 端口支持 | Product 供应描述符，准入策略，显示条目和措辞。不要移动 Coding 渲染器。|
 | Session 名称变更 | 标准 Harness 命令机制 | Product 绑定会话元数据变更，并预测完成值。|
 | Transcript 导出与导入 | 标准 Harness 命令机制 | Product 绑定 HTML/JSONL 导出和导入端口，选择 files/storage 策略，项目结果。|
@@ -106,7 +106,7 @@ StandardSessionCommandPorts
 | `branch` | 需要的 `record_id`，可选 `position` | `position` 为 `before` 或 `at`；TUI 的空窗体打开历史的提示词选择器 |
 | `tree` | 需要的 `record_id`，可选 summary/label/instruction 选项 | 保存当前已识别的选项解析 |
 
-解析值仍受 Product 验收。例如，Product 决定一个供给的 CWD 是否可以使用以及记录 ID 是否是一个有效的叉位。Harness 只解析，路由为中性操作。
+解析值仍受 Product 验收。例如，Product 决定一个供给的 CWD 是否可以使用以及记录 ID 是否是一个有效的分叉位。Harness 只解析，路由为中性操作。
 
 一个被选中的命令，其回调没有绑定返回 `disposition="unavailable"` 而不调用一个 Product 操作。产品通常只选择由它们现有的操作，生命周期和导航能力支撑的命令 IDs。结果是明确的适配器结果，而不是 `SessionOperationAvailability` 的替代。
 
@@ -148,5 +148,5 @@ Coding 继续选择名称，描述，兼容性别名，来源标签以及处理�
 - 添加通用的命令语言，命令持久化，远程命令协议或第二个命令注册表；
 - 使 Product 本地 UI 命令自动共享，因为它们有共同的名称；
 - 将 HTML，剪贴板，终端，更改日志，设置，模型，认证，提供商或共享行为移动到 Harness；
-- 变更的会话记录文件格式，叉策略，存储后端或命令传输模式；
+- 变更的会话记录文件格式，分叉策略，存储后端或命令传输模式；
 - 轮次命令描述符进入 Product 服务定位器。

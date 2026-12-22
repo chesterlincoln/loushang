@@ -39,7 +39,7 @@ from loushang.harness.resources.diagnostics import resource_diagnostic
 
 后期的 [平台资源布局边界](platform-resource-layout-boundary.md) 指定平台根目录，标准 scopes/precedence，描述符，发现合并，软件包机制指定 Harness。Product 专用的内容，激活，信任，投影，补救仍保留在 Harness 之外。
 
-一般诊断词汇，记录，查询汇总和指纹属于 `loushang.harness.diagnostics` 所有。资源 -- -- 具体检查选择和排放策略仍然在 Coding 中。
+通用的诊断术语、记录、查询、聚合和指纹由 `loushang.harness.diagnostics` 负责。针对具体资源选择哪些检查、何时发出诊断，仍由 Coding 决定。
 
 ## 依赖方向
 

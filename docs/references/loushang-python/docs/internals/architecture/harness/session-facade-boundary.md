@@ -21,7 +21,7 @@
 
 `SessionOperationRuntime` 是能力组合在一起的调用层在一个绑定的 `SessionControlPort` 之上。它使输入，队列，生命周期，标识，重试和维护可用性明确而未定义 RPC 命令模式。产品可能只暴露出选定的群体，并保留自己的 request/response 映射，任务生命周期和错误措辞。
 
-宿主接收到一个 `SessionOperationResolver`，而不是保留一个绑定在具体 Session 上的运行时。解析器在新，还原，叉或克隆后从 Product 的当前控制中构造操作运行时。它的动态形态需要活性的运行时 Session，并且永远不要回到以前捕获的 Session。固定会话宿主通过 `session_operation_resolver` 明确约束其控制。在提交的轮次结算后返回 `prompt()` 操作；宿主不将第二个 `wait_for_idle()` 附加到普通提示词分发。明确的闲置等待对于独立启动的操作，如中止收尾和遗留的 RPC 等待命令仍然有效。假想和 Work 适配器共用同一已结算的提示词契约，不显示可配置的 " 等待提示词 " 模式。
+宿主接收到一个 `SessionOperationResolver`，而不是保留一个绑定在具体 Session 上的运行时。解析器在新，还原，分叉或克隆后从 Product 的当前控制中构造操作运行时。它的动态形态需要活性的运行时 Session，并且永远不要回到以前捕获的 Session。固定会话宿主通过 `session_operation_resolver` 明确约束其控制。在提交的轮次结算后返回 `prompt()` 操作；宿主不将第二个 `wait_for_idle()` 附加到普通提示词分发。明确的闲置等待对于独立启动的操作，如中止收尾和遗留的 RPC 等待命令仍然有效。假想和 Work 适配器共用同一已结算的提示词契约，不显示可配置的 " 等待提示词 " 模式。
 
 运行时的 `abort_turn()` 操作只停止当前轮次。TUI 层的 `stop_active_interaction` 是显式组合操作，还会清空 Session 队列并中止选定命令的执行。
 

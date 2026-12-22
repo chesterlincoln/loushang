@@ -31,7 +31,7 @@ AI 不导入 Agent、Harness 或 Product。Agent 不导入 Harness 或 Product�
 
 `loushang.harness.runtime` 负责：
 
-- `ProductRuntimeBindings`，扩展和宿主 - facing 运行时接口所使用的产品无关能力记录；
+- `ProductRuntimeBindings`，供扩展和面向宿主的运行时接口使用、与具体 Product 无关的能力记录；
 - `RuntimeBindingState` 和代次作用域 `RuntimeBindingLease` 对象；
 - `BoundProductRuntimeContext` 和 `UnboundProductRuntimeContext`，包括蛇-case/Pi 型别名，保守的不可用行为，不透明 UI 委派，tool/source 传播以及可选的回调处理；
 - `SessionTransitionHost`，拥有当前不透明会话槽位，重排状态转换序列化，invalidation/disposal 排序，激活重装以及幂等的当前会话处置；

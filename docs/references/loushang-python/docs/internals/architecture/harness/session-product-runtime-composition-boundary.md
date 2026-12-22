@@ -12,7 +12,7 @@
 
 Harness 拥有装配和委派用于：
 
-- 新的、恢复的、叉的、导入的、替换的、以及操作线的处置；
+- 新的、恢复的、分叉的、导入的、替换的、以及操作线的处置；
 - 现有 Agent 会话记录配置提供的会话记录 directory/index 访问；
 - 常见的操作结果，生命周期相，回调顺序和失败路由；
 - 当 Product 暴露这些会话记录操作时，通用会话 rename/delete 委派；
@@ -26,17 +26,17 @@ Harness 拥有装配和委派用于：
 
 ## Product 绑定契约
 
-`ProductSessionRuntimePorts` 供应会话记录 create/restore/fork/dispose 回调，Product 会话构建器和可选校验器，会话记录对会话 identity/cwd/reference/leaf 查找，a 叉配置和靶解析器，生命周期钩子，可选 diagnostics/index 回调，可选 rename/delete 回调以及 Product 导入 cwd/error 翻译。
+`ProductSessionRuntimePorts` 供应会话记录 create/restore/fork/dispose 回调，Product 会话构建器和可选校验器，会话记录对会话 identity/cwd/reference/leaf 查找，a 分叉配置和靶解析器，生命周期钩子，可选 diagnostics/index 回调，可选 rename/delete 回调以及 Product 导入 cwd/error 翻译。
 
-端口包含没有 Coding，UI，提供商或传输模式概念。一个文件，数据库，远程或混合会话记录存储可以在不改变 Harness 运行时的情况下执行它们。Product 可以选择不同的叉配置，生命周期策略，诊断信息作用域或呈现适配器。
+端口包含没有 Coding，UI，提供商或传输模式概念。一个文件，数据库，远程或混合会话记录存储可以在不改变 Harness 运行时的情况下执行它们。Product 可以选择不同的分叉配置，生命周期策略，诊断信息作用域或呈现适配器。
 
-叉，会话记录生命周期，cwd 处理，诊断信息和扩展生命周期都是可重复使用的能力。Harness 拥有他们的算法和契约。`ProductTranscriptSessionBinding` 将一个由 Product 选择的会话记录子类适应现有的生命周期存储，而 `build_agent_session_lifecycle_hooks` 将现有的 Agent 会话适配器绑定到审批，扩展，关闭以及处置效果。也没有引入新的运行时或事务负责方。
+分叉，会话记录生命周期，cwd 处理，诊断信息和扩展生命周期都是可重复使用的能力。Harness 拥有他们的算法和契约。`ProductTranscriptSessionBinding` 将一个由 Product 选择的会话记录子类适应现有的生命周期存储，而 `build_agent_session_lifecycle_hooks` 将现有的 Agent 会话适配器绑定到审批，扩展，关闭以及处置效果。也没有引入新的运行时或事务负责方。
 
-Coding 现仅供应其会话记录子级，叉默认配置，公失-cwd 错误适配器，会话工厂事件，诊断服务，model/auth 策略和 Product 呈现。标准 Agent 消息叉投影，生命周期效果和诊断路由是共享行为。
+Coding 现仅供应其会话记录子级，分叉默认配置，公失-cwd 错误适配器，会话工厂事件，诊断服务，model/auth 策略和 Product 呈现。标准 Agent 消息分叉投影，生命周期效果和诊断路由是共享行为。
 
 ## 依赖规则
 
-`harness.session.product_runtime` 可以导入 Harness session/runtime 模块，可选为 Agent 会话记录配置。它不得导入 Coding，另一个 Product，UI，Channel，Work 或 Method。配置型通用于 Product 会话，会话记录型和叉载荷。
+`harness.session.product_runtime` 可以导入 Harness session/runtime 模块，可选为 Agent 会话记录配置。它不得导入 Coding，另一个 Product，UI，Channel，Work 或 Method。配置型通用于 Product 会话，会话记录型和分叉载荷。
 
 产品可能依赖于此适配器和下层 Harness 契约。一旦适配器获得通过，它们不得保留一个平行的生命周期或会话记录目录引擎。
 

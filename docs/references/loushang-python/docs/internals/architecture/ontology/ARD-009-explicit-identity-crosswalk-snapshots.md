@@ -67,7 +67,7 @@ revision
 ordered resolution entries
 ```
 
-它有严格的确定性 JSON 和一个 SHA-256 `crosswalk_digest`。条目订单通过完整的来源记录标识进行光学化，重复来源记录故障构造。`identity_namespace` 识别提供商的规范对象 - ID 空间；它不是 Ontology 生成 UUIDs 的指令。
+它采用严格且结果确定的 JSON 编码，并带有 SHA-256 `crosswalk_digest`。条目按来源记录的完整标识规范排序，出现重复的来源记录时构造失败。`identity_namespace` 标识提供方的规范对象 ID 空间，不要求 Ontology 生成 UUID。
 
 快照是部署瞄准提供商输出，而不是标识决策的可变来源真伪。Product 负责选择和保留它，并确保它的 `deployment_id` 与正在构成的部署匹配。
 
@@ -99,5 +99,5 @@ ontology.identity           -X-------> Product, database, matcher, review UI
 ## 与其他决策的关系
 
 - ARD-003 的要求作为单独的记录来保存不确定的标识，现在有一个可执行文件显式解析边界；其范围更广的多来源标识策略仍被推迟。
-- ARD-004 在映射输入中仍然拥有规范 UUIDs 以及它们的内容 - digest cuts。此 ARD 仅定义 Product 适配器代码如何获得这些 UUIDs。
+- 映射输入中的规范 UUID 及带有内容摘要的输入截面仍由 ARD-004 规定。本篇 ARD 仅说明 Product 适配器代码如何获取这些 UUID。
 - ARD-006 仍然保留 Product 中的具体适配器执行。新的解析器在同一 Product 边界处注入。

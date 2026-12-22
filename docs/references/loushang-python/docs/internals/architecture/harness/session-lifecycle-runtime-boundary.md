@@ -6,16 +6,16 @@
 
 `loushang.harness.session.lifecycle.SessionLifecycleRuntime` 负责将当前活动的 Product 会话替换为另一个会话的通用事务。它与 `AgentTranscriptLifecycle` 分工不同。会话记录生命周期组件绑定一份持久化记录，此处的运行时则负责在已绑定的 Product 会话中确定当前活动会话。
 
-运行时支持新的，恢复的，叉式的，上演文件导入，外建置置换和处置。它构成现有的 `SessionTransitionHost` 和 `SessionOperationCoordinator`；它不引入第二个锁，替换协议或会话记录仓库。
+运行时支持新的，恢复的，分叉式的，上演文件导入，外建置置换和处置。它构成现有的 `SessionTransitionHost` 和 `SessionOperationCoordinator`；它不引入第二个锁，替换协议或会话记录仓库。
 
-`AgentTranscriptSessionRuntime` 是以上事务运行时的可选 Agent 会话记录配置外观接口。它与 `AgentTranscriptDirectoryRuntime` 结合了 `SessionLifecycleRuntime`，暴露了标准活动会话操作和当前会话引用解析。它不选择存储，会话记录绑定，Product 钩子，叉式解释或呈现。
+`AgentTranscriptSessionRuntime` 是以上事务运行时的可选 Agent 会话记录配置外观接口。它与 `AgentTranscriptDirectoryRuntime` 结合了 `SessionLifecycleRuntime`，暴露了标准活动会话操作和当前会话引用解析。它不选择存储，会话记录绑定，Product 钩子，分叉式解释或呈现。
 
 ## Harness 的职责
 
 Harness 负责：
 
-- `SessionLifecycleTransition`，中性请求上下文传至 Product 钩子。它携带生命周期原因，不透明元数据，source/target 会话引用和叉请求事实而不解释 Product 载荷。
-- `SessionLifecycleStore`，Product 提供端口用于创建，还原，叉，cwd/session 引用和当前叶子选择。
+- `SessionLifecycleTransition`，中性请求上下文传至 Product 钩子。它携带生命周期原因，不透明元数据，source/target 会话引用和分叉请求事实而不解释 Product 载荷。
+- `SessionLifecycleStore`，Product 提供端口用于创建，还原，分叉，cwd/session 引用和当前叶子选择。
 - `SessionLifecycleRuntime`，其序列化为：状态转换取消，候选项构造，候选项准备，释放，激活替换回调，回滚，失败报告以及最终处置。
 - 通过共享的运行时中转辅助函数，实现文件导入职责归属和清理级。
 - 一个保守的默认 `ForkProfile`：它的默认位置是 `at`，它只支持 `at`。
@@ -26,7 +26,7 @@ Harness 负责：
 - `PreparedSessionLifecycleOperation`，一种未发布的候选项租约，其中止为幂等的，其消费最多成功一次。
 - `AgentTranscriptSessionRuntime`，它用会话记录 directory/index 操作构成一个已经配置的生命周期事务。它不拥有额外的替换状态或生命周期锁。
 
-默认叉的解析器只选择所提供的记录。它从未读过消息角色，提示词，摘要，分支或 Product 树载荷。
+默认分叉的解析器只选择所提供的记录。它从未读过消息角色，提示词，摘要，分支或 Product 树载荷。
 
 ## Product 绑定契约
 
@@ -36,7 +36,7 @@ Product 在组装其运行时时提供 `SessionLifecycleStore` 和 `SessionLifec
 
 - (a) 状态转换事件和取消决策之前；
 - 候选项准备和运行时激活；
-- 关闭事件和 Product -- -- 具体清理；
+- 关闭事件及 Product 特有的清理工作；
 - 后提交回调，索引更新，诊断信息和 UI/channel 投影。
 
 `metadata` 为不透明到 Harness。它让一个 Product 携带回调选项，诊断的细节或通道——特定的说明，而不为每个 Product 关注事项增加一个共享的字段。
@@ -65,7 +65,7 @@ lock
   -> Product after-commit effects
 ```
 
-叉目标查找，位置校验以及目标解析发生，同时保持相同的状态转换锁。重叠的 new/restore/fork 操作无法观察到一个已清除的活跃槽位或由不同的状态转换选择的分叉条目。
+分叉目标查找，位置校验以及目标解析发生，同时保持相同的状态转换锁。重叠的 new/restore/fork 操作无法观察到一个已清除的活跃槽位或由不同的状态转换选择的分叉条目。
 
 取消发生在候选项创建之前。候选项准备或替换失败处置未提交的候选项，并清理复制的导入文件。Product 可以报告阶段感知失败到 `on_failure`。提交失败在新会话是时空后进行传播，与现有的会话操作契约相匹配。
 

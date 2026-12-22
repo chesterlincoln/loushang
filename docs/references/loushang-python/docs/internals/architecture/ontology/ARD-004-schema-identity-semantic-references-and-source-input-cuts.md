@@ -34,7 +34,7 @@ FactRecord
   provenance and bitemporal coordinates
 ```
 
-API 名称仍在服务并生成 - API 元数据。他们不是持久化 Fact 谓词。物化通过选定的编译的模式解决语义 IDs，并将当前 API 的名称发送到投影中。
+API 名称仍属于服务接口和生成式 API 的元数据，不用作持久化的 Fact 谓词。物化时，依据选定且已编译的模式解析语义 ID，并将当前 API 名称写入投影。
 
 每个 Fact 在一个 `FactBatch` 中必须携带相同的完整 `SchemaIdentity`。Fact 存储拒绝混合标识的日志或提交。SQLite 还要求批次标识等于其约束的模式。物化拒绝一个 Fact 选择，其标识与选定的模式不同。
 

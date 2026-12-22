@@ -32,13 +32,13 @@ Harness 提供与具体产品无关的机制。Product 提供领域语义、默�
 
 | 任期 | 尺寸 | 核心问题 |
 | --- | --- | --- |
-| Product | 领域标识 | 哪个产品为当前 Session 提供完整一致的领域体验并承担相应职责？ |
-| OEM | 平台选择与配置覆盖 | 当前发行版选择哪些 Product、默认值、策略、资源和品牌？ |
-| Capability | 运行时装配 | 运行时需要绑定哪一项具名能力？ |
-| Harness Capability | 共享机制归属 | Harness 负责哪项与具体产品无关的契约或机制？ |
-| Package | 分发和物化 | 软件或资源以什么方式交付？ |
-| Plugin | 可选标识与激活 | 哪个由清单描述的贡献来源可以单独准入和启用？ |
-| Extension | 可执行或声明式贡献 | 哪些可选行为可通过规定的扩展接口接入？ |
+| Product | 领域标识 | 哪个产品为当前 Session 提供完整一致的领域体验并承担相应职责？|
+| OEM | 平台选择与配置覆盖 | 当前发行版选择哪些 Product、默认值、策略、资源和品牌？|
+| Capability | 运行时装配 | 运行时需要绑定哪一项具名能力？|
+| Harness Capability | 共享机制归属 | Harness 负责哪项与具体产品无关的契约或机制？|
+| Package | 分发和物化 | 软件或资源以什么方式交付？|
+| Plugin | 可选标识与激活 | 哪个由清单描述的贡献来源可以单独准入和启用？|
+| Extension | 可执行或声明式贡献 | 哪些可选行为可通过规定的扩展接口接入？|
 
 运行时关系是：
 
@@ -177,7 +177,7 @@ Product 负责，只使用数据，Plugin 选择和默认命名空间配置的�
 
 Plugin 装配 Set 不是 Product 配置，OEM 配置，Runtime 配置，能力 Bundle，也不是实时的代次。它不能包含可调用对象，凭据，挂载的提供方或决定权超过选择的 Product/OEM 上限。
 
-Product - 自主选择器一次编译成一个具有 Plugin 来源信息的衍生 `ProductRuntimePlan` 的默认值；它们不是作为外部 Product 层提供的。OEM，Extension 和 Session 的选手保留其现有的获准的层路径，之后 `RuntimeProfileResolver` 运行一次。
+由 Product 管理的选择项只编译一次，写入派生的 `ProductRuntimePlan` 默认值，并保留 Plugin 来源信息。它们不作为外部 Product 层传入。OEM、扩展和会话的选择项继续通过各自已获准使用的配置层传入，之后只执行一次 `RuntimeProfileResolver`。
 
 ### 已解析运行时配置（Resolved Runtime Profile）
 
@@ -201,7 +201,7 @@ Product Runtime 不是全球的单例。进程或租户范围服务可以共享�
 
 由一个 Product 拥有并由该 Product 的会话模式和兼容性策略识别的持久化或 ephemer 交互域。
 
-Product Session 记录其 `product_id` 和恢复叉，回放，诊断信息和迁移所需的运行时选择。添加一个能力不是变更是自有的 Product 标识。
+Product Session 记录其 `product_id` 和恢复分叉，回放，诊断信息和迁移所需的运行时选择。添加一个能力不是变更是自有的 Product 标识。
 
 ### Product 移交（Product Handoff）
 
@@ -213,13 +213,13 @@ Work 项，制品引用或用户意图从一个 Product Session 明确转移到�
 
 挂载 Product 批准的 Product，与 Product 无关工作区，文件，进程，Sandbox，审批或自动化能力不采用 Coding Product 的领域标识或完整的仓库工程生命周期。
 
-每个 Product 可能都是代码化的，但不是每个 Product 都是 Coding Product。挂载由 Harness 负责的读取，列表，搜索，写入，编辑或进程执行机制不创建第二个 Product，变更活动 `product_id`或授权不受限制的 Shell，network，软件包 - Install 或工作区访问。拥有的 Product 仍然选择了能力包，授权项，根目录，默认值，提示词措辞，交付物意义和呈现。
+所有 Product 都可以启用编码能力，但 Coding 只是其中一种 Product。挂载由 Harness 管理的读取、列举、搜索、写入、编辑或进程执行机制，不会创建第二个 Product，不会改变当前 `product_id`，也不会授予对 Shell、网络、包安装或工作区的无限制访问权。能力包、授权、根目录、默认值、提示词措辞、产物含义和展示方式仍由所属 Product 决定。
 
 ### Coding Product／代码产品
 
 其内核拥有完整的仓库工程经验的 Product，包括 Coding 专用提示词，工具包装默认值，仓库和 Git 工作流程，会话兼容性，诊断信息和 Product 呈现。
 
-Coding 提供 `coding.arch` 和 `coding.lsp` 通过 Product - 允许配置。[Harness](../architecture/harness/current-owner-map.md) 计划，绑定，运行并预测能力图。Workspace 读取，列表，搜索，写写，编辑和进程执行方面属于与 Product 无关 `harness.workspace` 能力，由 Coding 选择和配置；它们不是 Coding——仅仅因为 Coding 是它们的第一个使用方而拥有的。其他 Coding - 独家 Product Kernel 语义仍然为 Product 负责，即使它们没有被表示为可挂载的能力 IDs。
+Coding 通过 Product 准入的配置提供 `coding.arch` 和 `coding.lsp`。[Harness](../architecture/harness/current-owner-map.md) 负责规划、绑定、运行能力图并生成投影。工作区的读取、列举、搜索、写入、编辑和进程执行能力面均属于与具体 Product 无关的 `harness.workspace` 能力。该能力由 Coding 选择和配置，其归属不会因为 Coding 是首个使用方而改变。其他专属于 Coding 的 Product Kernel 语义，即便没有表示为可挂载的能力 ID，也仍归 Product 管理。
 
 ## OEM 模型
 
@@ -305,7 +305,7 @@ Skill，Method，Work 计划，Session 操作或 Product 默认所申报的不�
 
 ### 能力槽（Capability Slot）
 
-Product - 宣布的一个或数个执行能力可能约束的地点。槽位定义了装配形状，生命周期作用域，刷新边界，并允许贡献来源。当槽位暴露出可替换或可堆叠的行为，`variation_semantic` 分别记录总贡献，有序拦截或独占替换。
+Product 声明的绑定位置，可绑定某项能力的一个或多个实现。插槽定义组合方式、生命周期范围、刷新边界和允许的贡献来源。若插槽提供可替换或可组合的行为，`variation_semantic` 另行记录采用的是聚合贡献、有序拦截还是独占替换。
 
 能力槽位不是自动的顶级能力依赖节点。这可能是一个私家绑定 Facet 的粗体能力 Bundle。
 
@@ -427,7 +427,7 @@ Product 和 OEM 激活和信任策略下的一个 Plugin 运行。它并不拥�
 
 ### Plugin 管理服务（Plugin Management Service）
 
-Plugin 安装的唯一 Product - 扫描协调器，启用，更新，修复，删除以及最后的数据删除。每 CLI，RPC，UI，SDK，ACP 或 JSON-RPC 适配器提交相同的带类型的，幂等的，修订版本检查命令，并观察其持久化操作状态。
+在 Product 范围内唯一负责协调 Plugin 安装、启用、更新、修复、移除和最终数据删除的组件。所有 CLI、RPC、UI、SDK、ACP 或 JSON-RPC 适配器都提交相同的类型化命令。命令必须幂等并校验修订版本，各适配器通过持久化的操作状态跟踪进展。
 
 服务坐标为软件包，配置，选择，准确的负责方事务，但不取代它们的剖面，准入，发布，停用或投影决定权。
 
@@ -463,7 +463,7 @@ Skill 是 Product 内容或可选贡献。它不是可执行文件决定权，Pr
 
 ### Product 素材／产品素材（Product Asset）
 
-Product - 被解释的文件用于创建或呈现领域交付物，例如甲板模板，幻灯片布局，品牌套件，图像，文档模板或设计资产。
+由 Product 解释、用于创建或展示领域产物的文件，例如演示文稿模板、幻灯片版式、品牌套件、图像、文档模板或设计素材。
 
 Harness 可能作为资源发现和跟踪该资产，而 Product 拥有其语义类型，校验，预览，激活和交付物行为。
 
