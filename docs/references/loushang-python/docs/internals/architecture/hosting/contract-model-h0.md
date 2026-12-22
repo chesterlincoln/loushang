@@ -4,13 +4,13 @@
 
 ## 设计目的
 
-H0 创建了依赖安全扩展接口，后期的 Hosting 资源负责方可以在其上构建。它修饰不可变请求，结果，失败，观测结果和端口词汇，不执行进程的创建，端点的创建，文件系统的变更，环境发现或 Harness 迁移。
+H0 为后续 Hosting 资源管理组件提供符合依赖约束的接口。它确定不可变的请求、结果、失败、观测值和端口术语，不创建进程或端点，不改动文件系统，不探测环境，也不迁移 Harness。
 
-实现型为 `src/loushang/hosting/contracts.py` 型和 `src/loushang/hosting/errors.py`。公共接口由 `loushang.hosting` 导出。
+实现位于 `src/loushang/hosting/contracts.py` 和 `src/loushang/hosting/errors.py`，由 `loushang.hosting` 导出公共接口。
 
 ## 物化后的启动契约
 
-`ProcessLaunchRequest` 在建造后为不可变。它的校验是词典式的，副作用是免费的：
+`ProcessLaunchRequest` 在构造后不可变。校验只检查词法形式，不产生副作用。
 
 | 字段 | 契约 |
 | --- | --- |
@@ -19,7 +19,7 @@ H0 创建了依赖安全扩展接口，后期的 Hosting 资源负责方可以�
 | `effective_environment` | 串对的完整序列；名称是非空的，既不包含 `=`，也不包含 NUL，并且是大小写唯一；数值不包含 NUL |
 | `streams` | 显式 stdin/stdout/stderr 模式; 父级流继承不能代表 |
 
-空的环境是有效的，并完全表示没有环境变量。H0 从未合并 `os.environ`，解决 `PATH`，扩展 `~`，咨询 cwd 或应用 Product 默认值。后平台适配器可能会拒绝本地 OS 不能代表的请求；他们可能不会静默地削弱它。
+空的环境是有效的，并完全表示没有环境变量。H0 从未合并 `os.environ`，解决 `PATH`，扩展 `~`，咨询 cwd 或应用 Product 默认值。后平台适配器可能会拒绝本地 OS 不能代表的请求；他们可能不会静默削弱它。
 
 ## 租约与端口语义
 
@@ -35,7 +35,7 @@ H0 创建了依赖安全扩展接口，后期的 Hosting 资源负责方可以�
 
 `HostingFailureCategory` 是机制仅限。`preparation_rejected`，`spawn_failed`或 `cleanup_failed` 等类别没有声明，策略否认动作，Sandbox 封装成功，Worker 不健康或 Product 发布失败。
 
-`HostingObservation` 有一个闭合的模式：组件，生命周期状态转换，绑定的不透明 owner/session/backend 标识符以及一个可选的有类型的失败类。它没有任意的映射，消息，环境，命令，路径，句柄，协议载荷或调用方领域字段。观测结果失败需要一个失败类别；非故障观测结果无法携带。
+`HostingObservation` 有一个闭合的模式：组件，生命周期状态转换，绑定的不透明 owner/session/backend 标识符以及一个可选的带类型的失败类。它没有任意的映射，消息，环境，命令，路径，句柄，协议载荷或调用方领域字段。观测结果失败需要一个失败类别；非故障观测结果无法携带。
 
 观测结果槽是可选的和不可拥有的。后期资源负责方必须防止下沉失败改变资源职责归属或跳过清理。
 

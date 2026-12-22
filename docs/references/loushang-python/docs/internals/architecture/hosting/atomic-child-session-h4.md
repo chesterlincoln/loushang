@@ -4,18 +4,18 @@
 
 ## 用途和边界
 
-H4 执行 `HOST-CMP-SESSION` 作为一个进程和一个继承的对端端点的唯一总和生命周期负责方。公共 `create_child_session_host` 装配入口选择一个兼容的平台适配器集，只返回 `ChildSessionHostingPort`。一个成功的 `start` 发布一个 `ChildSessionLease`；每个失败的事务都没有公布租约的构成。
+H4 实现 `HOST-CMP-SESSION`，由它统一管理一个进程和一个继承端点的生命周期。公共装配入口 `create_child_session_host` 选定一组相互兼容的平台适配器，只返回 `ChildSessionHostingPort`。`start` 成功时发布一个 `ChildSessionLease`。事务一旦失败，组成该会话的两个租约都不能发布。
 
-子会话宿主拥有没有协议分帧，握手，心跳，Worker 健康，重启，持久化标识，Sandbox 决策或领域发布。它没有在公共接口中添加生的端点工厂，描述符，句柄，地址或初始化环境变量。`stdin=CLOSED` 和 `stdout=DISCARD` 专门为继承的双体端点保留子项标准流；stderr 仍由进程请求管理。
+子会话宿主不负责协议分帧、握手、心跳、Worker 健康状态、重启、持久化标识、沙箱决策或领域发布。公共接口不增加原始端点工厂、描述符、句柄、地址或启动环境变量。`stdin=CLOSED` 和 `stdout=DISCARD` 确保子进程的标准输入和输出由继承的双工端点独占。stderr 仍按进程请求处理。
 
 ## 装配和平台套装
 
-装配根构造一个进程后端和端点后端精确的集合：
+装配根将进程后端和端点后端构造成一组精确匹配的适配器。
 
-| 平台 | 进程后端 | Endpoint 后端 | 共享不变量 |
+| 平台 | 进程后端 | 端点后端 | 共同约束 |
 | --- | --- | --- | --- |
-| POSIX | `posix-process-group-v1` | `posix-socketpair-v1` | 套接字子项侧仅为 POSIX 创建子进程扩展接口所接受 |
-| Windows | `windows-job-v1` | `windows-anonymous-pipes-v1` | 一个 Win32 API 负责方供应原子 Job/handle - 列出创建子进程和管道句柄 |
+| POSIX | `posix-process-group-v1` | `posix-socketpair-v1` | 只有 POSIX 进程创建接口可以接收套接字的子进程端 |
+| Windows | `windows-job-v1` | `windows-anonymous-pipes-v1` | 同一个 Win32 API 负责方提供基于 Job 和句柄列表的原子进程创建操作及管道句柄 |
 
 失败时拒绝操作号架构，如果任一成员都无法使用。没有交叉平台混合，stdio 回退，TCP 回退，文件系统交会或部分返回宿主。现有的公用 `create_process_host` 仍然是独立进程——只使用装配入口。
 
@@ -50,7 +50,7 @@ H4 执行 `HOST-CMP-SESSION` 作为一个进程和一个继承的对端端点的
 
 初等失败或取消仍为初等。清理失败作为 causes/notes 或聚合物附着，后来可达到的清理仍然尝试。取消延迟到拥有的回滚任务结算。失败清理保留了容量债务，使相关的负责方与新工作脱节，从未被报告为成功释放。
 
-这个规则横跨了负责方的巢。如果 Endpoint 宿主收购或进程宿主未公布创建子进程回滚报告有类型的清理债务，则 Session 宿主也保留其总的保留意见和错误，即使没有归还构成租约。宿主关闭后驱动嵌入式负责方的重试路径；早期的清理失败仍然可见，而不是被后来成功的重试所抹去。
+这个规则横跨了负责方的巢。如果 Endpoint 宿主收购或进程宿主未公布创建子进程回滚报告带类型的待清理事项，则 Session 宿主也保留其总的保留意见和错误，即使没有归还构成租约。宿主关闭后驱动嵌入式负责方的重试路径；早期的清理失败仍然可见，而不是被后来成功的重试所抹去。
 
 ## 组合生命周期与关闭
 

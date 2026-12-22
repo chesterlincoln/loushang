@@ -21,7 +21,7 @@ HarnessTUI 展示已验证的历史、就绪状态，以及明确标为尚未发
 - 共享 Harness 状态配置，产品弹壳可以弹出并显示；
 - 可重复使用的设置页面、Harness 状态配置、接口分帧和模型选择中性 TUI 项的交互；
 - 可重复使用的会话读数、pending/working 呈现和输入协调；
-- UI-side 审批呈现和决策路由在中性 Harness 审批生命周期定义了相应的端口。
+- Harness 定义通用审批生命周期所需的端口后，UI 侧负责展示审批请求，并将决策路由到对应端口。
 
 `loushang.tui` 继续拥有终端机制，渲染，布局，输入解码，宿主剪贴板图像获取，通用界面组件和会话记录呈现原始。`loushang.harness` 继续拥有中性运行时和持久化会话契约。HarnessTUI 可能从结构上解释标准规范化的 Session 事件和会话记录形状，而 Product 适配器则提供 Agent 结果转换，能见度选择，命令策略和最终呈现复制。`loushang.coding.ui` 拥有产品 UI 装配，而 Coding 则保留意向类型，策略，品牌和运行时组装。
 
@@ -65,7 +65,7 @@ Coding 保留了它的六个设置代号，标签，getter/setter 映射，校�
 
 `loushang.harnesstui.conversation.queue` 拥有防御队列读数，清除了队列正常化，还原草案，`PendingQueueView` 装配在会话上——类似端口。产品保留队列可用性策略，追踪汇以及决策关于何时显示或恢复队列的输入。
 
-此切片不拥有会话生命周期，持久化，运行时编排或 Agent/AI 对象构造。状态和活动窗口算法在移动到这里后保留了现有的语义。递增会话记录分解，使缓存、承诺和草稿分解、流式输出 Markdown 再利用和尾片剪切在 `loushang.tui.ui_parts.transcript` 中实时；Harnesstui 不重复或包裹渲染引擎。
+此切片不拥有会话生命周期，持久化，运行时编排或 Agent/AI 对象构造。状态和活动窗口算法在移动到这里后保留了现有的语义。递增会话记录分解，使缓存、提交和草稿分解、流式输出 Markdown 再利用和尾片剪切在 `loushang.tui.ui_parts.transcript` 中实时；Harnesstui 不重复或包裹渲染引擎。
 
 Coding 产品绑定导入这些负责方直接。兼容性重制导出不得重制；`loushang.harnesstui` 绝对不能依赖 Coding。
 
@@ -95,7 +95,7 @@ Coding 不再拥有一个平行的意向解析器，会话控制器，动作宿�
 
 `loushang.harnesstui.conversation.projection` 拥有可重复使用的状态机，将中性会话事实投射为 `ConversationProjectionTarget`。它坐标为运行起始，队列快照，助手流式输出，工具调用快照和经过时间，重复工具结果，重复助手错误。`SessionConversationEventAdapter` 将已有的负责方扩展至路由，标准规范为 Session 事件映射。它通过注入的 `ToolTranscriptProjectionBinding`，在结构上消耗消息角色和文字，并消耗代表工具值；它从不导入 Agent，AI 或 Coding。
 
-`loushang.harnesstui.conversation.plain_target` 拥有可重复使用的 Plain 投影目标及其通用的 retry/compaction 状态副本。Coding 直接向共享的适配器中注入能见度旗帜和 Agent 工具结果转换；删除前 `coding.presentation.tui.events` 外观接口。`loushang.harnesstui.conversation.screen_target` 拥有可重复使用的 Screen 投影目标：它将中性事实映射到一个产品无关 Screen App 端口上，包括乐观的用户-echo 处理，助手生命周期调用，工具记录 upserts 以及压缩记录分发。Coding 注入了它的运行工具标题解析器，工具记录投影器和 retry/compaction 状态副本，因此工具标签和所有产品的措辞仍然保留在 Harnesstui 之外。
+`loushang.harnesstui.conversation.plain_target` 提供可复用的 Plain 投影目标及通用的重试和压缩状态文案。Coding 直接向共享适配器注入可见性标志和 Agent 工具结果转换逻辑，原有 `coding.presentation.tui.events` 外观接口已删除。`loushang.harnesstui.conversation.screen_target` 提供可复用的 Screen 投影目标，将通用事实映射到与具体产品无关的 Screen 应用端口，处理用户输入的乐观回显、助手生命周期回调、工具记录新增或更新及压缩记录分发。Coding 负责注入运行中工具的标题解析器、工具记录投影器、重试和压缩状态文案。工具标签和产品文案都由 Harnesstui 之外的组件决定。
 
 接口在队列读取，文本加入或工具渲染之前的共享适配器中发生利息检查。这保留了 Plain 和 Screen 独特的事件兴趣，防止被忽略或重复的事件变更注入的 Product 工具递归运行时。队列读取器再利用 `conversation.runtime_view.stable_string_queue_reader`；投影模块不创建另一个队列抽象。工具经过时间括号结果适应和中性投影，而如果投影失败，每个目标都会保留其先前的清理行为。
 
@@ -138,7 +138,7 @@ Coding 仍然拥有 `_coding_line` 和 `_coding_lines` 中的 glyph 和 rail 转
 
 屏幕运行器对已有的渲染调用进行坐标，但不移动或替换会话记录分区，无效化，使缓存，帧装配或终端写入。那些热的路径职责和独立的渲染性能契约保持不变。会话 Python 软件包初始化器故意不重置导出这些入口。
 
-`AgentScreenConversationApplicationBinding` 和 `AgentPlainConversationApplicationBinding` 为 Agent 产品组成这些现有的端口。它们绑定共享历史，事件投影，状态，队列，恢复提示，追踪事件，会话记录来源，并反转清理，不另创建 screen/plain 宿主。Coding 的 `ui.mode` 仍然是屏幕应用的 Product 装配根，接口管理器，controller/action 宿主，渲染器，完成，复制，主题和策略。原 `loushang.coding.presentation.tui.runtime` 反射外观接口退役。恢复 - hint 发现和标准 Agent 会话历史投影生活于 `loushang.harnesstui`；可重复使用的页脚状态位于 `loushang.harness.session.footer` 中，因此非 UI 会话代码从不 UI 层的导入。Coding 只提供 Product 命令前缀，坚持会话加载，最终呈现和复制。Agent 审批演示人绑定和 Session 状态转换清理扩展了现有的 `AgentScreenConversationApplicationBinding` 模块。它们只依赖于结构 Agent 会话和屏幕接口端口，所以每个 Agent Product 都使用相同的绑定和清理机制。产品继续拥有审批策略，接口呈现和回退副本提供给绑定。
+`AgentScreenConversationApplicationBinding` 和 `AgentPlainConversationApplicationBinding` 为使用 Agent 的产品组合现有端口，绑定共享历史、事件投影、状态、队列、恢复提示、跟踪事件、会话记录来源及逆序清理逻辑，无须再创建 Screen 或 Plain 宿主。Coding 的 `ui.mode` 仍为产品装配根，负责装配屏幕应用、界面管理器、控制器及动作宿主、渲染器、补全、文案、主题和策略。旧的 `loushang.coding.presentation.tui.runtime` 反射外观接口已退役。恢复提示发现与标准 Agent 会话历史投影位于 `loushang.harnesstui`。可复用的页脚状态位于 `loushang.harness.session.footer`，确保非 UI 会话代码不导入 UI 层。Coding 只提供产品命令前缀、持久化会话加载、最终展示和文案。Agent 审批展示方的绑定及 Session 切换时的清理通过扩展现有 `AgentScreenConversationApplicationBinding` 模块实现。它们只依赖结构化的 Agent 会话和屏幕界面端口，因此所有使用 Agent 的产品均可复用绑定及清理机制。审批策略、界面展示和传入绑定的回退文案仍归各产品负责。
 
 ## 会话应用宿主装配
 

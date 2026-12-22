@@ -4,13 +4,13 @@
 
 ## 用途和边界
 
-H5 允许 Harness Worker 导师在不将 Worker 意义移动到 Hosting 的情况下消耗一个原子 `ChildSessionHostingPort`。它是一种添加剂迁移扩展接口，而不是 PLC9C5 Product 激活。下面的表记录是原来的 H5 交付，而不是声明的缺席，大约是后来的调用方。H5 有三个切片：
+H5 允许 Harness 的 Worker 监督器使用具备原子性保证的 `ChildSessionHostingPort`，Worker 语义仍归 Harness。H5 只新增迁移接口，不负责激活 PLC9C5 Product。下表记录 H5 最初的交付范围，不能据此判断后续调用方均未接入。H5 分为三部分。
 
 | 切片块 | 交付 | 已排除变更 |
 | --- | --- | --- |
 | H5a | `ManagedWorkerSessionLaunchPort`、Current 兼容性、Hosting request/session 适配器和主管 `start_session` 入口合计 | 没有生产装配，Sandbox 决定权移动或旧的入口清除 |
 | H5b | 可执行文件 Current 负责方对 Hosting 负责方兼容性矩阵 | 没有声明丢失的封存描述符传输已解决 |
-| H5c | 明确有类型的负责方选择，无路径诊断信息，no- 回退路由以及粘性的未来尝试回滚 | 无环境可变激活，启动中回退或默认变更 |
+| H5c | 明确带类型的负责方选择，无路径诊断信息，no- 回退路由以及粘性的未来尝试回滚 | 无环境可变激活，启动中回退或默认变更 |
 
 现有的 `WorkerSupervisor.start(launch_port, transport, ...)` 仍然是 Current 入口和默认行为。它将其单独提供的进程和传输调整为内部的合计接口。在最初的 H5 交付时，没有生产 Product 装配：Product，Sandbox，宿主 RPC 和能力发布调用方都在那个切片之外。
 
@@ -30,7 +30,7 @@ H5 允许 Harness Worker 导师在不将 Worker 意义移动到 Hosting 的情�
 
 - 不可变 `WorkerLaunchEvidenceV1` 准确的被接纳尝试；
 - `ManagedWorkerProcessControl` 用于等待、终止和定界诊断信息；
-- `WorkerFramedTransport` 用于现有的 Worker 协议负责方；与
+- `WorkerFramedTransport` 用于现有的 Worker 协议负责方；
 - 合计 `terminate` 和 `close` 操作。
 
 Current 兼容性总和保留其现有的职责归属顺序。失败号发出在返回前关闭其调用方提供传输。终端监制失败关闭传输，然后用现有的关闭回退终止 Current 进程。狭义的 `bind_current_worker_session_port` 功能只结合了被信任的装配已经持有的发出和传输能力；它的签发没有创建子进程或端点决定权，是单用途的。
@@ -62,15 +62,15 @@ Hosting 适配器映射只包含一个已装入的 `ManagedWorkerLaunchRequestV1
 | 端点清理 | 由调用方负责的传输 | H4 总量在端点之前关闭进程 | Hosting 更强大，原子 |
 | Worker 分帧与握手 | Worker 主管 | 同名 Worker 主管 | 不变 |
 | 失败词汇 | Worker/进程错误 | Hosting 开始错误映射到稳定的 Worker 绑定代码 | 兼容，原始平台文本仍然隐藏 |
-| 默认路由 | 现有设计 | 仅通过明确的有类型的选择 | Current 仍为默认 |
+| 默认路由 | 现有设计 | 仅通过明确的带类型的选择 | Current 仍为默认 |
 | 回滚 | 装配替换 | 粘性选择器只影响未来的尝试 | 无双负责方回退 |
-| Product/原生证据 | 单独收监的 Product 事实 | H5 本身没有供应；操作方使用自己的原生准备 | 迁移仍为单独工作 |
+| Product 和原生证据 | 单独通过准入的 Product 事实 | H5 本身不提供证据。显式接入的操作方使用自己的原生准备流程。 | 通用迁移另行处理 |
 
 以粗体标出的差异是有意保留的，可通过执行验证。H5 没有通过可变的路径作为密封可执行文件的替代品，使用 `close_fds=False`，暴露生句柄或者将通用准备端口作为 Sandbox 的证明。后期的契约必须引入单独审查的不透明准备能力，Hosting 的精确平台后端和 Sandbox 都可以在 Current 密封的迁移通用描述符路由之前消耗。上文单独审查的原生操作方没有消除这一代表性差距。
 
 ## H5c 选择、诊断信息、与回滚
 
-`WorkerHostingActivationV1()` 选择 `current`。选择 `hosting` 需要在信任的装配时有一个明确的有类型的值和一个注入的 Hosting 会话端口值；缺勤则增加 `worker_hosting_owner_unavailable`。无环境变量，配置文件查找，Product - 名称为 Heuristic，平台 Heuristic 或隐含的可用性探测器变更默认。
+`WorkerHostingActivationV1()` 选择 `current`。选择 `hosting` 需要在信任的装配时有一个明确的带类型的值和一个注入的 Hosting 会话端口值；缺勤则增加 `worker_hosting_owner_unavailable`。无环境变量，配置文件查找，Product - 名称为 Heuristic，平台 Heuristic 或隐含的可用性探测器变更默认。
 
 `WorkerSessionOwnerRouter` 快照选中的端口在等待开始前同步。它从未在任何失败或取消之后的重试其他端口。这使得一个逻辑尝试无法获得两个进程，两个端点或两个清理负责方。
 
