@@ -4,20 +4,20 @@
 
 ## 设计决策
 
-`loushang.harness.tools.workspace` 拥有可重复使用的具体工作区工具包。负责方包括读取，列表，查找，grep，写入，编辑和进程执行定义以及运行它们所需的支持代码。
+`loushang.harness.tools.workspace` 提供可复用的工作区工具包，定义读取、列举、查找、grep、写入、编辑和进程执行操作，并提供运行这些工具所需的支持代码。
 
-这是规范公共负责方。产品导入直接而不是通过产品兼容外观层。
+该模块是公开这些能力的规范入口。各 Product 应直接导入它，不经产品兼容接口转接。
 
 ## Harness 的职责
 
 Harness 负责：
 
-- 与 Product 无关 `ToolContext`，上下文 provider/event - 沉积形状以及 `harness.tools.authoring` 中明确的绑定辅助函数；
-- 工作区参数准备，取消，并更新辅助函数；
-- 读取、列出、查找、复制、写入、编辑和敲击执行；
-- 本地操作适配器，忽略匹配，差异代次，进程辅助函数，输出预览，切换投影和中性渲染器；
-- 可选 `fd`/`rg` 发现，管理下下载机制和中性 `LOUSHANG_WORKSPACE_TOOLS_DIR` 位置覆盖；
-- 策略强制执行管道和 `PolicyEnforcementError`，对注入的评估器和 Harness 审批解析器表示；
+- `harness.tools.authoring` 中与 Product 无关的 `ToolContext`、上下文提供方与事件接收方的接口形式，以及显式绑定辅助函数。
+- 工作区参数准备、取消和更新辅助函数。
+- 读取、列举、查找、grep、写入、编辑和 bash 的实现。
+- 本地操作适配器、忽略规则匹配、差异生成、进程辅助函数、输出预览、截断投影和通用渲染器。
+- 可选的 `fd` 和 `rg` 发现、受管下载机制，以及通用的 `LOUSHANG_WORKSPACE_TOOLS_DIR` 位置覆盖配置。
+- 接入策略强制执行的基础代码和 `PolicyEnforcementError`，均使用注入的求值器与 Harness 审批解析器。
 - `WorkspaceToolProfile` selection/decoration 加 `WorkspaceToolRegistry.register_profile()`，重用现有定义工厂，贡献解析器，包模型和注册表。
 
 Harness 提供了通用的工作区描述。它不导入 Coding 或 AI 软件包，选择一个产品工具包，选择允许的根目录，分类风险或解决凭据和模型。

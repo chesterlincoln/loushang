@@ -4,7 +4,7 @@
 
 ## 设计决策
 
-跨产品 Session 和宿主运行时事实属于 `loushang.harness.events`。Product 观察常见的 `RuntimeEvent` 流，并将这些事实投射到它的 JSON，RPC，扩展，终端或 UI 契约中。一台 Product 不拥有第二台运行时事件型客车。
+跨产品共享的 Session 和宿主运行时事实由 `loushang.harness.events` 管理。Product 订阅公共 `RuntimeEvent` 事件流，按自身的 JSON、RPC、扩展、终端或 UI 契约投影这些事实，不另设运行时事件总线。
 
 此边界保留了四个事件层的区别：
 
@@ -27,7 +27,7 @@ RuntimeEvent               transient Host/Session facts, owned by Harness
 - 事件、流、会话、运行、来源事件和来源记录标识；
 - 具有时区意识的发生时间；
 - 在一个发布方流范围内的单音序列；
-- 不透明有类型的载荷，缩略语。
+- 不透明带类型的载荷，缩略语。
 
 一个 `RuntimeEventPublisher` 每消息封装分配一个 Session 流。有序的大巴按订阅顺序将同步和异步监听器序列化。它是一个观测结果机制，而不是一个命令调度器。
 
@@ -70,7 +70,7 @@ transcript.record_committed
 
 Raw Agent 事件保留其由 Agent 负责的载荷，并使用 `agent.<type>` 类型。Harness 不重复 `AgentEvent` 联盟。
 
-Workspace 工具保留其狭义的映射基于 `ToolEventSink` 协议。Session 宿主只承认7种公用网关审计事件类型，并在发布前将每个映射规范化为 `ToolPolicyAuditEvent`。保留的类型名称包括现有的兼容性接口；载荷现在的片段动作通过终端执行冻结。未知的映射失败，而不是静默地输入普通的运行时流。
+Workspace 工具保留其狭义的映射基于 `ToolEventSink` 协议。Session 宿主只承认7种公用网关审计事件类型，并在发布前将每个映射规范化为 `ToolPolicyAuditEvent`。保留的类型名称包括现有的兼容性接口；载荷现在的片段动作通过终端执行冻结。未知的映射失败，而不是静默输入普通的运行时流。
 
 这些映射包含结构编辑的动作和命令摘要。它们不携带原始的命令，cwd/path 值，内容，stdin，环境数据，自由形式决策原因或异常文本。一个限制性的原始证据存储，如果由部署明确允许，则是一个单独的汇而不是另一个 Session 事件投影。
 

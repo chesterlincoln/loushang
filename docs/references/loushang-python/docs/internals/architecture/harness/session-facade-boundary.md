@@ -23,15 +23,15 @@
 
 宿主接收到一个 `SessionOperationResolver`，而不是保留一个绑定在具体 Session 上的运行时。解析器在新，还原，叉或克隆后从 Product 的当前控制中构造操作运行时。它的动态形态需要活性的运行时 Session，并且永远不要回到以前捕获的 Session。固定会话宿主通过 `session_operation_resolver` 明确约束其控制。在提交的轮次结算后返回 `prompt()` 操作；宿主不将第二个 `wait_for_idle()` 附加到普通提示词分发。明确的闲置等待对于独立启动的操作，如中止收尾和遗留的 RPC 等待命令仍然有效。假想和 Work 适配器共用同一已结算的提示词契约，不显示可配置的 " 等待提示词 " 模式。
 
-运行时的 `abort_turn()` 操作只停止活动轮次。TUI-level `stop_active_interaction` 仍为显式复合体，同样可以清除 Session 队列并终止所选的命令执行。
+运行时的 `abort_turn()` 操作只停止当前轮次。TUI 层的 `stop_active_interaction` 是显式组合操作，还会清空 Session 队列并中止选定命令的执行。
 
-可选操作组以 `SessionOperationUnavailableError` 失败。Product 实现内部产生的缺失方法和 `AttributeError` 正在编程失败，不得转换为"无法获取"的结果。
+可选操作组不可用时返回 `SessionOperationUnavailableError`。若 Product 的具体实现缺少方法或在内部抛出 `AttributeError`，应视为编程错误，不得将其转换为“不可用”结果。
 
-面向 Product 的外观接口独立受理的应用程序输入，设置，模型，诊断信息，软件包和扩展组被组织在 `harness.session.facade_optional` 中。`SessionFacade` 继承其无状态转发接口，因此现有的方法和构造器端口保持不变。可选的层只拥有有类型的委派和稳定的缺失能力回落；它不会发现 Product 能力或者为公众使用动态属性转发操作接口。
+`harness.session.facade_optional` 组织面向 Product 的各组可选操作，包括应用输入、设置、模型、诊断、软件包及扩展。各组分别准入。`SessionFacade` 继承其无状态转发接口，现有方法和构造器端口保持不变。可选层只负责类型化委派和能力缺失时的稳定回退，不负责发现 Product 能力，也不通过动态属性转发实现公开操作。
 
-旧版 RPC 命令组为直接 model/settings，会话记录，Bash，生命周期 -index 和命令目录依赖消耗了狭义的私有 Product 协议。这些协议是本地打入的边界，不是第二个 Session 外观接口，也不是一个全公共的能力 RPC 接口。
+旧版 RPC 命令组直接依赖模型与设置、会话记录、Bash、生命周期索引和命令目录时，使用职责单一的私有 Product 协议。这些协议只在局部限定类型，既不另建 Session 外观接口，也不公开涵盖全部能力的 RPC 接口。
 
-审批呈现是可选的 `SessionApprovalInteractionPort`。它将绑定，响应，权限快照和权限动作代表给 Product 现有的解析器。`ApprovalBroker` 仍然是待定期货中唯一的负责方，超时，回退和取消。介绍者绑定返回代次安全租约。绑定在原子学上取代了以前的租约，用它们现有的动作 IDs 和期货重放未解决的请求。关闭激实时的租约否认了 Session 的全部待处理的审批，而一个被取代的租约则无法拆卸一个更新的演示人。
+审批展示通过可选的 `SessionApprovalInteractionPort` 接入。它将展示方绑定、响应、权限快照和权限操作委派给 Product 现有的解析器。只有 `ApprovalBroker` 管理待完成的 Future、超时、回退与取消。展示方绑定返回带代次保护的租约。绑定新的展示方会原子替换旧租约，沿用原动作 ID 和 Future 重新投递尚未解决的请求。关闭当前租约会拒绝该 Session 的全部待审批请求。已被替换的旧租约不能解除新展示方的绑定。
 
 `SessionRuntime` 型，Agent 会话记录配置型，会话能力运行时型，维护型运行时型仍为自己的负责方。外观接口只通过一个可重复使用的 Product 接口使其已经绑定的操作可用。
 
@@ -43,7 +43,7 @@ Product 提供其已经获得的：
 - 装有会话记录、工具、命令、命令执行、视图、重试、标识、维护、资源和可选 diagnostics/package 端口的 `SessionFacadePorts` 捆；
 - 提示词内容、model/thinking 选择、上下文策略、生命周期清理和通道事件投影。
 
-视图端口可能会将状态和上下文的使用投射到 Product 自己的领域类型中。外观接口故意不强制使用通用的会话状态模式或通用的 Product 命令结果模式。
+视图端口可以把状态和上下文用量投影为 Product 自身的领域类型。外观接口不强求所有产品共用一种会话状态模式或命令结果模式。
 
 ## Coding 绑定
 

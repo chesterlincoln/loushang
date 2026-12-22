@@ -4,7 +4,7 @@
 
 ## 设计目的
 
-`loushang.harness.context` 为结构化摘要提供了配置驱动的评估器。它验证一个摘要的申报结构，并捕获资源证据，而不假设该摘要属于 Coding，Research，PPT，设计或任何其他 Product。
+`loushang.harness.context` 提供由配置驱动的结构化摘要评估器。它校验摘要所声明的结构，并采集资源证据，不预设摘要属于 Coding、Research、PPT、Design 或其他任何 Product。
 
 ## Harness 的职责
 
@@ -16,7 +16,7 @@ Harness 负责：
 - 提取、所需字数检查、结构校验、套件汇总和 JSON 固定加载；
 - 用于固定的配置解析。
 
-标准映射是默认值，而不是 Coding 字段。Product 可以不选择其中任何一种或者声明自己的操作，如 `cited`，`created`或者 `reviewed`，并带有自己的标签。
+标准映射是一组默认选项，不属于 Coding 专用字段。Product 可以一个都不选，也可声明 `cited`、`created` 或 `reviewed` 等自有操作并指定自己的标签。
 
 `SummaryProfile.resource_operation_tags` 是装配点。它的标签在检查 Markdown 区段结构时也被忽略，因此资源列表不能意外成为摘要标题。
 

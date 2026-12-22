@@ -4,13 +4,13 @@
 
 ## 设计决策
 
-仓库元数据发现和终端剪贴板的访问是共享的能力，而不是 Coding 产品行为。它们的规范负责方是：
+仓库元数据发现和终端剪贴板访问属于共享能力，不归 Coding 产品独占。各项能力的负责组件如下。
 
-- Git 工作树发现和分支的 `loushang.harness.workspace.git` 读作；
-- `loushang.tui.clipboard` 用于通过宿主剪贴板命令复制文本；
-- `loushang.tui.clipboard_image` 用于读取和使剪贴板图像正常化。
+- `loushang.harness.workspace.git` 负责发现 Git 工作树并读取分支信息。
+- `loushang.tui.clipboard` 通过宿主的剪贴板命令复制文本。
+- `loushang.tui.clipboard_image` 读取剪贴板图片并做规范化处理。
 
-`loushang.coding.platform` 不再拥有或重新拥有导出这些能力。退役的模块 `loushang.coding.platform.git`，`loushang.coding.platform.clipboard`，`loushang.coding.platform.clipboard_image` 必须保持缺席。内部调用方导入直接规范负责方；没有保留兼容外观层。
+`loushang.coding.platform` 不再负责或重新导出这些能力。已移除的 `loushang.coding.platform.git`、`loushang.coding.platform.clipboard` 和 `loushang.coding.platform.clipboard_image` 模块不得恢复。内部调用方直接从负责模块导入，不保留兼容外观接口。
 
 ## 依赖方向
 
@@ -39,4 +39,4 @@ Coding 仍然拥有产品特有平台策略和投影，包括：
 
 ## 兼容性策略
 
-这是内部规范路径切换。在 `loushang.coding.platform` 下重新使用别名，包括懒惰的软件包导出，会恢复第二个负责方，并被禁止。测试既强制要求退休路径缺席，又直接要求导入退出规范模块。
+这是内部规范路径切换。在 `loushang.coding.platform` 下重新使用别名，包括懒惰的软件包导出，会恢复第二个负责方，并被禁止。测试既强制要求退役路径缺席，又直接要求导入退出规范模块。

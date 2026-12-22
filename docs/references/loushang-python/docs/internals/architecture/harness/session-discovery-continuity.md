@@ -2,7 +2,7 @@
 
 > Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/session-discovery-continuity.md) · [译前摘编](https://github.com/chesterlincoln/loushang/blob/56a962d392b1cec9377d11419e1b65ee030e8490/docs/references/loushang-python/docs/internals/architecture/harness/session-discovery-continuity.md)（机器辅助翻译）
 
-5A 阶段将机器本地存储基础层转化为可见的 Product 体验，而未创建第二家 Session 存储。Transcript JSONL 和 Session Blob 权限仍然是真理的来源。发现是一个有边界的，只读投影；连续性是现有的 Product/OEM 提供商扩展接口；而会话记录生命周期仍然是唯一的 restore/import 事务负责方。
+阶段 5A 将本机存储中的会话呈现给 Product 用户，不另建 Session 存储。仍以 Transcript JSONL 和 Session Blob 中的权威数据为准。发现功能只提供有界的只读投影。Continuity 沿用 Product 和 OEM 现有的提供方接口。恢复与导入事务仍由会话记录生命周期组件独占管理。
 
 ## 决定权和来源
 
@@ -52,7 +52,7 @@ Harness 指数化的 Session 提供商项目发现健康进入普通的 TUI 采�
 
 ## Plugin 边界
 
-`SessionDiscoverySource` 是故意的机器局部文件系统值，而不是与提供商无关插件标识或环境文件系统能力。5运行时明确承认其根目录，并对每个字母适用相同的限定，无后缀读为策略。远程，数据库备份或由插件负责的会话必须通过 `ConversationProviderBinding` 和一个连续性 Provider 输入，返回可移植摘要和不透明目标，而不是编织本地的路径。插件以后可能贡献提供商绑定，元数据，健康检查和呈现。Harness 继续拥有：
+`SessionDiscoverySource` 只表示本机文件系统中的值。它既不是通用插件标识，也不隐含文件系统访问权限。5A 运行时显式批准各根目录，对每个根目录实施相同的有界读取策略，且不跟随符号链接。远程、存储在数据库中或由插件管理的 Session 必须通过 `ConversationProviderBinding` 和 Continuity 提供方接入，返回可移植的摘要和不透明目标，不得伪造本地路径。后续插件可以提供绑定、元数据、健康检查和展示方式。以下职责仍由 Harness 承担。
 
 - 规范决定权选择；
 - 标识和修订版本校验；
@@ -60,6 +60,6 @@ Harness 指数化的 Session 提供商项目发现健康进入普通的 TUI 采�
 - 复制第一提交、取消和恢复；
 - 删除墓碑和正切开证据。
 
-[阶段 5D 变更基础](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/plugin/continuity-mutation-phase5d-contract.md) 让一个 Provider 为自己的准确不透明目标修订版本提议一个有类型的删除计划。[安装了第5E 阶段生命周期](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/plugin/continuity-mutation-phase5e-contract.md) 将计划绑在一个持久化 Product 日志上，密封的 Plugin 代次，启动恢复和一个明确 Coding 决定权注入。Product 授权和收尾保持分离，没有 Plugin 收到不受限制的路径删除或会话记录写侧门。
+[阶段 5D 变更基础](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/plugin/continuity-mutation-phase5d-contract.md) 让一个 Provider 为自己的准确不透明目标修订版本提议一个带类型的删除计划。[安装了第5E 阶段生命周期](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/plugin/continuity-mutation-phase5e-contract.md) 将计划绑在一个持久化 Product 日志上，密封的 Plugin 代次，启动恢复和一个明确 Coding 决定权注入。Product 授权和收尾保持分离，没有 Plugin 收到不受限制的路径删除或会话记录写侧门。
 
 5B 阶段执行便携式，只读所有者基础：限定 query/preview 记录，精确激活字节，Product 桥进入舟会话记录生命周期，提供意识过滤以及 stale-results 失效。它故意不建造或注册安装的 Plugin 提供方。后期路径必须消耗已敲定的 Plugin 选择，负责方准入，持久化激活审批，已核实的组件宿主构造以及一个撤销安全决定权租约，而不是接受原始可调用对象或自沉信任事实。规范边界为 [可移植连续性 Provider 基础层](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/plugin/continuity-provider-phase5b-contract.md)。安装的只读 Plugin 路径由 [阶段5C 生命周期基线](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/plugin/continuity-provider-phase5c-contract.md) 执行，包括精确负责方准入，经核实的构造，密封进程发布，安全撤销恢复和软件包清理移交。所有变更贡献都留在第5B 和第5C 阶段之外。

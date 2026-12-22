@@ -4,17 +4,17 @@
 
 ## 设计决策
 
-现有的负责方仍为规范：
+各项职责仍由原有组件承担。
 
-| 关切 | 规范负责方 | Product 职责 |
+| 职责范围 | 负责组件 | Product 职责 |
 | --- | --- | --- |
-| 命令描述符、目录查找、解析和分发 | `harness.commands` | 选择命令，添加 Product 命令，并给本地 UI/transport 工程。|
-| 已有序的动态命令来源装配 | `harness.session.SessionCommandRuntime` | 承认 Product，扩展和资源来源具有优先级。|
-| 有类型的提示词，维修，标识，重试，队列和中止操作 | `harness.session.SessionOperationRuntime` | 选择所接纳的能力组和项目结果。|
-| Session 创建、恢复、叉、替换和处置事务 | `harness.session.SessionLifecycleRuntime` | 装配 store/CWD 策略，Product 会话构造以及状态转换投影。|
+| 命令描述符、目录查找、解析和分发 | `harness.commands` | 选择命令、增加产品命令，并投影到本地 UI 或传输层。 |
+| 按顺序组合动态命令来源 | `harness.session.SessionCommandRuntime` | 决定是否接纳 Product、扩展和资源等来源，并指定优先级。 |
+| 带类型的提示词、维护、标识、重试、队列及中止操作 | `harness.session.SessionOperationRuntime` | 选择获准的能力组，并投影操作结果。 |
+| 会话创建、恢复、分叉、替换和释放事务 | `harness.session.SessionLifecycleRuntime` | 绑定存储及工作目录策略、Product 会话构造逻辑和状态转换投影。 |
 | Transcript 分支导航和可选分支摘要 | `harness.transcript.AgentTranscriptNavigationRuntime` | 绑定 Product 型简易运行器，钩子策略型和事件投影。|
 | Workspace 命令工具执行、取消、会话记录结果提交和上下文刷新 | `harness.session.SessionCommandExecutionRuntime` | 宾德工具，工作区，审批，提示词和结果呈现端口。|
-| 标准会话命令描述符，参数解析和有类型的结果适应 | `harness.session.command_pack` | 绑定现有的 session/lifecycle/navigation/runtime 端口和 Product 呈现端口。|
+| 标准会话命令描述符，参数解析和带类型的结果适应 | `harness.session.command_pack` | 绑定现有的 session/lifecycle/navigation/runtime 端口和 Product 呈现端口。|
 | Extension/resource 命令来源投影和分发 | `harness.session.command_sources` | 绑定扩展运行时，资源绑定，Coding 诊断信息和 Product 结果投影。|
 | JSONL/RPC 分帧与响应交付 | `channel` | 提供一个 Product RPC 模式和结果投影。|
 | 本地命令路由，文本，剪贴板，HTML 和屏幕行为 | Product 与 `harnesstui`/`tui` | 选择路由，措辞，渲染器和终端集成。|
@@ -39,7 +39,7 @@ STANDARD_SESSION_COMMAND_PACK
 
 ## 来源分类
 
-原实现型机车主要集中在 `coding.session.builtin_commands` 型和 `coding.session.command_controller` 型机车。标准会话元数据，解析，有类型的执行和中性结果投影仍然通过 `harness.session.command_pack` 暴露。物理实现在 `harness.session.commands` 下由职责拆分：`catalog.py` 拥有描述符和不可变配置标识符；`execution.py` 拥有有类型的端口，参数解析和分发；和 `projection.py` 拥有中性结果形状。兼容性模块只包含明确的重排导出。通用的本地命令定义在 `harness.commands.DEFAULT_LOCAL_COMMANDS_PROFILE` 中存在。Coding 只保留目录适配器和 Product——特定的命令重叠。
+原实现集中在 `coding.session.builtin_commands` 和 `coding.session.command_controller` 中。标准会话元数据、解析、类型化执行及通用结果投影仍通过 `harness.session.command_pack` 公开。具体实现位于 `harness.session.commands` 下，按职责拆分。`catalog.py` 定义标识符、描述符和不可变配置。`execution.py` 负责类型化端口、参数解析和分发。`projection.py` 负责整理通用结果。兼容模块只显式地重新导出这些定义。通用本地命令定义位于 `harness.commands.DEFAULT_LOCAL_COMMANDS_PROFILE`。Coding 只保留目录适配器及产品专用的命令覆盖项。
 
 | Current 命令能力 | 3 负责方波段 | Product 注入或保留负责方 |
 | --- | --- | --- |
@@ -89,13 +89,13 @@ StandardSessionCommandPorts
   navigate_tree(record_id, options)
 ```
 
-命令包必须把返回的值当作不透明对待，并且永远不能序列化，检查数据类字段，调用 `repr()`或者假设 Coding 结果类型。Product 适配器项目在操作完成后，有类型的值为传输或 TUI 表示。每个回调绑定一个已经构成的 `SessionOperationRuntime`，`SessionLifecycleRuntime`，`AgentTranscriptNavigationRuntime` 或者等效的 Product 适配器。包不会重现他们的事务行为。
+命令包必须把返回的值当作不透明对待，并且永远不能序列化，检查数据类字段，调用 `repr()`或者假设 Coding 结果类型。Product 适配器项目在操作完成后，带类型的值为传输或 TUI 表示。每个回调绑定一个已经构成的 `SessionOperationRuntime`，`SessionLifecycleRuntime`，`AgentTranscriptNavigationRuntime` 或者等效的 Product 适配器。包不会重现他们的事务行为。
 
 参数处理是一个共享的机械契约：
 
 | 命令 | 常态参数 | Harness 拥有的校验 |
 | --- | --- | --- |
-| `session`、 `reload`、 `clone` | 无 | 忽略遗留的额外参数 |
+| `session`、`reload`、`clone` | 无 | 忽略遗留的额外参数 |
 | `name` | 可选显示名称 | 空的请求清除名称 |
 | `export` | 可选目标路径 | `.jsonl` 选择 JSONL 导出端口；选择 HTML |
 | `import` | 需要的路径，可选 CWD | 需要第一个位置路径 |

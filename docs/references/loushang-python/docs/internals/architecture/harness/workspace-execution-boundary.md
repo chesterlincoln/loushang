@@ -4,12 +4,12 @@
 
 ## 设计决策
 
-Harness 拥有两个焦点工作区能力：
+Harness 提供以下两项工作区能力。
 
-- `loushang.harness.workspace.truncation` 拥有确定性 line/byte 绑定的文本折射，UTF-8 后缀处理，中性折射元数据以及工具和 exec 预览已经使用的共享基准限值。
-- `loushang.harness.workspace.exec` 拥有进程 request/result 记录，递增的输出记录，backend/update 回调协议以及本地的 `ExecService` 实现。
+- `loushang.harness.workspace.truncation` 负责按行数和字节数确定性地截断文本、处理 UTF-8 后缀、生成通用截断元数据，并提供工具与执行预览已共用的基准限额。
+- `loushang.harness.workspace.exec` 定义进程请求和结果记录、增量输出记录、后端和更新回调协议，并提供本地 `ExecService` 实现。
 
-Coding 仍为产品适配器。它拥有命令风险分类，审批策略，会话 cwd 解析，扩展语义，工具结果投影，提示词措辞以及用户发布通知。
+Coding 仍作为产品适配器，负责命令风险分类、审批策略、会话工作目录解析、扩展语义、工具结果投影、提示词措辞及面向用户的通知。
 
 ## 截断职责划分
 

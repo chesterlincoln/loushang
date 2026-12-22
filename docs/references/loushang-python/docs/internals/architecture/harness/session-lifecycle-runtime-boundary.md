@@ -4,7 +4,7 @@
 
 ## 设计目的
 
-`loushang.harness.session.lifecycle.SessionLifecycleRuntime` 拥有将一个活动 Product 会话替换为另一个活动的通用事务。它与 `AgentTranscriptLifecycle` 分离：会话记录生命周期绑定一个持久化会话记录，而这个已经装入 Product 会话的运行时坐标是活动。
+`loushang.harness.session.lifecycle.SessionLifecycleRuntime` 负责将当前活动的 Product 会话替换为另一个会话的通用事务。它与 `AgentTranscriptLifecycle` 分工不同。会话记录生命周期组件绑定一份持久化记录，此处的运行时则负责在已绑定的 Product 会话中确定当前活动会话。
 
 运行时支持新的，恢复的，叉式的，上演文件导入，外建置置换和处置。它构成现有的 `SessionTransitionHost` 和 `SessionOperationCoordinator`；它不引入第二个锁，替换协议或会话记录仓库。
 
@@ -19,7 +19,7 @@ Harness 负责：
 - `SessionLifecycleRuntime`，其序列化为：状态转换取消，候选项构造，候选项准备，释放，激活替换回调，回滚，失败报告以及最终处置。
 - 通过共享的运行时中转辅助函数，实现文件导入职责归属和清理级。
 - 一个保守的默认 `ForkProfile`：它的默认位置是 `at`，它只支持 `at`。
-- 可配置的 `ForkProfile` 和 `ForkTargetResolver` 注入。Product 可以增加位置，并根据自己的 tree/payload 语义解决。
+- 可配置地注入 `ForkProfile` 和 `ForkTargetResolver`。Product 可以增加位置，并按自身的树结构和载荷语义解析这些位置。
 - `resolve_fork_target`，它拥有可重复使用的 `at`/`before` 语法和父级目标选择，而一个 Product 只提供它的边界谓词，父级存取器以及可选的载荷投影。
 - 常见的缺失- cwd 决策形状：错误 by 默认或由 Product 选择的回退 cwd 当请求该策略时。
 - (a) 立即恢复和分阶段恢复共用的候选项路径恢复；因此，cwd 校验，回退重试和处理一个无效的第一候选项不能在两个发布模式之间漂移。
@@ -67,7 +67,7 @@ lock
 
 叉目标查找，位置校验以及目标解析发生，同时保持相同的状态转换锁。重叠的 new/restore/fork 操作无法观察到一个已清除的活跃槽位或由不同的状态转换选择的分叉条目。
 
-取消发生在候选项创建之前。候选项准备或替换失败处置未承诺的候选项，并清理复制的导入文件。Product 可以报告阶段感知失败到 `on_failure`。提交失败在新会话是时空后进行传播，与现有的会话操作契约相匹配。
+取消发生在候选项创建之前。候选项准备或替换失败处置未提交的候选项，并清理复制的导入文件。Product 可以报告阶段感知失败到 `on_failure`。提交失败在新会话是时空后进行传播，与现有的会话操作契约相匹配。
 
 在未发布候选项的情况下启动后，准备恢复释放状态转换锁。只有在活性会话仍然是准备期间观察到的会话时，消费才重新获得相同的事务锁和提交。如果另一个状态转换先胜，则舞台候选项被处置，消费失败；重复消费或中止调用不能两次发布或处置。
 

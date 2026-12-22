@@ -6,17 +6,17 @@
 
 `loushang.harness.workspace.paths` 负责：
 
-- `PathNormalizer` 和 `PathVariantProvider` 契约；
-- 用于当前用户 `~` 扩展的 `expand_user_path`；
-- 调用方的 `resolve_path_from_cwd` -- -- 供应相对路径解析；
-- `resolve_workspace_path` 作为可配置的解析引擎；
-- `canonicalize_workspace_path` 为稳定的绝对值路径标识；
-- `normalize_unicode_spaces` 作为输入的选入正常化器；
-- `user_input_path_variants` 作为 macOS 截图间隔的选入提供商，Unicode NFD，卷曲引号以及组合变体。
+- `PathNormalizer` 和 `PathVariantProvider` 契约。
+- `expand_user_path` 负责将 `~` 展开为当前用户的主目录。
+- `resolve_path_from_cwd` 负责解析调用方提供的相对路径。
+- `resolve_workspace_path` 是可配置的解析引擎。
+- `canonicalize_workspace_path` 用于确定稳定的绝对路径标识。
+- `normalize_unicode_spaces` 是可选的输入规范化器。
+- `user_input_path_variants` 是可选的路径变体提供方，支持 macOS 截图文件名的空格差异、Unicode NFD、弯引号及这些变体的组合。
 
-引擎本身无法使产品语法或更正策略。调用方选择常态和变体提供方。已正常化的候选项先试；仅在候选项不存在时才检查可选变体。
+引擎不会自行启用产品语法或纠错策略。调用方负责选择规范化器和变体提供方。应先尝试规范化后的候选路径，只有该路径不存在时才检查可选变体。
 
-提尔德扩张和调用方提供 `cwd` 解析是机制。他们不准许文件系统访问或选择允许的工作区根目录。Product 策略必须在受保护的操作执行前验证已解决的路径。
+波浪号展开和按调用方指定的 `cwd` 解析路径都只是处理机制。它们不授予文件系统访问权限，也不选择允许访问的工作区根目录。执行受保护的操作前，Product 策略必须校验解析后的路径。
 
 ## Product 路径策略
 

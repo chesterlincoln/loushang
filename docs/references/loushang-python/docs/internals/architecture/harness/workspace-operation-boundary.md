@@ -6,19 +6,19 @@
 
 `loushang.harness.workspace.operations` 负责：
 
-- 用于同步或异步后端结果的 `OperationResult` 和 `resolve_operation`；
+- `OperationResult` 和 `resolve_operation` 用于处理同步或异步后端结果。
 - `ReadOperations`；
 - `WriteOperations`；
 - `EditOperations`；
 - `LsOperations`；
 - `FindOperations`；
 - `GrepOperations`；
-- 组合 `ToolOperations` 协议；
+- 组合后的 `ToolOperations` 协议。
 - `LocalToolOperations` 和 `LOCAL_TOOL_OPERATIONS`。
 
-焦点 Harness 模块是这些中性契约的公负责方。
+这些通用契约通过对应的 Harness 模块对外公开。
 
-本地后端是无镜的文件系统机制。它读，写，创建了目录，列表目录，并且为它的调用方提供的路径行走文件。它不选择允许的根目录，解析一个相对于产品的路径，请求审批或者决定一个操作是否安全。
+本地后端只提供文件系统操作机制，本身不限定访问范围。它针对调用方提供的路径读取、写入、创建或列举目录、遍历文件。后端不选择允许访问的根目录，不解析相对产品目录的路径，不申请审批，也不判断操作是否安全。
 
 ## 由 Product 负责的行为
 

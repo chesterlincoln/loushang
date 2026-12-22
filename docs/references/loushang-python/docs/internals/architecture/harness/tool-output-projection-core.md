@@ -12,7 +12,7 @@ loushang.foundation.json       # canonical strict JSON value algebra
   -> Product adapter           # event/RPC schemas, artifacts, UI, domain details
 ```
 
-`loushang.foundation.json` 拥有 `JSONValue`，用于此核心加 `JsonValueError`，校验的严格传输代数，并带有 `allow_nan=False` 的 JSON 倾销。它只接受无效的，精确的内置布尔语，有效的 UTF-8 字符串，编码器支持的整数，有限的浮点，精确的列表以及精确的弦键词典。它拒绝 scalar 和容器子类，未发售的 Unicode 代号以及验证但不能被运行时编码的值。它从未隐含地转换 `Path`，tuple，set，data class，enum，bytes，任意的 `__dict__`或通过 `repr()` 的未知对象。诊断错误路径逃脱控制字符和绑定攻击者控制的键文本。
+`loushang.foundation.json` 定义了核心层用于严格传输类型约束的 `JSONValue`，也负责 `JsonValueError`、校验、复制，以及按 `allow_nan=False` 设置序列化为 JSON。只接受 null、严格的内置布尔值、合法的 UTF-8 字符串、编码器支持的整数、有限浮点数、原生列表和以字符串为键的原生字典。拒绝标量或容器的子类、未配对的 Unicode 代理码位，以及虽能通过校验但运行时无法编码的值。绝不通过 `repr()` 隐式转换 `Path`、元组、集合、数据类、枚举、字节串、任意 `__dict__` 或未知对象。诊断错误路径会转义控制字符，并限制外部可控键名的文本长度。
 
 目前，所有生产使用方都使用规范 `loushang.foundation.json`；已退役的 `loushang.protocol` 软件包不再提供第二个入口。
 
@@ -47,7 +47,7 @@ Transcript，事件和钩子投影在第一次访问时独立地被快照。重�
 
 ## 投影时间和失败
 
-部分工具更新快照，并在更新回调内验证事件投影同步，然后控制返回工具。丢弃无效的更新和记录 `tool_output_update_projection_failed`；原始细节不公布。
+工具发送部分更新时，必须在更新回调内部同步取得事件投影快照并完成校验，然后才能将控制权交还工具。更新无效时将其丢弃并记录 `tool_output_update_projection_failed`，不对外发送原始详情。
 
 内容快照既验证严格 JSON 表示法，又验证已知的 `TextPart`/`ImagePart` 字段模式。一个数据类的实例具有无效的运行时字段类型，即使其编码值属于 JSON 代数，也是投影失败。终端 `is_error` 和 `terminate` 值在事件或消息排放前还需要精确的内置布尔；不评估任意的真相。一个结构化的回退将一个无效的 `terminate` 值强制为假，`is_error` 为真，因此回退本身仍然可以编码。
 
@@ -55,7 +55,7 @@ Transcript，事件和钩子投影在第一次访问时独立地被快照。重�
 
 投影器异常也是无人信任的边界。其目标路径和值型元数据在进入错误工具结果或诊断记录前经过验证和定界。后工具钩子失败保留了工具现有的 `terminate` 决定，因此可观察性或扩展失败不能静默恢复一个结束工具的运行。
 
-投影回调预计为确定性和副作用免费。第一存取快照防止重复的下游编码器再次为相同的视图使用它们。
+投影回调应产生确定性结果，不带副作用。首次访问时生成快照，避免下游多个编码器对同一视图重复调用投影回调。
 
 ## AI、Harness、与 Product 接入
 

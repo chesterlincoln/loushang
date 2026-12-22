@@ -4,16 +4,16 @@
 
 ## 设计决策
 
-`loushang.harness.session.SessionResourceRefreshRuntime` 拥有已绑定的 Product 会话资源绑定的排序刷新。它用一个小的会话端口集组成了现有的 Harness 资源刷新协调器：
+`loushang.harness.session.SessionResourceRefreshRuntime` 负责按顺序刷新已绑定的 Product 会话资源包。它将 Harness 现有的资源刷新协调器与少量会话端口组合起来。
 
-1. 可选择准备绑定的 Product 运行时；
-2. 重新装入当前 Product cwd 的绑定；
-3. 当阶段代次扩展接口存在时，将未公布的 Extension 代次和运行制成可选的 Product 声明预检；
-4. 允许候选项扩展运行时贡献已发现的资源；
-5. 应用共享的禁用技能激活策略；与
-6. 提交新绑定并重建 Product 的提示词和工具视图。
+1. 按需准备已绑定的 Product 运行时。
+2. 按 Product 当前的工作目录重新加载资源包。
+3. 若支持暂存代次，先准备一个尚未发布的扩展代次，再按需执行 Product 声明预检。
+4. 允许候选扩展运行时提供发现的资源。
+5. 应用共享的技能禁用与激活策略。
+6. 提交新资源包，重建 Product 的提示词和工具视图。
 
-当绑定的 Extension 运行时曝光舞台代次扩展接口时，重新加载使用更强的 [Extension 与资源代次生命周期](extension-generation-lifecycle-boundary.md)：资源发现和实时的绑定发生于一个未发布的候选项，运行时和资源一起发布，旧的代次仅在之后退休。普通的 `refresh`/`refresh_async` 方法仍然是资源的兼容性路径——只有刷新和运行时没有代次支持。
+当绑定的 Extension 运行时曝光舞台代次扩展接口时，重新加载使用更强的 [Extension 与资源代次生命周期](extension-generation-lifecycle-boundary.md)：资源发现和实时的绑定发生于一个未发布的候选项，运行时和资源一起发布，旧的代次仅在之后退役。普通的 `refresh`/`refresh_async` 方法仍然是资源的兼容性路径——只有刷新和运行时没有代次支持。
 
 扩展请求的刷新是失败包含。Harness 通过 Product 回调报告异常，并在刷新成功后才能同步扩展诊断信息。它故意不选择诊断码或用户可见的措辞。
 

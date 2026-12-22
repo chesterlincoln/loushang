@@ -4,7 +4,7 @@
 
 ## 设计目的
 
-`harness.session.ProductSessionRuntime` 是常见的装配适配器，用于 Agent 类似产品，需要一个活动会话记录后置会话。它与现有的 `SessionLifecycleRuntime`、`AgentTranscriptSessionRuntime` 和 `SessionLifecycleOperationAdapter` 合并；它不创建第二个会话引擎，生命周期锁，会话记录仓库或操作语法。
+`harness.session.ProductSessionRuntime` 是面向类 Agent 产品的通用装配适配器，适用于需要一个由会话记录支撑的活动会话的产品。它组合现有的 `SessionLifecycleRuntime`、`AgentTranscriptSessionRuntime` 和 `SessionLifecycleOperationAdapter`，不另建会话引擎、生命周期锁、会话记录仓库或操作语法。
 
 适配器使职责归属的传动明确。Product 提供 `ProductSessionRuntimePorts` 值，只保留不能使策略和效果保持中性。
 
@@ -18,9 +18,9 @@ Harness 拥有装配和委派用于：
 - 当 Product 暴露这些会话记录操作时，通用会话 rename/delete 委派；
 - 常见于提交指数调度、替换回调和 restore/import 失败路由之后；
 - 标准 `ProductTranscriptSession` create/open/fork/dispose 绑定，不选择具体产品会话记录子类；
-- 当前值会话、会话引用、cwd 和叶条目查找至有类型的 Product 端口；
+- 当前值会话、会话引用、cwd 和叶条目查找至带类型的 Product 端口；
 - 通用 `resolve_fork_target` 位置语法和父级目标选择，其中 Product 提供边界和载荷回调；
-- 用于引用可选生命周期事件、解决导入 cwd、排放关闭和处置约束会话的反射辅助函数。
+- 仅通过反射调用可选的生命周期事件、解析导入时的工作目录、发出关闭通知和释放已绑定会话的辅助函数。
 
 所有算法都保留在既定的生命周期，会话记录和操作运行时中。`ProductSessionRuntime` 是一种薄的职责边界，而不是任何一种它们的替代品。
 

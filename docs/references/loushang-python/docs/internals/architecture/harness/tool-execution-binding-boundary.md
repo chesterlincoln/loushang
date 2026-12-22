@@ -4,7 +4,7 @@
 
 ## 1. 决策
 
-每个对模型可见的工具调用输入一个由 Harness 负责的执行宿主。`ToolDefinition` 描述工具，并精确选择一个由 Harness 负责的执行绑定：
+所有对模型可见的工具调用都经过 Harness 管理的同一个执行宿主。`ToolDefinition` 描述工具，并从 Harness 管理的执行绑定中选定且只选定一个。
 
 ```text
 ToolDefinition
@@ -17,7 +17,7 @@ ToolDefinition
 这结合了两个有用的实现属性，而不复制任何实现批发：
 
 - 每工具调用个常见的执行路径前；
-- 有类型的，文件系统，进程，网络，敏感信息，发布，特权以及其他常见的防护资源效果的强制授权路径。
+- 带类型的，文件系统，进程，网络，敏感信息，发布，特权以及其他常见的防护资源效果的强制授权路径。
 
 变更是现存 Harness 授权堆栈的结构重构器。它不添加一个策略规则，审批选项，沙箱后端，UI 接口，MCP 能力或持久化工作流程。
 
@@ -25,7 +25,7 @@ ToolDefinition
 
 重构者必须：
 
-1. 给每个可看见的工具调用型机车都划一个自备的调度边界；
+1. 所有对模型可见的工具调用都通过 Harness 负责的统一分发入口。
 2. 明确和强制执行绑定；
 3. 使一个受保护的资源处理器通过正常的分发无法到达，直到策略，审批，执行配置解析和执行前的重新验证成功；
 4. 从个人 Product 工具定义中删除策略和审批知识；
@@ -62,7 +62,7 @@ ToolDefinition
 
 ### 5.2 经授权执行
 
-当操作消耗一个共同保护的资源时，需要授权的执行：
+当操作使用一个共同保护的资源时，需要授权的执行：
 
 - 文件系统读取或变更；
 - 本地进程执行；
@@ -170,7 +170,7 @@ class ToolExecutionHost:
 
 `ToolCall` 是现有的 `loushang.ai.types.ToolCall`；Harness 没有引入第二个调用记录。
 
-`ToolCallContext` 是一个独立的，非模型调用记录。它携带调用标识，取消，更新交付以及 Product 批准有类型的操作端口。Runtime 服务从未在 `ToolCall.arguments` 或冻结的参数映射中编码过。宿主根据绑定将这个记录预测为 `DirectToolContext` 或 `AuthorizedToolContext`。
+`ToolCallContext` 是一个独立的，非模型调用记录。它携带调用标识，取消，更新交付以及 Product 批准带类型的操作端口。Runtime 服务从未在 `ToolCall.arguments` 或冻结的参数映射中编码过。宿主根据绑定将这个记录预测为 `DirectToolContext` 或 `AuthorizedToolContext`。
 
 这种分离也取代了当前的会话命令惯例，即通过一个私有 `__operations` 参数通过 Bash 操作。命令桥将它选定的 `BashOperations` 装入调用上下文；授权的 Bash 处理器通过 `AuthorizedToolContext` 接收。服务对象既不是对模型可见，指纹，也不是深冻。
 
@@ -223,7 +223,7 @@ AgentLoop or admitted session command
   -> select definition.execution
 ```
 
-宿主是故意缩小的。它不拥有模式校验，`prepare_arguments`，`before_tool_call`，流式输出更新，时间，常见的 start/finish/cancel 生命周期或结果渲染。`AgentLoop` 已经拥有这些关切。宿主只有在任何输入重写完成并重新验证后，才能收到最终被接纳的调用。
+宿主只承担有限职责。模式校验、`prepare_arguments`、`before_tool_call`、流式更新、计时、通用的启动、完成和取消流程，以及结果渲染，都由 `AgentLoop` 负责。只有在完成必要的输入改写并重新校验通过后，宿主才接收最终获准的调用。
 
 因此，输入转换在授权之前。更新的输入生成了新编制的动作和指纹；原输入的审批不能授权更新的输入。策略审计仍归授权网关所有。
 
@@ -258,7 +258,7 @@ ToolExecutionHost
 
 处理器接收已授权的不可变动作+一个 `AuthorizedToolContext`。上下文只暴露出执行该动作所需的活服务，例如携带有效配置的会话 `ExecService`。
 
-`AuthorizedToolContext` 是闭合的调用状态契约，而不是能力注册表或服务定位器。其现有的 `exec_service` 和 `operation_bindings` 字段支持会话 - scoped 执行覆盖。动作适配器在授权之前没有接收到实时的操作绑定。主机还准备了处理器视图，通过定义的单可选 `operation_binding_key` 过滤，然后将该视图传递到网关；它只在授权成功后才能到达处理器。未申报的键从未达到任一阶段。装饰的工具只接收作为 `ToolContext.operation_binding` 的选定对象，而不是字符串键的映射。标准文件系统定义使用这个一个端口来消耗它们的有类型的 Workspace 使用方面，同时保留它们现有的网关重验证。新的网络，发布，凭据或 Product 服务客户端不得加入这些上下文。第二种证明需要活保护——资源端口需要根据真实的使用方，而不是另一个可选的上下文字段，单独使用边界决策。
+`AuthorizedToolContext` 是闭合的调用状态契约，而不是能力注册表或服务定位器。其现有的 `exec_service` 和 `operation_bindings` 字段支持会话 - scoped 执行覆盖。动作适配器在授权之前没有接收到实时的操作绑定。主机还准备了处理器视图，通过定义的单可选 `operation_binding_key` 过滤，然后将该视图传递到网关；它只在授权成功后才能到达处理器。未申报的键从未达到任一阶段。装饰的工具只接收作为 `ToolContext.operation_binding` 的选定对象，而不是字符串键的映射。标准文件系统定义使用这个一个端口来消耗它们的带类型的 Workspace 使用方面，同时保留它们现有的网关重验证。新的网络，发布，凭据或 Product 服务客户端不得加入这些上下文。第二种证明需要活保护——资源端口需要根据真实的使用方，而不是另一个可选的上下文字段，单独使用边界决策。
 
 处理器没有收到 `PolicyEngine` 或 `ApprovalResolver`。
 
@@ -307,7 +307,7 @@ Product
 
 `ToolRegistry` 存储定义并可能与其执行范围提供的宿主绑定。它不选择策略，保留审批，构造一个网关或执行效果。
 
-`SessionToolController` 拥有一个编组的会话的实时 `ToolExecutionHost`。其 `WorkspaceToolAuthorizationGateway` 接收有类型的策略评估器和活审批解析器一次；调用上下文提供审计接收端，执行服务，执行环境和配置上限。`ToolDefinition` 和个人工具工厂没有收到这些会话服务。实现授权定义的独立调用方必须用 `create_workspace_tool_execution_host(...)` 构建一个明确的宿主；没有注册表回退能静默地选择一个策略或审批解析器。因此，新的 Product 在不执行策略、审批或网关分发的情况下定义和贡献工具；Product 的会话装配选择标准策略评估器。
+`SessionToolController` 拥有一个编组的会话的实时 `ToolExecutionHost`。其 `WorkspaceToolAuthorizationGateway` 接收带类型的策略评估器和活审批解析器一次；调用上下文提供审计接收端，执行服务，执行环境和配置上限。`ToolDefinition` 和个人工具工厂没有收到这些会话服务。实现授权定义的独立调用方必须用 `create_workspace_tool_execution_host(...)` 构建一个明确的宿主；没有注册表回退能静默选择一个策略或审批解析器。因此，新的 Product 在不执行策略、审批或网关分发的情况下定义和贡献工具；Product 的会话装配选择标准策略评估器。
 
 ## 9. 注册不变量
 
@@ -330,10 +330,10 @@ Product
 
 - Workspace 工具定义不再接受 `policy_engine` 或 `approval_resolver`；
 - `ToolsOptions` 不再将这些值串入每工具工厂；
-- `SessionCompositionPorts` 收到有类型的由 Product 选定的策略评估器和现有的审批、审计、环境和执行上限投入；
-- 会话从这些实时输入中构造一个授权网关，然后实现工具；
+- `SessionCompositionPorts` 收到带类型的由 Product 选定的策略评估器和现有的审批、审计、环境和执行上限投入；
+- Session 先根据这些实时输入构造一个授权网关，再创建具体工具。
 - 子项会话通过执行主体范围会话网关将同一种根由目录负责的审批协调器绑定起来；
-- 动作适配器从 `ToolCallContext` 接收执行主体和环境事实，而不是从 Product - 全球状态接收。
+- 动作适配器从 `ToolCallContext` 接收执行主体和环境事实，而不是从 Product - 全局状态接收。
 
 无头和互动的会话仅在与会话网关绑定的审批解析器中继续有差异。授权的绑定没有 `None` 策略回退：产品允许授权的工具必须提供策略评估器。这个先决条件在批次 A 中确定后，每工具依赖被删除。
 
