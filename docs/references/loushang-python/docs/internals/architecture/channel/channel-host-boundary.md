@@ -1,17 +1,12 @@
-# Channel Host Boundary
+# Channel 宿主边界
 
 > Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/channel/channel-host-boundary.md)
 
-## Decision
+## 设计决策
 
-`loushang.channel.host` owns the reusable JSONL host loop for the standard
-Channel protocol. It reads one standard frame at a time, delegates operation
-acceptance and cancellation to an injected Product port, correlates accepted
-operations with later event deliveries, and writes strict JSONL frames.
+`loushang.channel.host` 负责标准 Channel 协议可复用的 JSONL 宿主循环。它每次读取一个标准帧，将操作接受及取消委托给注入的 Product 端口，将已接受操作与随后传递的事件关联，并写出严格 JSONL 帧。
 
-The host is a transport coordinator. It does not create sessions, interpret an
-operation kind, project runtime facts, select a model, or import a Product,
-Harness runtime, Agent, or AI package.
+宿主是传输协调器。它不创建会话、不解释操作类别、不投影运行时事实、不选择模型，也不导入 Product、Harness 运行时、Agent 或 AI 的包。
 
 ```text
 stdin JSONL
@@ -25,53 +20,31 @@ Product event projection
   -> stdout JSONL
 ```
 
-## Standard Frames
+## 标准帧
 
-The existing operation request, operation accepted, event, and error frames
-remain unchanged. This boundary adds two explicit cancellation frames:
+现有的操作请求、操作已接受、事件和错误帧保持不变。此边界增加两个显式取消帧：
 
-- `operation_cancel_request`: client request id plus the accepted operation id
-  to cancel;
-- `operation_cancelled`: acknowledgement that cancellation was accepted. A
-  terminal Work or Runtime event remains the source of completion truth.
+- `operation_cancel_request`：客户端请求 ID 及要取消的已接受操作 ID；
+- `operation_cancelled`：确认取消已被接受。终态 Work 或 Runtime 事件仍然是完成事实的权威来源。
 
-An accepted request is correlated to later events by `WorkEvent.operation_id`.
-For a `RuntimeEventView`, a Product sets `correlation_id` to the operation id
-when it wants the transport to correlate that observation to a request.
+通过 `WorkEvent.operation_id` 将已接受的请求与之后的事件关联。对于 `RuntimeEventView`，当 Product 希望传输层将该观测结果与某个请求关联时，它会将 `correlation_id` 设为相应的操作 ID。
 
-## Port Contract
+## 端口契约
 
-`ChannelHostPort` supplies three Product-owned behaviors:
+`ChannelHostPort` 提供三项由 Product 负责的行为：
 
-- accept one `ChannelOperationRequest` and return either the matching
-  `ChannelOperationAccepted` or a `ChannelError`;
-- accept one standard cancellation request and return either the matching
-  cancellation acknowledgement or a `ChannelError`;
-- subscribe a listener to already-projected `ChannelEventDelivery` or
-  `ChannelError` values.
+- 接受一个 `ChannelOperationRequest`，返回匹配的 `ChannelOperationAccepted` 或 `ChannelError`；
+- 接受一个标准取消请求，返回匹配的取消确认或 `ChannelError`；
+- 将监听器订阅到已经投影的 `ChannelEventDelivery` 或 `ChannelError` 值。
 
-The Product owns admission, operation execution, run lifecycle, event
-projection, retry policy, cancellation semantics, and all domain errors. The
-host validates returned correlation fields and turns malformed input or port
-contract violations into transport errors.
+Product 负责准入、操作执行、运行生命周期、事件投影、重试策略、取消语义以及所有领域错误。宿主校验返回的关联字段，将格式错误的输入或端口契约违例转换为传输错误。
 
-## Coding Adoption
+## Coding 的接入
 
-Coding supplies a narrow `SubmitCodingTurn` port. It accepts a standard
-`WorkOperation(domain="coding", kind="SubmitCodingTurn")`, validates the
-Coding turn payload, invokes the Coding session, and projects selected runtime
-events into `RuntimeEventView` values. It does not make the legacy Coding RPC
-command vocabulary part of Channel.
+Coding 提供一个狭窄的 `SubmitCodingTurn` 端口。它接受标准 `WorkOperation(domain="coding", kind="SubmitCodingTurn")`，校验 Coding 轮次载荷，调用 Coding Session，并将选定的运行时事件投影为 `RuntimeEventView` 值。它不将旧版 Coding RPC 的命令词汇纳入 Channel。
 
-`--mode rpc` remains a compatibility surface. `--mode channel` is the standard
-Channel JSONL entrypoint for new clients. Legacy extension UI requests,
-Pi-specific commands, model payloads, and rendered-tool schema stay owned by
-Coding until a separately versioned API retirement.
+`--mode rpc` 仍是兼容接口。`--mode channel` 是新客户端使用的标准 Channel JSONL 入口。旧版扩展 UI 请求、Pi 特有命令、模型载荷及已渲染工具模式由 Coding 负责，直至通过独立版本管理的 API 退役机制移除。
 
-## Exclusions
+## 排除项
 
-This boundary does not add sockets, HTTP, WebSockets, persistent
-subscriptions, outbox/replay, authentication, capability negotiation, a
-standardized UI-dialog or widget wire protocol, or cross-process exactly-once
-delivery. `RemoteUiContext` may be used by a Product as an injected interaction
-helper, but its emitted mappings are not standard Channel frames.
+该边界不增加 socket、HTTP、WebSocket、持久化订阅、发件箱及回放机制、认证、能力协商、标准化 UI 对话框或组件传输协议，或跨进程恰好一次的传递语义。Product 可以使用 `RemoteUiContext` 作为注入的交互辅助器，但它发出的映射不是标准 Channel 帧。
