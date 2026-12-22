@@ -1,5 +1,5 @@
-# Loushang 设计文档
+# Loushang Rust 版设计文档
 
+- [Rust 版正式设计](docs/design/README.md)
 - [Python 版设计参考](docs/references/README.md)
-- [Python 版产品定位调研](docs/research/loushang-python/product-positioning.md)
 - [Agent 工作规范](AGENTS.md)

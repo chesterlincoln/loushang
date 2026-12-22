@@ -24,7 +24,7 @@ Rust 版可根据语言特性选择类型表达、所有权管理、并发机制
 
 每次围绕一个具体问题开展工作。首次分析时选取上游 `main` 的明确提交或用户指定的版本，记录提交号及相关文件路径。继续已有设计时沿用其基准，更新基准时核对相关变化及影响。
 
-1. 从[产品说明](https://github.com/zhnt/loushang/blob/main/README.md)、[战略文档](https://github.com/zhnt/loushang/blob/main/docs/internals/strategy/strategy.md)和[术语表](https://github.com/zhnt/loushang/blob/main/docs/internals/glossary/loushang-product.md)核对产品定位、概念与边界。
+1. 从[产品说明](docs/references/loushang-python/README.md)、[战略文档](docs/references/loushang-python/docs/internals/strategy/strategy.md)和[术语表](docs/references/loushang-python/docs/internals/glossary/loushang-product.md)核对产品定位、概念与边界。
 2. 查阅相关架构文档和公开协议，明确职责归属、依赖关系及行为约束。沿用已有术语，避免为同一概念另起名称。
 3. 按需核对源码、测试和示例，区分已确认的设计、实际行为和规划中的能力。文档与实现不一致时，列明证据及影响，不把缺陷或临时处理直接写成设计要求。
 4. 说明 Rust 版如何落实相同设计。用典型场景核对两版在相同前提和操作下的结果、状态变化及异常处理。
@@ -47,8 +47,8 @@ Rust 版可根据语言特性选择类型表达、所有权管理、并发机制
 
 ## 5. 文档与提交
 
-- 使用中文编写，保留必要的专业术语和代码标识。正式设计放在 `docs/`，按阅读顺序使用两位数字前缀，目录索引使用 `README.md`。
+- 使用中文编写，保留必要的专业术语和代码标识。Rust 版正式设计放在 `docs/design/`，按阅读顺序使用两位数字前缀，目录索引使用 `README.md`。
 - 正式文档写清已确认的设计、必要依据、约束和适用范围。每项设计有明确出处，其他文档通过引用保持一致。按需使用图表和示例，使读者能独立理解并指导实现。
-- Python 版调研放在 `docs/research/loushang-python/`，其他调研按项目放在 `docs/research/<项目名>/`。调研记录保留来源、版本和分析过程，标明候选方案。正式设计应能脱离过程材料独立使用。
+- [参考目录](docs/references/README.md)保存 Python 版原文和版本信息。围绕具体设计开展调研，将必要依据和来源写入相应的设计文档，不单独维护调研目录。
 - 每完成一项有独立意义的确认事项，更新相关文档和索引，核对内容、引用及两版设计的一致性。按用户授权提交到 `rust/design-docs`，不修改上游或其他分支。
 - 设计阶段不编写实现代码，不初始化 Cargo 工程，不执行实现测试，不引入构建或 CI/CD 配置。完成后简述成果、剩余问题和下一步。

@@ -1,6 +1,6 @@
 # Python 版设计参考
 
-本目录保存 [zhnt/loushang 主线快照](https://github.com/zhnt/loushang/tree/a52b07cee19785948dbadad3b21147cef5239f7b)，对应提交 `a52b07cee19785948dbadad3b21147cef5239f7b`。原文位于 [loushang-python/](loushang-python/)，Rust 版的分析与判断另存于[调研目录](../research/loushang-python/)。
+本目录保存 [zhnt/loushang 主线快照](https://github.com/zhnt/loushang/tree/a52b07cee19785948dbadad3b21147cef5239f7b)，对应提交 `a52b07cee19785948dbadad3b21147cef5239f7b`。原文位于 [loushang-python/](loushang-python/)。Rust 版的设计结论见[正式设计](../design/README.md)。
 
 ## 阅读入口
 
