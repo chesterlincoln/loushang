@@ -1,8 +1,8 @@
-# Tool Output Projection Core Boundary
+# 工具输出投影
 
-> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/tool-output-projection-core.md)
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/tool-output-projection-core.md) · [译前摘编](https://github.com/chesterlincoln/loushang/blob/56a962d392b1cec9377d11419e1b65ee030e8490/docs/references/loushang-python/docs/internals/architecture/harness/tool-output-projection-core.md)（机器辅助翻译）
 
-## Ownership Stack
+## 职责归属堆栈
 
 ```text
 loushang.foundation.json       # canonical strict JSON value algebra
@@ -12,172 +12,79 @@ loushang.foundation.json       # canonical strict JSON value algebra
   -> Product adapter           # event/RPC schemas, artifacts, UI, domain details
 ```
 
-`loushang.foundation.json` owns `JSONValue` for the strict wire algebra used by
-this core, plus `JsonValueError`, validation, copying, and JSON dumping with
-`allow_nan=False`. It accepts only null, exact built-in booleans, valid UTF-8
-strings, encoder-supported integers, finite floats, exact lists, and exact
-string-keyed dictionaries. It rejects scalar and container subclasses,
-unpaired Unicode surrogates, and values that validate but cannot be encoded by
-the runtime. It never implicitly converts `Path`, tuple, set, dataclass, enum,
-bytes, arbitrary `__dict__`, or an unknown object through `repr()`. Diagnostic
-error paths escape control characters and bound attacker-controlled key text.
+`loushang.foundation.json` 拥有 `JSONValue`，用于此核心加 `JsonValueError`，校验的严格传输代数，并带有 `allow_nan=False` 的 JSON 倾销。它只接受无效的，精确的内置布尔语，有效的 UTF-8 字符串，编码器支持的整数，有限的浮点，精确的列表以及精确的弦键词典。它拒绝 scalar 和容器子类，未发售的 Unicode 代号以及验证但不能被运行时编码的值。它从未隐含地转换 `Path`，tuple，set，data class，enum，bytes，任意的 `__dict__`或通过 `repr()` 的未知对象。诊断错误路径逃脱控制字符和绑定攻击者控制的键文本。
 
-Today, all production consumers use canonical `loushang.foundation.json`; the
-retired `loushang.protocol` package no longer provides a second entry point.
+目前，所有生产使用方都使用规范 `loushang.foundation.json`；已退役的 `loushang.protocol` 软件包不再提供第二个入口。
 
-The contract lives below AI because AI, Agent, Harness, Work, Channel, and
-future products all need the same wire-value invariant. AI must not import
-Agent or Harness, and Agent must not import Harness.
+契约位于 AI 以下，因为 AI，Agent，Harness，Work，Channel 以及未来的产品都需要相同的传输值不变量。AI 不能是导入 Agent 或 Harness，Agent 不能是导入 Harness。
 
-`loushang.foundation.observability` owns the canonical diagnostics runtime and
-uses `loushang.foundation.json.JSONValue`. Diagnostic projection remains an
-explicit canonical policy for log and Problem details; it is not a second JSON
-algebra. `ai.structured` validates schemas through strict `foundation.json`,
-and transcript, event, journal, Channel, and product wire schemas must do the
-same.
+`loushang.foundation.observability` 拥有规范诊断信息运行时，并使用 `loushang.foundation.json.JSONValue`。诊断投影仍然是明确的规范策略，用于记录和问题细节；这不是第二个 JSON 代数。`ai.structured` 通过严格的 `foundation.json`，会话记录，事件，日志，Channel 和产品传输模式验证模式，必须同样做到。
 
-Foundation -> AI -> Agent -> Harness -> Product dependency direction is read
-from lower owner to higher consumer.
+基金会 - > AI - > Agent - > Harness - > Product 依赖方向从下负责方读到上使用方。
 
-## Agent Ownership
+## Agent 职责归属
 
-`loushang.agent.tool_output` owns:
+`loushang.agent.tool_output` 负责：
 
-- `ToolOutputProjector[TDetails]`;
-- `StrictJsonToolOutputProjector`, the default for already-JSON details;
-- `FunctionalToolOutputProjector`, the explicit adapter for domain records;
-- `ToolOutputProjectionError`, including target, path, and source value type;
-- `ToolOutputPreviewPolicy`, for bounded diagnostic previews.
+- `ToolOutputProjector[TDetails]`；
+- `StrictJsonToolOutputProjector`，默认，已经 - JSON 的细节；
+- `FunctionalToolOutputProjector`，领域记录的明示适配器；
+- `ToolOutputProjectionError`，包括目标，路径和来源值类型；
+- `ToolOutputPreviewPolicy`，用于限定的诊断预览。
 
-`AgentToolResult[TDetails]` keeps raw domain details for in-process tool and
-product logic while exposing four explicit views:
+`AgentToolResult[TDetails]` 保留了进程内工具和产品逻辑的原始领域细节，同时暴露了四个明确的视图：
 
-| View | Purpose |
+| 视图 | 设计目的 |
 | --- | --- |
-| transcript | durable `ToolResultMessage.details` and replay |
-| event | product-neutral Agent event serialization |
-| hook | extension/observer-safe metadata |
-| diagnostic preview | deterministic bounded logs, never durable state |
+| 会话记录 | 持久化 `ToolResultMessage.details` 与回放 |
+| 事件 | 产品无关 Agent 事件序列化 |
+| 钩子 | extension/observer - 安全元数据 |
+| 诊断预览 | 确定性边框日志，永远不要持久化状态 |
 
-Transcript, event, and hook projections are snapshotted independently on first
-access. Repeated serialization returns a fresh strict-JSON copy of that
-snapshot, so later mutation of raw details and stateful projector callbacks
-cannot change an already-observed wire payload. The result wrapper performs
-the snapshot copy even for independently implemented projector protocols, not
-only for the built-in projectors.
+Transcript，事件和钩子投影在第一次访问时独立地被快照。重复的序列化返回了快照的新鲜的严格 JSON 副本，所以后来对原始细节的变更和有状态投影器回调不能变更是已经观察到的传输载荷。结果包装器甚至为独立执行的投影器协议执行快照拷贝，而不仅仅是内置投影仪。
 
-Tools returning JSON-native details need no adapter. A tool returning a domain
-dataclass or another rich object must provide a projector at construction. A
-hook that replaces details must also provide the matching projector; otherwise
-the replacement uses the strict JSON default. Content-only hook changes retain
-the existing projector. Omitted hook details remain distinguishable from an
-explicit JSON null without exposing a sentinel through the public `details`
-field; copying and pickling preserve that distinction. Hook `is_error` and
-`terminate` overrides accept only exact built-in booleans or null. A composed
-hook pipeline recomputes `hook_details` whenever details or the projector
-changes, so later observers never receive a new raw result paired with a stale
-safe view.
+工具返回 JSON-native 细节不需要适配器。工具返回一个领域数据类或者另一个丰富的对象必须在构造时提供一个投影器。替换细节的钩子也必须提供匹配的投影器；否则，替换使用严格 JSON 默认。内容专用钩子变更保留现有的投影器。公开钩子的细节仍可区别于明确 JSON 的无效，而不通过公共 `details` 领域暴露一个哨兵；抄袭和腌制保持这种区别。钩子 `is_error` 和 `terminate` 的覆盖只接受精确的内置布尔或无效。一个编组的钩子处理流程每次细节或投影器变更时都会重算 `hook_details`，所以后来的观察者从没有收到新生的结果配对的过期安全视图。
 
-## Projection Timing And Failure
+## 投影时间和失败
 
-Partial tool updates snapshot and validate the event projection synchronously
-inside the update callback, before control returns to the tool. An invalid
-update is dropped and records
-`tool_output_update_projection_failed`; raw details are not emitted.
+部分工具更新快照，并在更新回调内验证事件投影同步，然后控制返回工具。丢弃无效的更新和记录 `tool_output_update_projection_failed`；原始细节不公布。
 
-Content snapshots validate both the strict JSON representation and the known
-`TextPart` / `ImagePart` field schema. A dataclass instance with an invalid
-runtime field type is a projection failure even when its encoded value belongs
-to the JSON algebra. Terminal `is_error` and `terminate` values also require
-exact built-in booleans before an event or message is emitted; no arbitrary
-truthiness is evaluated. A structured fallback forces an invalid `terminate`
-value to false and `is_error` to true, so the fallback itself remains encodable.
+内容快照既验证严格 JSON 表示法，又验证已知的 `TextPart`/`ImagePart` 字段模式。一个数据类的实例具有无效的运行时字段类型，即使其编码值属于 JSON 代数，也是投影失败。终端 `is_error` 和 `terminate` 值在事件或消息排放前还需要精确的内置布尔；不评估任意的真相。一个结构化的回退将一个无效的 `terminate` 值强制为假，`is_error` 为真，因此回退本身仍然可以编码。
 
-Final results validate any required hook view before the hook runs, then
-validate transcript and event views before the terminal event or transcript
-message is published. The terminal emit boundary enforces this invariant for
-executed tools and immediate preparation/validation failures alike. A failure
-becomes an error tool result with the stable code
-`tool_output_projection_failed` and JSON details containing `target`, `path`,
-and `valueType`. The raw unprojectable value is not copied into a journal,
-event payload, hook payload, or diagnostic record.
+最终结果在钩子运行前验证任何需要的钩子视图，然后在终态事件或会话记录消息发布前验证会话记录和事件视图。终端释放边界执行此不变量执行工具和即时 preparation/validation 失败。失败变为错误工具结果，其稳定码 `tool_output_projection_failed` 和 JSON 细节包含 `target`，`path` 和 `valueType`。原始的不可预测值不复制为日志，事件载荷，钩子载荷或诊断记录。
 
-Projector exceptions are an untrusted boundary too. Their target, path, and
-value-type metadata is validated and bounded before it can enter an error tool
-result or diagnostic record. An after-tool hook failure preserves the tool's
-existing `terminate` decision, so observability or extension failure cannot
-silently resume a run that the tool ended.
+投影器异常也是无人信任的边界。其目标路径和值型元数据在进入错误工具结果或诊断记录前经过验证和定界。后工具钩子失败保留了工具现有的 `terminate` 决定，因此可观察性或扩展失败不能默默恢复一个结束工具的运行。
 
-Projection callbacks are expected to be deterministic and side-effect free.
-The first-access snapshot prevents repeated downstream encoders from invoking
-them again for the same view.
+投影回调预计为确定性和副作用免费。第一存取快照防止重复的下游编码器再次为相同的视图使用它们。
 
-## AI, Harness, And Product Adoption
+## AI、Harness、与 Product 接入
 
-`ToolResultMessage.details` is a `JSONValue`, and the AI message codec validates
-it without compatibility coercion. Existing JSON transcripts remain readable;
-only attempts to write new non-JSON details now fail. The message also persists
-the opt-in `terminate` bit so live and replay presentation retain the same
-terminal status.
+`ToolResultMessage.details` 是 `JSONValue`，AI 消息编解码器在不进行兼容性强制的情况下验证。现有的 JSON 会话记录仍可读；只写新非 JSON 细节的尝试现在失败。消息也坚持了选入 `terminate` 比特的活性，回放呈现保留了相同的终态。
 
-Coding's transcript reader provides the narrow legacy exception for session
-files produced by the former writer: non-finite number tokens are preserved as
-their string spelling, unpaired surrogate code units are preserved as escaped
-text, and each affected line emits a `legacy_session_json_migrated` journal
-diagnostic. The source file is not rewritten implicitly. Harness journal parsing
-and every new append remain strict JSON. The syntax-only
-`parse_legacy_jsonl_line()` helper is explicit and opt-in; it returns legacy
-constants without assigning migration semantics, while Coding owns the value
-conversion and writes the migrated temporary line with the strict Foundation
-JSON dumper through the canonical Foundation contract.
+Coding 的会话记录读取器为前写入方制作的会话文件提供了狭义的旧版异常：非无限数字符号作为字符串拼写保存，未发售的代词码单元作为逃出文本保存，每个受影响的行发出一个 `legacy_session_json_migrated` 日志诊断。来源文件没有隐含地重写。Harness 日志解析和每个新附件仍为严格 JSON。只有语法的 `parse_legacy_jsonl_line()` 辅助函数是明确的，并选入；它在不指定迁移语义的情况下返回遗留常数，而 Coding 则拥有值转换，并通过规范 Foundation 契约使用严格的 Foundation JSON 倾销器来写入迁移的临时行。
 
-Harness journal codecs validate every encoded mapping before opening a durable
-write, reject non-standard constants and invalid strict values while reading,
-and always dump with `allow_nan=False`. Harness presentation projects a live
-result through its transcript view before calling a renderer and isolates the
-renderer from the result's content list. This makes live rendering and replay
-rendering consume the same result semantics.
+Harness 日志编解码器在打开持久化写前验证每个编码的映射，在读取时拒绝非标准常数和无效的严格值，并总是与 `allow_nan=False` 一起倾销。Harness 呈现在调用渲染器前通过它的会话记录视图投放一个实时结果，并将渲染器从结果的内容列表中隔离出来。这使得实时渲染和回放渲染消耗相同的结果语义。
 
-The explicit `loushang.harnesswork.integrations.agent_session` bridge serializes Agent messages
-with the AI codec, accepts an injected product message serializer for custom
-Agent messages, and serializes tool update/end results with the Agent event view. It
-strictly snapshots every payload before constructing a `WorkEvent`. In-memory
-and JSONL event logs enforce the same strict snapshot contract. Channel
-envelope encoding validates the complete wire object, while decoding uses
-exact schema types rather than `str()` or `int()` coercion. None of these
-boundaries retain `asdict()`, tuple, datetime, `__dict__`, or `repr()`
-fallbacks. The bridge is the documented dependency exception and is exposed
-lazily from the Work package root; importing Work or Channel protocol types
-does not load Agent or AI. Unrelated Work runtime modules remain independent of
-Agent.
+明晰的 `loushang.harnesswork.integrations.agent_session` 桥与 AI 编解码器的 Agent 消息序列化，接受自定义 Agent 消息的注入产品消息序列器，并与 Agent 事件视图的工具 update/end 结果序列化。它严格地说快照每载荷在建造 `WorkEvent` 之前。内存中和 JSONL 事件日志执行同样严格的快照契约。Channel 消息封装编码验证了完整的传输对象，而解码则使用精确的模式类型而非 `str()` 或 `int()` 强制。这些边界中没有一个保留 `asdict()`，Tuple，日期时间，`__dict__` 或 `repr()` 回落。该桥是文件记载的依赖异常，从 Work 包根目录中懒散地暴露出来；导入 Work 或 Channel 协议类型不会装入 Agent 或 AI。无关的 Work 运行时模块仍为 Agent 中的独立。
 
-Coding remains responsible for its session and transport schemas:
+Coding 仍对其会话和传输模式负责：
 
-- session entry codecs accept only strict JSON metadata;
-- `BranchSummaryDetails` has an explicit `readFiles` / `modifiedFiles`
-  projection before entering the session store;
-- context usage and HTML session stats explicitly project known dataclasses;
-- Coding event serialization consumes the Agent event view;
-- Coding error diagnostics consume projected event details rather than raw
-  tool details;
-- Coding RPC has a documented transport adapter for dataclasses, `Path`,
-  mappings, lists, and tuples, but rejects cycles, sets, arbitrary objects,
-  non-string keys, non-finite floats, `__dict__` discovery, and `repr()`
-  fallback. RPC input parsing rejects non-standard JSON constants before
-  command dispatch, and the Print JSON event sink enforces the same strict
-  output algebra.
+- 会话条目编解码器只接受严格 JSON 元数据；
+- `BranchSummaryDetails` 在进入会话存储前具有明显的 `readFiles`/`modifiedFiles` 投影；
+- 上下文使用量和 HTML 会话统计数据明确显示已知数据类别；
+- Coding 事件序列化消耗 Agent 事件视图；
+- Coding 错误诊断信息消耗了预测的事件细节，而不是原始的工具细节；
+- Coding RPC 有文献记载的传输适配器用于数据类，`Path`，映射，列表以及 Tuples，但拒绝循环，集，任意对象，非弦键，非无限浮标，`__dict__` 发现和 `repr()` 回退。RPC 输入解析拒绝命令分发之前的非标准 JSON 常数，Princess JSON 事件接收端执行相同的严格的输出代数。
 
-Product adapters still own tool-specific detail vocabulary, artifact meaning,
-event field names, RPC compatibility, terminal/web rendering, and decisions
-about which projection is appropriate for a product hook.
+Product 适配器仍然拥有工具具体细节词汇，交付物意义，事件字段名称，RPC 兼容性，terminal/web 渲染以及决策，其中投影适合一个产品钩子。
 
-## Non-Goals
+## 范围之外
 
-This core does not:
+此核心不为：
 
-- move product event or transcript schemas into Harness;
-- make Harness depend directly on AI;
-- serialize credentials or auth state;
-- infer domain semantics from arbitrary Python objects;
-- treat a log preview as a recoverable durable representation;
-- require every projection target to expose identical metadata.
+- 将产品事件或会话记录模式移动到 Harness 中；
+- 使 Harness 直接依赖于 AI；
+- 序列化凭据或认证状态；
+- 从任意 Python 对象推断领域语义；
+- 将日志预览作为可回收的持久化表示；
+- 要求每个投影目标曝光相同的元数据。

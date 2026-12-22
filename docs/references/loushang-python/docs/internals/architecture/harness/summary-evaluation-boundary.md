@@ -1,58 +1,41 @@
-# Summary Evaluation Boundary
+# 摘要评估
 
-> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/summary-evaluation-boundary.md)
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/summary-evaluation-boundary.md) · [译前摘编](https://github.com/chesterlincoln/loushang/blob/56a962d392b1cec9377d11419e1b65ee030e8490/docs/references/loushang-python/docs/internals/architecture/harness/summary-evaluation-boundary.md)（机器辅助翻译）
 
-## Purpose
+## 设计目的
 
-`loushang.harness.context` provides a profile-driven evaluator for structured
-summaries. It validates a summary's declared structure and captures resource
-evidence without assuming that the summary belongs to Coding, Research, PPT,
-Design, or any other Product.
+`loushang.harness.context` 为结构化摘要提供了配置驱动的评估器。它验证一个摘要的申报结构，并捕获资源证据，而不假设该摘要属于 Coding，Research，PPT，设计或任何其他 Product。
 
-## Harness Ownership
+## Harness 的职责
 
-Harness owns:
+Harness 负责：
 
-- `SummaryResourceOperationTag`, which maps a Product-selected XML-style block
-  tag to a neutral operation name;
-- the standard `read-files -> read` and `modified-files -> modified` mappings;
-- `SummaryResourceOperation` and `SummaryResourceOperations` evidence values;
-- extraction, required-phrase checks, structural validation, suite aggregation,
-  and JSON fixture loading;
-- per-case profile resolution for a fixture.
+- `SummaryResourceOperationTag`，将 Product 选定 XML-style 块标签映射为中性操作名称；
+- 标准 `read-files -> read` 和 `modified-files -> modified` 映射；
+- `SummaryResourceOperation` 和 `SummaryResourceOperations` 证据值；
+- 提取、所需字数检查、结构校验、套件汇总和 JSON 固定加载；
+- 用于固定的配置解析。
 
-The standard mappings are defaults, not Coding fields. A Product may select
-none of them or declare its own operations such as `cited`, `created`, or
-`reviewed` with its own tags.
+标准映射是默认值，而不是 Coding 字段。Product 可以不选择其中任何一种或者声明自己的操作，如 `cited`，`created`或者 `reviewed`，并带有自己的标签。
 
-`SummaryProfile.resource_operation_tags` is the composition point. Its tags
-are also ignored while checking Markdown section structure, so resource lists
-cannot accidentally become summary headings.
+`SummaryProfile.resource_operation_tags` 是装配点。它的标签在检查 Markdown 区段结构时也被忽略，因此资源列表不能意外成为摘要标题。
 
-## Product Ownership
+## 产品职责
 
-Products retain:
+产品保留：
 
-- prompt text, summary modes, required sections, placeholder policy, and
-  selected `SummaryProfile` values;
-- production summary serialization and any artifact `details` schema;
-- product fixtures and the profiles used to evaluate them;
-- product-specific semantic checks not expressible as generic resource
-  operations.
+- 提示词文本、摘要模式、所需章节、占位符策略和选定的 `SummaryProfile` 值；
+- 生产摘要序列化和任何交付物 `details` 模式；
+- 产品固定装置和用于评估这些装置的配置；
+- 产品特有语义检查不能作为通用资源操作。
 
-Coding's fixtures use the existing Harness evaluator with the Coding
-compaction and branch profiles.
+Coding 的固定装置使用现有的 Harness 评估器与 Coding 压缩和分支配置。
 
-## Contracts And Failure Semantics
+## 契约与失败语义
 
-- A fixture case supplies a `profile_id`, either on the case or as the fixture
-  default. The evaluator resolves every case independently.
-- An unknown or absent profile is a clear `ValueError`; no case silently falls
-  back to a Product default.
-- Unknown resource operation names are valid data. Extraction is driven only by
-  the selected profile's declared tags.
-- Evaluation is observational. It does not modify summaries, transcripts,
-  Product stores, or runtime state.
+- 固定箱提供 `profile_id`或者放在箱子上或者作为默认固定箱。评估器独立解决每个案件。
+- 不明或缺席的配置是明确的 `ValueError`；任何案子都无声无息地回到 Product 默认上。
+- 未知的资源操作名称是有效的数据。提取只由选定的配置所申报的标签驱动。
+- 评价是观察性的。它不修改摘要、会话记录、Product 存储或运行时状态。
 
-Harness context remains Product-neutral and does not import Coding or another
-Product to evaluate a summary.
+Harness 上下文仍为与 Product 无关，不使用导入 Coding 或另一个 Product 来评价一个摘要。
