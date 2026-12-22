@@ -42,13 +42,13 @@ Harness 消耗了已经发现的 `ExtensionDescriptor` 值。它不选择搜索�
 
 `ExtensionRuntime` 在 Product 装入，信任，并选定扩展后开始。它拥有标准扩展接口的机械装配：注册解析，分发路由，资源贡献执行，上下文工厂基于工具包装以及 diagnostic/visibility 投影。它的两个上下文工厂是明确的注入点：每扩展工厂支持发送钩子和工具，而可选资源工厂保留一个 Product 的资源刷新上下文语义。
 
-运行时没有 Product 会话状态，不解释模型选择，审批结果，UI 状态或 Agent 特有钩子结果。可选 Agent `ExtensionRunner` 配置只选择 Agent API，策略和加载器；产品注射活性运行时绑定和任意 Product 错误投影。它不得重新执行注册表快照，资源发现，通用 input/event 分发，命令完成，旗状态或扩展能见度序列化。
+运行时没有 Product 会话状态，不解释模型选择，审批结果，UI 状态或 Agent 特有钩子结果。可选 Agent `ExtensionRunner` 配置只选择 Agent API，策略和加载器；产品注入活性运行时绑定和任意 Product 错误投影。它不得重新执行注册表快照，资源发现，通用 input/event 分发，命令完成，旗状态或扩展能见度序列化。
 
 可选的 Agent 扩展配置拥有 `ExtensionInputRuntime`，`ExtensionAgentHookRuntime` 和 `ExtensionAgentEventRuntime`。其目标软件包为 `harness.extensions.agent`，分为 `input.py`，`hooks.py`和 `api.py`，`loader.py`，`policy.py`，`runner.py`，`input.py`，`hooks.py`和 `lifecycle.py`；删除原会话和 Coding 所属模块位置。它交付标准扩展原产输入，由有类型的 Agent context/tool 钩子组成，并在不导入 Product 的情况下观察 Agent 生命周期事实。
 
 配置是进程内集成边界型，不是事件总线型或插件型容器。钩子结果是唯一有文件记载的控制路径。生命周期回调是观测结果仅不创建第二个 `RuntimeEvent`，传输或外部进程 JSON 协议。配置得到一个注入的时钟，可用的 session/run/turn/tool 调用关联值因此生命周期回调是确定性并可归属。Product 仍然提供其运行时绑定工厂，会话 replacement/fork 语义，提供商实现，诊断信息措辞以及 transport/UI 投影。
 
-这些 Agent 扩展配置模块可能依赖于稳定的 Agent/AI 消息和工具值契约，因为它们运行一个实时的 Agent 会话。它们与中立的扩展核心是分开的：它们决不能是导入 Coding，Product，提供商执行，认证，模型解析或 UI 实现。它们也不是导入 `harness.session`；会话编组通过交付，准备输入，生命周期能力进入配置至有类型的端口。
+这些 Agent 扩展配置模块可能依赖于稳定的 Agent/AI 消息和工具值契约，因为它们运行一个实时的 Agent 会话。它们与中立的扩展核心是分开的：它们严禁导入 Coding，Product，提供商执行，认证，模型解析或 UI 实现。它们也不导入 `harness.session`；会话编组通过交付，准备输入，生命周期能力进入配置至有类型的端口。
 
 ## 策略注入
 
@@ -149,7 +149,7 @@ loushang.harness.extensions.agent
   -> stable public Agent/AI values + injected Harness ports
 ```
 
-直接在 `loushang.harness.extensions` 之下的中性模块不能是导入 Coding，Method，Work，TUI，AI，提供商，UI，Session 或者另一个 Product 软件包。可选的 `loushang.harness.extensions.agent` 配置是唯一的异常：它可能缩小导入的公 Agent/AI 值契约和 Harness Agent transcript/host 值，但永远不会 `harness.session`，Coding，Channel，Work，Method，TUI，提供商执行，认证，模型注册表或者一个 Product 软件包。`harness.extensions` 包根目录不得急于导入或将导出重新改为可选 Agent 配置。
+直接在 `loushang.harness.extensions` 之下的中性模块不得导入 Coding，Method，Work，TUI，AI，提供商，UI，Session 或者另一个 Product 软件包。可选的 `loushang.harness.extensions.agent` 配置是唯一的异常：它可能缩小导入的公 Agent/AI 值契约和 Harness Agent transcript/host 值，但永远不会 `harness.session`，Coding，Channel，Work，Method，TUI，提供商执行，认证，模型注册表或者一个 Product 软件包。`harness.extensions` 包根目录不得急于导入或将导出重新改为可选 Agent 配置。
 
 信任，审批和激活仍保留在这关系图之前：一个 Product 或 OEM 在 `ExtensionRuntime` 组成之前选择符合条件的扩展，Agent 配置从不绕过这个决策。如果 OEM 集成需要未来进程钩子适配器，则与这个有类型的进程内配置分离。
 

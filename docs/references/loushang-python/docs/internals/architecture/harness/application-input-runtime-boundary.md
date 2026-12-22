@@ -44,11 +44,11 @@ Coding 保存：
 
 Coding 的扩展消息控制器不再导入 `SessionManager` 或附加一个 ApplicationMessage 本身。
 
-可选 `harness.extensions.agent.input` 配置是这个运行时中的使用方，而不是第二个交付引擎。它接受已经常态化的有类型的扩展 application/user 输入并引用注入交付并准备队列端口。它没有导入 `harness.session`。Coding 的扩展适配器执行 Pi-兼容参数解析，在调用配置前选择有类型的交付模式。特别是，配置不接收原始的扩展字典，也不解析 `customType`，`deliverAs` 或 `triggerTurn`；这些是 Product 传输契约关注的问题。
+可选 `harness.extensions.agent.input` 配置是这个运行时中的使用方，而不是第二个交付引擎。它接受已经常态化的有类型的扩展 application/user 输入并引用注入交付并准备队列端口。它不导入 `harness.session`。Coding 的扩展适配器执行 Pi-兼容参数解析，在调用配置前选择有类型的交付模式。特别是，配置不接收原始的扩展字典，也不解析 `customType`，`deliverAs` 或 `triggerTurn`；这些是 Product 传输契约关注的问题。
 
 ## 依赖边界
 
-运行时导入只有 Harness 会话记录值，并注入端口。它没有导入 Coding，存储后端，扩展，Agent 执行，AI 提供方，认证，Work，Method 或呈现代码。
+运行时导入只有 Harness 会话记录值，并注入端口。它不导入 Coding，存储后端，扩展，Agent 执行，AI 提供方，认证，Work，Method 或呈现代码。
 
 ## 不涉及的范围
 

@@ -24,7 +24,7 @@
 - 估计的附属标志；
 - 已知的最新使用项的索引。
 
-Harness 只拥有记录。Coding 仍负责检查 `AgentMessage`，选择最后可信赖的助手用法，估计消息内容，并建造记录。因此，Harness 对这个迁移来说不是导入 `loushang.agent` 或 `loushang.ai`。
+Harness 只拥有记录。Coding 仍负责检查 `AgentMessage`，选择最后可信赖的助手用法，估计消息内容，并建造记录。因此，Harness 对这个迁移来说不导入 `loushang.agent` 或 `loushang.ai`。
 
 ## Coding 适配器
 
@@ -62,4 +62,4 @@ coding compaction and session adapters -> loushang.harness.context.budget
 coding message estimator              -> loushang.harness.context.usage
 ```
 
-两个 Harness 模块是独立标准库契约。它们不能是导入 Coding，方法，工作，TUI，AI，Agent 运行时，提供商或产品软件包。顶级 `loushang.harness.__all__` 中不加入上下文符号。
+两个 Harness 模块是独立标准库契约。它们不得导入 Coding，方法，工作，TUI，AI，Agent 运行时，提供商或产品软件包。顶级 `loushang.harness.__all__` 中不加入上下文符号。

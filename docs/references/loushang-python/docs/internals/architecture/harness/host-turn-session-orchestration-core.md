@@ -43,7 +43,7 @@ reload request
 
 释放边界围绕其不可逆的步骤进行分割。Product 在释放回调和 primary/before 之前无效回调运行，而旧会话仍然在流传，可能否决状态转换。在他们成功后，宿主在调用会话处置器之前就清除了当前的槽位。因此，处置者失败或取消在不重印可能已经部分或全部完成的对象的情况下进行传播；一个未承诺的候选项仍然被 `SessionOperationCoordinator` 卷回。
 
-`loushang.harness.session.SessionLifecycleRuntime` 是这两个原始人之上的更高层次的活跃会话配置。它供应常用的 new/restore/fork/import/dispose 事务并接受 Product store/hooks。它的默认 `ForkProfile` 只支持 `at`；Product 可以注入额外的叉位和一个解析器而不将 Product 会话记录语义注入 Harness。参见 [Session 生命周期 Runtime 边界](session-lifecycle-runtime-boundary.md)。
+`loushang.harness.session.SessionLifecycleRuntime` 是这两个原语之上的更高层次的活跃会话配置。它供应常用的 new/restore/fork/import/dispose 事务并接受 Product store/hooks。它的默认 `ForkProfile` 只支持 `at`；Product 可以注入额外的叉位和一个解析器而不将 Product 会话记录语义注入 Harness。参见 [Session 生命周期 Runtime 边界](session-lifecycle-runtime-boundary.md)。
 
 ## 产品职责
 

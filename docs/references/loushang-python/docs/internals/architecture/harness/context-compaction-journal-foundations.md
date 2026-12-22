@@ -50,7 +50,7 @@ Harness 只验证结构不变量：
 
 - ID 是非空的，在一个绑定内是独一无二的；
 - 令牌估计数与非负数整数正常化；
-- 一组中的物项是毗连的，在解剖学上是选定的或移除的；
+- 一组中的物项是毗连的，以原子方式是选定的或移除的；
 - 组优先是其项目的最大优先级，任何被钉住的项目都会将整个组钉住；
 - 优先级或后置性控制选择，但最后包装的绑定总是按原来源顺序排放；
 - 被绑定的团体从未被悄悄地清除。
@@ -72,7 +72,7 @@ Harness 不检查内容，也不决定哪些产品事实值得打针。后续结
 - 单靠内容超过预算时，明显溢出；
 - 不透明载荷没有隐含的截断。
 
-载荷的切变仅由注射的归约器或知道载荷模型的产品适配器进行。
+载荷的切变仅由注入的归约器或知道载荷模型的产品适配器进行。
 
 ## 压缩模型
 
@@ -95,7 +95,7 @@ class ContextReducer(Protocol, Generic[T]):
 
 `CompactionRequest` 搭载了目标预算，即简易制作战略所需的 `summary_reserve_tokens`，前一个摘要作为不透明上下文项，产品指令，溢出行为，中性取消信号传递给归约器，没有改变。`ReductionRequest` 包括选定的项目批次和 `max_output_tokens`。返回的概要项目报告了其实际估计值。
 
-在减少协调器重新包装摘要和保留分组后。如果结果仍然超过目标，则配置的行为是明确的：`report_overflow` 或 `raise`。协调器从未默不作声地放下钉子或新总结的内容来让断言通过。
+在减少协调器重新包装摘要和保留分组后。如果结果仍然超过目标，则配置的行为是明确的：`report_overflow` 或 `raise`。协调器绝不为通过断言而静默丢弃已固定或刚生成摘要的内容。
 
 ### 标准策略
 
@@ -172,11 +172,11 @@ class JournalHeaderCodec(Protocol, Generic[H]):
     def decode_header(self, value: Mapping[str, object]) -> H: ...
 ```
 
-JSONL 引擎收到一个可选的 `JournalHeaderCodec`；`None` 表示日志为无头。Harness JSON-value 正常化器支持 JSON scalars，映射和序列。它决不能默默地将带有持久化格式的 `repr()` 的任意对象序列化。不支持的值生成调用方所选择的有类型的错误或诊断。
+JSONL 引擎收到一个可选的 `JournalHeaderCodec`；`None` 表示日志为无头。Harness JSON-value 正常化器支持 JSON scalars，映射和序列。它决不能静默地将带有持久化格式的 `repr()` 的任意对象序列化。不支持的值生成调用方所选择的有类型的错误或诊断。
 
 [Agent Transcript 配置](agent-transcript-profile-boundary.md) 由 AI 基编解码器和 Agent 扩展注册表组成，用于共享记录。产品拥有领域——特制载荷和投影。HarnessWork 拥有 `WorkOperation`，`WorkEvent` 和 `EventLogEntry` 的编码。通用日志仍为消息和载荷语义的独立。
 
-Harness 可能会在别处导入稳定 `loushang.agent` 值原始人，但这个日志设计仍然是不透明，而不是导入 `loushang.ai`。
+Harness 可能会在别处导入稳定 `loushang.agent` 值原语，但这个日志设计仍然是不透明，而非导入 `loushang.ai`。
 
 ### JSONL 引擎
 
@@ -232,7 +232,7 @@ Coding 的 `SessionManager` 仍然为公众产品外观接口。它代表关系�
 
 ## 工作日志接入
 
-`loushang.harnesswork` 仍然是操作，事件，run/plan/step 投影，交付物 refs，交付提示和 Work 事件模式的负责方。它可能依赖于下 Harness 日志引擎；Harness 绝不能是导入 Work。
+`loushang.harnesswork` 仍然是操作，事件，run/plan/step 投影，交付物 refs，交付提示和 Work 事件模式的负责方。它可能依赖于下 Harness 日志引擎；Harness 严禁导入 Work。
 
 Work 采用应：
 

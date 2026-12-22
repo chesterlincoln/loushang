@@ -26,7 +26,7 @@ Coding 如果被要求保护一个最初挂载的由 Extension 负责的资源 P
 
 ## 注册职责归属
 
-每个被接纳的 Extension 有一个包含 Extension ID，稳定运行时 ID 和代次的 `RegistrationOwner`。`ExtensionGenerationRegistrations` 收集了准入和任何后来的 hook/API 变更过程中产生的准确的 `RegistrationLease` 值。准入使用一个设置的 `RegistrationScope`；后出版的变更用途承诺1 - 条目作用域。卸载按反向顺序处理作用域和负责方，在取消获胜前加入异步清理，从不删除属于另一个负责方的同名注册。
+每个被接纳的 Extension 有一个包含 Extension ID，稳定运行时 ID 和代次的 `RegistrationOwner`。`ExtensionGenerationRegistrations` 收集了准入和任何后来的 hook/API 变更过程中产生的准确的 `RegistrationLease` 值。准入使用一个设置的 `RegistrationScope`；后发布的变更用途承诺1 - 条目作用域。卸载按反向顺序处理作用域和负责方，在取消获胜前加入异步清理，从不删除属于另一个负责方的同名注册。
 
 工具和 Provider 注册表保留了它们的兼容性外观。实时代次路径使用精确的标识，隐形舞台层，分层的胜利者修复。`RegistrationScope.commit()` 在同步发布点激活了阶段租约；部分激活在错误逃逸前按反向顺序回滚。代次扫描的 Provider 去除是负责方扫描的墓碑层，而不是兼容外观层全局名称的调用去除；候选项回滚因此揭示了之前的获胜者。初始化工具兼容性条目只有在准确的 `ToolDefinition` 和来源来源信息匹配时才能被代次 1 采用。初始化冲突解析期间被拒绝的同名 Product 工具不被 Extension 运行时采用或反弹。Provider 动作从一个负责方在调用顺序中减小，包括阶段 register/register 和 unregister/register 序列。负责方扫描 Provider 墓碑暂时解开关联的来源扫描 API 适配器通过不透明 AI-owned 修复令牌，因此回滚完全恢复了两个接口。命令，钩子，旗帜，快捷键，渲染器和资源声明仍然是不可变 Extension 装配中的数据；发布换掉装配，而不是为每声明个代币创造活注册表代币。
 

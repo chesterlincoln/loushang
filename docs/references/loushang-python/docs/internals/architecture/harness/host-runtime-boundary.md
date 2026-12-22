@@ -33,11 +33,11 @@ product adapter
 
 `loushang.harness.runtime.execution.HostRuntime` 负责：
 
-- 法定宿主状态转换；
+- 合法的宿主状态转换；
 - 单活性运行强制执行；
 - 运行标识跟踪；
 - 状态基于闲置的通知，不将调用方推迟至前运行的结果或取消；
-- 委派到注射异步操作；
+- 委派到注入异步操作；
 - 中止请求和待发协调；
 - 由宿主负责的处置过程中的任务收尾；
 - 幂等的处置；
@@ -46,7 +46,7 @@ product adapter
 
 `defer_run_handle()` 返回 `HostTaskHandle` 一个推迟的运行。句柄暴露了它保留的 `run_id`，观测 `wait()` 语义和运行时路线取消，而没有暴露基础任务。它的 `wait()` 从服务员的取消掩护托管操作。`defer_run()` 继续将底部的 `asyncio.Task` 还原为已接受的兼容性调用方。
 
-注射车手仍然拥有实际的任务和取消机制。宿主 Runtime 不检查提示词，消息，模型，工具，诊断信息，工作计划，交付物或会话存储。
+注入的驱动器仍然拥有实际的任务和取消机制。宿主 Runtime 不检查提示词，消息，模型，工具，诊断信息，工作计划，交付物或会话存储。
 
 操作异常在宿主 Runtime 记录之后继续向产品调用方传播中性失败事件，并返回闲置状态。中止请求不发明新的错误契约：它将取消委托给驱动程序，操作授权完成后运行被中止的记录。
 
@@ -63,7 +63,7 @@ product adapter
 
 队列在它的载荷上是通用的。它不构建 AI 消息，剖析命令，运行预检策略，选择可见文本或将消息交付给 Agent。Coding 的队列控制器仍然是 Harness 台账中执行这些动作和 Agent 交付的镜像的适配器。
 
-`loushang.harness.runtime.turn.TurnInputQueue` 是台账与注射交付，通知并继轮次回调。`TurnOrchestrator` 拥有中性拦截，预检，活动运行队列，在运行，启动钩子之前，并授权执行命令。Coding 仍然供应每辆消息和策略回调。
+`loushang.harness.runtime.turn.TurnInputQueue` 是台账与注入交付，通知并继轮次回调。`TurnOrchestrator` 拥有中性拦截，预检，活动运行队列，在运行，启动钩子之前，并授权执行命令。Coding 仍然供应每辆消息和策略回调。
 
 ## 有序事件
 

@@ -40,7 +40,7 @@ Session，条目，工具调用，来源路径以及细节字段为不透明关�
 
 引擎保留了现有的排序，复制标识，时间戳，容量，查询优先，汇总计数，默认启动检查代码和消息以及 JSON-safe 指纹行为。它不自行发现或注册支票。
 
-核心引擎不是导入的制作人领域。资源生产商使用 `loushang.harness.resources.diagnostics.resource_diagnostic` 工厂将资源标识和来源信息放置在 `DiagnosticDraft.details` 映射内。Extension，会话以及不报告一个资源的运行时生产商直接创建 `DiagnosticDraft`。
+核心引擎不导入生产方的领域模块。资源生产方使用 `loushang.harness.resources.diagnostics.resource_diagnostic` 工厂将资源标识和来源信息放置在 `DiagnosticDraft.details` 映射内。Extension，会话以及不报告一个资源的运行时生产方直接创建 `DiagnosticDraft`。
 
 ## Coding 适配器
 
@@ -75,4 +75,4 @@ loushang.harness.diagnostics.observability_bridge -> loushang.foundation.observa
 loushang.harness.resources.diagnostics     -> loushang.harness.diagnostics.types
 ```
 
-诊断信息核心(`types` 和 `service`)不得使用导入 Coding，方法，工作，TUI，AI，Agent 运行时，提供商，可观测性或产品软件包。也绝不能是导入 `loushang.harness.resources`。`loushang.harness.diagnostics.observability_bridge` 是可选的适配器：它可能为导入可观测性，但不能为导入 Product。在顶层 `loushang.harness.__all__` 中不添加诊断符号；焦点诊断信息子包是规范公共负责方。
+诊断信息核心(`types` 和 `service`)不得使用导入 Coding，方法，工作，TUI，AI，Agent 运行时，提供商，可观测性或产品软件包。也严禁导入 `loushang.harness.resources`。`loushang.harness.diagnostics.observability_bridge` 是可选的适配器：它可以导入可观测性，但不得导入 Product。在顶层 `loushang.harness.__all__` 中不添加诊断符号；焦点诊断信息子包是规范公共负责方。

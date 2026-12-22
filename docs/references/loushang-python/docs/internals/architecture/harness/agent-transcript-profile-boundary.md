@@ -4,7 +4,7 @@
 
 ## 层和职责归属
 
-`loushang.harness.conversation` 仍然是中立的核心。它拥有通用的 `ConversationHeader`，`ConversationRecord[T]`，仓库，树，叉，回放，目录，检查点机制和压缩规划。它不能是导入 AI，Agent，Coding 或者另一个 Product 软件包。
+`loushang.harness.conversation` 仍然是中立的核心。它拥有通用的 `ConversationHeader`，`ConversationRecord[T]`，仓库，树，叉，回放，目录，检查点机制和压缩规划。它不得导入 AI，Agent，Coding 或者另一个 Product 软件包。
 
 `loushang.harness.transcript` 是该核心之上的可选配置。它拥有以 Agent 为后端的产品所要求的常见持久化含义：
 
@@ -42,7 +42,7 @@ JSONL 记录代表是：
 {"type":"record","kind":"agent.message","payloadVersion":1,"recordId":"...","parentId":null,"createdAt":"...","payload":{}}
 ```
 
-`ConversationHeader.version` 版本是 file/envelope 模式的缩写。`ConversationRecord.payload_version` 版本的一款唱片类型是载荷。后者必须是大于或等于一个的整数，而 `bool` 不是这个契约的整数。混合载荷版本可能发生在一个会话中。普通负载、重写或叉从不暗中升级载荷版本；迁移是一个明确的操作。
+`ConversationHeader.version` 版本是 file/envelope 模式的缩写。`ConversationRecord.payload_version` 版本的一种记录类型是载荷。后者必须是大于或等于一个的整数，而 `bool` 不是这个契约的整数。混合载荷版本可能发生在一个会话中。普通负载、重写或叉从不暗中升级载荷版本；迁移是一个明确的操作。
 
 消息封装元数据和 JSON-backed 载荷使用严格的 `loushang.foundation.json.JSONValue` 代数。
 

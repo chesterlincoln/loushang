@@ -50,4 +50,4 @@ Coding extension/session adapters
   -> Harness resources, tools, and channel ports
 ```
 
-`harness.extensions.context` 不是导入 Coding，一个 AI 提供商，Agent 运行时，Channel 实现或 UI 实现。产品通过 `ExtensionRuntimeBindings` 注入他们的能力，并在自己的边界上解释不透明值。
+`harness.extensions.context` 不导入 Coding，一个 AI 提供商，Agent 运行时，Channel 实现或 UI 实现。产品通过 `ExtensionRuntimeBindings` 注入他们的能力，并在自己的边界上解释不透明值。

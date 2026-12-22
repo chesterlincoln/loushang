@@ -6,7 +6,7 @@
 
 Harness 是跨产品执行基质。它拥有可重复使用的机制，契约，生命周期形状，并具有明显的压倒性平台默认值。Product 拥有领域语言，提示词，策略选择，呈现语义以及从用户意图或 Method 输出转换为 Product 操作。
 
-Harness 不是导入 Product 软件包或更高等级的 Product 运行时。特别是，Harness 不能依赖 `loushang.coding`，`loushang.harnesswork`，`loushang.work`，`loushang.method`，`loushang.channel`，`loushang.harnesstui` 或 Product UI 软件包。
+Harness 不导入 Product 软件包或更高等级的 Product 运行时。特别是，Harness 不能依赖 `loushang.coding`，`loushang.harnesswork`，`loushang.work`，`loushang.method`，`loushang.channel`，`loushang.harnesstui` 或 Product UI 软件包。
 
 ## 已实现的职责划分
 
@@ -39,11 +39,11 @@ Coding 保留了它的公共名义外观，精确的 Product 准入，query/Base
 | 职责 | 当前实现 |
 | --- | --- |
 | 计划依赖、闭合、顺序和校验 | `RuntimeCapabilityGraphPlanner` (`loushang.harness.capabilities`)，一个纯规划器 |
-| 以事务方式绑定最终节点，并使用绑定签名不变 | `RuntimeCapabilityGraphBinder`，中转 Provider 值和负责方作用域注册，以解剖方式发布成功的代次，并逆向退休替换节点 |
+| 以事务方式绑定最终节点，并使用绑定签名不变 | `RuntimeCapabilityGraphBinder`，中转 Provider 值和负责方作用域注册，以原子方式发布成功的代次，并逆向退休替换节点 |
 | 拥有已挂载的能力状态，代次和作用域租约的实时 | `RuntimeCapabilityGraphRuntime`，拥有一个 Product/runtime 关系图，并发行代次瞄准使用方面租约(非全局可变状态) |
 | 项目只读关系图快照，解释和影响路径 | `RuntimeCapabilityGraphProjector`，披露承诺的 `MountGraphSnapshot`，注册清单、解释和 dependency/impact 路径无活值 |
 
-`harness.workspace`，`harness.resources`和 `harness.session`(契约 v4)在单机由 Session 负责的关系图中以 `harness.model_input` 为生产载体。由 Coding 负责的能力，例如 `coding.lsp` 和 `coding.arch` 插座通过 Product - 被获准的配置，而不是成为顶级的关系图节点。
+`harness.workspace`，`harness.resources`和 `harness.session`(契约 v4)在单机由 Session 负责的关系图中以 `harness.model_input` 为生产载体。由 Coding 负责的能力（如 `coding.lsp` 和 `coding.arch`）通过 Product 准入的配置接入，不作为顶层图节点。
 
 键不变量：
 
@@ -95,10 +95,10 @@ Session 启动还配置了现有的资源加载器上的 Skill 发现：为附�
 兼容性外观保持稳定，而内部管道被分割成单向叶模块：
 
 - **资源加载器**：外观接口 → 软件包策略 + 快照处理流程 → 发现叶片(上下文，内置，临时，文件系统) → 描述符剖析；external/project/user 来源协调留在 `_loader_discovery`，解析从不离开导入发现或公众外观接口。
-- **Runtime 配置**：外观接口 → 类型 + 准入 + 解析 + 绑定 + 标准槽位；叶模块从来没有导入配置解析或外观接口。
+- **Runtime 配置**：外观接口 → 类型 + 准入 + 解析 + 绑定 + 标准槽位；叶模块从不导入配置解析或外观接口。
 - **Agent 设置**：管理器 → 有类型的设置补丁 + 模式编解码器，没有直接的依赖的场级序列器辅助函数。
 - **Workspace 图像载荷**：工作区改为工具和宿主提示词输入共享 `harness.tools.workspace.image_payload`(MIME，尺寸，base64，内含限制，尺寸调整准备)；使用方特定省略，呈现与每个调用方保留。
-- **工具执行**: 工具定义负责方 → 执行绑定；执行宿主使用私有结构定义端口而不是导入 `harness.tools.core`。
+- **工具执行**: 工具定义负责方 → 执行绑定；执行宿主使用私有结构定义端口而非导入 `harness.tools.core`。
 
 ## 可选的 Product 会话记录延续
 

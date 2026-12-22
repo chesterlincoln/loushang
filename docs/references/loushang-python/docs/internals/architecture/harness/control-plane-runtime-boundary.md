@@ -85,7 +85,7 @@ api.on(
 `ExtensionRouter` 在编译的计划上提供了四个产品无关操作：
 
 - `observe`：引用每路由并收集非 `None` 结果；
-- `first`：在注射谓词接受的第一个结果时停留；
+- `first`：在注入谓词接受的第一个结果时停留；
 - `reduce`：让一个注入的归约器将每个结果与不透明状态结合；
 - `intercept`：减少专业化，其归约器可能停止链条。
 
@@ -124,7 +124,7 @@ Harness 附表处理器包含处理器失败；Product 代码验证和解释 Pro
 - `on_error="skip"` 记录来源信息含诊断，引用运行时错误回调并持续；
 - `on_error="fail_chain"` 记录同为诊断，在引用回调后加高一个有类型的 `ExtensionRouteError`；
 - 取消异常不转换为诊断信息；
-- 无效的 Product 结果由注射的 Product 归约器报告，而不是通用的 Harness 路由报告。
+- 无效的 Product 结果由注入的 Product 归约器报告，而不是通用的 Harness 路由报告。
 
 运行时错误回调是最佳的：回调失败不能轮次 `skip` 路由进入失败的链条。对于 `fail_chain`，路由器总是从原来的处理器错误中提升 `ExtensionRouteError` 链。路由器捕获 `Exception`，而不是 `BaseException`，所以取消，进程退出，键盘中断则保持正常的传播。
 
