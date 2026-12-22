@@ -44,7 +44,7 @@ loushang.harness.multiagent       loushang.harness.workspace.git
               no import in either direction
 ```
 
-`harness.workspace.git` 绝不能是导入 `harness.multiagent`。它的请求可能携带一个不透明 `owner_ref`，但从不携带 `AgentRef`，Agent-型，审批，CLI 或 TUI。Coding 的 `CodingGitWorktreeLeasePort` 仍然是适配器，将一个被获准的 `WorkspaceLeaseRequest` 转换为下 Git 机制。
+`harness.workspace.git` 严禁导入 `harness.multiagent`。它的请求可能携带一个不透明 `owner_ref`，但从不携带 `AgentRef`，Agent-型，审批，CLI 或 TUI。Coding 的 `CodingGitWorktreeLeasePort` 仍然是适配器，将一个被获准的 `WorkspaceLeaseRequest` 转换为下 Git 机制。
 
 共享的 Git 层拥有安全性不变量和结构化的结果。Coding 拥有一个操作是否被允许，它可能瞄准的地方，审批是如何获得的以及冲突是如何呈现的。`harness.multiagent` 从不解析一个 Git 补丁或执行应用，合并，提交，推或分支删除。
 
@@ -111,7 +111,7 @@ any live state -> missing | needs_inspection
 
 ### 轮次交付物
 
-子项回合在终态事实被承诺之前，同时实现它的终态载荷，同时执行定界捕捉。预期超时或 Git 捕获失败离开工作区记录为 `needs_inspection`，保留工作树并用它的 `workspace_ref` 和空 `artifact_refs` 返回 `WorkspaceLeaseSnapshot`；它不升入或替换已完成的模型结果。会话驾驶员通过快照进入 `SubagentRoundResult`，然后提交进入终态事实。编程错误和破损的内部不变量可能仍然会响亮的失败。清理仍然严格在终端提交之后。
+子项回合在终态事实被承诺之前，同时实现它的终态载荷，同时执行定界捕捉。预期超时或 Git 捕获失败离开工作区记录为 `needs_inspection`，保留工作树并用它的 `workspace_ref` 和空 `artifact_refs` 返回 `WorkspaceLeaseSnapshot`；它不升入或替换已完成的模型结果。会话驱动器通过快照进入 `SubagentRoundResult`，然后提交进入终态事实。编程错误和破损的内部不变量可能仍然会响亮的失败。清理仍然严格在终端提交之后。
 
 每轮为独立。后续变更的工作区产生一个新的按内容寻址交付物，而不是从早先的完成通知中变换引用。
 
@@ -124,7 +124,7 @@ git add -A -- .
 git diff --cached --binary --full-index --no-ext-diff --no-renames <base_oid>
 ```
 
-一个单独的 NUL-delimited 清单记录触摸到路径。补丁和清单字节被持久地写成散列。不可变交付物描述符装有 `patch_digest`，`manifest_digest`，`base_oid` 和仓库标识；其规范摘要为不透明 `artifact_ref`。描述符，补丁和清单在引用进入 `WorkspaceLeaseSnapshot` 之前在解剖上发布。内部 Git 命令禁用导出和钩子和运行通过已有的绑定的执行服务。Git 路径输出使用带有 `surrogateescape` 的 UTF-8，保存包含任意非 NUL 字节的 POSIX 文件名，而不是将成功的模型回合转换成解码失败。
+一个单独的 NUL-delimited 清单记录触摸到路径。补丁和清单字节被持久地写成散列。不可变交付物描述符装有 `patch_digest`，`manifest_digest`，`base_oid` 和仓库标识；其规范摘要为不透明 `artifact_ref`。描述符，补丁和清单在引用进入 `WorkspaceLeaseSnapshot` 之前以原子方式发布。内部 Git 命令禁用导出和钩子和运行通过已有的绑定的执行服务。Git 路径输出使用带有 `surrogateescape` 的 UTF-8，保存包含任意非 NUL 字节的 POSIX 文件名，而不是将成功的模型回合转换成解码失败。
 
 `WorkspaceLeaseSnapshot` 收益不透明 `artifact_refs`。Coding 停止使用可变值 `git-branch:` 作为其变更标识；过渡性通用 `change_set_ref` 字段不包含新的 Coding Git 路径。
 
@@ -139,7 +139,7 @@ apply(plan) -> GitApplyResult
 discard(workspace_ref) -> GitDiscardResult
 ```
 
-所要求的目标首先与装有仓库的根目录实现正常化；从嵌入的目录运行 CLI 无法使 Git 默默忽略根目录级补丁路径。`GitApplyPlan` 绑定：
+所要求的目标首先与装有仓库的根目录实现正常化；从嵌入的目录运行 CLI 无法使 Git 静默忽略根目录级补丁路径。`GitApplyPlan` 绑定：
 
 ```text
 catalog revision
@@ -153,7 +153,7 @@ touched paths
 
 规划重排描述符，补丁和清单，验证每条绑定的标识，并拒绝路径越狱，仓库不匹配，交付物腐败，并在一个触摸的路径上进行舞台，未舞台或未跟踪到的目标变更。非重叠的肮脏目标路径可能仍然存在。
 
-Product 审批之后，应用获得一个仓库宽跨进程锁，重新验证完整的计划，重复 `git apply --check`，并且使用严格的 `git apply`，没有 `--index`，`--3way` 或 `--reject`。因此，预期的冲突在写入之前就失败了。契约不包含声明文件系统跨功率损失的事务性，也不包含忽略锁的外部进程。
+Product 审批之后，应用获得一个仓库宽跨进程锁，重新验证完整的计划，重复 `git apply --check`，并且使用严格的 `git apply`，没有 `--index`，`--3way` 或 `--reject`。因此，预期的冲突在写入之前就失败了。契约不包含声明文件系统断电时的事务性，也不包含忽略锁的外部进程。
 
 指纹哈希值 Git 的二进制文件级和未分级的 diffs，状态元数据以及路径，模式，目标以及每个无标记的未跟踪的文件的内容。因此，改变一个已经肮脏的文件的内容，即使它的瓷质状态标签没有变化，也会使一个已经批准的计划无效。
 

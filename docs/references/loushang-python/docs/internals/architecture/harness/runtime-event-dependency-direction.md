@@ -33,9 +33,9 @@ transcript ----------> events
 
 ## 已执行边界
 
-- `events` 不能是导入 `runtime`，`transcript`，`session` 或者 `host`。
-- `transcript` 绝不能是导入 `session` 或 `host`。
-- `session` 绝不能是导入 `host`。
+- `events` 不得导入 `runtime`，`transcript`，`session` 或者 `host`。
+- `transcript` 严禁导入 `session` 或 `host`。
+- `session` 严禁导入 `host`。
 - 兼容性重制导出绝不能重制一个反向边缘。
 - `tests/architecture/test_import_boundaries.py` 计算出跨越顶层 Harness 负责方的紧密连接组件。它包括普通的导入，`TYPE_CHECKING` 下的导入以及字面的模块目标在 `_EXPORT_MODULES` 中。
 

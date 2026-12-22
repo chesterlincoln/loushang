@@ -39,12 +39,12 @@ Product tasks
 
 `ModeAction`，`ModeAdapter`，`ModeConfig`，`ModeState`和 `dispatch_mode_action` 是 Harness 宿主契约。Coding 保留了模式选择和 Product 装配，但没有兼容性定义。
 
-Coding CLI 解决了通过 `ProductHostStreams` 注射或进程 stdio，并在通用关闭回退中使用 `dispose_product_host(runtime, session)`。它的 `--mode`，`--tui`，`--render-tool-events`和命令旗仍然是 Coding 语法：Channel 刻意供应没有通用的 CLI parser。
+Coding CLI 解决了通过 `ProductHostStreams` 注入或进程 stdio，并在通用关闭回退中使用 `dispose_product_host(runtime, session)`。它的 `--mode`，`--tui`，`--render-tool-events`和命令旗仍然是 Coding 语法：Channel 刻意供应没有通用的 CLI parser。
 
 `ChannelHost` 为 Channel 消息封装 JSONL 输入使用 `ProductHostRuntime`。`harness.host.rpc.RpcHost` 对单独的 Product 命令传输使用相同的输入运行时和任务跟踪器。RPC 事件和诊断词汇仍然注入 Product 投影；命令路由，响应分帧，扩展 UI 关联和背景任务排水没有 Coding 兼容性负责方。
 
 ## 依赖规则
 
-`harness.host.product_host` 可能只依赖于 Python 标准库及其同级模块 stdout 保护机制。它决不能是导入 Work，Channel，Agent，AI，Coding，Method 或 TUI 软件包。
+`harness.host.product_host` 可能只依赖于 Python 标准库及其同级模块 stdout 保护机制。它严禁导入 Work，Channel，Agent，AI，Coding，Method 或 TUI 软件包。
 
 运行时不得获取套接字，HTTP，WebSockets，认证，能力谈判，持久化订阅，replay/outbox 存储，会话创建，模型选择，UI 对话框或通用 RPC 命令模式。

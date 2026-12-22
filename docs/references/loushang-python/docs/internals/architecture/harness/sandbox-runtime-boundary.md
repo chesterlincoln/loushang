@@ -37,7 +37,7 @@ loushang.harness.session composition
   -> both packages
 ```
 
-`workspace.exec` 绝不能是导入 `sandbox`。Sandbox 执行一个 `ExecBackend`，session/runtime 装配将实现注入 `ExecService`。
+`workspace.exec` 严禁导入 `sandbox`。Sandbox 执行一个 `ExecBackend`，session/runtime 装配将实现注入 `ExecService`。
 
 " 服务 " 一词描述一个具有状态的对象，作用域职责归属和清理。它不需要独立安装的背景进程。未来的守护进程客户端可能在不改变调用方的情况下执行相同的协议。
 
@@ -136,7 +136,7 @@ materialize ExecRequest
   -> publish result and audit facts
 ```
 
-审批只能在管理下的上限和 Product 的上限内批准请求扩大的作用域。它没有关闭一个需要的沙箱。反之，沙箱不能使破坏性、出版性、敏感信息 -- -- 含蓄性或特殊意图安全；这些关卡仍然是策略关注的问题。
+审批只能在管理下的上限和 Product 的上限内批准请求扩大的作用域。它没有关闭一个需要的沙箱。反之，沙箱不能使破坏性、发布性、敏感信息 -- -- 含蓄性或特殊意图安全；这些关卡仍然是策略关注的问题。
 
 开放后的核查不是第二个策略引擎。它证实动作快照没有改变，作用域实际上执行已经授权的权限配置。Sandbox 代码执行结构路径，作用域和后端能力校验；它不分类语义意图。
 
@@ -283,7 +283,7 @@ class HostEnvironmentProbe(Protocol):
 
 Harness 目前没有一台通用的宿主环境探测器。现有代码提供了有用的模式：
 
-- `harness.tools.workspace.external_tools` 已经接受确定性二进制文件选择注射的 `platform_name` 和架构；
+- `harness.tools.workspace.external_tools` 已经接受确定性二进制文件选择注入的 `platform_name` 和架构；
 - 几个文件系统模块在小辅助函数后面隔离其 Windows 检查；
 - 原生 TUI 拥有更丰富的终端环境检测，包括 WSL，但模型也包含终端特有事实。
 

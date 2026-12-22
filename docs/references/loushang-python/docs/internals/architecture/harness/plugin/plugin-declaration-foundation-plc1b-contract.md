@@ -48,7 +48,7 @@ PLC1B 引擎上限是这个版本的一部分：一个声明文档最多为 4,19
 这个边界是由精确的 import/call 边缘冻结的，而不是由解码器名称的 heuristic 冻结。协调器将字节内侵隔离在一个私有 `_read_and_decode_document(handle: VerifiedRevisionHandle, locator)` 方法中。方法中正好包含一个 `handle.open_file(locator)`，一个从返回的流读取和一个直接 `PluginDeclarationDocumentCodec.decode_bytes(verified_bytes)` 调用；它不接受读取器或解码器回调，也不产生其他调用。`decode_bytes` 为无状态 class/static 模式编解码器入口。协调器存储 no 编解码器实例或编解码器值属性，所以没有构建器注入，实例重新绑定，属性或动态覆盖扩展接口。协调器直接且无别名导入，编解码器来自 `resources.plugins.declarations`，`VerifiedRevisionHandle` 来自 `resources.plugins.revisions`；输入的名称都不可能反弹。协调器模块不允许使用导入通配符，因为其导出的名称可以影子精确的边界绑定。
 ## 精确 PLC1B 传输记录
 
-下面的所有对象字段都准确无误。所分类的清单必须已经按输入的顺序排列；解码器不会默默地重排传输字节。
+下面的所有对象字段都准确无误。所分类的清单必须已经按输入的顺序排列；解码器不会静默地重排传输字节。
 
 ### `PluginDeclarationSource` v1
 
@@ -180,7 +180,7 @@ V2 移除了冗余的 v1 `configurationFingerprint`：领域包装的 `reservati
 
 一个内部 `plugin_authoring.capability_requirement` 编解码器拥有共享的契约距离和要求传输映射。能力提供方和目录使用方编解码器是其中的同级模块客户端；既不存在导入，也不存在第二个工具特有或命令特有要求 parser。
 
-两种贡献类型都需要 `contributionExecutionModel: "data_only"` 和一个空的 `requestedAuthorities` 列表。目录 identity/revision，项目 IDs 和要求只是严格的数据。载荷包含没有激活选择，资源定位器，工具 schema/handler，命令回调，Provider，准入，注册表，服务袋，关系图，Session，可执行文件符号，软件包摘要或配置指纹。Product 选择拥有激活。PLC1B-3 是目录引用仅；未来的负责方批准的可执行文件或文件支持定义需要单独版本的负责方模式，并且不能通过这些字段走私。单独的 `resource_item` 可能持有来源字节，但不会薄荷工具或命令标识。
+两种贡献类型都需要 `contributionExecutionModel: "data_only"` 和一个空的 `requestedAuthorities` 列表。目录 identity/revision，项目 IDs 和要求只是严格的数据。载荷包含没有激活选择，资源定位器，工具 schema/handler，命令回调，Provider，准入，注册表，服务袋，关系图，Session，可执行文件符号，软件包摘要或配置指纹。Product 选择拥有激活。PLC1B-3 是目录引用仅；未来的负责方批准的可执行文件或文件支持定义需要单独版本的负责方模式，并且不能通过这些字段走私。单独的 `resource_item` 可能持有来源字节，但不会签发工具或命令标识。
 
 ### `PluginDeclarationDocument` v1
 
@@ -265,7 +265,7 @@ sourceGroupFingerprint
 sourceGroupId
 ```
 
-`kind` 是 `"document_decoded"`；`evidenceVersion` 和 `documentSchemaVersion` 是等于 `1` 的非布尔整数；每个 `*Digest` 或 `*Fingerprint` 字段都是小写 SHA-256；`preflightUseId` 是 48 小写十六进制字符；和 `sourceGroupId` 为小写 SHA-256。宿主通过 `VerifiedRevisionHandle.open_file()` 读取规范字节并验证完整的闭合后构造了这个记录。其软件包、来源、闭合组，并使用与索赔组精确匹配的字段；它们不是由解码器独立提供的。
+`kind` 是 `"document_decoded"`；`evidenceVersion` 和 `documentSchemaVersion` 是等于 `1` 的非布尔整数；每个 `*Digest` 或 `*Fingerprint` 字段都是小写 SHA-256；`preflightUseId` 是 48 小写十六进制字符；和 `sourceGroupId` 为小写 SHA-256。宿主通过 `VerifiedRevisionHandle.open_file()` 读取规范字节并验证完整的闭合后构造了这个记录。其软件包、来源、闭合组，并使用与声明组精确匹配的字段；它们不是由解码器独立提供的。
 
 未来的 `in_process_evaluated` 臂除了两个文件字段外，使用相同的常见字段，并额外包含一个准确的 `PluginExecutionConsumptionReceipt`。其 `kind` 为 `"in_process_evaluated"`。PLC1B 为失败时拒绝操作路由识别标签，但不能构造或接受这一臂；PLC3 在添加可执行文件入侵之前冻结并执行其剩余的持久化审计字段。
 
@@ -283,7 +283,7 @@ evidenceFingerprint
 
 这些投入在机械上可以从候选项的软件包 ref 中回收，精确声明和精确证据。Plugin/Product/scope/dependency 标识已经以声明或 `sourceGroupFingerprint` 为过渡约束，并且没有复制到无法重建的对等字段。因为证据包含 `preflightUseId` 和 `sourceGroupId`，证据从被中止或过期接受的尝试不能在以后成为候选项。候选项 dataclass/projection 号文件没有主题、决策、执行使用或回执字段；PLC1B 加无候选项传输编解码器。
 
-候选项构建是私有的到解析器最终敲定，并在散列前执行所有这些不变量：软件包 ref 内容摘要等于证据 `packageContentDigest`；证据是为同一索赔的 SourceGroup/attempt/reservation 闭合和准确核实的批次创建的；声明指纹是批次经过验证的声明集的成员；和候选项 `sourceGroupFingerprint` 只能从证据中得出，而不是对等的调用方值。负责方准入收到此可信任的进程本地投影；任何公共架构工都不得将软件包 A，声明 A 和证据 B 结合。
+候选项构建是私有的到解析器最终敲定，并在散列前执行所有这些不变量：软件包 ref 内容摘要等于证据 `packageContentDigest`；证据是为同一声明的 SourceGroup/attempt/reservation 闭合和准确核实的批次创建的；声明指纹是批次经过验证的声明集的成员；和候选项 `sourceGroupFingerprint` 只能从证据中得出，而不是对等的调用方值。负责方准入收到此可信任的进程本地投影；任何公共架构工都不得将软件包 A，声明 A 和证据 B 结合。
 
 ## 精确指纹输入
 
@@ -383,7 +383,7 @@ evidenceFingerprint
 
 PLC1B 引入了纯数据的 `PluginPreflightContextV1`，精确的 `contextVersion: 1`，非空字符串 `productId`，`scopeId`和 `policyRevision`，加上 `instanceRevisionRefs`：一个 Plugin ID-sorted 非空的 Tuple，精确的 `PluginInstanceRevisionRef` 值。Product 装配输入为每个选定的 Plugin ID 配备了精确的1名裁判员，没有额外的裁判员；重复 Plugin IDs，实例 IDs 或 refs 失败时拒绝操作。确切的分类键是 `(pluginId, instanceId, revision)`。PLC1B 验证了完整的一对一覆盖，没有发明或坚持这些值。PLC2 做出相同的标识持久化，并拥有它的生命周期而不改变其意义或指纹。
 
-`PluginSelectionPlanV2` 是唯一传入 `preflight()` 的 Product 决定权。其冻结的进程本地数据类有 `planVersion: 2`，`context`，`selectedPluginIds`，`selectedContributions`，`sourceTrustSnapshots`，`effectiveConfigurationSet` 和 `allowedAuthorityCeiling` 的准确性。Plugin IDs 和决定权上限被排序为独特的非空弦拖曳；贡献项严格来说是 `(pluginId, contributionId)` -- -- 各种确切的参考。它拥有的完全是一个上下文而不是对等 `productId`/`scopeId`/策略参数。`PluginSourceTrustSnapshotV1` 有 `trustSnapshotVersion: 1`，`pluginId`，`packageSourceIdentity`，`sourceTrustClass`，`sourceTrustPolicyRevision` 和布尔 `trusted`；它必须精确匹配已出版的绑定并完全覆盖所选集。只有 `trusted: true` 才能达到 `pending_approval` 或 `accepted`；未信任的来源是决策查找之前的 `rejected`。要求的权限是完整来源闭合的排序结合，必须是排序的 Product 上限的一个子集，两个列表都被绑定在 group/Subject 指纹中。计划缺少，额外或重复的 refs，信任快照或有效的配置条目被拒绝。出版的软件包和绑定也组成了 Plugin ID 独一对一的映射，并精确覆盖计划。SourceProposals 是严格独特的，由 `(pluginId, sourceDescriptorFingerprint)` 进行排序；一个 package/source 键无法拆分或重复。
+`PluginSelectionPlanV2` 是唯一传入 `preflight()` 的 Product 决定权。其冻结的进程本地数据类有 `planVersion: 2`，`context`，`selectedPluginIds`，`selectedContributions`，`sourceTrustSnapshots`，`effectiveConfigurationSet` 和 `allowedAuthorityCeiling` 的准确性。Plugin IDs 和决定权上限被排序为独特的非空弦拖曳；贡献项严格来说是 `(pluginId, contributionId)` -- -- 各种确切的参考。它拥有的完全是一个上下文而不是对等 `productId`/`scopeId`/策略参数。`PluginSourceTrustSnapshotV1` 有 `trustSnapshotVersion: 1`，`pluginId`，`packageSourceIdentity`，`sourceTrustClass`，`sourceTrustPolicyRevision` 和布尔 `trusted`；它必须精确匹配已发布的绑定并完全覆盖所选集。只有 `trusted: true` 才能达到 `pending_approval` 或 `accepted`；未信任的来源是决策查找之前的 `rejected`。要求的权限是完整来源闭合的排序结合，必须是排序的 Product 上限的一个子集，两个列表都被绑定在 group/Subject 指纹中。计划缺少，额外或重复的 refs，信任快照或有效的配置条目被拒绝。发布的软件包和绑定也组成了 Plugin ID 独一对一的映射，并精确覆盖计划。SourceProposals 是严格独特的，由 `(pluginId, sourceDescriptorFingerprint)` 进行排序；一个 package/source 键无法拆分或重复。
 
 Product 配置负责方执行所有默认值，OEM/Product 的超载，删除，灵敏分类以及预检之前的敏感信息解析策略。PLC1B 只接收到已解冻的 `PluginEffectiveConfigurationSetV1`，与 `configurationSetVersion: 1` 和 `entries` 完全一致。每个条目都有 `configuration`，`contributionId` 和 `pluginId`；条目由 `(pluginId, contributionId)` 严格排序，并准确覆盖计划中每一个拟议来源保留的闭合的结合。对于每个 SourceProposal/SourceGroup，PLC1B 项目，来源的完全保留闭合中的条目准确，并从本地排序的投影中计算 `configurationMapFingerprint`。没有计划全球配置指纹，一个组可能不会哈希值或者保留另一个组的条目。因此，只更改 B 配置组并不改变变更组 A 的配置指纹，组指纹，主体或审批查找键，除非 A 和 B 是相同的来源闭合。PLC1B 验证和哈希值这些投影；它没有覆盖、删除、合并或敏感分类算法，不接受对等 `overlays` 参数。敏感信息值从未输入此映射。在任何筑巢深度，一个包含 `$secretRef` 的对象必须只包含该键，其值是精确标记的引用 `{"$secretRef":{"authorityClass":...,"providerId":...,"referenceId":..., "rotationEpoch":...,"secretReferenceVersion":1}}`，其中前三个值是非空字符串，而 `rotationEpoch` 是非负非布尔整数。PLC1B 拒绝标记错误的引用，但不能推断普通的 JSON 字符串是否敏感。Product 配置负责方在构建 Set 之前必须拒绝模式敏感的路径的原始值；PLC1B 集成固定图证明，负责方移交，而 PLC1B 固定图证明只有标签结构，而解析的敏感信息没有到达它的输入，摘要或诊断。
 
@@ -416,7 +416,7 @@ Product 配置负责方执行所有默认值，OEM/Product 的超载，删除，
 - 准确的尝试绑定的 SourceGroups；与
 - 仅含 `sourceGroupId` 和 `sourceGroupFingerprint` 引用的单用途保留。
 
-被接受的 SourceGroup 完全拥有其 `data_only` 或 `execution_preflight` 关卡。稳定组指纹不包括尝试非 ce；ID，证据，批次和候选项组将尝试绑定。最终化要求每个证据 `preflightUseId` 和 `sourceGroupId` 都要匹配当前的 ACTIVE_OPEN 令牌，在解剖学上标记这些证据使用终端。错配失败 `plugin_declaration_evidence_attempt_mismatch`。
+被接受的 SourceGroup 完全拥有其 `data_only` 或 `execution_preflight` 关卡。稳定组指纹不包括尝试非 ce；ID，证据，批次和候选项组将尝试绑定。最终化要求每个证据 `preflightUseId` 和 `sourceGroupId` 都要匹配当前的 ACTIVE_OPEN 令牌，以原子方式标记这些证据使用终端。错配失败 `plugin_declaration_evidence_attempt_mismatch`。
 
 ## 合计声明和终端协议
 
@@ -454,7 +454,7 @@ abort or expire:
   only when in_flight == 0, complete closing state to its terminal
 ```
 
-PLC1B 进程文档按序分组，但使用这个相同的声明接口。PLC3 可以添加并发可执行文件组，而无需添加第二个状态负责方。关闭开始后，一个后结果会被丢弃给发布，并记录为诊断信息，而它的执行单位仍然必须确认物理退出，并结算自己的声明。取消请求不是完成：一个取消抗工作进程延迟终端；孤立的工作进程只有在确认进程终止后才能确认。更接近它不能减少。`now >= expiresAt` 过期；在平等边缘完成的决赛无法获胜。通过共享的通用 `ACTIVE` 状态关闭并最终确定永远不竞态：只有 `ACTIVE_OPEN` 是状态转换中任何一个的法律前身。最终的 CAS 失败者摧毁其私有舞台候选项，并返回已经终端诊断；没有候选项在获胜的 CAS 之前逃脱。
+PLC1B 进程文档按序分组，但使用这个相同的声明接口。PLC3 可以添加并发可执行文件组，而无需添加第二个状态负责方。关闭开始后，一个后结果会被丢弃给发布，并记录为诊断信息，而它的执行单位仍然必须确认物理退出，并结算自己的声明。取消请求不是完成：一个取消抗工作进程延迟终端；孤立的工作进程只有在确认进程终止后才能确认。更接近它不能减少。`now >= expiresAt` 过期；在平等边缘完成的决赛无法获胜。通过共享的通用 `ACTIVE` 状态关闭并最终确定永远不竞态：只有 `ACTIVE_OPEN` 是状态转换中任何一个的合法前置状态。最终的 CAS 失败者摧毁其私有舞台候选项，并返回已经终端诊断；没有候选项在获胜的 CAS 之前逃脱。
 
 在 CAS 之前的每一终端操作样品；在截止时间时或之后它必须请求 `CLOSING_EXPIRE`，所以迟到的手动中止不能遮盖到期。在截止时间之前，第一个成功关闭的 CAS 修正了中止对到期的原因。关闭可以帮助完成，并屏蔽调用方取消：后终端调用方 join/help 关闭相同，直到所有声明结算和终端墓碑安装完毕。协调器在屏蔽的 `finally` 中也是请求 abort/expiry，但进程负责方收割者是权威，如果取消发生在验收之后和协调器移交之前或者如果内部的句柄被丢弃。在总和锁保持时，不执行审批回调。
 

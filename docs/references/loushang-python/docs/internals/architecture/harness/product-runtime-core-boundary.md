@@ -25,7 +25,7 @@ loushang.harness.session -> loushang.agent -> loushang.ai
 - `loushang.agent.json_codec.AgentMessageJsonCodec` 与产品注册定制消息编解码器组成 AI 消息；
 - `loushang.agent.tool_output.ToolOutputProjector` 拥有生工具结果投影进入会话记录，事件，钩子和诊断预览视图。
 
-AI 不包含导入 Agent，Harness 或 Product。Agent 不为导入 Harness 或 Product。Harness 不为导入 AI 或 Product。
+AI 不包含导入 Agent，Harness 或 Product。Agent 不导入 Harness 或 Product。Harness 不导入 AI 或 Product。
 
 ## Harness Runtime 职责归属
 

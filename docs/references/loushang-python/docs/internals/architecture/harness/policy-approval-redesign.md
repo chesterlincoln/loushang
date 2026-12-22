@@ -162,11 +162,11 @@ workspace: <current workspace>
 scope: session
 ```
 
-补助金也涵盖 `pytest tests/b.py`，但不涵盖 `uv publish` 或工作区以外的一个进程。
+授权项也涵盖 `pytest tests/b.py`，但不涵盖 `uv publish` 或工作区以外的一个进程。
 
 与安全有关的参数仍然是配对者的一部分：
 
-| Action 个家庭 | 参数保留在补助金中 |
+| Action 个类别 | 参数保留在授权项中 |
 |---|---|
 | tests/format/lint | 标识，工作区，内装配置 |
 | Git 读取/本地操作 | 仓库和允许的子命令家族 |
@@ -235,7 +235,7 @@ Coding 回放套房必须包括代表会话，其中包含：
 - 格式化器、测试和类型检查；
 - 本地 Git 检查和提交准备检查；
 - 一个破坏性动作；
-- 一个出版动作。
+- 一个发布动作。
 
 标准配置：
 
@@ -253,7 +253,7 @@ Coding 回放套房必须包括代表会话，其中包含：
 1. **每个有效执行有一个规范动作快照.**
 2. **审批.** 无法推翻受损害和受管理的否认
 3. **子项获得的权力不能超过其授权范围。**
-4. **补助金由执行主体、动作配对者、资源作用域、生命周期和决定权发放。**
+4. **授权项由执行主体、动作配对者、资源作用域、生命周期和决定权发放。**
 5. **动作已执行的必须与批准的动作相符。**
 6. **待决审批最多有一个接受终端解析.**
 7. **过期，重复的，未经认证的或不匹配的解析没有副作用.**
@@ -279,7 +279,7 @@ Coding 回放套房必须包括代表会话，其中包含：
 | **有效执行配置** | 一个执行尝试的非扩宽决定权冻结 | `EffectiveExecutionProfile` (`loushang.harness.authorization`) | 权限配置 |
 | **审批权限快照** | 请求、会话授权项中的读取模型项，保留规则 | `ApprovalPermissionsSnapshot` (`loushang.harness.approval.grants`) | 权限配置 |
 | **授权项提案** | 拟议，尚未印发会话作用域决定权，附在请求上 | `ApprovalGrantProposal` (`loushang.harness.approval.requests`) | 授权项 |
-| **授权项** | 已发行会话作用域决定权存储，供预先授权 | `ApprovalGrant` (`loushang.harness.approval.grants`) | 提案补助金 |
+| **授权项** | 已发行会话作用域决定权存储，供预先授权 | `ApprovalGrant` (`loushang.harness.approval.grants`) | 提案授权项 |
 
 将类型名称与这些术语对齐的公用类型重命名被故意推迟：已执行的契约是兼容性基线，任何重命名都必须在第二次 Product 使用方修改契约后跟随弃用策略。
 
@@ -326,7 +326,7 @@ class ActionRequest:
     fingerprint: str
 ```
 
-`action_id` 识别逻辑提案。`revision` 任何与安全有关的输入变更的递增。每个实际运行在事件流中也得到一个不同的执行尝试 ID。一次许可授权项与一个动作修订版本挂钩，由一个执行尝试消耗；重试不要默默地重复使用它。
+`action_id` 识别逻辑提案。`revision` 任何与安全有关的输入变更的递增。每个实际运行在事件流中也得到一个不同的执行尝试 ID。一次许可授权项与一个动作修订版本挂钩，由一个执行尝试消耗；重试不要静默地重复使用它。
 
 `ActionKind` 可扩展但名称空格：
 
@@ -407,7 +407,7 @@ class PermissionProfile:
     mcp: McpPermissions
 ```
 
-这个配置是最大有效决定权传递给执行的。策略可能会缩小范围。审批可在适用的最高限额内选择补助金。任何决策都不得将其扩大至超出管理范围，Product，父级授权限制或执行器限制。
+这个配置是最大有效决定权传递给执行的。策略可能会缩小范围。审批可在适用的最高限额内选择授权项。任何决策都不得将其扩大至超出管理范围，Product，父级授权限制或执行器限制。
 
 `harness.authorization.EffectiveExecutionProfile` 搭载了目前可执行的文件系统根目录和网络决定权，与请求的配置与其上限相交，将当前的 Policy/Approval 决策，项目调整为 `SandboxScopeRequest`。敏感信息过滤、特权和外部副作用权限仍留在授权交付批中；在其网关迁移前，不得声称其为沙箱强制执行。
 
@@ -464,13 +464,13 @@ session policy and grants     ephemeral
 action grant                  one-shot
 ```
 
-对于在同一个法律决定权上竞争的行为规则：
+对于在同一个合法决策权限上竞争的行为规则：
 
 ```text
 deny > require_approval > allow
 ```
 
-用户可能总是缩小决定权。内容项目不能默默地给予自己更多的决定权。一个扩展只在扩展注册的信任和能力消息封装范围内贡献规则。
+用户可能总是缩小决定权。内容项目不能静默地给予自己更多的决定权。一个扩展只在扩展注册的信任和能力消息封装范围内贡献规则。
 
 ### 8.3 模式
 
@@ -658,11 +658,11 @@ Coding 的恢复权限请求绑定了确切的目标 Session/leaf，祖先，计
 
 恢复可以将原生 `EffectiveExecutionProfile` 附加于其确切确认请求。授权负责方的 `execution_profile_expansion_codes` 比较 readable/writable 根目录，否定子树和网络排名。缺少的基线显然不明。比较以每个字段的 64 根目录为界，只是数据：一个历史基线或空差不能证明一个活主体，策略或审批。
 
-Coding 的原生审批请求带有可审查的当前作用域数据和一个指纹，与 16 KiB 绑定的扩展码。重排需要一个与确认的作用域匹配的明确提供的作用域流，然后检查相同的原解析器的确认。选择或修改作用域无法借用事实。Current actor/Policy 生产商和副作用收尾仍然是单独的强制关卡。
+Coding 的原生审批请求带有可审查的当前作用域数据和一个指纹，与 16 KiB 绑定的扩展码。重排需要一个与确认的作用域匹配的明确提供的作用域流，然后检查相同的原解析器的确认。选择或修改作用域无法借用事实。Current actor/Policy 生产方和副作用收尾仍然是单独的强制关卡。
 
 最初的 `ScopeBoundProcessLauncher.execution_profile_ceiling` 将其冻结的网关上限暴露为读数据。这不是进程启动授权项，也不是 OS 的证据限制。特别是，一个残疾的 Sandbox 的 ExecService 可能没有执行配置，而原来的进程网关仍然有一个管理下的上限；使用方必须分别检查正确的负责方和 Sandbox 状态。
 
-恢复也可以将当前值原生策略配置绑定在这个准确的请求上。`PolicyEngine.configuration_fingerprint` 观测到有序的原生规则输入，每个字段最多有 256 规则，16 KiB 编码数据。`PermissionProfilePolicyEvaluator.configuration_fingerprint` 包括实时 requested/effective 配置和上限加上选定的原生规则输入。默认 Workspace 策略选择从最初的设置负责方读取了管理的规则，用于观测结果和评价；已存在的选择，从而拒绝新配置的荣誉。注射自定义策略工厂保留了现有的评价契约，需要自己的观测结果条目。
+恢复也可以将当前值原生策略配置绑定在这个准确的请求上。`PolicyEngine.configuration_fingerprint` 观测到有序的原生规则输入，每个字段最多有 256 规则，16 KiB 编码数据。`PermissionProfilePolicyEvaluator.configuration_fingerprint` 包括实时 requested/effective 配置和上限加上选定的原生规则输入。默认 Workspace 策略选择从最初的设置负责方读取了管理的规则，用于观测结果和评价；已存在的选择，从而拒绝新配置的荣誉。注入自定义策略工厂保留了现有的评价契约，需要自己的观测结果条目。
 
 与策略绑定的确认要求重新验证时明确提供流原生策略。原审批负责方将重建的精确请求与其保留事实进行比较，包括变更在等待确认时。此指纹是一个配置依赖，而不是执行主体准入，策略判决，可执行文件编码标识或外部副作用收尾。在执行之前仍然需要这些负责方检查。
 
@@ -785,7 +785,7 @@ Coding 可以绑定进程和工作区沙箱隔离。PPT 可能约束 file/export
 
 ## 13. 事件与审计
 
-授权出版产品无关事件：
+授权发布产品无关事件：
 
 ```text
 authorization.policy_evaluated
@@ -896,7 +896,7 @@ running
 4. 过期无效的请求；
 5. 以修订版本和指纹拒绝过期客户端响应。
 
-非交互式守护进程默认值未解决的审批拒绝或持久化根据 Work 配置等待；它从来没有默默地自动发音。
+非交互式守护进程默认值未解决的审批拒绝或持久化根据 Work 配置等待；它从来没有静默地自动发音。
 
 ### 14.6 MCP
 

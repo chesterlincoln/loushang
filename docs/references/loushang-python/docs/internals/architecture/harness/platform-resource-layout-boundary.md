@@ -134,7 +134,7 @@ OEM/deployment 层可以超越 Harness 平台根目录和 Product 策略而不�
 
 以上私有模块为实现负责方，而非额外的公共 APIs。使用方通过公众资源外观接口. 继续导入 `ResourceLoader`，`ResourceLoaderProfile` 和 `ProfiledResourceLoader`。
 
-Harness 软件包物化需要注射来源策略评估器，在不提供时安全拒绝物化。Coding 注入其现有的 `PackageSecurityPolicy`，保留 HTTPS/trust 行为而不将产品风险默认值移动到 Harness 中。
+Harness 软件包物化需要注入来源策略评估器，在不提供时安全拒绝物化。Coding 注入其现有的 `PackageSecurityPolicy`，保留 HTTPS/trust 行为而不将产品风险默认值移动到 Harness 中。
 
 ## 安全边界
 

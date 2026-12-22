@@ -54,4 +54,4 @@ loushang.harness.resources.diagnostics
   -> loushang.harness.diagnostics.types
 ```
 
-资源模块不能是导入 Coding，方法，工作，TUI，AI，提供商或产品软件包。诊断信息核心绝不能是导入资源。来源信息或诊断符号没有加入到顶层的 `loushang.harness.__all__` 中。
+资源模块不得导入 Coding，方法，工作，TUI，AI，提供商或产品软件包。诊断信息核心严禁导入资源。来源信息或诊断符号没有加入到顶层的 `loushang.harness.__all__` 中。

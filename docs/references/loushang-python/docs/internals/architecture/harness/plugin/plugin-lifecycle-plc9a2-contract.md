@@ -18,7 +18,7 @@
 
 `PackageProductLifecycleMode` 冻结推出状态(`legacy`，`dark`，`enforced`)。`PackageProductLifecycleInventoryPort` 拥有更新目标并检查投影。每个目标参照器是其原始来源中的 SHA-256 标识；`PackageProductUpdateCheckRequestV1` 通过真实的存货调用. 保存操作关联，入口来源信息和规范作用域。检查名称来源于该参考文献和失败细节崩溃到一个稳定的通用代码。`PackageProductLifecycleExecutionBinding` 将生命周期负责方和事务负责方绑在装配上，每个调用。
 
-传输和 Session 层导入只为契约。Product 激活模块可能依赖于被接受的 PLC9B 路由器和纪元准入负责方。它可能不是导入遗留的物化器，设置，配置，CLI/RPC 传输或具体 filesystem/process 负责方。公共 `loushang.plugin` 作者命名空间不使用导出 A2 应用程序或负责方类型。
+传输和 Session 层导入只为契约。Product 激活模块可能依赖于被接受的 PLC9B 路由器和纪元准入负责方。它可能不导入遗留的物化器，设置，配置，CLI/RPC 传输或具体 filesystem/process 负责方。公共 `loushang.plugin` 作者命名空间不使用导出 A2 应用程序或负责方类型。
 
 准确迁移的调用关系图是：
 
