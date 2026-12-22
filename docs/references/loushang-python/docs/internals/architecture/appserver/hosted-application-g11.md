@@ -4,7 +4,7 @@
 
 ## 结果与边界
 
-G11 引入了第一个有用的托管应用语义，不添加外部的监听器或更改默认 Product 路径。通过 `AppClient` 契约到进程内 AppService 明确构建的 Harnesstui 托管 Mux 配置会谈。AppService 坐标被命名为 MuxSpaces 和由 Product 负责的托管会话。一个 Coding 适配器在公共 Harness Session 控制之上显示 Product 边缘。
+G11 引入基础托管应用行为，保留默认 Product 路径且不增加外部监听器。显式构造的 Harnesstui Hosted Mux Profile 通过 `AppClient` 契约与进程内的 AppService 通信。AppService 协调具名 MuxSpace 及由 Product 管理的托管 Session。Coding 适配器展示了如何通过公共 Harness Session 控制接口接入 Product。
 
 ```text
 explicit Harnesstui Hosted Mux Profile
@@ -17,7 +17,7 @@ explicit Harnesstui Hosted Mux Profile
 default Coding TUI / Harnesstui Embedded Profile -> unchanged Current path
 ```
 
-G11 不是一个 AppServer 运行时。`loushang.appserver.protocol` 拥有不可变客户端安全值和严格的编解码器，但没有套接字，连接，监听器，认证，分帧，字节缓冲区或进程生命周期。`InProcessAppClient` 是语义学的适配器，不序列化它的调用。
+G11 不是一个 AppServer 运行时。`loushang.appserver.protocol` 拥有不可变客户端安全值和严格的编解码器，但没有套接字，连接，监听器，认证，分帧，字节缓冲区或进程生命周期。`InProcessAppClient` 是语义的适配器，不序列化它的调用。
 
 G11 不为普通的会话激活 G10 Hosting 金丝雀，也不取代 G9.3 `RETAIN` 决策。它确立了语义应用程序，单独审查的 G12 前台 AppHost 和本地 IPC 适配器可能晚点传输。
 
@@ -30,19 +30,19 @@ G11 不为普通的会话激活 G10 Hosting 金丝雀，也不取代 G9.3 `RETAI
 | `G11-R3-IDENTITY-DOMAINS` | Product，连续性，Session，MuxSpace，成员，附着，请求，事件，交互，游标，修订版本和控制器代次仍然是不同的验证域。mux 名称是选择器，从不路径。|
 | `G11-R4-PRODUCT-NEUTRAL-SERVICE` | AppService 只依赖 AppServer protocol/structural 端口，并注入托管会话端口。它的导入没有 Product，Harness，AppHost，Hosting，Harnesstui 或 TUI 实现。|
 | `G11-R5-AGGREGATE-ISOLATION` | 成员关系变更序列化每 MuxSpace。整个 Product Session I/O 之间没有进程全局锁，也没有转弯。独立 MuxSpaces 和会话仍为并发。|
-| `G11-R6-ATTACH-BARRIER` | 附加返回每个成员一个稳定的成员关系修订版本+一个权威 snapshot/cursor 对，然后在相应的游标之后只交付事件。并发成员关系变更生成一个有类型的重试，从不混合修订版本。|
+| `G11-R6-ATTACH-BARRIER` | 附加返回每个成员一个稳定的成员关系修订版本+一个权威 snapshot/cursor 对，然后在相应的游标之后只交付事件。并发成员关系变更生成一个带类型的重试，从不混合修订版本。|
 | `G11-R7-BOUNDED-DELIVERY` | 每个附着拥有一个有界限的逻辑邮箱。临界溢出值为附着落后，需要新鲜的快照；它不能屏蔽 Product 事件来源或另一个附着。|
-| `G11-R8-LIFECYCLE` | 解析器仅关闭附着交付和介绍者决定权。成员去除和 Session 关闭是单独的操作。Mux 关闭在拥有的会话之前结算附着。关闭是边界，幂等的和取消安全。|
+| `G11-R8-LIFECYCLE` | 分离只终止本次附着的投递并收回展示方的权限。移除成员和关闭 Session 是两个独立操作。关闭 mux 时先结束附着，再关闭其管理的 Session。关闭须有时限、幂等且可安全取消。 |
 | `G11-R9-PRODUCT-EDGE` | Coding 适配器使用公共 Harness Session 控制器加上不可变公共 AppHost Session 消息封装和明文 Product 标识。其投影客户端安全 snapshots/events，并曝光无 model/provider，定位器，工具实现，路径，凭据或生异常。|
 | `G11-R10-PRESENTATION-ISOLATION` | Harnesstui 只拥有窗口选择，草稿，焦点，滚动状态，reducer/controller 行为和渲染投影。AppService 没有 TUI 状态；界面组件不执行服务或套接字 I/O。|
 | `G11-R11-COMPATIBILITY` | Session 标识消息封装号和作用域事实号由 Product 解析器号保存。G11 测试 create/resume 选择用于 cwd 和 user-home 候选项，但不能使跨进程重新开始或降级声明。|
-| `G11-R12-NO-AUTHORITY-EXPANSION` | 过 G11 给予 AppServer 监听器，IPC，守护进程，Hosting 服务控制器，A0.5 启动器，默认负责方变更，Current 删除，多客户端收购或 AppHost 空难后实时轮次恢复。|
+| `G11-R12-NO-AUTHORITY-EXPANSION` | 通过 G11 并不意味着支持 AppServer 监听、IPC、守护进程、Hosting 服务控制器、A0.5 启动器、更改默认负责方、删除 Current、多客户端接管，或在 AppHost 崩溃后恢复进行中的轮次。 |
 
 ## 构成部分职责归属
 
 | 组件 | 负责的事项 | 不得负责 |
 | --- | --- | --- |
-| `loushang.appserver.protocol` | 客户端安全值，版本，有类型的错误，严格 JSON 编解码器和模式固定 | 服务分发，Product 对象，listener/framing，生命周期 |
+| `loushang.appserver.protocol` | 客户端安全值，版本，带类型的错误，严格 JSON 编解码器和模式固定 | 服务分发，Product 对象，listener/framing，生命周期 |
 | `loushang.appserver.client` | 传输仅中性 AppClient 协议 | 套接字，重试，AppService 实现，Product 解析，呈现 |
 | `loushang.appservice` | MuxSpace 注册表，每集协调，Session 负责方，逻辑 attachments/mailboxes，附加屏障 | 传输连接，Product 策略，AppHost 或 OS 进程生命周期，UI 状态 |
 | `loushang.appservice.client` | 进程内 AppClient 语义适配器在一个注入的 AppService 上 | 序列化、监听器/分帧、Product 解析、呈现 |
@@ -91,7 +91,7 @@ G11 支持明确 `create`，`list`，`read`，`attach`，`detach`，`close`，`m
 - 失败的成员开放在返回前补偿未公布的句柄。
 - 注册表，MuxSpace 和逻辑附着 admission/settlement 变更在一个原子提交中；Product 回调和拥有的句柄在锁之外结算。
 - Product 回调和客户端回调在保持一个注册表或集合锁时从未被引用。
-- 职责归属采用后取消在重新提出之前完成赔偿；不完整的清理是稳定的有类型的服务错误。
+- 职责归属采用后取消在重新提出之前完成赔偿；不完整的清理是稳定的带类型的服务错误。
 - Raw Product 异常被映射到稳定的错误码。路径，载荷，环境，凭据，提示词，模型输出和异常字符串在服务错误值中缺失。
 
 ## 威胁模型

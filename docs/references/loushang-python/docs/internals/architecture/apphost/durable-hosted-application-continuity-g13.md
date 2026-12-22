@@ -4,7 +4,7 @@
 
 ## 预期结果与基本边界
 
-G13 使得 G12 应用程序状态在自有的进程消失后可以重建。一个明确选择的应用程序标识获得一个独有的连续性存储租约，坚持想要的命名-MuxSpace 和托管 Session 成员关系状态，并且可以通过通过当前的 AppHost 目录和规范 Session 标识负责方恢复每 Session，重建一个新鲜的 AppService。
+G13 使 G12 应用在所属进程退出后仍可重建状态。显式选定一个应用标识后，应用以该标识取得连续性存储的独占租约，持久化具名 MuxSpace 及其托管 Session 的期望成员关系。重建时，通过当前 AppHost 目录和负责规范 Session 标识的组件逐一恢复所有 Session，构建新的 AppService。
 
 ```text
 trusted composition root
@@ -27,25 +27,25 @@ G13 是真实背景部署被接受之前所需的连续性内核。它证明了�
 
 | ID | 要求 |
 | --- | --- |
-| `G13-R1-EXPLICIT-CONTINUITY` | 连续性需要精确的有类型的激活，经过验证的应用程序标识，被注入的被接纳的存储 root/store 以及新鲜的不透明负责方时代。导入，省略，环境，当前目录，家园发现坚持记录，AppClient 创建，配置发现无法激活。|
+| `G13-R1-EXPLICIT-CONTINUITY` | 连续性需要精确的带类型的激活，经过验证的应用程序标识，被注入的被接纳的存储 root/store 以及新鲜的不透明负责方时代。导入，省略，环境，当前目录，家园发现坚持记录，AppClient 创建，配置发现无法激活。|
 | `G13-R2-ONE-WRITER-LEASE` | 完全一个实时的存储租约可能会变更一个应用程序记录。存储通过标识和负责方时代应用程序为运行时生命周期和隔离标记每 load/commit 持有 OS-released 独家锁。记录或 PID 绝不是实时的负责方的证明。|
 | `G13-R3-DURABLE-SEMANTIC-STATE` | 记录只包含应用程序标识，Product 标识，记录修订版本，MuxSpace identities/names/revisions/order 以及正常化的托管会话 identity/title/scope 事实。附着，光标，控制器代次，瞬态错误和运行时对象被排除在外。|
 | `G13-R4-COMMIT-BEFORE-PUBLISH` | Create/close MuxSpace 和 open/close 成员阶段1在发布相应的实时变更或成功之前，通过预期修订版本完成下一个记录和提交阶段。冲突或存储失败变更无可见实时状态；采用的 Product Session 得到补偿。|
-| `G13-R5-CANONICAL-RECOVERY` | 恢复使用 `SessionOpenSpecV1`，承诺的 Session 标识和调用注入的 Product 解析器则达到 AppHost 规范恢复。它从不生成路径，直接打开一个定位器，重复使用一个恒定的 Product 代次或者在恢复无法使用时生成一个替换的 Session。|
-| `G13-R6-ATOMIC-REHYDRATION` | 一个回收的 AppService 仍然未公布，直到所有记录结构被验证，每个 Session 负责方被采用，标识被检查，完整的 MuxSpace 关系图被组装。调用方在第一个副作用之前拥有一个已发布的恢复尝试负责方；任何失败保留持久化记录，并在该负责方上精确地限定可重试的清理债务。|
+| `G13-R5-CANONICAL-RECOVERY` | 恢复使用 `SessionOpenSpecV1`，提交的 Session 标识和调用注入的 Product 解析器则达到 AppHost 规范恢复。它从不生成路径，直接打开一个定位器，重复使用一个恒定的 Product 代次或者在恢复无法使用时生成一个替换的 Session。|
+| `G13-R6-ATOMIC-REHYDRATION` | 一个回收的 AppService 仍然未公布，直到所有记录结构被验证，每个 Session 负责方被采用，标识被检查，完整的 MuxSpace 关系图被组装。调用方在第一个副作用之前拥有一个已发布的恢复尝试负责方；任何失败保留持久化记录，并在该负责方上精确地限定可重试的待清理事项。|
 | `G13-R7-FRESH-LIVE-EPOCH` | 附着，控制器代次，邮箱，订阅，交付光标，交互和进行中操作总是在恢复之后新鲜的。过期启动前附着决定权无法变更新的运行时。|
 | `G13-R8-SESSION-TRUTH` | G13 声明恢复只用于协调元数据和规范 Session 重新打开。Product/Harness 存储决定会话记录和 Session 恢复。主动轮次，工具，队列输入和审批结果没有声称在坠机中存活。|
 | `G13-R9-MULTI-RECORD-ISOLATION` | 一个存储根目录可能包含数个独立的按键应用程序记录，但每个运行时会打开一个键，并完全承认一个 Product ID。没有引入全球实时应用程序管理器，跨产品 MuxSpace 或默认 Product 回退。|
 | `G13-R10-ORDERED-SETTLEMENT` | 关闭隔离标记 application/AppService 准入，关闭实时服务 → AppHost → Product 负责方使用 G12 命令，然后释放连续性租约，同时保留记录重新开始。明确停用是一个单独的操作，它结算活负责方，比较和-wap 删除记录，然后释放租约。失败的先决条件保留了确切的债务；第二个应用程序实例无法提前获取键。|
-| `G13-R11-BOUNDED-PRIVATE-STORAGE` | 具体 JSON 存储得到一个精确的根目录，创建私有状态交付物，使用边界严格的解码和原子替换，fsyncs 承诺内容，只暴露安全错误码，并且从未解决 cwd，home 或环境本身。腐败或不相容的记录失败时拒绝操作，并且不是隐含的覆写。|
-| `G13-R12-NO-AUTHORITY-EXPANSION` | 通过 G13 给予 AppServer connection/listener/IPC，网络认证，Hosting process/service 控制，已分离的 OS 进程，安装托管路由，默认 profile/owner 变更，Current 删除，多客户端收购，实时轮次崩溃恢复或机器重启可用性声明。|
+| `G13-R11-BOUNDED-PRIVATE-STORAGE` | 具体 JSON 存储得到一个精确的根目录，创建私有状态交付物，使用边界严格的解码和原子替换，fsyncs 提交内容，只暴露安全错误码，并且从未解决 cwd，home 或环境本身。腐败或不相容的记录失败时拒绝操作，并且不是隐含的覆写。|
+| `G13-R12-NO-AUTHORITY-EXPANSION` | 通过 G13 并不意味着支持 AppServer 连接、监听或 IPC、网络认证、Hosting 进程或服务控制、脱离运行的 OS 进程、已安装的托管路由、修改默认配置或负责方、删除 Current、多客户端接管、崩溃后恢复进行中的 Turn，或机器重启后仍可用。 |
 
 ## 系统与组件边界
 
 | 组件 | 负责的事项 | 不得负责 |
 | --- | --- | --- |
-| `loushang.appservice.continuity` | 不可变期望值状态值，严格的编解码器，store/lease 端口，准确的根目录 JSON 适配器和记录列出 | Product 代次、Session 存储、AppHost 路由、process/service 记录、附着或 UI |
-| `loushang.appservice.runtime` | 选项提交打印协调之前，全或全恢复，进程本地实时 MuxSpace/Session 负责方 | 路径发现、文件锁机制、Product 查找、进程连续性或传输 |
+| `loushang.appservice.continuity` | 不可变的期望状态值、严格的编解码器、存储与租约端口、限定到指定根目录的 JSON 适配器和记录列举 | Product 代次、Session 存储、AppHost 路由、进程或服务记录、附着或 UI |
+| `loushang.appservice.runtime` | 选项提交打印协调之前，全有或全无的恢复，进程本地实时 MuxSpace/Session 负责方 | 路径发现、文件锁机制、Product 查找、进程连续性或传输 |
 | `loushang.apphost.continuity` 和私有 `integrations._continuity_preparation` 可选 G13 边 | 连续性激活，发布目录 preparation/recovery 尝试，共享固定尝试控制，租约生命周期和依赖排序收尾 | 记录模式、Product 恢复策略、Hosting、监听器或呈现 |
 | Product 集成边 | 当前 Product 代次准入 + 规范恢复实现 | 通用连续性模式，max 策略，存储路径解析或守护进程控制 |
 | Product/Harness Session 负责方 | 会话记录，Blob，Session 和执行恢复真理 | MuxSpace/应用注册表或存储租约 |
@@ -114,10 +114,10 @@ G13 中没有单独的持久化 Session 表，因为每个支持的活托管会�
 3. 获得租约持有的非阻塞 OS 咨询锁，直至关闭；
 4. 最多装入一个严格的记录并验证其应用键；
 5. 提交仅当 `expected_revision` 与当前记录匹配时；
-6. 写一个相同的目录私有临时，刷新缓冲区和 fsyncs 它，以原子方式取代记录，然后在支持的地方将目录合成；与
+6. 在同一目录写入私有临时文件，刷新缓冲区并对文件执行 fsync，原子替换记录，然后在平台支持时对目录执行 fsync。
 7. 保留不兼容或腐败的记录，不变。
 
-实时互斥由 OS 锁保证，进程退出时自动释放。锁文件内容不承担互斥职责。锁交付物型机车可能仍保留。并联根目录，记录，锁和临时目标失败时拒绝操作。适配器从未通过公共错误打印根目录或嵌入异常文本。
+操作系统锁保证实时互斥，进程退出时自动释放。锁文件可以保留，其内容不代表锁仍被持有。根目录、记录、锁或临时目标只要是符号链接，操作就必须失败。适配器不得在公开错误中输出根目录或嵌套异常的文本。
 
 一个根目录可以列出一组限值有效的应用摘要，用于未来的控制层面呈现。列表创建为无租约，激活，就绪状态或进程声明。腐败的条目使得这个准确的键无法使用，无法静默隐藏或重写另一个键。
 
@@ -137,9 +137,9 @@ validate request and current live revision
   -> return success
 ```
 
-存储 I/O 和实时发布运行在一个服务协调边界内部，但是没有 Product 回调运行，而那个边界是持有的。提交后的一个取消加入自有的提交，并在传播前完成匹配的实时发布。提交叶前的失败，活状态不变。采用新打开的 Session 后，失败在返回前关闭 Session；不完整的清理作为现有的 AppService 清理债务保留。
+存储 I/O 和实时发布运行在一个服务协调边界内部，但是没有 Product 回调运行，而那个边界是持有的。提交后的一个取消加入自有的提交，并在传播前完成匹配的实时发布。提交叶前的失败，活状态不变。采用新打开的 Session 后，失败在返回前关闭 Session；不完整的清理作为现有的 AppService 待清理事项保留。
 
-关闭变更提交释放 Product Session 负责方前移除路由决定权的记录。如果负责方清理随后失败，记录仍然正确表示 Session 已经无法通过 AppService 恢复，而同一种实时的运行时保留了清理债务。重新启动不会重现明确关闭的 Session。
+关闭变更提交释放 Product Session 负责方前移除路由决定权的记录。如果负责方清理随后失败，记录仍然正确表示 Session 已经无法通过 AppService 恢复，而同一种实时的运行时保留了待清理事项。重新启动不会重现明确关闭的 Session。
 
 ## 恢复与发布
 
@@ -147,9 +147,9 @@ validate request and current live revision
 2. 在创建 AppService 之前获取租约的准确应用，并将其采用为尝试。
 3. 严格加载和验证记录，Product ID 和所有基本件。
 4. 承认当前 Product/AppHost 代次；记录用品没有代次标识。
-5. 恢复每个成员 Session 通过注入解析器，使用全部承诺的 identity/scope 事实和 `session_id`。
+5. 恢复每个成员 Session 通过注入解析器，使用全部提交的 identity/scope 事实和 `session_id`。
 6. 采用和标识在检查下一个发布边界前检查每个返回的 Session。
-7. 将私有 MuxSpace/member/session 负责方与承诺稳定的 IDs 和修订版本集合起来。
+7. 将私有 MuxSpace/member/session 负责方与提交稳定的 IDs 和修订版本集合起来。
 8. 仅在完整的关系图存在后才公布接受 AppService 的。
 9. 客户端执行新鲜的正常附着，并接收新的附着和控制器决定权加上当前快照。
 

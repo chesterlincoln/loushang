@@ -4,7 +4,7 @@
 
 ## 预期结果与基本边界
 
-G12 首次用 AppHost 组成 G11 应用程序语义。一个明确的调用方构建了一个前台，进程本地托管申请一个被接纳的 Product 代次。该应用程序拥有一个 AppService 和一个 AppHost Runtime；每个托管会话是通过规范 AppHost 路由和 live- 绑定注册表创建或恢复的。返回的 AppClient 可以驱动现有的 Harnesstui 托管 Mux 配置，而不会让任何一方知道对方的实现。
+G12 首次把 G11 的应用语义与 AppHost 组合起来。调用方为一个已获准的 Product 代次显式构造一个在当前进程前台运行的托管应用。该应用管理一个 AppService 和一个 AppHost Runtime。所有托管 Session 都通过 AppHost 的规范路由和活动绑定注册表创建或恢复。返回的 AppClient 可以驱动现有的 Harnesstui Hosted Mux Profile，双方均无须了解对方的实现。
 
 ```text
 explicit caller
@@ -25,16 +25,16 @@ default Coding CLI / TUI / SDK -> unchanged Current path
 
 | ID | 要求 |
 | --- | --- |
-| `G12-R1-EXPLICIT-FOREGROUND` | 架构需要精确的有类型的激活值。导入，省略，环境，平台持续状态，AppClient 创建，配置发现无法激活。|
-| `G12-R2-ONE-PRODUCT-GENERATION` | 一份托管申请只受理一份 `product_id` 和一份不可变目录代次申请。每个活 Session 通过它的 AppHost 绑定保留该代次；没有请求可以重新瞄准它。|
+| `G12-R1-EXPLICIT-FOREGROUND` | 架构需要精确的带类型的激活值。导入，省略，环境，平台持续状态，AppClient 创建，配置发现无法激活。|
+| `G12-R2-ONE-PRODUCT-GENERATION` | 一份托管应用只受理一份 `product_id` 和一份不可变目录代次申请。每个活 Session 通过它的 AppHost 绑定保留该代次；没有请求可以重新瞄准它。|
 | `G12-R3-APPHOST-ROUTING` | AppService 的 Coding 解析器映射 create/resume 到 AppHost create/resume。后向兼容的 AppHost 创建请求将可选请求的连续性和发现作用域带入规范创建-if-缺席的意向，路由器在 Product 工厂副作用之前同时验证。解析器收到一个规范无路径的 Session identity/catalog 端口，从未获得 cwd/home 路径，从未打开一个定位器，并拒绝模棱两可或错配的标识。|
 | `G12-R4-FOREGROUND-PRODUCT` | Coding 的 G12 Product 工厂从最终打开的 AppHost 候选项中创建了一个独立拥有的前身托管会话绑定。它既不选择也不使用导入 Hosting，也不重复使用 G9/G10 Worker 金丝雀负责方。|
 | `G12-R5-LEASE-OWNERSHIP` | AppService 拥有一个托管会话包装器；包装器拥有一个 AppHost 配置租约，并关闭了 AppHost Session 绑定的准确位置。借用的 Product 端口从未超过 AppHost 获得过决定权的接近。|
-| `G12-R6-ORDERED-SHUTDOWN` | 关闭第一个隔离标记新申请和 AppService 录取，然后关闭 AppService attachments/Sessions，然后关闭 AppHost Runtime，然后结清 Product 工厂架构债务。以后的阶段从不运行，但先决条件仍未解决。|
-| `G12-R7-RETRYABLE-CLEANUP` | 架构，请求，取消和关闭的失败保留了确切的负责方——特定的清理债务。关闭为幂等的可重试；取消在传播前加入被采用的清理。|
+| `G12-R6-ORDERED-SHUTDOWN` | 关闭时先禁止应用和 AppService 接受新操作，然后依次关闭 AppService 的附着和 Session、关闭 AppHost Runtime、清理 Product 工厂构造期间遗留的资源。前置事项未解决时，绝不进入下一阶段。 |
+| `G12-R7-RETRYABLE-CLEANUP` | 架构，请求，取消和关闭的失败保留了确切的负责方——特定的待清理事项。关闭为幂等的可重试；取消在传播前加入被采用的清理。|
 | `G12-R8-CLIENT-ONLY-PRESENTATION` | Harnesstui 只消耗 `AppClientV1` 和协议值。AppHost 和 Coding 不导入 Harnesstui，Harnesstui 不导入 AppHost，AppService，Product 或 Harness。|
 | `G12-R10-SCOPE-COMPATIBILITY` | 规范 cwd 和用户家 create/resume 保存 Product，连续性，Session，作用域和作用域指纹。旧版候选项仍然是迁移需要，被 G12 拒绝，而不是路径打开。|
-| `G12-R12-NO-AUTHORITY-EXPANSION` | 通过 G12 给予 AppServer 监听器，本地 IPC，认证，守护进程连续性，Hosting 服务控制，安装托管路由，默认 profile/owner 变更，Current 删除，多客户端收购或 AppHost 崩溃恢复。|
+| `G12-R12-NO-AUTHORITY-EXPANSION` | 通过 G12 并不意味着支持 AppServer 监听、本地 IPC、认证、守护进程连续性、Hosting 服务控制、已安装的托管路由、修改默认配置或负责方、删除 Current、多客户端接管或 AppHost 崩溃恢复。 |
 
 ## 组件和系统边界
 
@@ -89,7 +89,7 @@ AppService 供应一个 `SessionOpenSpecV1`。Coding 解析器映射了它的作
 2. 承认一个不可变 Product/profile 目录代次。
 3. 在同一规范 Session 负责方上构造一个 AppHost Runtime。
 4. 构造以 AppHost 为后端的 Coding 解析器和一个 AppService。
-5. 发布一个 `HostedApplicationRuntimeV1` 及其非拥有的 AppClient。
+5. 发布一个 `HostedApplicationRuntimeV1` 及其不持有所有权的 AppClient。
 
 在检查前，每个有效的步骤都采用。构建失败后按逆依赖顺序关闭，并在原负责方内保留未偿债务。
 

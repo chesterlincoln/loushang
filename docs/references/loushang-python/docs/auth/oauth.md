@@ -2,7 +2,7 @@
 
 > Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/auth/oauth.md) · [译前摘编](https://github.com/chesterlincoln/loushang/blob/56a962d392b1cec9377d11419e1b65ee030e8490/docs/references/loushang-python/docs/auth/oauth.md)（机器辅助翻译）
 
-认证生命周期职责归属位于 `loushang.ai.auth`。Agent，Coding，TUI，CLI 等应用程序层可能显示认证状态并打开授权 URLs，但它们不解析符号，交换 OAuth 代码或刷新凭据本身。
+认证的整个生命周期由 `loushang.ai.auth` 管理。Agent、Coding、TUI、CLI 等应用层可以展示认证状态或打开授权 URL，但不自行解析令牌、用 OAuth 授权码换取令牌或刷新凭据。
 
 ## 公开接口的职责边界
 
@@ -10,8 +10,8 @@
 
 - `await auth.login(model)` 启动配置的 OAuth 流程并返回 `OAuthLoginSession`。它不会打开浏览器，等待用户或者调用模型。
 - `await auth.get_auth(model)` 将已有的认证解析为 `ApiKeyAuth` 或 `OAuthBearerAuth`。它可能会加载和刷新一个符合条件的凭据，但从不开始登录或打开浏览器。
-- `await auth.status(model)` 报告模型是否被认证以及应用程序可以提供哪一个动作。它不执行登录或刷新。
-- `await auth.logout(model)` 在匹配的 OAuth 适配器支持时取消存储的凭据，然后从 Loushang 存储中删除模型的凭据。它不删除一个外部来源拥有的凭据。
+- `await auth.status(model)` 报告模型是否已通过认证，以及应用可提供哪些操作。该调用不会执行登录或刷新凭据。
+- 如果匹配的 OAuth 适配器支持撤销，`await auth.logout(model)` 会先撤销已存储的凭据，再从 Loushang 存储中移除该模型的凭据。它不会删除由外部来源管理的凭据。
 
 解析的请求对象被明确传递到模型调用：
 
@@ -23,7 +23,7 @@ request_auth = await ai.auth.get_auth(model)
 message = await ai.complete(model, context, auth=request_auth)
 ```
 
-`CallOptions(auth=request_auth)` 当应用程序已经建立 `CallOptions` 值时仍为等值。同一次调用只能选择其中一种传参形式。
+如果应用已经构造了 `CallOptions`，使用 `CallOptions(auth=request_auth)` 效果相同。一次调用不得同时使用两种传参方式。
 
 ## API 密钥
 

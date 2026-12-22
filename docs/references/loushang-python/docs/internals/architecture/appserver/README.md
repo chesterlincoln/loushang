@@ -4,9 +4,9 @@
 
 ## 首条消息的模型选择
 
-管理连接的只读 `workspace/models` 操作返回已注册的 Workspace 路径或新临时 Workspace 使用的全局配置的现有 `sessionModels` 值。请求持有没有 Mux 或 Session 决定权。AppService 代表查找和 Coding 从自己的设置和目录解决模型。
+受管连接通过只读操作 `workspace/models` 返回已有的 `sessionModels`。对于已注册的 Workspace，按其路径查询。对于新建的临时 Workspace，按全局配置查询。请求本身不具有 Mux 或 Session 控制权。AppService 将查询委托给 Coding，由 Coding 根据自身设置和目录解析模型。
 
-GUI 保留了与未同意的草稿的选择。在提交时，它与确认的 Session 结合，通过现有的 Session 控制确认或应用选择，然后提交。
+GUI 将模型选择保存在未发送的草稿中。提交时，先绑定到已确认的 Session，通过现有的 Session 控制接口确认或应用模型选择，再提交草稿。
 
 <a id="service-port-names-and-legacy-compatibility"></a>
 
@@ -26,7 +26,7 @@ GUI 保留了与未同意的草稿的选择。在提交时，它与确认的 Ses
 
 每个规范名称都是对它现有的模块中原类型对象的指派。旧的导入，运行时名称，协议成员和精确模型的检查仍然兼容。共享的协议没有控制器或生命周期状态；的外观接口执行，同时保留原有的控制器成员关系和交付围栏。AppService 仍然拥有语义操作；AppServer 仍然拥有这些协议声明。没有作用域是拆分。
 
-服务连接存储 `_service_port`；有类型的分发和前台装配命名他们的操作目标 `service_port`。公共 `client=` 参数，`.client` 获得器，能力获得器和 `open_client_scope()` 保留其拼音。真正的调用方外观和远程代理保存客户端名称。单独的 `AppServerProductPortsV1` 绑定不变。
+服务连接存储 `_service_port`；带类型的分发和前台装配命名他们的操作目标 `service_port`。公共 `client=` 参数，`.client` 获得器，能力获得器和 `open_client_scope()` 保留其拼音。真正的调用方外观和远程代理保存客户端名称。单独的 `AppServerProductPortsV1` 绑定不变。
 
 这个交付改进了来源词汇，并服务路径可读性。Runtime 反射和现有的异常文本仍然可以显示遗留的客户端名称。它的变更没有方法形状，传输值，协议版本，默认路由，认证或接受工作生命周期。
 

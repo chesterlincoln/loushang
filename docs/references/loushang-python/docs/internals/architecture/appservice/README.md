@@ -4,7 +4,7 @@
 
 ## 会话恢复契约
 
-AppService 保留了附着，控制器和执行职责归属，并消耗了狭义的 Product 就绪状态和持久化输入查找端口。它没有第二个准备队列。
+AppService 继续负责附着、控制器和执行管理，通过职责单一的 Product 端口查询就绪状态和已持久化的输入。它不另设准备队列。
 
 相关恢复契约 [ARD-004](../decisions/accepted/ARD-004-resume-history-and-current-authority.md)，[ARD-005](../decisions/accepted/ARD-005-resume-continuation-commit.md)和 [ARD-006](../decisions/accepted/ARD-006-hosted-resume-readiness-and-admission.md)。该设计获接受并不意味着可写版本已具备发布条件或性能已达标。
 
@@ -12,7 +12,7 @@ AppService 保留了附着，控制器和执行职责归属，并消耗了狭义
 
 此依赖观测结果不是一个 Product 权限，审批事实或副作用收尾回执。Product 借用人必须提供准确的目标 Session，并在变更边界时重新检查相同的原生负责方。Coding 可以将这个负责方选择装入它的原确切审批请求；控制器接收或丢弃选中的负责方无法重用事实。默认托管恢复激活和其余的 admission/effect 生产方在 ARD-006 下仍然需要集成。
 
-所选范围执行提交和注册表支持的旧版轮次路由携带原作用域，控制请求并观察到指纹进入现有执行注册表创建的任务。稳定的划界案还附有其原先的划界案 ID；遗留的 Ack 没有稳定的 ID。调用方重置此任务准入或收尾之后的本地借用。Product 访问重新检查原始的实时负责方，因此收购使得恢复借用无效，而注册表则继续拥有并结算先前接受的普通工作。可选功能与同一种作用域实例结合；它们没有单独的控制器表，执行台账或权限状态。Coding 在它现有的可选的托管执行桥上消耗借用。
+选定的作用域执行提交路径与基于注册表的旧版轮次路径，都会将原始作用域、控制请求和观测到的指纹传入现有执行注册表创建的任务。稳定提交还会传入原始提交 ID，旧版 Ack 没有稳定 ID。调用方在准入或收尾后重置任务局部的借用。Product 访问时重新检查最初持有控制权的对象是否仍然有效。因此，控制权接管会使恢复操作的借用失效，注册表仍负责之前已受理的普通任务及其收尾。可选函数绑定到同一个作用域实例，不另设控制器表、执行台账或权限状态。Coding 在现有的可选托管执行桥接处使用该借用。
 
 `SessionSnapshotV1.submission_mode` 为该精确的绑定选择客户端交付契约。普通的会话默认到 `legacy`，并与原快照字段进行序列化。在明确执行配置下恢复绑定序列化可选 `submissionMode: execution` 字段，允许重新附图客户端使用稳定的提交台账而不测试等待直到完成的遗留操作。
 
@@ -29,9 +29,9 @@ AppService 是与传输无关托管应用边界在注入 Product Session 端口�
 - `ports.py`：独立拥有的托管会话和解析器协议；
 - `runtime.py`：MuxSpace，成员，Session 和附着生命周期；
 - `client.py`：进程内调用方外观接口执行 AppServer 的与传输无关 `AppServicePortV1` 契约；
-- `continuity.py`：G13 严格期望的状态记录和 lease/store 端口；
+- `continuity.py` 提供 G13 的严格期望状态记录，以及租约和存储端口。
 - `continuity_file.py`：准确的根目录私用原子 JSON 适配器，每个应用程序键有一个 OS-released 锁；
-- `continuity_runtime.py`：已公布的恢复尝试负责方和全或全 Session/MuxSpace 重建；与
+- `continuity_runtime.py` 负责已发布的恢复尝试，并保证 Session 和 MuxSpace 要么全部重建成功，要么均不生效。
 - `__init__.py`：故意小公号外观接口。
 
 单独的 [可选 Product 执行契约](execution-contract.md) 增加了调用标识，全调用收尾和复合快照校验。它的辅助函数和明确建造的真 Coding 适配器得到实施。[执行服务](execution-contract.md) 拥有实例本地提交台账，独立收尾，范围恢复以及可选版本的本地协议。
@@ -55,7 +55,7 @@ AppService 调用 Product 只通过 `HostedSessionResolverV1` 和它归还的拥
 
 在 Session 快照被俘之前保留一个附着。AppService 然后验证相同的成员关系修订版本，并严格在每快照游标之后激活交付。并发成员关系变更或游标间隙需要新的快照。每个附着都有一个无阻的逻辑邮箱；溢出物将附着隔离，仍允许明确分离。
 
-拆卸不会关闭 MuxSpace 或 Session。成员除籍和 Session 关闭仍为单独的旗帜。Mux 关闭删除准入，结算它的附着，然后关闭拥有的会话。服务的关闭是幂等的，并结算每个剩余的 Session，包括明确未放置的会话。
+分离不会关闭 MuxSpace 或 Session。移除成员与关闭 Session 仍使用独立标志。关闭 mux 时先停止准入，再结束附着，最后关闭其管理的 Session。服务关闭操作幂等，负责所有剩余 Session 的收尾，包括显式指定为暂不放置的 Session。
 
 G12 不将生命周期决定权移动到 AppService。可选外置 `apphost.application` 负责方隔离标记并在 AppHost 前关闭此服务，而 AppService 继续只知道其注入的与 Product 无关解析器。
 
