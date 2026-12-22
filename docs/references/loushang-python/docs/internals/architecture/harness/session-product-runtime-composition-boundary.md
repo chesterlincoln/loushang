@@ -1,106 +1,49 @@
-# Session Product Runtime Composition Boundary
+# 会话与产品运行时的装配
 
-> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/session-product-runtime-composition-boundary.md)
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/session-product-runtime-composition-boundary.md) · [译前摘编](https://github.com/chesterlincoln/loushang/blob/56a962d392b1cec9377d11419e1b65ee030e8490/docs/references/loushang-python/docs/internals/architecture/harness/session-product-runtime-composition-boundary.md)（机器辅助翻译）
 
-## Purpose
+## 设计目的
 
-`harness.session.ProductSessionRuntime` is the common composition adapter for
-Agent-like Products that need one active transcript-backed session. It joins
-the existing `SessionLifecycleRuntime`, `AgentTranscriptSessionRuntime`, and
-`SessionLifecycleOperationAdapter`; it does not create a second session
-engine, lifecycle lock, transcript repository, or operation grammar.
+`harness.session.ProductSessionRuntime` 是常见的装配适配器，用于 Agent 类似产品，需要一个活动会话记录后置会话。它与现有的 `SessionLifecycleRuntime`、`AgentTranscriptSessionRuntime` 和 `SessionLifecycleOperationAdapter` 合并；它不创建第二个会话引擎，生命周期锁，会话记录仓库或操作语法。
 
-The adapter makes the ownership transfer explicit. A Product supplies a
-`ProductSessionRuntimePorts` value and keeps only the policy and effects that
-cannot be made neutral.
+适配器使职责归属的传动明确。Product 提供 `ProductSessionRuntimePorts` 值，只保留不能使策略和效果保持中性。
 
-## Harness Ownership
+## Harness 的职责
 
-Harness owns the composition and delegation for:
+Harness 拥有装配和委派用于：
 
-- new, restore, fork, import, replacement, and disposal operation wiring;
-- transcript directory/index access supplied by the existing Agent transcript
-  profile;
-- common operation results, lifecycle phases, callback ordering, and failure
-  routing;
-- generic session rename/delete delegation when a Product exposes those
-  transcript operations;
-- common after-commit index scheduling, replacement callbacks, and
-  restore/import failure routing;
-- the standard `ProductTranscriptSession` create/open/fork/dispose binding,
-  without selecting a concrete Product transcript subclass;
-- current-session, session-reference, cwd, and leaf-entry lookup through
-  typed Product ports;
-- generic `resolve_fork_target` position grammar and parent-target selection,
-  with Product-supplied boundary and payload callbacks;
-- reflection-only helpers for invoking an optional lifecycle event, resolving
-  an import cwd, emitting shutdown, and disposing a bound session.
+- 新的、恢复的、叉的、导入的、替换的、以及操作线的处置；
+- 现有 Agent 会话记录配置提供的会话记录 directory/index 访问；
+- 常见的操作结果，生命周期相，回调顺序和失败路由；
+- 当 Product 暴露这些会话记录操作时，通用会话 rename/delete 委派；
+- 常见于提交指数调度、替换回调和 restore/import 失败路由之后；
+- 标准 `ProductTranscriptSession` create/open/fork/dispose 绑定，不选择具体产品会话记录子类；
+- 当前值会话、会话引用、cwd 和叶条目查找至有类型的 Product 端口；
+- 通用 `resolve_fork_target` 位置语法和父级目标选择，其中 Product 提供边界和载荷回调；
+- 用于引用可选生命周期事件、解决导入 cwd、排放关闭和处置约束会话的反射辅助函数。
 
-All algorithms remain in the established lifecycle, transcript, and operation
-runtimes. `ProductSessionRuntime` is a thin owner boundary, not a replacement
-for any of them.
+所有算法都保留在既定的生命周期，会话记录和操作运行时中。`ProductSessionRuntime` 是一种薄的职责边界，而不是任何一种它们的替代品。
 
-## Product Binding Contract
+## Product 绑定契约
 
-`ProductSessionRuntimePorts` supplies transcript create/restore/fork/dispose
-callbacks, the Product session builder and optional validator, transcript-to-
-session identity/cwd/reference/leaf lookup, a fork profile and target
-resolver, lifecycle hooks, optional diagnostics/index callbacks, optional
-rename/delete callbacks, and Product import-cwd/error translation.
+`ProductSessionRuntimePorts` 供应会话记录 create/restore/fork/dispose 回调，Product 会话构建器和可选校验器，会话记录对会话 identity/cwd/reference/leaf 查找，a 叉配置和靶解析器，生命周期钩子，可选 diagnostics/index 回调，可选 rename/delete 回调以及 Product 导入 cwd/error 翻译。
 
-The ports contain no Coding, UI, provider, or wire-schema concepts. A file,
-database, remote, or hybrid transcript store can implement them without
-changing the Harness runtime. A Product may select a different fork profile,
-lifecycle policy, diagnostics scope, or presentation adapter.
+端口包含没有 Coding，UI，提供商或传输模式概念。一个文件，数据库，远程或混合会话记录存储可以在不改变 Harness 运行时的情况下执行它们。Product 可以选择不同的叉配置，生命周期策略，诊断信息作用域或呈现适配器。
 
-Fork, transcript lifecycle, cwd handling, diagnostics, and extension
-lifecycle are all reusable capabilities. Harness owns their algorithms and
-contracts. `ProductTranscriptSessionBinding` adapts a Product-selected
-transcript subclass to the existing lifecycle store, while
-`build_agent_session_lifecycle_hooks` binds the existing Agent session adapter
-to approval, extension, shutdown, and disposal effects. Neither introduces a
-new runtime or transaction owner.
+叉，会话记录生命周期，cwd 处理，诊断信息和扩展生命周期都是可重复使用的能力。Harness 拥有他们的算法和契约。`ProductTranscriptSessionBinding` 将一个由 Product 选择的会话记录子类适应现有的生命周期存储，而 `build_agent_session_lifecycle_hooks` 将现有的 Agent 会话适配器绑定到审批，扩展，关闭以及处置效果。也没有引入新的运行时或事务负责方。
 
-Coding now supplies only its transcript subclass, fork default profile,
-public missing-cwd error adapter, session factory event, diagnostic service,
-model/auth policy, and Product presentation. Standard Agent message fork
-projection, lifecycle effects, and diagnostic routing are shared behavior.
+Coding 现仅供应其会话记录子级，叉默认配置，公失-cwd 错误适配器，会话工厂事件，诊断服务，model/auth 策略和 Product 呈现。标准 Agent 消息叉投影，生命周期效果和诊断路由是共享行为。
 
-## Dependency Rules
+## 依赖规则
 
-`harness.session.product_runtime` may import Harness session/runtime modules
-and the optional Agent transcript profile. It must not import Coding, another
-Product, UI, Channel, Work, or Method. The profile is generic over the Product
-session, transcript, and fork payload types.
+`harness.session.product_runtime` 可能为导入 Harness session/runtime 模块，可选为 Agent 会话记录配置。它不能是导入 Coding，另一个 Product，UI，Channel，Work 或 Method。配置型通用于 Product 会话，会话记录型和叉载荷。
 
-Products may depend on this adapter and on lower-level Harness contracts. They
-must not retain a parallel lifecycle or transcript-directory engine once the
-adapter is adopted.
+产品可能依赖于此适配器和下层 Harness 契约。一旦适配器获得通过，它们不得保留一个平行的生命周期或会话记录目录引擎。
 
-## Bound Application Shutdown (A174)
+## 已绑定应用关闭 (A174)
 
-`AgentProductSessionRuntime._dispose_session_runtime_dependencies` owns the
-complete application shutdown program for an explicitly bound Product profile.
-It uses the existing preparation ledger, history-read settlement, planning
-owner, actual `AgentTranscriptSessionFactory`, and fenced Product selection.
-It introduces no task, mirror state, close registry, or lifecycle grammar.
-The default public Core `dispose_session_runtime` path and constructor remain
-unchanged; the protected program requires the profile's existing owner fields.
-Coding keeps the public method, lazy Continuity entry binding, and error prefix.
+`AgentProductSessionRuntime._dispose_session_runtime_dependencies` 拥有一个明确绑定的 Product 配置的完整应用程序关闭程序。它使用现有的准备台账，历史读收尾，规划负责方，实际 `AgentTranscriptSessionFactory`，并用栅栏围住 Product 选择。它引入了无任务，镜状态，近注册表或生命周期语法。默认公共核心 `dispose_session_runtime` 路径和构造器保持不变；保护程序需要配置的现有负责方字段。Coding 保留了公众方法，懒惰连续性条目绑定和错误前缀。
 
-The original barriers remain distinct. Loop admission, selection fence,
-transcript loop check and preparation drain can stop immediately. A factory
-fence failure is retained, but a preparation failure can replace it. Failed
-Session retirement stops all dependent factory/Continuity/selection release.
-After successful Session retirement, planning, history, transcript factory,
-Continuity and Product selection are attempted in their original order; the
-first failure retains identity and later failures add the original notes.
-Cancellation keeps those same barriers rather than entering a new close group.
+最初的壁垒仍然是不同的。循环准入，选择隔离标记，会话记录循环检查和准备排水可以立即停止。一个工厂隔离标记失败被保留，但一个准备失败可以取代它。Session 停用失败停止所有依赖的 factory/Continuity/selection 释放。Session 停用，规划，历史成功后，会话记录工厂，连续性和 Product 选择按原顺序尝试；第一个失败保留了标识，后来的失败添加了原来的音符。取消保持这些相同的障碍，而不是进入一个新的紧密群体。
 
-Continuity shutdown is an existing dependency close call. Its complete binding
-lifetime is now implemented by the original Continuity scope's private
-`_binding_lifetime.py`; Coding supplies the slot, actual nominal data types and
-error policy. The Root coordinator does not borrow a Coding Task/slot algorithm.
-The AgentProductSession owner coordinates retirement of the deferred child, registration, publication evidence and Sandbox. See the
-[Session And Model-Call Closure Boundary](session-model-call-closure-boundary.md#bound-product-profile-retirement-a176).
-The original underlying component close operations retain their own authority.
+连续性关闭是现存的依赖近调用。其完整的绑定生命周期现在由原连续性作用域的私有 `_binding_lifetime.py` 执行；Coding 提供槽位，实际名义数据类型和错误策略。根目录协调器不借用 Coding Task/slot 算法。AgentProductSession 负责方坐标为推迟的子项，注册，发布证据和 Sandbox 的停用。参见 [会话与模型调用的收尾](session-model-call-closure-boundary.md#bound-product-profile-retirement-a176)。原始基础组件关闭操作保留了自己的决定权。

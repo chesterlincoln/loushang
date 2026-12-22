@@ -1,28 +1,24 @@
-# Session RPC Operation Boundary
+# 会话的远程调用操作
 
-> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/session-rpc-operation-boundary.md)
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/session-rpc-operation-boundary.md) · [译前摘编](https://github.com/chesterlincoln/loushang/blob/56a962d392b1cec9377d11419e1b65ee030e8490/docs/references/loushang-python/docs/internals/architecture/harness/session-rpc-operation-boundary.md)（机器辅助翻译）
 
-## Current Ownership
+## Current 职责归属
 
-| Concern | Canonical owner | Product responsibility |
+| 关切 | 规范负责方 | Product 职责 |
 | --- | --- | --- |
-| Strict JSON-line input, parse failure, and finite stdin lifecycle | `harness.host.jsonl_command_host` and `harness.host.rpc` | Supply the Product runtime and selected projections. |
-| Explicit command routing and unknown-command fallback | `harness.host.rpc.routing` | None; the accepted legacy command vocabulary is implemented by the Harness RPC profile. |
-| Strict response/error framing | `harness.host.rpc.output` and `harness.host.rpc.wire` | Supply domain values through typed or compatibility projection ports. |
-| Background prompt/Bash task ownership and shutdown settlement | `harness.host.product_host.ProductHostTaskTracker` and RPC command groups | Product operations retain their own execution semantics. |
-| Prompt, input, queue, lifecycle, identity, retry, and maintenance semantics | `harness.session.SessionOperationRuntime` | Bind the current Product session-control port and capability availability. |
-| Standard RPC payload grammar | `harness.session.SessionRpcOperationBinding` | Preserve Product preflight and operation results. |
-| Product event and diagnostic JSON | injected `RpcEventProjection` and `RpcDiagnosticsProjection` | Coding supplies the projection functions and vocabulary. |
+| 严格 JSON 行输入，剖析失败和有限 stdin 生命周期 | `harness.host.jsonl_command_host` 与 `harness.host.rpc` | 供应 Product 运行时和选定的投影。|
+| 明确的命令路由和未知的命令回退 | `harness.host.rpc.routing` | 无；被接受的旧版命令词汇由 Harness RPC 配置执行。|
+| 严格响应/错误分帧 | `harness.host.rpc.output` 与 `harness.host.rpc.wire` | 通过有类型的或兼容性投影端口提供领域值。|
+| 背景情况 prompt/Bash 任务职责归属和关闭收尾 | `harness.host.product_host.ProductHostTaskTracker` 与 RPC 命令分组 | Product 操作保留了自己的执行语义。|
+| 提示词，输入，队列，生命周期，标识，重试，维修语义 | `harness.session.SessionOperationRuntime` | 绑定当前 Product 会话控制端口和能力可用性。|
+| 标准 RPC 载荷语法 | `harness.session.SessionRpcOperationBinding` | 保留 Product 预检和操作结果。|
+| Product 事件与诊断 JSON | 注入的 `RpcEventProjection` 与 `RpcDiagnosticsProjection` | Coding 提供投影功能和词汇。|
 
-The accepted wire remains the legacy Product RPC vocabulary for compatibility,
-but its implementation owner is Harness. Coding does not retain a request
-parser, response projector, mode facade, or compatibility import.
+被接受的传输仍然是兼容性的旧版 Product RPC 词汇，但其实现负责方是 Harness。Coding 不保留请求 parser，响应投影器，模式外观接口或兼容性导入。
 
-`harness.host` must not import Channel, Work, Coding, or a Product package.
-`harness.session` may depend on stable Agent/AI value contracts where required,
-but it does not depend on the RPC wire.
+`harness.host` 不能是导入 Channel，Work，Coding 或者一个 Product 软件包。`harness.session` 可能在必要时依赖于稳定的 Agent/AI 值契约，但并不依赖于 RPC 传输。
 
-## Composition
+## 组件装配
 
 ```text
 Product CLI composition
@@ -36,58 +32,34 @@ Product CLI composition
      -> Product event/diagnostic projections
 ```
 
-The operation getter is intentionally dynamic. Session replacement, restore,
-fork, and clone must resolve the new Session operation runtime rather than
-retaining a control port captured at host construction.
+操作获取器是故意动态的。Session 替换，还原，叉，克隆必须解决新的 Session 操作运行时，而不是保留在宿主构造中捕获到的控制端口。
 
-The command groups are:
+命令团体是：
 
-- `conversation`: prompt, steer, follow-up, abort, state, and prompt settlement;
-- `session_lifecycle`: listing, create/restore/fork/clone, naming, and rebinding;
-- `model_settings`: model, thinking, queue, tool, retry, and compaction settings;
-- `transcript`: transcript queries and export;
-- `command_catalog`: command inventory, completion, and direct execution through
-  the current Product Session's admitted command dispatcher;
-- `diagnostics`: diagnostic and error-report queries;
-- `packages`: package inventory and lifecycle; and
-- `bash_maintenance`: Bash execution and maintenance controls.
+- `conversation`：提示词，方向，后续，中止，状态和提示词收尾；
+- `session_lifecycle`：列名、create/restore/fork/clone、命名和重新约束；
+- `model_settings`：模型，思考，队列，工具，重试和压缩设置；
+- `transcript`: 会话记录查询与导出；
+- `command_catalog`：命令库存，完成，并通过当前 Product Session 的允许命令调度器直接执行；
+- `diagnostics`：诊断和错误 -- -- 报告查询；
+- `packages`：软件包库存和生命周期；与
+- `bash_maintenance`：Bash 执行与维护控制。
 
-Each group may accept a narrow private Product protocol. It must not receive a
-generic all-capabilities Session dictionary or add a second lifecycle engine.
-Optional Product capability discovery is confined to private dynamic adapters
-at the group boundary; handlers depend on semantic diagnostics, package, and
-transcript protocols rather than performing reflection themselves. The host
-uses the same pattern for session event subscription, extension-UI binding,
-and tool-rendering context. These adapters resolve the current session on each
-invocation or are rebuilt after lifecycle rebinding, so they do not capture a
-stale Session.
+每个组可能接受一个狭义的私有 Product 协议。它不得收到通用的全能力 Session 词典或增加第二个生命周期引擎。可选 Product 能力发现仅限于边界组的私有动态适配器；处理器依赖于语义学的诊断信息，软件包和会话记录协议，而不是进行反射本身。宿主对会话事件订阅，扩展 UI 绑定和工具渲染上下文使用相同的模式。这些适配器解决了每个调用上的当前会话或者在生命周期重新绑定后重建，所以它们不会捕获一个过期 Session。
 
-`execute_command` accepts only a command name and string arguments. It invokes
-the current Session's existing `execute_command_async` port and returns its
-strict-JSON result; it does not interpret Product command names, invoke a model
-turn, execute a shell command, or create a second command registry. Missing
-commands and non-serializable results are explicit RPC errors.
+`execute_command` 只接受一个命令名称和字符串参数。它引用当前 Session 现有的 `execute_command_async` 端口并返回它的严格 JSON 结果；它不解释 Product 命令名称，不引用模型轮次，执行 Shell 命令或创建第二个命令注册表。缺少的命令和不可序列的结果是明确的 RPC 错误。
 
-## Prompt And Abort Semantics
+## 提示词与中止语义
 
-`prompt` acknowledges only after Product preflight succeeds. The conversation
-group owns its background task and the shared Product host tracker drains it
-before transport teardown. `abort` acknowledges admission of the abort request;
-the prompt task remains the settlement owner and waits for idle exactly once.
+`prompt` 只在 Product 预检成功后才确认。会话组拥有其后台任务，共享的 Product 宿主跟踪器在传输资源释放之前排水。`abort` 确认中止请求中的准入；提示词任务仍然为收尾负责方，并等待了整整一次闲置。
 
-`SessionOperationRuntime.abort_turn()` does not clear queues or abort an active
-command. Screen TUI composes those additional actions as one user intent;
-remote and plain hosts may choose different visible behavior.
+`SessionOperationRuntime.abort_turn()` 没有清除队列或中止一个活动命令。屏幕 TUI 构成这些额外的动作，作为用户的一个意图；远程和平原宿主可能选择不同的可见行为。
 
-## Product RPC And Channel Are Separate
+## Product RPC 和 Channel 是分开的
 
-`harness.host.rpc` parses and frames Product command JSONL.
-`channel.rpc_jsonl` encodes one `ChannelEnvelope` frame carrying a Work
-operation, Work event, or runtime-event view. Channel correlation and
-cancellation do not own Product RPC parsing, command routing, or prompt task
-settlement.
+`harness.host.rpc` 参数和帧 Product 命令 JSONL。`channel.rpc_jsonl` 编码为1 `ChannelEnvelope` 帧，搭载 Work 操作，Work 事件或运行时事件视图。Channel 关联和取消不拥有 Product RPC 解析，命令路由或提示词任务收尾。
 
-The dependency direction is:
+依赖方向为：
 
 ```text
 Channel -> Work
@@ -96,13 +68,12 @@ Harness -X-> Channel
 Work ----X-> Channel
 ```
 
-## Non-Goals
+## 范围之外
 
-This boundary does not:
+此边界不为：
 
-- replace the Product RPC vocabulary with Channel operation frames;
-- define JSON as a Harness Session API;
-- move Product model/provider policy, Work domain policy, or UI presentation
-  into the RPC host;
-- introduce AppService, a daemon, replay, or a second event bus; or
-- extract a public protocol merely because the command table is large.
+- 将 Product RPC 词汇替换为 Channel 操作帧；
+- 将 JSON 定义为 Harness Session API；
+- 将 Product model/provider 策略，Work 领域策略或 UI 呈现移动到 RPC 宿主；
+- 引入 AppService，守护进程，回放或第二个事件总线；或
+- 提取一个公用协议，仅仅因为命令表是大的。

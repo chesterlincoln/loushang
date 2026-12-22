@@ -1,55 +1,30 @@
-# Session And Model-Call Closure Boundary
+# 会话与模型调用的收尾
 
-> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/session-model-call-closure-boundary.md)
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/session-model-call-closure-boundary.md) · [译前摘编](https://github.com/chesterlincoln/loushang/blob/56a962d392b1cec9377d11419e1b65ee030e8490/docs/references/loushang-python/docs/internals/architecture/harness/session-model-call-closure-boundary.md)（机器辅助翻译）
 
-## Authorities
+## 权限
 
-The following authorities remain separate:
+下述权限仍为单独编号：
 
-- `SessionTransitionHost` owns the single current-Session pointer and the
-  irreversible release/publication order;
-- the Session-owned `RuntimeCapabilityGraphRuntime` owns its committed Mount
-  generation and registration inventory;
-- the existing Agent transcript unit of work owns durable conversation facts;
-- AI owns `PreparedModelRequest`, provider attempt identity, and the final
-  pre-transport barrier; and
-- `ModelInputTranscriptCommitter` projects one logical sampling input and the
-  final provider payload into the authoritative transcript.
+- `SessionTransitionHost` 拥有单流-Session 指针和不可逆的 release/publication 顺序；
+- Session -- -- 拥有的 `RuntimeCapabilityGraphRuntime` 拥有其承诺的挂载代次和注册库存；
+- 现有 Agent 会话记录工作单位拥有持久化会话事实；
+- AI 拥有 `PreparedModelRequest`，提供商尝试标识以及最后的预传输屏障；与
+- `ModelInputTranscriptCommitter` 预测一个逻辑采样输入和最后一个提供商载荷进入权威会话记录。
 
-No combined mutable authority is added. In particular, a Model Input snapshot
-references Profile, Mount, and registration clocks; it does not publish or
-repair those clocks.
+没有添加可合并变更决定权。特别是 Model 输入快照引用配置、挂载和注册时钟；它不出版或修复这些钟表。
 
-The Session composition root owns the published model-call graph. It creates one
-`RuntimeCapabilityGraphRuntime`, one existing Binder, and one read-only
-Projector for the Session runtime ID. It also owns the bind lock, captured
-model-input Consumer, and final graph disposal. `SessionModelCallRuntime` is a
-non-owning adapter: it receives one typed, idempotent Consumer-acquisition port
-and the read-only Projector. It cannot plan, bind, dispose, or obtain the graph
-runtime itself.
+Session 装配根拥有已出版的模型调用关系图。它为 Session 运行时 ID 创建了一个 `RuntimeCapabilityGraphRuntime`，一个现有的绑定器和一个只读投影器。它还拥有绑定的锁，俘获的模型输入使用方以及最终的关系图处置。`SessionModelCallRuntime` 是非拥有的适配器：它收到一个有类型的，幂等的使用方收购端口和只读投影器。它不能计划，绑定，处置或获取关系图运行时本身。
 
-A Session may also retain an on-demand LSP child through the Harness
-`DeferredCapabilitySlot`.
-The Coding generation constructs its private graph and Binder, borrows Workspace
-without disposal ownership, and supplies no second model-input Consumer or
-parent-plan mutation. Session shutdown closes the child before parent cleanup;
-failed child retirement retains the original candidate and parent dependencies
-for a subsequent close attempt. The published model-call graph remains the one
-authority described above.
+Session 也可以通过 Harness `DeferredCapabilitySlot` 保留点播 LSP 子项。Coding 代次建造了它的私有关系图和绑定器，借用 Workspace 而不处置职责归属，并供应没有第二次模型输入使用方或父级计划变更。Session 关闭在父级清理之前关闭子项；失败的子项停用为后续的关闭尝试保留了原有的候选项和父级依赖。公布的模型调用关系图仍然是上述的决定权。
 
-Both lifecycle `prepare_session` and the direct first-sampling path converge on
-that same Consumer-acquisition port. Successful preparation installs one
-captured facet lease; repeated preparation reuses it. Binding failure publishes
-no Mount, and candidate Session disposal removes only the preparer installed by
-that Session and closes its private graph.
+生命周期 `prepare_session` 和直接的第一采样路径都在同一使用方收购端口上汇合。成功准备安装一个俘获的侧面租约；重复使用准备重用它。绑定失败发布第挂载号，候选项 Session 处置只删除了该 Session 安装的制备器，并关闭其私有关系图。
 
-## Session And Candidate-Graph Nesting
+## Session 和候选项关系图鼻涕虫
 
-The current Session publication point remains the assignment performed by
-`SessionTransitionHost.replace`. A candidate Capability graph is a private,
-rollback-capable child of its candidate Session until that assignment.
+目前 Session 发布点仍然是 `SessionTransitionHost.replace` 完成的任务。候选项能力图是其候选项 Session 中一个私有的，回滚有能力的子项，直到完成这一任务。
 
-The required order is:
+所需命令是：
 
 ```text
 serialize Session operation
@@ -63,73 +38,40 @@ serialize Session operation
   -> run after-commit observers
 ```
 
-The graph commit before Session publication is not a second public publication.
-Candidate registrations must either target candidate-private registries or
-remain staged; they must not change the current Session's effective surface.
+Session 发布前的关系图提交不是第二公开的发布。候选项注册必须瞄准候选项私有注册表或保持阶段；它们不能使用变更当前 Session 的有效接口。
 
-Failure semantics are fixed as follows:
+失败语义固定如下：
 
-- candidate construction or graph binding failure disposes the complete
-  candidate and leaves the old Session current and usable;
-- a veto-capable before-release failure does the same;
-- old-Session disposal failure leaves the current slot empty and rolls back the
-  unpublished candidate, because the old Session may already be partly
-  disposed and must not be republished;
-- after the candidate pointer is published, activation, rebind, or after-commit
-  failure is reported as post-publication degradation and never resurrects the
-  old Session; and
-- candidate rollback and Session shutdown join their owned graph,
-  registration, retry, compaction, side-question, and watcher cleanup before
-  reporting completion.
+- 候选项构造或关系图绑定失败处理完整的候选项，并留下旧的 Session 当前值和可用；
+- 在释放失败作出同样规定之前具有否决权的能力；
+- 旧的- Session 处置失败使当前的槽位空置，并将未公布的候选项滚回，因为旧的 Session 可能已经部分处置，不得重新发布；
+- 候选项指针发布后，激活，重置或提交失败后报告为发布降解后，永远不复活旧 Session；与
+- 候选项回滚和 Session 关闭在报告完成前加入他们拥有的关系图，注册，重试，压缩，侧问以及观察者清理。
 
-Session transitions do not require a cross-Store transaction or rollback of an object after
-its irreversible disposal has started.
+Session 状态转换在不可逆处置开始后不需要一个对象的交叉存储事务或回滚。
 
-Only the current Session may create a Model Input committer. The committer must
-capture that Session's exact transcript leaf/revision and exact committed graph
-and registration snapshots. A candidate graph cannot authorize model transport
-before its Session is current.
+只有当前 Session 才能创建 Model 输入提交器。提交器必须捕捉到 Session 的准确会话记录 leaf/revision 和准确承诺的关系图和注册快照。候选项关系图在 Session 生效前不能授权模型传输。
 
-## Per-Sampling Committer
+## 每例采样提交器
 
-One static committer cannot close an Agent run. A main turn may sample more
-than once after Tool results, queued input, or retry, and each committed Model
-Input advances the transcript revision. The Session composition therefore
-provides a per-sampling factory or equivalent narrow adapter that:
+一个静态提交器不能关闭一个 Agent 运行。工具结果，队列输入或重试之后，一个主轮次可能不止一次的采样，每个承诺的 Model 输入推进会话记录修订版本。因此，Session 装配提供了每样工厂或等效的窄适配器：
 
-1. runs after Agent context transformation and Tool projection;
-2. captures the current transcript leaf and revision;
-3. captures the current Profile fingerprint and committed Mount/registration
-   references as separate facts;
-4. assigns an explicit invocation purpose;
-5. creates a fresh `ModelInputTranscriptCommitter` for the logical input; and
-6. injects that committer into AI's existing `CallOptions` before calling the
-   normal AI entrypoint.
+1. Agent 上下文转换和工具投影之后的运行；
+2. 捕获当前会话记录叶和修订版本；
+3. 抓取当前配置指纹，并将 Mount/registration 引用作为单独的事实；
+4. 指定一个明确的调用目的；
+5. 为逻辑输入创建新的 `ModelInputTranscriptCommitter`；与
+6. 在调用普通 AI 入口之前，将提交器注入 AI 现有的 `CallOptions`。
 
-AI still prepares the final provider payload, invokes the committer, checks
-cancellation, and begins transport. Harness never reconstructs provider
-payloads and AI never imports Harness.
+AI 仍然准备最终提供商载荷，引用提交器，检查取消，并开始传输。Harness 从不重建提供商载荷，AI 从不重建导入 Harness。
 
-The current Profile fingerprint is supplied explicitly by the Session
-composition root at each sampling boundary. It is not inferred from
-`MountGraphSnapshot.profile_fingerprint`: that Mount field records the Profile
-fact used to assemble the committed Mount and may legitimately lag a later
-turn-boundary Profile refresh. Mount and Registration must still reference the
-same graph ID, runtime ID, and Mount generation or Model Input creation fails
-before transcript write and transport. Diagnostics report Profile/Mount skew;
-the writer never fabricates a replacement Mount generation to hide it.
+当前的配置指纹由 Session 装配根在每次采样边界时明确提供。无法从 `MountGraphSnapshot.profile_fingerprint` 中推断出：配置事实用于组装已承诺的挂载的挂载字段记录，并可能合法地落后于后轮次边界配置刷新。挂载和注册必须仍然引用相同关系图 ID，运行时 ID 以及挂载代次或 Model 输入的创建在会话记录写入和传输之前失败。诊断信息报告 Profile/Mount skew；写入方从不编造替换的挂载代次来隐藏它。
 
-One AI provider retry retains its `invocation_id` and increments
-`PreparedModelRequest.attempt`; the same per-sampling committer records each
-prepared attempt. After the AI retry loop terminates, the committer records one
-separate hidden logical outcome linked to the complete ordered attempt sequence;
-it never writes a terminal state back into a prepared snapshot. A Product-level
-retry or a later Tool/queue continuation is a new logical sampling invocation
-with a new committer and invocation ID.
+一个 AI 提供商重试保留其 `invocation_id` 和增量 `PreparedModelRequest.attempt`；同样的每个样本提交器记录每人准备尝试。AI 重试环线终止后，承诺者记录一个单独的隐藏逻辑结果，与完全命令的尝试序列相关联；它从来不会把终态写回准备好的快照中。Product 级重试或较后 Tool/queue 继续执行是一种新的逻辑采样调用，带有新的提交器和调用 ID。
 
-## Commit-Before-Sample Invariants
+## 采样前提交的不变量
 
-For every durable Harness-managed invocation:
+每持久化 Harness 个管理调用个：
 
 ```text
 logical facts committed
@@ -140,120 +82,60 @@ logical facts committed
   -> provider transport may begin
 ```
 
-The following are invalid and fail closed:
+以下为无效和失败时拒绝操作：
 
-- sampling a Tool result whose transcript append has not completed;
-- using a Model Input committer after another writer changed its captured leaf
-  or revision;
-- capturing graph/registration snapshots from a non-current Session;
-- sending through an adapter that cannot run AI's prepared-request barrier; or
-- continuing transport after required durable commit failure, cancellation, or
-  an unknown commit outcome that cannot be reconciled.
+- 对会话记录附件尚未完成的工具结果进行取样；
+- 在另一个写入方改变其捕获的叶片或修订版本之后使用 Model 输入提交器；
+- 从非当前 Session 中捕获 graph/registration 快照；
+- 通过不能为运行 AI 准备的适配器发送请求屏障；或
+- 在要求的持久化提交失败，取消之后继续传输或者在未知的提交结果中无法对齐。
 
-The awaited event path preserves Tool-result ordering through retries.
+等待的事件路径保留了工具结果通过重试的订单。
 
-## Compaction Lineage
+## 压缩记录的来源关系
 
-A versioned compaction lineage payload preserves old
-records. The new payload references the Model Input snapshot IDs for every
-summary request used to produce the checkpoint or branch summary. Split-turn
-compaction retains both ordered snapshot IDs.
+一个版本的压缩线程载荷保留了旧的记录。用于制作检查点或分支摘要的每份摘要的请求新载荷引用，Model 输入快照 IDs。Split - 轮次压缩保留了两款有序的快照 IDs。
 
-Writers validate every non-empty v2 reference before committing the summary:
-the snapshot must be uniquely reconstructable in the current transcript and
-its purpose must match the compaction or branch-summary operation. A record
-must not claim verifiable derivation merely because it contains a string ID.
+写入方在承诺摘要前验证每个非空 v2 引用：快照必须是当前会话记录中唯一可重建的，其目的必须匹配压缩或分支 - Summary 操作。记录不能仅仅因为包含一个字符串 ID 而产生声明可核查的衍生物。
 
-Existing v1 compaction and branch-summary records remain readable and
-resumable. They are reported as `derivation-unverifiable`; the reader must not
-invent request lineage, rewrite them during load, or reject an otherwise valid
-legacy Session.
+现有的 v1 压缩和分支概括记录仍然可读和可收回。报告编号为 `derivation-unverifiable`；读取器不得发明请求沿袭关系，在装入时重写或拒绝原本有效的旧版 Session。
 
-## Concurrency And Failure Policy
+## 并发与失败策略
 
-- A per-transcript Model Input commit uses the existing revision/leaf
-  precondition. A concurrent writer causes a conflict and zero transport for
-  that attempt.
-- Side questions and summary calls that race a main-turn transcript mutation
-  fail closed and may be retried from a new source revision.
-- An unknown Store outcome is reconciled only through the existing operation
-  identity and authoritative reload behavior. This contract does not add a second WAL.
-- Provider retries may append more than one prepared snapshot for one logical
-  invocation. Product retries always start a new logical invocation.
-- Shutdown cancels new sampling, waits for owned commit/transport tasks to
-  quiesce—including manual compaction, branch summary, and side question—and
-  only then disposes graph/registration state needed by those tasks. Cleanup
-  remains cancellation-atomic and continues after an owned Provider's cancel
-  callback fails.
+- 每会话记录 Model 输入提交使用现有的 revision/leaf 先决条件。并发写入方造成冲突，而该尝试则为0 传输。
+- 侧题和摘要调用竞态主轮次会话记录变更失败时拒绝操作，可能从新的来源修订版本重试。
+- 一个未知的存储结果只能通过现有的操作标识和权威重载行为来调节。此契约不添加第二个 WAL。
+- Provider 重试可附加一个以上制备的快照，用于一个逻辑调用。Product 重试总是开始一个新的逻辑调用。
+- 关闭取消了新的采样，等待拥有的 commit/transport 任务进行测试——包括手动压缩，分支摘要和侧问——然后才处理这些任务所需的 graph/registration 状态。清理仍为取消原子，在拥有的 Provider 的取消回调失败后继续。
 
-## Compatibility
+## 兼容性
 
-- standalone AI and Agent calls without a committer remain supported and keep
-  importing no Harness modules;
-- direct callers of `ModelInputRuntimeReferences.from_snapshots` that omit the
-  additive Profile argument retain the legacy Mount-profile default; every
-  Harness-managed Product call supplies the current Profile explicitly;
-- the lazy public model-call symbols remain importable, but their constructors
-  no longer offer an owning-graph mode: Product composition must inject the
-  typed Consumer-acquisition and read-only projection ports, because preserving
-  the old ownership path would recreate the peer Graph authority CLA2 removes;
-- synthetic Product tests may opt out of durable closure explicitly, but a
-  durable Product profile may not silently downgrade because a custom stream
-  was supplied; Agent checks the actual transport at every sampling boundary,
-  and Session removes only its own preparation hook during disposal;
-- legacy summary executors remain callable in non-durable Sessions, while a
-  durable Session rejects an executor without the preparation seam during
-  construction rather than failing halfway through a summary;
-- current transcript and compaction wire versions remain readable;
-- Product prompts, retry classification, model selection, compaction policy,
-  and presentation remain Product-owned; and
-- credentials, raw adapters, callbacks, and environment values never enter
-  Model Input facts.
+- 没有提交器的独立 AI 和 Agent 调用仍然支持，并保持不导入 Harness 模块；
+- `ModelInputRuntimeReferences.from_snapshots` 中的调用方直接省略添加剂配置参数保留了遗留的挂载配置默认；每个 Harness -- -- 管理的 Product 调用明确提供当前的配置；
+- 懒惰的公众模型调用符号仍可导入，但其建造者不再提供自有的关系图模式：Product 装配必须注入有类型的使用方获取和只读投影端口，因为保留旧的职责归属路径会重新创建对等的关系图决定权 CLA2 去除；
+- 合成 Product 测试可明确选择退出持久化闭合，但持久化 Product 配置可能不会默默降级，因为提供了自定义流；Agent 在每次采样边界时检查实际传输，Session 在处置时只去除自己的准备钩子；
+- 遗留摘要执行器在非持久化会话中仍为可调用对象，而持久化 Session 则在建造过程中拒绝一个没有准备扩展接口的执行器，而不是在摘要中途失败；
+- 当前的会话记录和压缩传输版本仍可读；
+- Product 提示词、重试分类、模型选择、压缩策略和呈现仍为 Product 所有；与
+- 凭据，生适配器，回调和环境值从未输入 Model 输入事实。
 
-## Non-Goals
+## 范围之外
 
-- no second Agent loop, provider retry runtime, transcript Store, or graph
-  Projector;
-- no generic distributed transaction or cross-Store rollback;
-- no persistence of provider credentials or arbitrary runtime objects;
-- no forced migration of v1 compaction records.
+- 没有第二个 Agent 循环、提供商重试运行时、会话记录存储或关系图投影器；
+- 没有通用分布式事务或交叉存储回滚；
+- 不得持久化提供商凭据或任意运行时对象。
+- 没有强制 v1 压缩记录的迁移。
 
-## Bound Product Profile Retirement (A176)
+<a id="bound-product-profile-retirement-a176"></a>
 
-`AgentProductSession._retire_session_profile_owners` owns the complete optional
-profile retirement program. Coding's existing override supplies six literal
-attribute-name bindings and its diagnostic label. The program reads the same
-owner references at their original points; it does not capture an early context
-or introduce a registry, Task, phase grammar, mirror state or default Core rule.
-The default Core constructor and original profile-close method remain unchanged.
+## 已绑定 Product 配置停用 (A176)
 
-The original Core method still owns its model-call/Graph retirement Task and
-cancellation-atomic join. The new program calls that actual method through
-`AgentProductSession._dispose_session_runtime_profile(self)` at the original
-late point. A lexical `super()` from this new location would skip that wrapper;
-a virtual call on `self` would recurse into the Product adapter. Neither is used.
-The current concrete MRO and existing Core class-method patch seam are preserved;
-arbitrary new multiple inheritance and private reflection locations are outside
-this implementation-placement proof.
+`AgentProductSession._retire_session_profile_owners` 拥有完整的可选配置停用程序。Coding 的现有覆盖提供了六字形属性名称绑定及其诊断标签。程序在原点读取相同的负责方引用；它不捕捉早期的上下文或引入注册表，任务，阶段语法，镜像状态或默认核心规则。默认核心构造器和原配置近方法保持不变。
 
-The existing deferred slot closes before any parent retirement. Failed child
-close retains every later dependency. After successful child close, a narrow
-Coding hook clears its access field and returns the existing management cleanup;
-Core invokes that callback at the original point, and a cleanup failure still
-stops later retirement. Worker registration rollback/disposal then precedes the
-original Core close. Worker/Core errors retain identity and notes, while the
-remaining evidence and Sandbox cleanup follow their original failure barriers.
+原核心方法仍然拥有其模型 call/Graph 停用任务和取消原子加盟。新程序调用是方法到 `AgentProductSession._dispose_session_runtime_profile(self)` 在最初的晚点。这个新位置的 `super()` 字典会跳过那个包装器；`self` 上的虚拟调用会重现到 Product 适配器中。也没有使用。保留现有的具体 MRO 和现有的核心级方法补丁扩展接口；任意的多层继承和私有反射位置在此实现位置证明之外。
 
-Base publication retirement requires no prior failure and the original lease,
-receipt and retirement predicates. Capability evidence closes even with a prior
-failure, but publication/qualification/management/private-state release requires
-a clean result. Only after all of those succeed does the second Coding hook
-clear the two original domain access/capture fields. Base evidence and Sandbox
-are still attempted after later failures. Qualification reads the live Core
-Graph and owner-generation fields at the original point.
+现有的推迟槽位在任何父级停用之前关闭。子项失败的关闭保留了以后的依赖。在子项成功关闭后，一个狭义的 Coding 钩子清除其访问域，并返回现有的管理清理；核心在原点引用了回调，一个清理失败仍然在后期停止停用。Worker 注册 rollback/disposal 然后在原来的核心关闭之前。Worker/Core 错误保留标识和音符，其余的证据和 Sandbox 清理则沿用其原有的失败障碍。
 
-The actual RegistrationLease, OwnerPublication, published-composition cleanup,
-Graph and Sandbox owners are reused. One readonly base-evidence role contains
-only management-lease presence and close. Deferred-slot typing erases its
-candidate parameter locally only for `close`; no candidate is read, written,
-activated or newly admitted. Coding retains its BaseAssembly `close` implementation.
+基础发布停用不需要前失败和原租约，回执和停用谓词。能力证据甚至与以前的失败关闭，但 publication/qualification/management/private 状态释放需要干净的结果。只有在所有这些成功之后，第二个 Coding 钩子才能清除两个原领域 access/capture 字段。基地证据和 Sandbox 在后来的失败之后仍然尝试。"资治通鉴"在原点读作实时核心关系图和负责方代次字段。
+
+实际的 RegistrationLease，OwnerPublication，已公布的装配清理，关系图和 Sandbox 负责方重新使用。一个只读的基证据角色只包含管理租约的存在和关闭。推迟的槽位键入仅在本地擦除 `close` 的候选项参数；没有读取、写出、激活或新录入候选项。Coding 保留其 BaseAssembly `close` 实现。

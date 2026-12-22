@@ -1,146 +1,60 @@
-# Session Facade Boundary
+# 会话的统一访问接口
 
-> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/session-facade-boundary.md)
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/session-facade-boundary.md) · [译前摘编](https://github.com/chesterlincoln/loushang/blob/56a962d392b1cec9377d11419e1b65ee030e8490/docs/references/loushang-python/docs/internals/architecture/harness/session-facade-boundary.md)（机器辅助翻译）
 
-## Decision
+## 设计决策
 
-`loushang.harness.session.SessionFacade` owns the standard Product-facing
-operation surface over an already composed optional Agent session. It combines
-existing Harness-owned runtimes through narrow ports; it does not create a new
-Agent loop, transcript repository, tool registry, command catalog, or
-compaction implementation.
+`loushang.harness.session.SessionFacade` 基于已装配的可选 Agent 会话，为 Product 提供标准操作接口。它通过职责明确的小型端口组合 Harness 现有的运行时，不会新建 Agent 循环、会话记录仓库、工具注册表、命令目录或压缩实现。
 
-The Facade provides:
+该外观接口提供以下功能：
 
-- stable session identity and Product-persisted display-name updates;
-- queue-aware state and transcript context/record/file reads;
-- active-tool and command catalog access, plus ordered command dispatch;
-- prompt, steering, follow-up, queue inspection/clear, runtime subscription,
-  continue, abort, and idle waiting;
-- selected command-tool execution with output forwarding, cancellation, and
-  retry controls;
-- common transcript inspection for fork candidates and assistant text.
-- product-bound prompt-template reads plus explicit asynchronous and
-  best-effort resource refresh requests.
-- optional diagnostics queries and package operations through Product-supplied
-  ports. The Harness facade does not choose a diagnostics store, package
-  source, materializer, serializer, or trust policy.
+- 稳定的会话标识，以及由 Product 持久化的显示名称更新；
+- 感知队列的状态查询，以及会话记录的上下文、记录项和文件读取；
+- 访问已启用的工具及命令目录，按顺序分发命令；
+- 提交提示词、引导、跟进、查看或清空队列、订阅运行时事件、继续、中止以及等待空闲；
+- 执行选定的命令工具，支持转发输出、取消和重试；
+- 通过统一的会话记录检查接口查看分叉候选项和助手文本。
+- 读取与产品绑定的提示词模板，显式发起异步、尽力而为的资源刷新请求。
+- 通过 Product 提供的端口执行可选的诊断查询和软件包操作。Harness 外观接口不选择诊断信息存储，软件包来源，物化器，序列器或信任策略。
 
-`SessionControlPort` is the narrow, non-generic portion of this Facade used by
-standard hosts and Product adapters. It contains identity, prompt/queue/abort
-controls, runtime-event subscription, retry controls, and Product-bound
-maintenance controls. It intentionally excludes model selection, provider
-authentication, extension UI, Product command schemas, Bash options, and
-presentation payloads.
+`SessionControlPort` 是标准宿主和 Product 适配器使用的这个外观接口的狭义，非基因部分。它包含标识，prompt/queue/abort 控制，运行时事件订阅，重试控制以及与 Product 绑定的维护控制。它故意将模型选择，提供商认证，扩展 UI，Product 命令模式，Bash 选项和呈现载荷排除在外。
 
-`SessionOperationRuntime` is the capability-grouped invocation layer over a
-bound `SessionControlPort`. It makes input, queue, lifecycle, identity, retry,
-and maintenance availability explicit without defining an RPC command schema.
-Products may expose only selected groups and retain their own request/response
-mapping, task lifecycle, and error wording.
+`SessionOperationRuntime` 是能力组合在一起的调用层在一个绑定的 `SessionControlPort` 之上。它使输入，队列，生命周期，标识，重试和维护可用性明确而未定义 RPC 命令模式。产品可能只暴露出选定的群体，并保留自己的 request/response 映射，任务生命周期和错误措辞。
 
-Hosts receive a `SessionOperationResolver` rather than retaining one runtime
-bound to a concrete Session. The resolver constructs the operation runtime
-from the Product's current control after new, restore, fork, or clone. Its
-dynamic form requires an active runtime Session and never falls back to a
-previously captured Session. Fixed-session hosts bind their control explicitly
-through `session_operation_resolver`. The
-`prompt()` operation returns after the submitted turn has settled; hosts do
-not append a second `wait_for_idle()` to ordinary prompt dispatch. Explicit
-idle waits remain valid for independently initiated operations such as abort
-settlement and the legacy RPC wait command. Scenario and Work adapters share
-the same settled-prompt contract and do not expose a configurable
-"wait-after-prompt" mode.
+宿主接收到一个 `SessionOperationResolver`，而不是保留一个绑定在具体 Session 上的运行时。解析器在新，还原，叉或克隆后从 Product 的当前控制中构造操作运行时。它的动态形态需要活性的运行时 Session，并且永远不要回到以前捕获的 Session。固定会话宿主通过 `session_operation_resolver` 明确约束其控制。在提交的轮次结算后返回 `prompt()` 操作；宿主不将第二个 `wait_for_idle()` 附加到普通提示词分发。明确的闲置等待对于独立启动的操作，如中止收尾和遗留的 RPC 等待命令仍然有效。假想和 Work 适配器共用同一已结算的提示词契约，不显示可配置的 " 等待提示词 " 模式。
 
-The runtime's `abort_turn()` operation stops only the active turn. TUI-level
-`stop_active_interaction` remains an explicit composite that also clears the
-Session queue and aborts selected command execution.
+运行时的 `abort_turn()` 操作只停止活动轮次。TUI-level `stop_active_interaction` 仍为显式复合体，同样可以清除 Session 队列并终止所选的命令执行。
 
-Optional operation groups fail with `SessionOperationUnavailableError`.
-Missing methods and `AttributeError` raised inside a Product implementation are
-programming failures and must not be converted into an "unavailable" result.
+可选操作组以 `SessionOperationUnavailableError` 失败。Product 实现内部产生的缺失方法和 `AttributeError` 正在编程失败，不得转换为"无法获取"的结果。
 
-The Product-facing facade's independently admitted application-input,
-settings, model, diagnostics, package, and extension groups are organized in
-`harness.session.facade_optional`. `SessionFacade` inherits its stateless
-forwarding surface, so existing methods and constructor ports remain unchanged.
-The optional layer owns only typed delegation and stable missing-capability
-fallbacks; it does not discover Product capabilities or use dynamic attribute
-forwarding for the public operation surface.
+面向 Product 的外观接口独立受理的应用程序输入，设置，模型，诊断信息，软件包和扩展组被组织在 `harness.session.facade_optional` 中。`SessionFacade` 继承其无状态转发接口，因此现有的方法和构造器端口保持不变。可选的层只拥有有类型的委派和稳定的缺失能力回落；它不会发现 Product 能力或者为公众使用动态属性转发操作接口。
 
-Legacy RPC command groups consume narrow private Product protocols for their
-direct model/settings, transcript, Bash, lifecycle-index, and command-catalog
-dependencies. These protocols are local typing boundaries, not a second
-Session facade and not a public all-capabilities RPC interface.
+旧版 RPC 命令组为直接 model/settings，会话记录，Bash，生命周期 -index 和命令目录依赖消耗了狭义的私有 Product 协议。这些协议是本地打入的边界，不是第二个 Session 外观接口，也不是一个全公共的能力 RPC 接口。
 
-Approval presentation is an optional `SessionApprovalInteractionPort`.
-It delegates presenter binding, responses, permission snapshots, and permission
-actions to the Product's existing resolver. `ApprovalBroker` remains the sole
-owner of pending futures, timeouts, fallback, and cancellation. Presenter
-bindings return generation-safe leases. Binding a replacement atomically
-supersedes the previous lease and replays unresolved requests with their
-existing action IDs and futures. Closing the active lease denies all pending
-approvals for that Session, while a superseded lease cannot detach a newer
-presenter.
+审批呈现是可选的 `SessionApprovalInteractionPort`。它将绑定，响应，权限快照和权限动作代表给 Product 现有的解析器。`ApprovalBroker` 仍然是待定期货中唯一的负责方，超时，回退和取消。介绍者绑定返回代次安全租约。绑定在原子学上取代了以前的租约，用它们现有的动作 IDs 和期货重放未解决的请求。关闭激实时的租约否认了 Session 的全部待处理的审批，而一个被取代的租约则无法拆卸一个更新的演示人。
 
-`SessionRuntime`, the Agent transcript profile, session capabilities runtime,
-and maintenance runtimes remain their own owners. The Facade only makes their
-already-bound operations available through one reusable Product surface.
+`SessionRuntime` 型，Agent 会话记录配置型，会话能力运行时型，维护型运行时型仍为自己的负责方。外观接口只通过一个可重复使用的 Product 接口使其已经绑定的操作可用。
 
-## Product Binding
+## 产品绑定
 
-A Product supplies its already-admitted:
+Product 提供其已经获得的：
 
-- `SessionRuntime` with turn policy, application-input policy, event routing,
-  and transcript-commit binding;
-- a `SessionFacadePorts` bundle containing transcript, tools, commands,
-  command-execution, view, retry, identity, maintenance, resource, and
-  optional diagnostics/package ports;
-- prompt content, model/thinking selection, context policy, lifecycle cleanup,
-  and channel event projection.
+- `SessionRuntime` 与轮次策略，应用程序输入策略，事件路由和会话记录提交绑定；
+- 装有会话记录、工具、命令、命令执行、视图、重试、标识、维护、资源和可选 diagnostics/package 端口的 `SessionFacadePorts` 捆；
+- 提示词内容、model/thinking 选择、上下文策略、生命周期清理和通道事件投影。
 
-The view port may project state and context usage into the Product's own domain
-types. The Facade deliberately does not impose a universal session-state schema
-or a universal Product command result schema.
+视图端口可能会将状态和上下文的使用投射到 Product 自己的领域类型中。外观接口故意不强制使用通用的会话状态模式或通用的 Product 命令结果模式。
 
-## Coding Binding
+## Coding 绑定
 
-Coding `AgentSession` inherits the optional `_ResumeContinuationSession` profile,
-which inherits the same `AgentProductSession` and Facade. It initializes that
-shared surface without owning a private forwarding Facade. It binds its existing transcript, tool,
-command, command-execution, inspection, retry, identity, maintenance, and
-resource-refresh runtimes to that shared surface, together with its diagnostics
-bridge and Coding package controller. The shared facade owns only the
-delegation contract; Coding retains package catalog/materialization policy and
-diagnostics wording.
-It retains model catalog and auth resolution, provider registration, default
-tools and prompt content, Coding command handlers, extension API event and
-`user_bash` mapping, Pi-style protocol aliases, package/root/trust policy,
-diagnostic wording, compaction strategy, lifecycle cleanup, and TUI/RPC/HTML
-projection.
+Coding `AgentSession` 继承了可选的 `_ResumeContinuationSession` 配置，后者继承了相同的 `AgentProductSession` 和外观接口。它初始化了共享的接口，而不拥有私有转发的外观接口。它将其现有的会话记录，工具，命令，命令执行，检查，重试，标识维护，资源刷新运行时与该共享的接口结合，连同其诊断信息桥和 Coding 软件包控制器。共享的外观接口只拥有委派契约；Coding 保留了软件包 catalog/materialization 策略和诊断信息的措辞。它保留了模型目录和认证解析，提供商注册，默认工具和提示词内容，Coding 命令处理器，扩展 API 事件和 `user_bash` 映射，Pi 风格的协议别名，package/root/trust 策略，诊断的措辞，压缩策略，生命周期清理和 TUI/RPC/HTML 投影。
 
-Harness exposes the neutral `BashExecutionRuntime` with native snake_case
-arguments and result records. There is no Coding Bash controller or Pi-style
-`executeBash`/result alias layer.
+Harness 用原生 snake_case 参数和结果记录暴露了中性 `BashExecutionRuntime`。没有 Coding Bash 控制器或 Pi 风格的 `executeBash`/结果别名层。
 
-`AgentSession.session_control` exposes `AgentSession` itself as the Harness
-`SessionControlPort`; there is no private facade object. Coding RPC routes
-common control commands through `SessionOperationRuntime`, while retaining its legacy event
-subscription fallback and Pi JSON projection: the latter carries Coding event
-names, aliases, correlation fields, and optional tool rendering, so it is a
-Product adapter rather than a Harness event schema.
+`AgentSession.session_control` 将 `AgentSession` 本身暴露为 Harness `SessionControlPort`；没有私有的外观接口对象。Coding RPC 路由共同控制命令到 `SessionOperationRuntime`，同时保留其遗留的事件订阅回退和 Pi JSON 投影：后者携带 Coding 事件名称，别名，关联字段以及可选的工具渲染，所以是 Product 适配器而不是 Harness 事件模式。
 
-The standard Coding Channel adapter instead admits a `WorkOperation` into
-`loushang.harnesswork.WorkRuntime`; it remains an injected Channel port and does not
-give Channel a Harness dependency. Its Coding domain executor owns the Work
-execution and cancellation linkage to the bound session.
+标准 Coding Channel 适配器将一个 `WorkOperation` 输入 `loushang.harnesswork.WorkRuntime`；它仍然是注入的 Channel 端口，而不给 Channel Harness 依赖。它的 Coding 领域执行器拥有 Work 执行和取消连接绑定的会话。
 
-## Dependency Rule
+## 依赖规则
 
-`harness.session.facade` and `harness.session.facade_optional` may depend on
-public Agent/AI message values required by `SessionRuntime`, Harness
-runtime/event/tool contracts, and workspace output types. Neither may import
-Coding, a Product store, model/provider/auth runtime, extension runner API,
-Product configuration, or any UI/RPC/HTML type. Product policy is passed
-through the bound ports rather than imported. The optional layer must not
-import the core Facade; this keeps the dependency direction acyclic.
+`harness.session.facade` 和 `harness.session.facade_optional` 可能依赖于 `SessionRuntime`，Harness runtime/event/tool 契约和工作区输出类型要求的公 Agent/AI 消息值。导入 Coding，一个 Product 存储，model/provider/auth 运行时，扩展跑者 API，Product 配置或任何 UI/RPC/HTML 模型也不得使用。Product 策略通过绑定的端口而不是导入。可选层绝不能用导入和核心外观接口；这保持了依赖方向的循环。

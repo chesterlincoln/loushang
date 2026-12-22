@@ -1,15 +1,12 @@
-# Session Runtime Events Boundary
+# 会话运行时事件
 
-> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/session-runtime-events-boundary.md)
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/session-runtime-events-boundary.md) · [译前摘编](https://github.com/chesterlincoln/loushang/blob/56a962d392b1cec9377d11419e1b65ee030e8490/docs/references/loushang-python/docs/internals/architecture/harness/session-runtime-events-boundary.md)（机器辅助翻译）
 
-## Decision
+## 设计决策
 
-Cross-product Session and Host runtime facts belong to
-`loushang.harness.events`. A Product observes the common `RuntimeEvent` stream
-and projects those facts into its JSON, RPC, extension, terminal, or UI
-contract. A Product does not own a second runtime event bus.
+跨产品 Session 和宿主运行时事实属于 `loushang.harness.events`。Product 观察常见的 `RuntimeEvent` 流，并将这些事实投射到它的 JSON，RPC，扩展，终端或 UI 契约中。一台 Product 不拥有第二台运行时事件型客车。
 
-This boundary keeps four event layers distinct:
+此边界保留了四个事件层的区别：
 
 ```text
 AgentEvent                 Agent-loop execution facts, owned by loushang.agent
@@ -21,41 +18,35 @@ RuntimeEvent               transient Host/Session facts, owned by Harness
     \--> Product projection -> RuntimeEventView -> Channel delivery
 ```
 
-`ConversationRecord` remains the durable transcript fact. A runtime event is
-an observation and does not replace transcript persistence.
+`ConversationRecord` 仍然是持久化会话记录事实。运行时事件是观测结果，不替换会话记录持久化。
 
-## Common Envelope
+## 通用消息封装
 
-`RuntimeEvent` owns:
+`RuntimeEvent` 负责：
 
-- event, stream, session, run, source-event, and source-record identity;
-- a timezone-aware occurrence time;
-- a monotonic sequence within one publisher stream;
-- an opaque typed payload.
+- 事件、流、会话、运行、来源事件和来源记录标识；
+- 具有时区意识的发生时间；
+- 在一个发布方流范围内的单音序列；
+- 不透明有类型的载荷，缩略语。
 
-One `RuntimeEventPublisher` allocates every envelope for a Session stream. The
-ordered bus serializes synchronous and asynchronous listeners in subscription
-order. It is an observation mechanism, not a command dispatcher.
+一个 `RuntimeEventPublisher` 每消息封装分配一个 Session 流。有序的大巴按订阅顺序将同步和异步监听器序列化。它是一个观测结果机制，而不是一个命令调度器。
 
-## Common Session Payloads
+## 通用 Session 载荷
 
-Harness owns immutable payloads for:
+Harness 拥有不可变载荷用于：
 
-- queue snapshot changes;
-- context compaction start and completion;
-- retry start and completion;
-- branch summary start and completion;
-- conversation metadata changes;
-- package materialization progress;
-- tool action, policy, approval, and execution audit observations;
-- transcript record commits.
+- 队列快照变更；
+- 上下文压缩开始和完成；
+- 重试开始和完成；
+- 分支开始和完成情况摘要；
+- 会话元数据变更；
+- 软件包物化进展；
+- 工具动作、策略、审批和执行审计观测结果；
+- 会话记录记录提交。
 
-The payloads compose existing Harness values where an owner already exists:
-`QueueSnapshot`, `RetryAttempt`, and `RetryOutcome`. Package progress is copied
-into stable value fields so importing the event contracts does not load a
-materializer backend.
+载荷在已有负责方的地方组成了现有的 Harness 值：`QueueSnapshot`，`RetryAttempt` 和 `RetryOutcome`。软件包进度被复制到稳定值字段，因此导入事件契约不装入物化器后端。
 
-Stable event kinds preserve the current runtime names:
+稳定事件类型保留当前运行时名称：
 
 ```text
 session.queue_update
@@ -77,64 +68,35 @@ session.tool_execution_failed
 transcript.record_committed
 ```
 
-Raw Agent events keep their Agent-owned payload and use `agent.<type>` kinds.
-Harness does not duplicate the `AgentEvent` union.
+Raw Agent 事件保留其由 Agent 负责的载荷，并使用 `agent.<type>` 类型。Harness 不重复 `AgentEvent` 联盟。
 
-Workspace tools retain their narrow mapping-based `ToolEventSink` protocol.
-The Session Host recognizes only the seven public Gateway audit event types
-and normalizes each mapping into `ToolPolicyAuditEvent` before publication.
-The retained type name covers the existing compatibility surface; the payload
-now spans action freeze through terminal execution. Unknown mappings fail
-instead of silently entering the common runtime stream.
+Workspace 工具保留其狭义的映射基于 `ToolEventSink` 协议。Session 宿主只承认7种公用网关审计事件类型，并在发布前将每个映射规范化为 `ToolPolicyAuditEvent`。保留的类型名称包括现有的兼容性接口；载荷现在的片段动作通过终端执行冻结。未知的映射失败，而不是默默地输入普通的运行时流。
 
-These mappings contain structurally redacted action and command summaries.
-They do not carry raw commands, cwd/path values, contents, stdin, environment
-data, free-form decision reasons, or exception text. A restricted raw-evidence
-store, when explicitly enabled by a deployment, is a separate sink rather than
-another Session event projection.
+这些映射包含结构编辑的动作和命令摘要。它们不携带原始的命令，cwd/path 值，内容，stdin，环境数据，自由形式决策原因或异常文本。一个限制性的原始证据存储，如果由部署明确允许，则是一个单独的汇而不是另一个 Session 事件投影。
 
-## Coding Adapter
+## Coding 适配器
 
-Coding controllers now emit Harness payloads rather than constructing Coding
-event dictionaries. `AgentSession` publishes Agent and common Session payloads
-through one Runtime publisher and one ordered bus.
+Coding 控制器现在释放 Harness 载荷，而不是构建 Coding 事件词典。`AgentSession` 通过一个 Runtime 发布方和一个有序的大巴发布 Agent 和常见的 Session 载荷。
 
-`AgentSession.subscribe_runtime_events()` exposes the common stream directly.
-The accepted `AgentSession.subscribe()` API installs a listener adapter on that
-same bus and converts observable Agent/Session payloads into the standard
-`harness.session.event_types.AgentSessionEvent` dictionary. Transcript commit
-events are intentionally invisible to this projection.
+`AgentSession.subscribe_runtime_events()` 直接曝光常见的流。被接受的 `AgentSession.subscribe()` API 在同一总线上安装了监听器适配器，并将可观测的 Agent/Session 载荷转换成标准 `harness.session.event_types.AgentSessionEvent` 字典。Transcript 提交事件是这个投影故意隐形的。
 
-Products continue to own:
+产品继续拥有：
 
-- RPC, print, TUI, and extension filtering;
-- Product artifact display and genuinely Product-specific event payloads;
-- final output policy and Product exports.
+- RPC、打印、TUI 和扩展过滤；
+- Product 交付物显示和真实 Product 特有事件载荷；
+- 最终输出策略和 Product 导出。
 
-Harness additionally owns `RuntimeEventView`: a strict-JSON, source-preserving
-transport view and generic exact/trailing-wildcard selector. Products create a
-view only after applying the standard Session mapping and any Product policy.
-The shared view payload uses snake_case; `harness.session` owns the standard
-event names and tool-render enrichment, while Products retain final stream
-policy without alias expansion.
+Harness 又拥有 `RuntimeEventView`：一个严格的-JSON，来源保留传输视图和通用 exact/trailing-wildcard 选择器。产品只有在应用标准 Session 映射和任意 Product 策略后才会创建视图。共享的视图载荷使用 snake_case；`harness.session` 拥有标准的事件名称和工具还原浓缩，而产品则保留了最终的流策略而无别名扩展。
 
-`loushang.channel` may carry an already-created `RuntimeEventView`; it depends
-only on this value contract, while Harness never imports Channel. This neither
-makes RuntimeEvent a durable event log nor replaces WorkEvent's separate work
-semantics.
+`loushang.channel` 可携带已创建的 `RuntimeEventView`；它只依赖于此值契约，而 Harness 则从来不是导入 Channel。这既不使 RuntimeEvent 成为持久化事件日志，也不取代 WorkEvent 的单独工作语义。
 
-The generic Session coordination mechanisms that produce these facts are
-documented separately in [Session Runtime Core](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/product-runtime-injection/components/session-runtime-core.md).
-They remain optional Agent/AI profile code and do not make the neutral event
-core depend on Agent or AI.
+生产这些事实的通用 Session 协调机制在 [Session Runtime 核心](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/product-runtime-injection/components/session-runtime-core.md) 中单独记载。它们仍然是可选的 Agent/AI 配置代码，并不使中性事件核心依赖于 Agent 或 AI。
 
-`AgentSessionEvent` is therefore a Session projection contract, not a runtime
-control or storage model. The removed `coding.session.SessionEventBus` must not
-be recreated.
+`AgentSessionEvent` 因此是一个 Session 投影契约，而不是运行时控制或存储模型。切除的 `coding.session.SessionEventBus` 不可重现。
 
-## Ordering
+## 顺序
 
-Transcript mutation ordering is:
+Transcript 变更顺序为：
 
 ```text
 Store append
@@ -143,23 +105,18 @@ Store append
   -> later runtime facts that reference the committed record
 ```
 
-A failed Store append publishes no commit event. A listener or Product
-projection failure after a successful append may propagate to the caller but
-must not repeat or roll back the append.
+一个失败的存储附录发布没有提交事件。成功附件后的监听器或 Product 投影失败可能向调用方传播，但不得重复或回滚附件。
 
-## Product And OEM Extension
+## Product 与 OEM Extension
 
-A Product or OEM may subscribe to `RuntimeEvent` and provide another projection
-without modifying Harness. Product-only facts use Product-owned namespaced
-kinds and payloads; they are not added to the common Session payload union
-unless their semantics are genuinely cross-product.
+Product 或 OEM 可以订阅 `RuntimeEvent`，并提供另一个投影而无需修改 Harness。Product 专用事实使用 Product 自有名称空间类型和载荷；除非其语义是真跨产品，否则不会加入普通 Session 载荷联盟。
 
-This migration does not add:
+此迁移不添加：
 
-- an event log, outbox, CDC, or replay protocol;
-- cross-process or network event transport;
-- Redis pub/sub, database notification, or delivery acknowledgement;
-- command dispatch through the observation bus;
-- a replacement for AgentEvent or WorkEvent.
+- 事件日志，发包箱，CDC 或回放协议；
+- 跨进程或网络事件传输；
+- (a) 重复 pub/sub，数据库通知或发送确认；
+- 命令分发通过观测结果型客车；
+- 替换 AgentEvent 或 WorkEvent。
 
-Those capabilities require separate persistence and delivery contracts.
+这些能力需要单独的持久化和交付契约。
