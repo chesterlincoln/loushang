@@ -1,14 +1,14 @@
-# Loushang Method Architecture
+# Method 工作方法架构
 
-> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/method/README.md)
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/method/README.md) · [译前摘编](https://github.com/chesterlincoln/loushang/blob/56a962d392b1cec9377d11419e1b65ee030e8490/docs/references/loushang-python/docs/internals/architecture/method/README.md)（机器辅助翻译）
 
-## Scope
+## 适用范围
 
 本文档是当前 `loushang.method` 的 canonical architecture note。
 
 历史 design specs 和 experimental methodology 文档可以提供背景和演进理由，但当它们与当前代码、测试或本文件冲突时，优先以当前代码、测试和本文件为准。
 
-## Definition
+## 定义
 
 Method 是面向一类任务的结构化工作契约。
 
@@ -31,7 +31,7 @@ Policy = Permission and approval boundary
 Work   = Business intent enactment and authoritative runtime facts
 ```
 
-## Model Autonomy Boundary
+## 模型自主性边界
 
 **Method 规定“什么必须成立”，模型决定“怎样达到”。**
 
@@ -60,7 +60,7 @@ points、gates、预期产物、验收条件和证据要求。它不应把某一
 ```
 
 当计划涉及跨 agent 协作、人工审批、预算、恢复、审计或验收时，它不再只是
-模型的认知辅助。Product 必须把它绑定成 run-specific Work contract，由 Work
+模型的认知辅助。Product 必须把它绑定成本次运行专用的 Work 契约，由 Work
 接受、排序和记录；执行中的改变应成为显式 revision 或 deviation，而不是模型
 静默改写历史。
 
@@ -71,151 +71,114 @@ points、gates、预期产物、验收条件和证据要求。它不应把某一
 这个边界使更强的模型获得更大的局部自主性，同时保持 Method 的组织约束、
 Work 的权威事实以及 Loushang substrate 的权限、证据、持久化和协调边界稳定。
 
-## Current Boundary
+## 当前边界
 
-`loushang.method` owns:
+`loushang.method` 负责：
 
-- method resources
-- skill-backed method adaptation
-- method registry and explicit selection
-- method compile
-- method projection
-- `MethodPlan` / `MethodStep` data semantics
+- 方法资源
+- 技能支持的方法适应
+- 方法注册表和明确选择
+- 方法编译
+- 方法投影
+- `MethodPlan` / `MethodStep` 数据语义
 
-`loushang.method` does not own:
+`loushang.method` 不负责：
 
-- coding CLI option parsing
-- coding session execution
-- agent loop internals
-- tool execution policy
-- work log persistence
-- Native TUI rendering or playback
+- Coding CLI 选项解析
+- Coding 会话执行
+- Agent 循环内部
+- 工具执行策略
+- 工作日志持久化
+- 原生 TUI 渲染或回放
 
-Current Coding-specific method usage is bridged through
-`loushang.coding.domain`. This is a compatibility facade over the shared Method
-runtime, not a separate long-term DomainApp execution layer. In the V3.1 target,
-the Coding Product work preparer consumes the Method plan and its Product work
-executor binds each admitted step to Harness. When a method is enacted,
-`loushang.harnesswork` owns the resulting run, plan, step, outcome, event-log, replay,
-artifact-reference, and deviation facts.
+Current Coding 特有的方法用法通过 `loushang.coding.domain` 进行桥接。这是一个兼容外观层超过共享的 Method 运行时，而不是单独的长期 DomainApp 执行层。在 V3.1 目标中，Coding Product 工作准备器消耗 Method 计划，其 Product 工作执行器将每个被接纳的步骤绑定到 Harness。方法颁布后，`loushang.harnesswork` 拥有由此产生的运行，计划，步骤，结果，事件 -log，回放，交付物引用和偏差事实。
 
-## Relation To Agent Harness And Products
+## 与 Agent、Harness 及产品的关系
 
-`loushang.method` is optional for product execution.
+`loushang.method` 对产品执行是可选的。
 
-Product implementation Python packages such as `loushang.coding`, and future
-`loushang.research`, `loushang.ppt`, and `loushang.cowork`, may call
-`loushang.harness` directly for lightweight turns. They may also write or
-project through `loushang.harnesswork` directly.
+`loushang.coding` 等 Product 实现 Python 软件包以及未来的 `loushang.research`，`loushang.ppt`和 `loushang.cowork`，可以直接为轻量级轮次的调用 `loushang.harness`。他们还可以通过 `loushang.harnesswork` 直接写入或投影。
 
-Use `method` when the product needs structured work: planning, staged execution,
-review gates, method-specific constraints, or acceptance criteria. Do not route
-every product turn through method by default.
+当产品需要结构化工作时使用 `method`：规划，阶段执行，评审关卡，方法特定约束或验收条件。不要用默认每产品轮次到方法的路由。
 
-`cowork` is treated as a future product line, parallel to `coding`, `research`,
-and `ppt`; it is not the name of the shared work or collaboration abstraction.
+`cowork` 作为未来的产品行，与 `coding`，`research`和 `ppt` 平行处理；这不是共享工作或合作抽象的名称。
 
-## Artifact Boundary
+## 交付物边界
 
-Method defines expected artifacts: what a structured workflow or method step
-should produce.
+Method 定义了预期的交付物：结构化的工作流程或方法步骤应该产生什么。
 
-`loushang.harnesswork` records actual artifact references: what was produced, where it
-is, which run or step produced it, and how it relates to the expected artifact.
+`loushang.harnesswork` 记录实际交付物引用：哪些生产，在哪里生产，哪些运行或步骤生产，与预期的交付物有何关系。
 
-Products such as Coding, Research, PPT, and Cowork own concrete artifact types,
-content, loading, rendering, validation, and materialization.
+Coding，Research，PPT 等产品型，Cowork 拥有具体交付物型，内容型，加载型，渲染型，校验型和物化。
 
-Therefore the shared work layer should prefer a lightweight `ArtifactRef` over a
-shared abstract `Artifact` base class.
+因此，共享作品层应该更喜欢轻量级 `ArtifactRef` 而不是共享抽象 `Artifact` 基类。
 
-## Capability Boundary
+## 能力边界
 
-Method resources may describe an opaque Product Capability Requirement, but
-they do not select a Harness tool pack, register executable tools, or grant
-runtime authority. A Product work preparer interprets the requirement in its
-domain and carries it into the run-specific Work contract; the Product executor
-then resolves it through the Product's admitted Capability catalog before
-invoking Harness.
+Method 资源可以描述一个不透明 Product 能力需求，但他们不选择一个 Harness 工具包，注册可执行文件工具或者授予运行时决定权。Product 工作准备器在领域中解释要求，并携带到运行特定 Work 契约中；的 Product 执行器，然后通过 Product 的允许的能力目录解决，然后引用 Harness。
 
-`MethodApplicability.capabilities` remains an applicability and matching fact.
-It must not silently become a runtime authorization or ToolPack activation
-field. A stable execution-requirement schema should be added only with the
-Product/Work projection that consumes it.
+`MethodApplicability.capabilities` 仍然是可适用性和匹配的事实。它决不能默默地变成一个运行时授权或 ToolPack 激活字段。仅应用消耗它的 Product/Work 投影来添加一个稳定的执行要求模式。
 
-## Field Mapping
+## 字段映射
 
-The work-contract definition maps to current method data objects as follows:
+工作契约定义映射当前方法数据对象如下：
 
-| Contract axis | Current representation |
+| 契约轴 | Current 陈述 |
 | --- | --- |
-| workflow | `MethodPlan.mode`, `MethodPlan.steps`, `MethodStep.constraint`, `MethodStep.audit` |
-| what | `MethodDescriptor.name`, `description`, `content`, `element_type`, `domain`, `applicability` |
-| role | `MethodDescriptor.meta_role`, `MethodStep.role_variant`, `MethodProjection.meta_role` |
-| task | `MethodDescriptor.element_type="task"`, `MethodApplicability.task_types`, `MethodContext.task`, `MethodPlan.task` |
-| phase | `MethodDescriptor.phase`, `MethodPlan.phase`, `MethodApplicability.lifecycle` |
-| constraints | `MethodStep.constraint`, projected policy metadata |
-| gates | `MethodProjection.approval_gates`, currently mostly reserved |
-| skills | `MethodProjection.allowed_skills`, currently reserved for future step-local skill binding |
-| tools | `MethodProjection.suggested_tools`, currently reserved |
-| artifacts | `MethodProjection.expected_artifacts`, currently reserved |
+| 工作流程 | `MethodPlan.mode`、 `MethodPlan.steps`、 `MethodStep.constraint`、 `MethodStep.audit` |
+| 什麽 | `MethodDescriptor.name`、 `description`、 `content`、 `element_type`、 `domain`、 `applicability` |
+| 角色 | `MethodDescriptor.meta_role`、 `MethodStep.role_variant`、 `MethodProjection.meta_role` |
+| 任务 | `MethodDescriptor.element_type="task"`、 `MethodApplicability.task_types`、 `MethodContext.task`、 `MethodPlan.task` |
+| 阶段 | `MethodDescriptor.phase`、 `MethodPlan.phase`、 `MethodApplicability.lifecycle` |
+| 约束 | `MethodStep.constraint`，预计策略元数据 |
+| 关卡 | `MethodProjection.approval_gates`，目前大多为保留 |
+| 技能 | `MethodProjection.allowed_skills`，目前为未来步骤本地技能绑定预留 |
+| 工具 | `MethodProjection.suggested_tools`，现保留 |
+| 交付物 | `MethodProjection.expected_artifacts`，现保留 |
 
-## Method, Skill, Tool, Policy, Work
+## 工作方法、技能、工具、策略与工作事实
 
-Method should orchestrate a class of work. It defines the role, phase, workflow, constraints, artifacts, and acceptance expectations.
+Method 应该组织一个工作班。它定义了角色，阶段，工作流程，约束，交付物和验收的期望。
 
-Skill should provide local expertise or capability guidance. A skill can be adapted into a `skill_backed` method for compatibility, but method resources should own workflow semantics when both exist.
+Skill 应提供本地专门知识或能力指导。技能可以改编为兼容性的 `skill_backed` 方法，但如果两者都存在，方法资源应该拥有工作流程语义。
 
-Tool should execute concrete actions. Tools are not methods; a method can suggest or constrain tool usage, but tool execution remains governed by tool runtime and policy.
+工具应执行具体动作。工具不是方法；方法可以暗示或限制工具的使用，但工具执行仍然受工具运行时和策略的支配。
 
-Policy should define permission, approval, and safety boundaries. Method metadata can carry policy hints, but enforcement belongs to the domain/runtime layer that executes the turn.
+策略应定义权限，审批和安全性边界。Method 元数据可以携带策略提示，但强制执行属于执行轮次的 domain/runtime 层。
 
-Work should own the real enactment of an accepted business intent. A compiled and
-tailored `MethodPlan` remains a reusable process definition; product binding turns
-it into a run-specific enactment manifest, and Work owns the resulting plan and
-step occurrences, terminal outcome, events, logs, and inspection surfaces.
+Work 应拥有被接受的业务意图的真正颁布权。汇编和定制的 `MethodPlan` 仍然是可重复使用的进程定义；产品绑定轮次它成为运行特定的法规清单，Work 拥有由此产生的计划和步骤事件，终态结果，事件，日志以及检查接口。
 
-Method and Work are therefore related but optional:
+因此，Method 和 Work 是相关但可选的：
 
-- Method answers how a class of work should be performed.
-- Work answers what happened in this accepted instance and how it ended.
-- A Work can exist without Method; a `MethodPlan` does not become a Work until it
-  is accepted and enacted.
+- Method 解答应如何进行一个类的工作。
+- Work 解答了这个被接受的实例中发生的事情以及它是如何结束的。
+- Work 可以存在而无需 Method；`MethodPlan` 在被接受和颁布之前不会成为 Work。
 
-Work admission and action approval are separate decisions. Admission decides
-whether the system accepts a business commitment. Approval mechanics belong to
-Harness and product policy/UI; Work only records correlated facts and their
-business effect.
+Work 准入和动作审批是独立的决策。准入决定系统是否接受业务承诺。审批机制属于 Harness 和产品策略/UI；Work 只对应记录的事实及其业务副作用。
 
-## SPEM 2.0 Relationship
+## SPEM 2.0 关系
 
-The Method vocabulary is informed by [OMG SPEM 2.0](https://www.omg.org/spec/SPEM/2.0/PDF),
-especially its separation of Method Content from Process and its process-enactment
-scenarios. LouShang currently claims only SPEM-aligned terminology and a partial
-subset, not SPEM compliance.
+Method 词汇参考了 [OMG SPEM 2.0](https://www.omg.org/spec/SPEM/2.0/PDF)，特别是其将 Method 内容从进程中分离出来以及其进程启用假想。LouShang 目前只声称 SPEM-aligned 术语和部分子集，而不是 SPEM 合规。
 
-`loushang.method` owns definitions, selection, compilation, and tailoring.
-`loushang.harnesswork` is the runtime enactment layer; it is not SPEM `WorkDefinition`
-and must not copy the SPEM metamodel. See [HarnessWork](../harnesswork/README.md).
+`loushang.method` 拥有定义，选择，编译和裁剪。`loushang.harnesswork` 是运行时颁布层；它不是 SPEM `WorkDefinition`，不能复制 SPEM 元模型。参见 [HarnessWork](../harnesswork/README.md)。
 
-## Meta-Phase And Meta-Role
+## 元阶段与元角色
 
-Current runtime support is intentionally light:
+Current 运行时支持故意轻：
 
-- `phase` is a string hint carried from descriptor to plan/projection.
-- `meta_role` is a string hint carried from descriptor to step projection.
-- `role_variant` is available at step level.
-- `MethodApplicability.lifecycle` provides an additional lifecycle axis.
+- `phase` 是一个从描述符到 plan/projection 的字符串提示。
+- `meta_role` 是一个从描述符到步骤投影的字符串提示。
+- `role_variant` 为步骤级可用。
+- `MethodApplicability.lifecycle` 提供了额外的生命周期轴。
 
-These fields are not closed enums.
+这些田地不是封闭的矿场。
 
-## Evolution Rules
+## 演进规则
 
-- Keep method resources domain-neutral where possible.
-- Keep coding-specific policy and session behavior in `loushang.coding`.
-- Prefer explicit method selection before automatic method routing.
-- Store and project method metadata before enforcing it.
-- Treat `MethodApplicability` shape as stable, but do not freeze the final ontology too early.
-- Bind skills step-locally in the future instead of globally injecting all method-related skills.
-- Define durable outcomes, constraints, artifacts, gates, and evidence; keep
-  model-contingent planning, reflection, and verifier choreography replaceable.
+- 尽可能保持方法资源领域中性。
+- 在 `loushang.coding` 中保留 Coding 特有的策略和会话行为。
+- 在自动方法路由前优先使用明文方法选择。
+- 存储与项目方法元数据执行前。
+- 将 `MethodApplicability` 的结构视为稳定，但不要过早固定最终的本体定义。
+- 绑定技能步骤未来局部而不是全球注射所有方法相关的技能。
+- 界定持久化结果、制约因素、交付物、关卡和证据；保持模型特遣队规划，反射以及可替换的核查器舞蹈。

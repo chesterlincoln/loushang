@@ -1,99 +1,41 @@
-# ARD-004: Separate Resume History From Current Execution Authority
+# ARD-004 · 区分会话历史读取和当前执行授权
 
-> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/decisions/accepted/ARD-004-resume-history-and-current-authority.md)
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/decisions/accepted/ARD-004-resume-history-and-current-authority.md) · [译前摘编](https://github.com/chesterlincoln/loushang/blob/56a962d392b1cec9377d11419e1b65ee030e8490/docs/references/loushang-python/docs/internals/architecture/decisions/accepted/ARD-004-resume-history-and-current-authority.md)（机器辅助翻译）
 
-## Decision Question And Drivers
+## 决策问题与约束
 
-When a Coding Session is resumed after an installation, composition, resource,
-plugin, tool, or policy change, which historical facts must still match the
-current process before the Session can be viewed or continued?
+当安装，装配，资源，插件，工具或策略变更之后恢复一个 Coding Session 时，在 Session 可以查看或继续之前，哪些历史事实必须仍然与当前的进程匹配？
 
-The principal drivers are as follows.
+主体型车手如下。
 
-1. Old history remains readable after ordinary environment changes.
-2. New operations obey current authorization and execution policy.
-3. Read-only inspection cannot acquire a Writer, execute third-party code, start
-   a Worker, or write Session authority, activation, or Worker journals.
-4. Embedded and Hosted use the same compatibility classification after their
-   respective Product identity conditions are met.
-5. A history preview cannot silently become an executable branch.
+1. 旧史在普通环境变更之后仍可读。
+2. 新操作遵从当前授权和执行策略。
+3. 只读检查不能获得写入方，执行第三方代码，启动 Worker 或写入 Session 决定权，激活或 Worker 日志。
+4. 嵌入式和托管在各自的 Product 标识条件满足后使用相同的兼容性分类。
+5. 历史预览不能默默变成可执行文件分支。
 
-## Decision And Exact Scope
+## 决策及其适用范围
 
-Historical provenance, receipt,
-Runtime Profile, and Capability
-Profile are immutable audit facts. Decode them using their own versioned shape
-and internal references. Current registry entries or snapshot equality cannot
-retroactively invalidate those facts. A missing `codingCompositionSetV1` is
-classified as `legacy_unknown`; it is not proof of an invalid Conversation
-JSONL v1 file or permission to infer a Product.
+历史上的来源信息，回执，Runtime 配置和能力配置都是不可变审计事实。使用自己的版本形状和内部引用来解码它们。Current 注册表条目或快照平等不能追溯性地使这些事实无效。缺失的 `codingCompositionSetV1` 被归类为 `legacy_unknown`；这不是一个无效的会话 JSONL v1 文件或权限推断一个 Product 的证据。
 
-The read path separately classifies core data readability, Product identity,
-historical composition intent, and current continuation capability. It keeps
-core schema and decryption checks, read authorization, identity conflict checks,
-and bounded parsing. Unknown extension records remain inert. Where Product
-identity is proven and the core format is compatible, an Embedded legacy
-Session can retain its ID and original Header. A Hosted Session with canonical
-Hosted identity can do likewise. A Product-known file without Hosted canonical
-identity is a readable migration candidate, not an automatic Hosted adoption.
-An unknown or conflicting Product identity is not guessed from a caller's
-`product_id` argument.
+读路径则将核心数据可读性，Product 标识，历史装配意向以及当前继续执行能力分别分类。它保持核心模式和解密检查，读授权，标识冲突检查，并绑定解析。未知的扩展记录仍为惰性。在 Product 标识被证明和核心格式兼容的地方，一个嵌入式遗留的 Session 可以保留它的 ID 和原 Header。带有规范托管标识的托管会话也可以这样做。Product - 无托管规范标识的已知文件是可读的迁移候选项，而不是自动的托管采用。未知或相冲突的 Product 标识不能从调用方的 `product_id` 参数中猜到。
 
-Read-only opening uses a read-only store and a bounded projection. It does not
-repair a partial JSONL tail, enroll a Session, acquire a Writer, import
-third-party or workspace Python, run factories or registration, start a Worker,
-or write activation and authority journals. Insufficiently verified pages are
-marked preview. Selected-path verification is required before execution.
+只读开机使用只读存储和定界投影。它不修复一个部分 JSONL 尾部，登录一个 Session，获得一个写入方，导入第三方或者工作区 Python，运行工厂或者注册，启动一个 Worker 或者写一个激活和决定权日志。未充分核实的页面是标记预览。执行之前需要进行路径核查。
 
-Continuation is a separate admission under the current Product policy,
-permissions, approval, sandbox, and tool gateway. Stored receipts and profiles
-cannot grant present authority. Explicit historical intent such as composition
-set, model, thinking, cwd, or disabled tools is preserved where satisfiable;
-otherwise the Product reports a typed unavailable or rebind reason. A current
-permission expansion requires a valid confirmation fact from the owning
-approval mechanism. A plan, view, or read-only candidate never implies that
-the runtime is activated or that input is committed.
+继续执行是当前 Product 策略，权限，审批，沙箱和工具网关下的一个单独的准入。存储的回执和配置不能给予现决定权。装配套、模型套、思维、cwd 或残废的工具等明确的历史意图保留在符合规定的地方；否则 Product 报告有类型的不可用或重新组合的理由。当前权限扩展需要自有审批机制的有效确认事实。计划，视图或只读候选项从不暗示运行时被激活或输入被承诺。
 
-This decision alone does not enable a writable current Resume. Writable
-activation requires the separate continuation transaction and Hosted admission
-decisions, plus their failure and version evidence. Optional exact historical
-replay and implicit Embedded-to-Hosted adoption are outside this decision.
+仅此决策无法使用可写入的当前恢复。可写激活需要单独的继续执行事务和托管准入决策，加上它们的失败和版本证据。可选确切的历史回放和隐含的嵌入式 - --托管采用在此决策之外。
 
-## Consequences And Release Boundary
+## 影响与发布边界
 
-### Current Embedded Subject Input
+### 当前嵌入模式的主体输入
 
-The default primary CLI runtime builder now binds its actual original Coding
-Root to its actual native Interactive Approval owner once, before Session
-creation. Delegated invocation profiles and custom runtimes are not given this
-binding. The original Root can observe a bounded subject digest only from its
-own current history input scope. The digest refers to that live Root/Approval
-object custody and the Product Root actor; it is not an OS privilege claim,
-serialized authentication credential, Policy grant or effect receipt.
+默认初级 CLI 运行时构建器现在将其实际的原 Coding 根目录与实际的原生 Interactive 审批负责方绑定一次，在 Session 创建之前。委托的调用配置和自定义的运行时不给这个绑定。原根目录只能从自己的当前历史输入作用域中观测到一个受约束的主题摘要。摘要是指实时的 Root/Approval 对象保管和 Product 根目录执行主体；这不是 OS 特权声明，序列化的认证凭据，策略授权项或副作用回执。
 
-The Root independently checks this subject before Resume Writer acquisition
-and along its original admission path. Exact current Approval confirmation
-remains separate. The native confirmation binds the Embedded subject owner
-code and the complete attempt, and rechecks the retained original Root and
-Approval owner after the transient display scope ends. Root close, Approval
-close, owner replacement, another Root, changed subject/actor, and removal of
-the subject binding cannot reuse the old confirmation. No new subject ledger,
-authority journal or lifecycle owner was introduced.
+根目录在恢复写入方收购前以及沿原准入路径独立检查本科目。精确的当前审批确认仍然分开。原生确认会绑定嵌入式主题负责方代码和完整的尝试，并在瞬态显示作用域结束后重新检查保留原有的根目录和审批负责方。根目录关闭，审批关闭，负责方替换，另一个根目录更改 subject/actor，删除主题绑定不能重用旧确认。没有引入新科目台账，决定权日志或生命周期负责方。
 
-This supplies the Embedded subject dependency in the default runtime builder;
-it does not establish the default history/first-input coordinator, current
-content closure, effect settlement or writable Hosted activation. Existing
-current Policy, Sandbox and Approval checks remain required.
+供应默认运行时构建器中的嵌入式主题依赖；它不建立默认 history/first 输入协调器，当前内容闭合，副作用收尾或可写托管激活。现有的策略、Sandbox 和审批检查仍需进行。
 
-Coding owns compatibility and historical intent. Harness owns read-only
-projection and Writer fencing. AppHost retains Product identity and one live
-binding. AppService observes a narrow Product status and admission port, not
-the Coding plan or Harness internals. Clients display typed read, preparing,
-pending, and unavailable states without treating a preview as ready.
+Coding 拥有兼容性和历史意图。Harness 拥有只读投影和写入方围栏。AppHost 保留了 Product 标识和一个实时绑定。AppService 观察到一个窄的 Product 状态和准入端口，而不是 Coding 计划或 Harness 内部。客户端显示有类型的读取，准备，待决和不可用状态不将预览处理为已准备好。
 
-A read-only compatibility release can precede writable implementation if it
-keeps the old writable gate and proves zero authority effects. Deleting the
-current equality checks without replacing execution admission is not a valid
-implementation of this decision. Read-only compatibility adds no persisted
-record format; writer and rollback version policy belongs to the continuation
-transaction decision.
+只读兼容性释放如果保留了旧的可写关卡并证明0决定权效果，就可以在可写实现之前。不替换执行准入而删除当前平等检查，不是此决策中有效的实现。只读兼容性没有添加持续记录格式；写入方和回滚版本策略属于继续执行事务决策。

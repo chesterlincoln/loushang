@@ -1,14 +1,12 @@
-# Method Facts Contract
+# Method 的工作事实记录契约
 
-> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/coding/method-facts-contract.md)
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/coding/method-facts-contract.md) · [译前摘编](https://github.com/chesterlincoln/loushang/blob/56a962d392b1cec9377d11419e1b65ee030e8490/docs/references/loushang-python/docs/internals/architecture/coding/method-facts-contract.md)（机器辅助翻译）
 
-## Scope
+## 适用范围
 
-Method facts are structured metadata emitted by `MethodProjector` so a prepared
-coding turn and its work log can preserve method, plan, and step identity without
-re-parsing method assets.
+Method 事实是 `MethodProjector` 发出的元数据结构，因此一个准备的 Coding 轮次及其工作日志可以保留方法，计划和步骤标识，而不重新分解方法资产。
 
-The facts flow is:
+事实流程为：
 
 ```text
 MethodProjector
@@ -19,12 +17,11 @@ MethodProjector
   -> project_work_plan_runs / plans-json inspect output
 ```
 
-`loushang.method` owns the meaning and shape of these facts. `loushang.coding`
-and `loushang.harnesswork` treat them as opaque mappings to persist and replay.
+`loushang.method` 拥有这些事实的含义和形状。`loushang.coding` 和 `loushang.harnesswork` 将它们视为不透明映射的持久性和回放。
 
-## Stable Public Fields
+## 稳定公共字段
 
-`plan_facts` has these stable fields:
+`plan_facts` 有这些稳定字段：
 
 - `plan_id`
 - `method_id`
@@ -35,7 +32,7 @@ and `loushang.harnesswork` treat them as opaque mappings to persist and replay.
 - `metadata`
 - `applicability`
 
-`step_facts` has these stable fields:
+`step_facts` 有这些稳定字段：
 
 - `step_id`
 - `title`
@@ -45,50 +42,41 @@ and `loushang.harnesswork` treat them as opaque mappings to persist and replay.
 - `step_count`
 - `applicability`
 
-Downstream code may depend on these field names. Adding a new top-level fact is
-allowed when it is documented here and covered by projector tests. Removing or
-renaming a stable field is a compatibility change.
+下游代码可能依赖于这些字段名称。此处记录并覆盖到投影器测试时，允许添加新的顶级事实。删除或重命名一个稳定的字段是兼容性变更。
 
-## Plan Metadata
+## 计划元数据
 
-`plan_facts["metadata"]` is a stable whitelist, not a dump of
-`MethodPlan.metadata`.
+`plan_facts["metadata"]` 是一个稳定的允许清单，而不是 `MethodPlan.metadata` 的垃圾堆。
 
-Currently exposed keys:
+目前曝光的键：
 
 - `method_kind`
 - `element_type`
 - `plan_mode`
 - `step_count`
 
-These keys are always present in `plan_facts["metadata"]`. A missing or
-unsupported source value is projected as null.
+这些键总是出现在 `plan_facts["metadata"]` 中。缺失或不支持的来源值预测为无效。
 
-Raw frontmatter, loader-local metadata, internal objects, and experimental
-metadata do not belong in `plan_facts`. If a downstream consumer needs a new
-metadata value, promote it to this whitelist with a projector test and update
-this document.
+Raw 文档头部元数据，加载器本地元数据，内部对象和实验元数据不属于 `plan_facts`。如果下游的使用方需要一个新的元数据值，则用投影器测试将其推广到这个允许清单，并更新此文档。
 
-## JSON Safety
+## JSON 安全
 
-Facts must be JSON-safe before they leave `MethodProjector`.
+事实在离开 `MethodProjector` 前必须是 JSON-safe。
 
-Allowed values are:
+允许的值是：
 
-- strings
-- numbers
-- booleans
-- null
-- dictionaries with string keys
-- lists containing allowed values
+- 字符串
+- 数字
+- 布尔数
+- 无效
+- 带有字符串键的字典
+- 包含允许值的列表
 
-Tuple-like method data is projected as JSON arrays. Unsupported internal objects
-are not exposed through stable facts. This keeps JSONL work logs and plans-json
-inspect output serializable without downstream cleanup.
+类似 Tuple 的方法数据预测为 JSON 阵列。不支持的内部对象不会通过稳定的事实暴露。这保持了 JSONL 工作日志和计划 -json 检查输出序列可不下游清理。
 
-## Applicability
+## 适用性
 
-`applicability` is projected as a JSON-safe mapping with these keys:
+`applicability` 预计为 JSON-safe 映射，其中键：
 
 - `domains`
 - `task_types`
@@ -102,19 +90,15 @@ inspect output serializable without downstream cleanup.
 - `risk`
 - `tags`
 
-Sequence fields are lists. `tags` maps string keys to lists of strings.
+序列字段为列表。`tags` 映射字符串键到字符串列表。
 
-## Downstream Responsibilities
+## 下游职责
 
-`CodingDomainApp.prepare_turns()` copies facts from `MethodProjection.metadata`
-into `CodingDomainPreparedTurn.metadata`.
+`CodingDomainApp.prepare_turns()` 拷贝事实从 `MethodProjection.metadata` 到 `CodingDomainPreparedTurn.metadata`。
 
-The prompt/print CLI paths convert those mappings to `SubmitCodingTurn` values.
-Fixed plans use `CodingWorkShell.submit_coding_plan()` so `WorkRuntime` executes
-their steps sequentially under one Work run; the single-turn compatibility path
-continues to use `submit_coding_turn()`.
+prompt/print CLI 路径将这些映射转换为 `SubmitCodingTurn` 值。固定计划使用 `CodingWorkShell.submit_coding_plan()`，所以 `WorkRuntime` 在一个 Work 运行下按顺序执行它们的步骤；单轮次兼容性路径继续使用 `submit_coding_turn()`。
 
-`CodingWorkShell` persists facts in:
+`CodingWorkShell` 持续事实：
 
 - `SubmitCodingTurn`
 - `WorkPlanStarted`
@@ -124,23 +108,20 @@ continues to use `submit_coding_turn()`.
 - `WorkStepFailed`
 - `WorkPlanFailed`
 
-`project_work_plan_runs()` replays `plan_facts` into `WorkPlanRun.metadata` and
-`step_facts` into `WorkStepRun.metadata`.
+`project_work_plan_runs()` 重放 `plan_facts` 进入 `WorkPlanRun.metadata`，`step_facts` 进入 `WorkStepRun.metadata`。
 
-Downstream layers should not infer new semantics from the internal structure of
-method assets. They should only persist, replay, and inspect the stable facts.
+下游层不应从方法资产的内部结构推断出新的语义。他们只能坚持，回放，并检查马厩事实。
 
-## Non-Goals
+## 范围之外
 
-This contract is not TUI or RPC method integration.
+此契约不是 TUI 或 RPC 方法集成。
 
-It does not:
+它没有：
 
-- enable `--method` in screen TUI
-- enable `--method` in RPC mode
-- add TUI method pickers or step status rendering
-- change agent-loop or multi-agent scheduling semantics
-- rewrite method asset formats
+- 启用屏幕 TUI 中的 `--method`
+- 启用 RPC 模式中的 `--method`
+- 添加 TUI 方法选择器或步骤状态渲染
+- 变更 Agent 循环或多 Agent 调度语义
+- 重写方法资产格式
 
-TUI and RPC method integration remain governed by
-[ARD-006: TUI Method Integration Constraints](ARD-006-tui-method-integration-constraints.md).
+TUI 和 RPC 方法集成仍由 [ARD-006: TUI Method 集成约束](ARD-006-tui-method-integration-constraints.md) 管理。

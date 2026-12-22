@@ -1,144 +1,39 @@
-# ARD-005: Commit Resume Binding With The First User Message
+# ARD-005 · 恢复会话后随首条用户消息提交运行时绑定
 
-> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/decisions/accepted/ARD-005-resume-continuation-commit.md)
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/decisions/accepted/ARD-005-resume-continuation-commit.md) · [译前摘编](https://github.com/chesterlincoln/loushang/blob/56a962d392b1cec9377d11419e1b65ee030e8490/docs/references/loushang-python/docs/internals/architecture/decisions/accepted/ARD-005-resume-continuation-commit.md)（机器辅助翻译）
 
-## Decision Question And Drivers
+## 决策问题与约束
 
-How can a resumed Session record the environment used for its first new user
-input without allowing a crash, lost acknowledgement, retry, or old reader to
-create an unbound or duplicate input?
+恢复的 Session 记录用于其第一次新的用户输入的环境怎么能不允许崩溃，丢失的确认，重试或旧的读取器来创建一个无约束或重复的输入？
 
-The Resume contract
-requires the first writable current path to preserve `agent.message` and
-`UserMessage`, co-commit RuntimeBinding and resource evidence metadata, and
-reconcile an unknown result using durable facts. RES-NFR-03 requires at most
-one durable visible record for the same input. RES-FR-04 additionally requires
-Embedded and Hosted to share that logical fact. This decision concerns the
-durable record and version boundary; it does not grant execution authority.
+恢复契约需要第一个可写入的流路径来保存 `agent.message` 和 `UserMessage`，co-提交 RuntimeBinding 和资源证据元数据，并使用持久化事实来调节一个未知的结果。RES-NFR-03 最多需要一个持久化可见的记录来对应相同的输入。RES-FR-04 又要求嵌入式和托管共享逻辑事实。这决策涉及持久化记录和版本边界；它不给予执行权限。
 
-Current `harness/session/agent_event_router.py` prepares request evidence and
-appends the message on `message_end`. `harness/transcript/unit_of_work.py`
-uses the record ID as the Store operation ID and can report unknown commit
-outcomes. Its batch fallback commits records one by one. These facts establish
-useful owners but do not prove atomic visibility of a new multi-record
-transaction or durable retry across every backend.
+Current `harness/session/agent_event_router.py` 编写请求证据，并附加 `message_end` 上的消息。`harness/transcript/unit_of_work.py` 使用记录 ID 作为存储操作标识，可以报告未知的提交结果。其批次回退提交记录逐个。这些事实建立了有用的负责方，但并不能证明原子的能见度是每后端个新的多记录事务或持久化重试。
 
-## Decision And Exact Scope
+## 决策及其适用范围
 
-For the first user message in a writable Resume, the existing message commit owner constructs one `agent.message`
-record carrying the original `UserMessage`, its existing resource evidence,
-and a versioned, bounded Coding-owned RuntimeBinding metadata key. Metadata
-keys are merged before commit; conflicts fail closed. The same fixed canonical
-record ID is used by the Store operation and subsequent response path. No
-preliminary Binding append and no second normal message append are permitted.
+对于可写恢复中的第一个用户消息，现有的消息提交负责方构建了一个载有原 `UserMessage` 的 `agent.message` 记录，其现有的资源证据以及一个版本，定界的由 Coding 负责的 RuntimeBinding 元数据键。元数据键在提交之前被合并；冲突失败时拒绝操作。存储操作和之后的响应路径使用相同的固定规范记录 ID。不允许初始绑定附则和第二个普通消息附则。
 
-RuntimeBinding records an activation attempt ID, stable logical input ID,
-target ancestry, origin evidence, planned and actual environment fingerprints,
-payload digest, and redacted differences. It contains no Credential, Grant,
-live Plan, Worker lease, or whole resource graph. It is an historical fact,
-not proof that a Runtime was published or that present authorization persists.
-Unknown metadata schema is inert and cannot enter model text. Hosted and HTML
-projections use an explicit safe allowlist.
+RuntimeBinding 记录激活尝试 ID，稳定的逻辑输入 ID，目标祖先，起源证据，计划和实际环境指纹，载荷摘要以及编辑差异。它包含没有凭据，格兰特，实时计划，Worker 租约或整个资源关系图。这是一个历史事实，不是 Runtime 发布或目前授权持续存在的证据。未知的元数据模式是惰性的，不能输入模型文本。托管和 HTML 投影使用明显的安全允许列表。
 
-The logical input ID is bound to actor, Product, Session, branch, original
-leaf, and frozen payload plus metadata digest. Admission after an uncertain
-commit first resolves the fixed record and operation ID from the authority
-store, including selected ancestry outside current model context. `not
-retained`, an obsolete service instance, or an incomplete scan remains
-`unknown`, never verified absent. A committed input is never appended again.
-Changing the payload after admission requires a confirmed pre-commit cancel
-and a new logical ID.
+逻辑输入 ID 与执行主体，Product，Session，分支原叶结合，并冻结载荷加元数据摘要。准入在不确定的提交后首先解决决定权存储中固定的记录和操作标识，包括当前模型上下文之外选定的祖先。`not retained`，一个过期的服务实例或者一个不完整的扫描仍为 `unknown`，从未被证实缺席。承诺的输入不再附加。准入后更改载荷，需要确认提交取消前和新的逻辑 ID。
 
-The record's atomic scope is one fully validated physical message. A partial
-JSONL tail, fsync/ack uncertainty, and file replacement still need explicit
-recovery evidence. Blob staging occurs before the message references an image;
-unknown commit protects the Blob from orphan collection until resolved.
-Compaction, branch, fork, export, and request-evidence projection retain the
-binding as a selected-path historical fact. A cross-Session fork retains its
-origin evidence, but establishes neither target activation nor target input
-deduplication.
+记录的原子作用域是一个经过充分验证的物理消息。部分 JSONL 尾巴，fsync/ack 不确定性和文件替换仍然需要明确恢复证据。Blob 在消息引用图像之前进行；未知的提交保护 Blob 从孤立项收藏到解析。压缩，分支，叉，导出和请求证据投影保留绑定作为精选的路径历史事实。十字-Session 叉保留其起源证据，但既不确定目标激活，也不确定目标输入的分化。
 
-Activation attempt, plugin/Worker effect settlement, message commit, Runtime
-publication, and model transport are distinct boundaries. `use FAILED` does
-not prove an external effect never occurred. Publish failure after commit
-shows “message saved, response not started.” A model attempt with uncertain
-external outcome is marked unknown and is not automatically replayed. The
-first writable slice does not cover automatic Continue, compaction, or other
-effectful commands without a UserMessage.
+激活尝试，plugin/Worker 副作用收尾，消息提交，Runtime 发布和模型传输是独特的边界。`use FAILED` 并不能证明从未发生过外部副作用。在提交之后公布失败显示“ 消息已保存，响应未启动 ”。外部结果不确定的模型尝试标记未知，不会自动回放。第一个可写切片不覆盖自动续作，压缩或者没有 UserMessage 的其他效果命令。
 
-The original Package Product epoch owners expose a read-only observation of
-their current native fence. They revalidate the existing pinned control and
-child roots and load the journal with partial-tail repair disabled. Observation
-does not issue a lease or invoke a Product factory. Coding's original
-application selection can hash this observation for an already selected
-canonical workspace; an unselected or closing selection is unavailable.
-The bounded digest is an epoch input dependency. Subject, Policy, content
-closure, activation/effect settlement and default Resume wiring remain
-separate requirements; the digest cannot satisfy those checks.
+最初的软件包 Product 时代负责方暴露了他们目前原生隔离标记中的只读观测结果。它们重新验证了现有的固定控制器和子项根目录，并用部分尾翼修复器装入日志。观测结果不发布租约或引用 Product 工厂。Coding 的原始应用程序选择可以为一个已经选中的规范工作区的哈希值此观测结果；未选中的或关闭的选择不存在。定界的摘要是一个时代的输入依赖。主体策略，内容闭合，activation/effect 收尾和默认恢复接线仍为独立的要求；摘要无法满足这些检查。
 
-The original Coding Root's Resume admission now also compares that selected
-native epoch with the attempt, before Writer acquisition and on the existing
-commit, delivery and model admission path. A missing/fenced selection is
-unavailable; an unequal digest requires explicit recovery. The Root does not
-create a Product owner to satisfy the check. First Resume startup must still
-obtain its owner through the production application route. Caller admission
-and effect settlement remain independently required.
+最初的 Coding 根目录的恢复准入现在也比较了在写入方获取之前和现有的提交，交付和模型准入路径上所选择的原生时代与尝试的时代。缺少 missing/fenced 选择；一个不平等的摘要需要明确的恢复。根目录不创建 Product 负责方以满足检查。第一恢复启动仍必须通过生产应用路由获得其负责方。调用方准入和副作用收尾仍然是独立的需要。
 
-The original Product selection also exposes a formal `prepare_resume_epoch`
-entry. It uses the same locked workspace selection/recovery implementation
-as ordinary `factory_for_session`, with caller admission checked before and
-after selection. It can initialize/recover durable Product state, so it is
-an activation operation and must not be invoked by history/background reads.
-It returns the original native epoch dependency without a temporary Session
-or runtime lease. A post-selection admission failure leaves any selected
-owner in the original selection's close lifecycle. This entry does not prove
-actor/Policy authority, effect settlement or default CLI/Hosted activation;
-those production inputs and routes still require implementation.
+最初的 Product 选择也暴露出一个正式的 `prepare_resume_epoch` 条目。它使用与普通 `factory_for_session` 相同的锁定工作区 selection/recovery 实现，调用方准入在选择前后检查。它可以 initialize/recover 持久化 Product 状态，所以它是一个激活操作，决不能被 history/background 读作引用。它返回原来的原生 epoc 依赖，没有临时的 Session 或运行时租约。后选择准入失败会在原选择的近生命周期中留下任何选中的负责方。此条目不证明 actor/Policy 决定权，副作用收尾或默认 CLI/Hosted 激活；这些生产投入和路由仍需要实现。
 
-Formal epoch preparation now propagates its current admission check through
-the original fresh cutover/builtin bootstrap and existing-epoch reopening
-paths. Product state checks it before state creation and backup publication;
-the original management service checks it before coordination, after acquiring
-the GC gate, before journal replay and before each pending operation. This is
-a separate `require_current_admission` input. Existing `before_recovery` and
-`before_replay` checks retain their existing-store/lock-creation policy; they
-cannot be reused as permission to initialize fresh state. Formal checks must
-be synchronous and return None. Refusal preserves already accepted durable
-effects for original-owner recovery; it does not turn them into absence or a
-retry grant. Native activation/Worker effect settlement remains a separate
-requirement.
+正式时代准备现在通过原始新鲜的 cutover/builtin 初始化和现有时代的重新开放路径来宣传其当前的准入检查。Product 状态在状态创建和备份发布前进行检查；原始管理服务在获得 GC 关卡后，在日志回放之前，在每一个待决操作之前，在协调之前进行检查。这是一个单独的 `require_current_admission` 输入。现有的 `before_recovery` 和 `before_replay` 检查保留其现有的 store/lock-创建策略；它们不能作为权限重新使用以初始化新状态。正式检查必须是同步，然后返回无。拒绝保留已接受的持久化效应的原负责方恢复；轮次不因缺席或重试授权项而支付。原生 activation/Worker 副作用收尾仍然是单独的要求。
 
-The original Product selection serializes formal preparation and ordinary
-factory selection through one reentrant lock. Admission callbacks may observe
-the original selected epoch; an unselected epoch remains unavailable. The
-original selection records a private in-progress flag to refuse nested factory
-selection, formal preparation and disposal before those operations change any
-owner. Callback fencing remains permitted and is checked before preparation
-continues. The first admission check, selection and final epoch observation
-share that same scope, with the flag released on every exit. This adds no
-authority owner, lease or effect settlement fact.
+最初的 Product 选择序列化了正规的准备和普通的工厂选择通过一个再进的锁。准入回调可以观察最初选定的时代；未选中的时代仍未实现。最初的选择记录是私有在建的旗子，拒绝嵌入工厂选择，正式的准备，并在这些操作变更之前处置任何负责方。回调围栏仍被允许，并在准备继续前检查。首张准入检查，选择和最终的划时代观测结果分享了相同的作用域，旗子在每张退出上发布。这没有添加权威所有者，租约或副作用收尾事实。
 
-Resume candidate validation now independently checks the original published
-Capability components. The original Session retains the exact prepared
-components and graph generation used at publication; checks refuse a missing
-consumer, retired/changed graph, replaced component references or an unsupported
-component check. The in-process Component Host verifies its original committed
-activation reservation, current authorities and import realm, and fences this
-live-use check before awaiting disposal, including failed disposal. The native
-Worker Provider checks its original visible facet/admitted attempt/owner through
-the original facet publication validator without dispatching a query. That
-formal validator may issue the original owner's ephemeral facet grant; it is
-not called by history or background planning. Caller current admission brackets
-these formal checks, including revalidation after the settlement callback;
-denied admission cannot enter native use coordination/grant validation. The
-original journal's formal coordination/recovery policy is retained. The local
-retirement fence is not a durable external effect settlement record. These checks run independently
-of external admission/settlement callbacks before input commit and along the
-publication/model path. They establish current activation ownership only.
-Recovered FAILED uses, lost journals and retirement debts are not completion
-proof. Durable external effect settlement, cross-attempt recovery correlation
-and the default coordinator remain required.
+恢复候选项校验现在独立检查原公布的能力组件。原 Session 保留了发布中使用的精确制备组件和关系图代次；检查拒绝缺失的使用方，retired/changed 关系图，替换的组件引用或不支持的组件检查。进程内组件宿主验证其原承诺的激活保留，即当前的权限和导入域以及隔离标记等待处置前的这种活化用途检查，包括失败的处置。原生 Worker Provider 通过原面发布校验器检查其原始可见的 facet/admitted attempt/owner，不发出查询。正式的校验器可发放负责方最初的平面授权项；它不是被历史或背景规划所称呼的。调用方现准入括弧这些正式检查，包括在收尾回调之后重新验证；被拒绝的准入无法输入原生使用 coordination/grant 校验。原日志的正式 coordination/recovery 策略保留。本地停用隔离标记不是持久化型外置副作用收尾记录。这些检查运行独立于输入提交之前的外部 admission/settlement 回调以及沿 publication/model 路径进行。它们只确定当前的激活职责归属。回收的 FAILED 用途，损失的日志和停用债务不是完成证明。持久化外部副作用收尾，交叉尝试恢复关联和默认协调器仍然需要。
 
-## Version And Rollback Boundary
+## 版本与回滚边界
 
-The minimum writer must understand RuntimeBinding and the continuation gate. Reader and export compatibility for `agent.message` does not imply safe downgrade writes. An older writer may ignore metadata. Rollback writes require an explicit compatible fence or a documented recovery path.
+最小写入方必须理解 RuntimeBinding 和继续执行关卡。`agent.message` 的读取器和导出兼容性并不意味着安全降级写入。较老的写入方可能会忽略元数据。回滚写入需要明确兼容的隔离标记或有文件记载的恢复路径。

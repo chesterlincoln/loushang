@@ -1,234 +1,90 @@
-# ARD-007: Correlate Resume Effects In Their Original Journals
+# ARD-007 · 通过原始日志关联会话恢复产生的副作用
 
-> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/decisions/accepted/ARD-007-resume-native-effect-correlation.md)
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/decisions/accepted/ARD-007-resume-native-effect-correlation.md) · [译前摘编](https://github.com/chesterlincoln/loushang/blob/56a962d392b1cec9377d11419e1b65ee030e8490/docs/references/loushang-python/docs/internals/architecture/decisions/accepted/ARD-007-resume-native-effect-correlation.md)（机器辅助翻译）
 
-## Decision And Contract
+## 决策与契约
 
-### Parent context and native registration
+### 父级上下文与原生注册
 
-Coding supplies inert parent context from the committed attempt: Product and
-Session identity, `attemptId`, request identity and a digest of the exact
-committed intent. Owners validate scope before accepting it. Context contains
-no path, Credential, policy grant, permission confirmation or live object.
-It is never a substitute for the native owner subject and admission.
+Coding 供应的惰性父级上下文来自承诺的尝试：Product 和 Session 标识，`attemptId`，请求标识以及一个确切承诺意图的摘要。负责方在接受前先验证作用域。上下文包含没有路径，凭据，策略授权项，权限确认或实时对象。它从来不是原生负责方主题和准入主题的替代品。
 
-The original Definition, component or Worker owner attaches that context to
-its native use/attempt in the same durable owner transaction that consumes or
-reserves the operation. Registration is acknowledged before import, evaluation,
-process creation or other native start. Keep the native decision/use ID,
-subject digest, instance revision and boot/domain identity. Repeated parent
-context does not authorize a second use and does not deduplicate arbitrary
-operations by itself.
+原始定义，组件或 Worker 负责方将上下文附着在消耗或保留操作的同一持久化负责方事务中的原生 use/attempt 上。注册在导入，评价，进程创建或其他原生开始前被确认。保留原生 decision/use ID，主题摘要，实例修订版本和 boot/domain 标识。重复的父级上下文不授权进行第二次使用，也不自行对任意的操作加以贬低。
 
-Each owner must enumerate its registered operations completely for that parent,
-including failed, cancelled and replaced candidates. The coordinator records
-which original owners must participate before their effects can start; an
-omitted owner, missing registration acknowledgement, incomplete scan, lost
-journal or unsupported schema yields unknown. Absence in a partial view is
-never verified not started. Registration failures preserve the Transcript
-intent and native evidence for explicit reconciliation.
+每个负责方必须完全列举其注册的操作的父级，包括失败，取消和替换候选项。原负责方必须参与的协调器记录才能开始其效果；一个省略的负责方，缺少注册确认，不完整扫描，丢失日志或不支持的模式输出未知。部分视图的缺勤从未被证实未开始。注册失败保留 Transcript 意图，原生证据保留明确核对意图。
 
-### Reconciliation and disposition
+### 核对与处理结果
 
-Original owners return outcomes for exact native operations, checked against
-the parent context and their current authority:
+负责方的原始返回结果精确的原生操作，对照父级上下文及其当前的决定权检查：
 
-| Outcome | Required original-owner evidence | Resume consequence |
+| 结果 | 所需原件 -- -- 负责方证据 | 恢复影响 |
 | --- | --- | --- |
-| Verified not started | The durable native state proves no start boundary was crossed, including native reservation/containment edges | The coordinator may request fresh admission; the observation itself grants no retry. |
-| Completed | The domain owner proves completion of its declared effect contract | May satisfy that effect obligation, with current candidate and caller checks still required. |
-| Disposed | The domain owner proves the exact cleanup/compensation or records an authorized explicit disposition | May satisfy only the obligations covered by that disposition. |
-| Unknown | Started failure, missing or conflicting facts, unsupported version, incomplete cleanup or an unregistered effect | Keep input pending or enter recovery-required; no automatic re-execution. |
+| 验证未启动 | 持久化原生状态证明没有启动边界被跨越，包括原生 reservation/containment 边 | 协调器可以新鲜请求的准入；观测结果本身则不给予重试。|
+| 已完成 | 领域负责方证明它申报的副作用契约完成 | 可能满足副作用义务，目前仍然需要候选项和调用方检查。|
+| 已处置 | 领域负责方证明 cleanup/compensation 或记录的准确性是经授权的明确处置 | 只可履行该处分所涉及的义务。|
+| 未知 | 启动失败，缺少或冲突事实，不支持版本，不完整清理或未注册的副作用 | 将输入保留在等待或输入恢复需要；没有自动重排执行。|
 
-`EVALUATED` and `COMMITTED` establish their native execution/publication
-boundaries. They do not settle unrelated filesystem, network, process or
-publication effects produced by arbitrary Plugin code. A domain that can
-produce such effects must declare its effect owner and provide original-owner
-reconciliation. Unsupported domains remain unavailable for writable Resume
-until that obligation is resolved. Human confirmation is current admission;
-it does not retrospectively prove completion or absence.
+`EVALUATED` 和 `COMMITTED` 建立它们的原生 execution/publication 边界。它们不结算任意 Plugin 代码产生的不相关的文件系统，网络，进程或发布效果。能够产生这种效果的领域必须声明其副作用负责方，并提供原负责方核对。不支持的域对于可写入的恢复仍然无法使用，直到该义务得到解决。人类确认值为准入；它不追溯证明完成或缺席。
 
-An explicit disposition must identify the exact native operations, uncovered
-obligations, current authorized actor and policy revision. Its original domain
-owner persists it; Coding and UI cannot manufacture it from a checkbox or a
-receipt. This decision does not introduce a generic force-retry flag.
+明确处置必须确定原生操作、未查明债务、当前核准的执行主体和策略修订版本的确切数额。其最初的领域负责方仍然坚持；Coding 和 UI 不能用复选箱或回执制造。该决策不引入通用的强制重试标志。
 
-### Coordination and lifetime
+### 协调与生命周期
 
-The existing Coding continuation coordinates the original owners after the
-Transcript intent commit and before first-input commit. It validates current
-admission before each owner operation and again after callbacks. It revalidates
-current content, Product epoch and live component publication before input
-commit, Runtime publication and model transport.
+现存的 Coding 继续执行在 Transcript 意向提交之后和第一输入提交之前协调了原来的负责方。它在每个负责方操作之前验证当前准入，并在回调之后再次验证。它在输入提交，Runtime 发布和模型传输之前重新验证了当前内容，Product 的时代和实时的组件发布。
 
-The original Session/graph still owns live components; the Product application
-selection owns its epoch; the original Worker coordinator owns containment.
-No second Root, live-session registry, authority issuer or cleanup owner is
-introduced. Failed preparations retain their existing custodians until native
-settlement succeeds. Durable effect evidence must outlive disposable import
-or private-data state while reconciliation remains unresolved.
+原 Session/graph 仍然拥有活性组件；Product 应用程序选择拥有其时代；原 Worker 协调器拥有的封装。不引入第二根目录，实时会话注册表，决定权发行机或清理负责方。失败的准备保留其现有的保管人，直到原生收尾成功。持久化副作用证据必须比可支配的导入或私有数据状态活度高，而核对则仍未解决。
 
-History and background planning never consume decisions, register native uses,
-repair journals, settle effects or issue grants. They may show redacted
-unavailability, but formal reconciliation belongs to admitted activation.
-Embedded and Hosted use this same coordinator; Hosted additionally retains
-its existing subject/controller generation and single Product binding.
+历史和背景规划从未消费决策，注册原生用途，修复日志，结算效果或发放授权项。它们可能显示经编辑的无法使用，但正式的核对属于被接纳的激活。嵌入式和托管使用相同的协调器；托管又保留了现有的 subject/controller 代次和单 Product 绑定。
 
-## Accepted Wire And Owner Protocol
+## 已接受传输与负责方协议
 
-### Complete participation before evaluation
+### 评估前确定所有参与方
 
-Use a new `coding.activation-attempt/v2` intent rather than silently extending
-v1's exact fields. Retain the v1 identity, ancestry and payload-independent
-intent fields. Add `effectOwners`: a sorted, unique list of at most eight
-entries containing `ownerId`, `scopeDigest`, `contractDigest`, `phases` and
-`effectClasses`. Enforce an 8 KiB total encoded intent budget and strict field,
-identifier and digest validation. v1 remains historical input; it cannot prove
-this v2 participation contract. The final message keeps the accepted single-record commit and RuntimeBinding
-semantics. Its `coding.runtimeBindingV2` metadata carries the v1 fields
-plus `intentDigest`, with `version: 2`; it has an 8 KiB encoded budget. v1 stays
-readable. A decoder must not synthesize the new digest from a current graph or
-accept a v1 Binding as proof of v2 participation. Unknown metadata stays inert
-for display and unavailable for mutation. The original Transcript message owner
-co-commits this Binding, ordinary resource evidence and the UserMessage as one
-fixed-ID record; no additional preliminary Binding record is introduced.
+使用新的 `coding.activation-attempt/v2` 意图，而不是默默地扩展 v1 的确切字段。保留 v1 标识，祖先和载荷独立意向场。添加 `effectOwners`：一个排序后唯一包含最多8个包含 `ownerId`，`scopeDigest`，`contractDigest`，`phases` 和 `effectClasses` 的条目列表。执行 8 KiB 总编码意图预算并严格字段、标识符和摘要校验. v1 仍然是历史输入；它无法证明 v2 参与契约。最终消息保留了被接受的单曲——记录提交和 RuntimeBinding 语义。其 `coding.runtimeBindingV2` 元数据携带 v1 场加 `intentDigest`，带有 `version: 2`；它有一个 8 KiB 编码的预算. v1 仍然可以读取。解码器不得从当前关系图合成新的摘要，也不得接受 v1 绑定作为 v2 参与的证明。未知的元数据保留用于显示的惰性，而无法用于变更。最初的 Transcript 消息负责方 co- 提交此绑定，普通资源证据和 UserMessage 为一个固定的 - ID 记录；没有增加初步绑定记录。
 
-The original Product selection computes participation from its verified,
-inert package closure and its trusted host/domain configuration before any
-Definition evaluation. The list includes Definition invocation, component
-construction/import, Worker reservation/start and every declared external
-startup domain. A manifest can request a domain but cannot register a trusted
-reconciler, assert effect freedom or supply a contract digest as authority.
-The selected original owner validates its own contract identity. Missing or
-unsupported domains refuse activation before evaluation. If evaluation exposes
-an additional domain, stop and preserve its already registered effects; do not
-extend the frozen parent list or proceed to first-input commit.
+最初的 Product 选择在任何定义评价之前从其经核实的，惰性软件包闭合及其可信赖的 host/domain 配置计算参与。列表包括定义调用，组件 construction/import，Worker reservation/start 和每个声明的外部启动领域。清单可以请求领域，但不能注册一个可信任的调节器，主张副作用自由或提供一个契约摘要作为决定权。所选的原负责方验证了自己的契约标识。缺少或不支持域在评价前拒绝激活。如果评价暴露出额外的领域，停止并保留其已经注册的效果；不扩大冻结的父级清单或进入第一输入提交。
 
-Application-level Product preparation is a separate prerequisite: the original
-Package Product owner must reconcile its existing cutover/management/bootstrap
-operations under current admission before its selected epoch can be used as a
-Resume dependency. An epoch fingerprint does not settle those operations. That
-owner keeps its application operation identities and journals; this protocol
-does not relabel an existing application operation as a Session native use or
-permit it to be replayed using a new Resume ID. Unresolved application effects
-block preparation before the first Resume Writer. The production bridge must
-validate both that application prerequisite and this Session startup protocol.
+应用程序级的 Product 准备是一个单独的前提条件：在它所选择的时代可以用作恢复依赖之前，原软件包 Product 负责方必须在当前的准入下调节其现有的 cutover/management/bootstrap 操作。时代指纹不能解决这些操作。负责方保留其操作标识和日志应用程序；此协议不将已有的应用程序操作重新标记为 Session 原生用途或允许使用新的恢复 ID 回放。在第一个恢复写入方之前未解析的应用效果块准备。生产桥必须验证该应用先决条件和 Session 启动协议。
 
-Initial built-in support requires an audited, verified code closure and the
-original owner contract for its actual startup effects. There is no blanket
-assumption that all first-party, local or host-equivalent Python is effect-free.
-Custom Plugin startup domains can participate through their trusted original
-owners; unsupported domains remain readable and report writable unavailability.
+初始内置支持需要经过审计，核实的代码闭合和其实际启动效果的原负责方契约。并没有一概假定所有第一党，本地党或宿主等同的 Python 都是副作用无关的。自定义 Plugin 启动域可以通过其信任的原始负责方参与；不支持的域仍然可以读取，并报告无法写字。
 
-### Original journal transactions and complete enumeration
+### 原始日志事务和完整计数
 
-Each participating owner persists the following in its existing journal/state
-store, under its existing root, lock, revision CAS and current admission:
+每个参与方均在现有根目录、锁、修订版本 CAS 和当前准入约束下，将以下信息持久化到自己的日志或状态存储中：
 
-1. **Enroll** the parent context and this owner's exact obligation descriptor.
-2. **Register** each native use together with its parent context atomically
-   with native decision consumption or attempt reservation. Native start is
-   forbidden until that registration has a known durable acknowledgement.
-3. **Record outcomes** through existing native transitions and domain-owned
-   completion, cleanup or disposition evidence. A parent context never changes
-   the authorization needed for those transitions.
-4. **Seal** this owner's operation enumeration, with its current revision and
-   digest of sorted native operation identities. Sealing forbids additional
-   startup registration for that parent. It grants no execution or retry.
+1. **输入** 父级上下文和本负责方的确切义务描述符。
+2. **注册**每个原生及其父级上下文在解剖上与原生决策消耗或尝试保留一起使用。原生启动被禁，直到注册有一个已知的持久化确认。
+3. **记录结果** 通过现有的原生状态转换和领域 ----自有完成、清理或处置证据。父环境绝不改变这些过渡所需的授权。
+4. **Seal** 此负责方的操作计数，其当前的修订版本和摘要排序为原生操作标识。封印禁止为那父级增加启动注册。它不给予执行或重试。
 
-A parent context has exact fields `contextVersion`, `productId`, `sessionId`,
-`attemptId`, `requestId`, `intentDigest`, `ownerId`, `scopeDigest` and
-`contractDigest`; its encoded budget is 2 KiB. Digests use domain-separated
-canonical JSON. The context is lookup data. Native subjects retain their exact
-instance/content, current authority, native use ID and host/domain identities.
+父级上下文有精确的字段 `contextVersion`，`productId`，`sessionId`，`attemptId`，`requestId`，`intentDigest`，`ownerId`，`scopeDigest` 和 `contractDigest`；其编码的预算为 2 KiB。摘要使用领域分离的规范 JSON。上下文是查找数据。原生主体保留其精确的 instance/content，当前决定权，原生使用 ID 和 host/domain 标识。
 
-Definition and component journals require versioned enrollment/seal events
-and a parent context on the consumed-use event. Do not append an independent
-link after consumption. Worker enrollment/registration/seal belongs in the
-original C5 CAS state and its retained attempt projection, including checkpoint
-and segmented-history replay. Its process attempt key remains the exact native
-receipt/attempt/owner-generation tuple. Sealing a parent cannot authorize
-skipping any native containment or cleanup edge.
+定义和构件日志要求在消耗用途事件上采用 enrollment/seal 事件和父级上下文版本。消费后不要附加独立链接。Worker enrollment/registration/seal 属于原 C5 CAS 状态及其保留的尝试投影，包括检查点和片段历史的回放。它的进程尝试键仍然是准确的原生 receipt/attempt/owner 代次 Tuple。密封父级无法授权跳过任何原生封装或清理边缘。
 
-Reconciliation requires a complete original-owner snapshot for the enrolled
-scope, every registered native operation and its sealed membership digest.
-Before sealing after a crash, the owner must fence outstanding original tasks
-and possible native starters through its existing lifecycle/containment
-mechanisms. A different random boot ID alone cannot prove that another process
-or thread stopped. Starts and transitions recheck the parent's native fence;
-sealing cannot race with an unchecked late start. Failure to establish that
-fence remains unknown. A missing owner, journal, retained segment, enrollment,
-seal or membership match is unknown. An empty sealed scope is evidence only
-when the original owner proves this complete protocol, never from an empty
-untrusted JSON list.
+核对要求注册的作用域，每个注册的原生操作及其密封的成员关系摘要有一个完整的原型负责方快照。在坠机后封存前，负责方必须经过现有的 lifecycle/containment 机制，隔离标记杰出的原始任务和可能的原生启动器。一个不同的随机启动 ID 本身无法证明另一个进程或线程停止。开始和状态转换重新检查父级的原生隔离标记；封存不能与未加控制的延迟开始相竞争。失败用以确定隔离标记仍然未知。缺失的负责方，日志，保留段，注册，封印或成员关系匹配未知。一个空封的作用域只有在原始的负责方证明这个完整的协议时，才成为证据，从一个空封的不可信 JSON 列表中从来没有出现过。
 
-### Separate outcome obligations
+### 区分不同结果对应的义务
 
-| Original owner | Covered completion boundary | Failure/restart treatment |
+| 原始负责方 | 覆盖完成边界 | Failure/restart 治疗 |
 | --- | --- | --- |
-| Definition Host and its execution journal | The exact declared invocation returned and its domain obligations completed; `EVALUATED` alone covers only invocation return | Started failure stays unknown for external effects. Original import/cleanup and domain reconciliation must account for them. |
-| Component Host and its activation journal | The exact factory completed, the original use published and its declared startup obligations completed | `FAILED` or disposal failure is not external settlement. A retired component cannot satisfy current live publication even after its prior effects settle. |
-| Native Worker/C5 owner | The exact registered startup reaches admitted live readiness, or original no-start/cleanup proof establishes its applicable obligation | Live readiness is checked again through the original admitted facet; another boot needs original process/containment reconciliation. Historical cleanup must match exact native identities and the supported cleanup contract. |
-| External domain owner | Its declared domain-specific completion or compensated/disposed outcome | Unknown filesystem/network/publication outcomes stay quarantined until that owner proves completion or records an authorized explicit disposition. |
+| 定义宿主及其执行日志 | 准确申报的调用返回，完成领域义务；`EVALUATED` 仅覆盖调用返回 | 开始的失败因外界影响而保持未知。原 import/cleanup 和领域核对必须为其账户。|
+| 构成部分宿主及其激活日志 | 准确的工厂完成，原公布的用途及其申报的启动义务完成 | `FAILED` 或处理失败不是外部的收尾。退役部件即使在其先前的影响得到解决后也无法满足当前实时发布。|
+| 原生 Worker/C5 负责方 | 注册在册的启动准确到达被接纳的活就绪状态或原始的无 start/cleanup 证明确定了其适用的义务 | Live 就绪状态通过原允许的侧面再次检查；另一只靴子需要原型 process/containment 核对。历史清理必须匹配准确的原生标识和被支持的清理契约。|
+| 外部领域负责方 | 申报的领域 -- -- 具体完成或 compensated/disposed 结果 | 未知的 filesystem/network/publication 结果在负责方证明完成或记录被授权的明确处置之前一直保持隔离状态。|
 
-The continuation validates the complete owner set, contexts, seals, native
-identities and domain obligations before first-input commit. It separately
-checks original live candidate publication and current caller/policy/content.
-It repeats those current checks at publication and transport. A historical
-settlement result cannot revive a retired component or start a model.
+继续执行验证了完整的负责方套，上下文，封印，原生标识和领域在第一输入提交之前的义务。它分别检查原始实时候选项发布和当前 caller/policy/content。它重复了发布和传输的当前检查。历史收尾结果无法复活退役组件或启动模型。
 
-### Disposition authority and evidence retention
+### 处理结果权限与证据留存
 
-Native cleanup uses each domain's existing authority and lifecycle. An
-administrative disposition is available only if that original domain has a
-trusted issuer capable of authorizing that exact action under current policy.
-Its evidence includes the parent digest, exact native operation identities,
-covered obligations, actor/authorization identity, policy revision, revocation
-epoch and disposition digest. The original owner revalidates authorization and
-persists the result. An ordinary activation approval cannot silently become
-administrative disposition authority. If no such issuer exists, return unknown;
-this slice does not create one inside Coding, AppService or the UI.
+原生清理使用每个领域现有的决定权和生命周期。只有在原领域拥有一个可信任的发行商能够授权当前策略下动作的准确数字时，才有行政处分。其证据包括父级摘要，准确的原生操作标识，涵盖义务，actor/authorization 标识，策略修订版本，撤销时代和处置摘要。原负责方重新验证授权，并坚持结果。普通的激活审批不能无声地变成行政处理决定权。如果没有这种发行人，则返回未知；此切片不会在 Coding，AppService 或 UI 内部创建一个。
 
-Existing native completion and cleanup mechanisms are reused where their
-contracts suffice. New trusted external reconcilers require their own reviewed
-domain contracts. A callback that merely matches the current composition set
-or returns None is not a production adapter. Original custodians retain the
-native journals, required historical segments and evidence until every covered
-operation is resolved; ephemeral data cannot erase unresolved durable evidence.
-Session/graph, Product epoch and Worker owners retain their existing disposal
-responsibilities. Post-publication Tool/model effects belong to their own Turn
-identities and are not added retroactively to this sealed startup scope.
+现有的原生完成和清理机制只要其契约就可重新使用。新的可信赖的外部调节器需要自己的审查领域契约。仅匹配当前装配套装或返回的回调。None 不是一个生产适配器。原始保管人保留原生日志、必要的历史部分和证据，直到每个覆盖的操作得到解决；ephemeral data 无法擦除未解决的持久化证据。Session/graph，Product 时代和 Worker 负责方保留其现有的处置职责。后发布 Tool/model 效应属于他们自己的轮次标识，不追溯加入这个密封的启动作用域。
 
-## Version And Release Boundary
+## 版本与发布边界
 
-Use versioned native owner events for the additional causal context and
-settlement/disposition data. Keep legacy decoding explicit. A legacy use
-without a complete parent association cannot supply verified absence or full
-settlement for a Resume intent.
+对额外的因果上下文和 settlement/disposition 数据使用版本原生负责方事件。保持遗留的解码清晰。没有完整的父级协会的遗留使用不能为恢复意图提供经核实的缺勤或完整的收尾。
 
-The required writer capabilities are `coding.resume-continuation/v2`,
-`harness.plugin-execution.resume-context/v1`,
-`harness.plugin-activation.resume-context/v1` and
-`harness.worker-activation.resume-context/v1`. They identify protocol support,
-not authorization. The original writer checks all required capabilities before
-repair, enrollment or append. Native new readers decode v1 and v2 explicitly;
-unknown future events refuse mutation. Store the required protocol boundary in
-the original owner's version mechanism, not in a new Coding sidecar ledger.
+所需的写入方能力是 `coding.resume-continuation/v2`，`harness.plugin-execution.resume-context/v1`，`harness.plugin-activation.resume-context/v1` 和 `harness.worker-activation.resume-context/v1`。它们确定了协议支持，而不是授权支持。原写入方在修复，入学或附加之前检查所有需要的能力。原生新读取器明确解码 v1 和 v2；未知的未来事件拒绝变更。存储是原负责方的版本机制中要求的协议边界，而不是在新的 Coding 附属文件台账中。
 
-Current old Approval journal implementations use partial-tail repair before
-semantic replay. Therefore an arbitrary previously shipped binary cannot be
-claimed to honor a new pre-repair fence. This is a concrete limitation, not a
-property that a v2 event can retroactively add. Unfenced older writers are
-unsupported for the upgraded owner state. Any supported downgrade operation
-must use an original-owner, capability-aware entry and refuse before repair or
-append; otherwise downgrade is read/export only. Installed-version tests must
-exercise both complete and partial-tail journals and report the old binary's
-actual behavior. No safe native writer rollback is promised by transcript
-reader/export compatibility.
+Current 旧的审批日志实施在语义回放前采用部分尾修。因此，不能声称先前装运的二进制文件具有任意性，以纪念新的隔离标记预修。这是一个具体的限制，而不是 v2 事件可以追溯添加的财产。无栅栏的较老的写入方不支持升级的负责方状态。任何支持的降级操作必须使用原负责方，能力感知条目，并在修复或附加之前拒绝；否则，降级只有 read/export。安装的版本测试既要进行完整操作，也要进行部分尾日志操作，并报告旧二进制文件的实际行为。会话记录 reader/export 兼容性保证不会安全原生写入方回滚。
 
-The first shipping build for each capability must be identified by released
-artifact version and source revision after implementation. `0.1.0` alone does
-not distinguish these builds. Release remains gated on installed N/N+1 history
-reader/export, new writer, supported rollback refusal and explicit unsupported
-old-writer evidence. Neither this decision nor a source checkout supplies those
-release results.
+每个能力的首个运输构筑物必须在实现之后通过释放的交付物版本和来源修订版本来识别。`0.1.0` 本身并不能区分这些架构。释放仍然在安装的 N/N + 1 历史 reader/export，新写入方上封门，支持回滚拒绝和明确不支持的旧写入方证据。这决策和来源的退票都没有供应这些释放结果。

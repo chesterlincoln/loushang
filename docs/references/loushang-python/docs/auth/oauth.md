@@ -1,30 +1,19 @@
-# `loushang.ai` authentication
+# `loushang.ai` 身份认证
 
-> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/auth/oauth.md)
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/auth/oauth.md) · [译前摘编](https://github.com/chesterlincoln/loushang/blob/56a962d392b1cec9377d11419e1b65ee030e8490/docs/references/loushang-python/docs/auth/oauth.md)（机器辅助翻译）
 
-Authentication lifecycle ownership lives in `loushang.ai.auth`. Agent, coding,
-TUI, CLI, and other application layers may display authentication state and
-open authorization URLs, but they do not parse tokens, exchange OAuth codes, or
-refresh credentials themselves.
+认证生命周期职责归属位于 `loushang.ai.auth`。Agent，Coding，TUI，CLI 等应用程序层可能显示认证状态并打开授权 URLs，但它们不解析符号，交换 OAuth 代码或刷新凭据本身。
 
-## Public flow boundary
+## 公开接口的职责边界
 
-The public API separates acquiring authentication from using existing
-authentication:
+公共 API 将获取认证与使用现有的认证区分开来：
 
-- `await auth.login(model)` starts a configured OAuth flow and returns an
-  `OAuthLoginSession`. It does not open a browser, wait for the user, or call a
-  model.
-- `await auth.get_auth(model)` resolves existing authentication into
-  `ApiKeyAuth` or `OAuthBearerAuth`. It may load and refresh an eligible
-  credential, but it never starts login or opens a browser.
-- `await auth.status(model)` reports whether the model is authenticated and
-  which actions an application can offer. It performs no login or refresh.
-- `await auth.logout(model)` revokes a stored credential when a matching OAuth
-  adapter supports it, then removes that model's credential from the Loushang
-  store. It does not delete credentials owned by an external source.
+- `await auth.login(model)` 启动配置的 OAuth 流程并返回 `OAuthLoginSession`。它不会打开浏览器，等待用户或者调用模型。
+- `await auth.get_auth(model)` 将已有的认证解析为 `ApiKeyAuth` 或 `OAuthBearerAuth`。它可能会加载和刷新一个符合条件的凭据，但从不开始登录或打开浏览器。
+- `await auth.status(model)` 报告模型是否被认证以及应用程序可以提供哪一个动作。它不执行登录或刷新。
+- `await auth.logout(model)` 在匹配的 OAuth 适配器支持时取消存储的凭据，然后从 Loushang 存储中删除模型的凭据。它不删除一个外部来源拥有的凭据。
 
-The resolved request object is passed explicitly to the model call:
+解析的请求对象被明确传递到模型调用：
 
 ```python
 import loushang.ai as ai
@@ -34,20 +23,15 @@ request_auth = await ai.auth.get_auth(model)
 message = await ai.complete(model, context, auth=request_auth)
 ```
 
-`CallOptions(auth=request_auth)` remains equivalent when an application already
-builds a `CallOptions` value. Do not pass both forms in one call.
+`CallOptions(auth=request_auth)` 当应用程序已经建立 `CallOptions` 值时仍为等值。同一次调用只能选择其中一种传参形式。
 
-## API keys
+## API 密钥
 
-For API-key models, `get_auth()` reads the model catalog's `auth.apiKeyEnv` and
-`auth.apiKeyEnvs` declarations. Missing configuration raises
-`AuthenticationRequiredError` with `reason="missing_credential"` and the
-`configure_api_key` action. `status()` exposes the same state without raising.
+API-key 模型，`get_auth()` 读作模型目录的 `auth.apiKeyEnv` 和 `auth.apiKeyEnvs` 声明。缺失的配置与 `reason="missing_credential"` 和 `configure_api_key` 动作加起来的 `AuthenticationRequiredError`。`status()` 在不提升的情况下暴露了相同的状态。
 
-## Config-driven OAuth
+## 配置驱动 OAuth
 
-Standard OAuth authorization-code flows are model configuration, not Python
-provider classes:
+标准 OAuth 授权代码流量为模型配置，不是 Python 提供商类：
 
 ```json
 {
@@ -64,15 +48,11 @@ provider classes:
 }
 ```
 
-Optional OAuth fields are `redirect_uri`, `revocation_endpoint`, and
-`token_endpoint_auth_method`. Without `redirect_uri`, the generic client binds
-an ephemeral HTTP loopback callback. The flow uses state validation and PKCE.
-There are no `KimiOAuthProvider`, `GitHubOAuthProvider`, or
-`OpenAIOAuthProvider` classes for standard flows.
+可选的 OAuth 字段为 `redirect_uri`，`revocation_endpoint` 和 `token_endpoint_auth_method`。没有 `redirect_uri`，通用的客户端绑定一个 ephemeral HTTP 回转回调。流程则使用状态校验和 PKCE。标准流量没有 `KimiOAuthProvider`，`GitHubOAuthProvider` 或 `OpenAIOAuthProvider` 类。
 
-### Application-owned interaction
+### 应用负责的交互
 
-The application decides how to present the authorization URL:
+申请决定如何提交授权 URL：
 
 ```python
 import webbrowser
@@ -83,48 +63,35 @@ webbrowser.open(session.authorization_url)
 credential = await session.wait()
 ```
 
-`login()` starts the loopback callback listener and returns immediately. The
-application may use a browser, print the URL, or present it in another UI.
-`session.wait()` exchanges the callback code and saves the resulting
-`OAuthCredential` in `FileCredentialStore`. The auth package never imports or
-calls `webbrowser`.
+`login()` 启动回转回调监听器并立即返回。应用程序可能使用浏览器，打印 URL 或者在另一个 UI 中呈现。`session.wait()` 交换回调代码，并保存产生的 `OAuthCredential` 在 `FileCredentialStore` 中。认证软件包从不导入或调用 `webbrowser`。
 
-The resulting credential closes the normal request loop:
+由此产生的凭据关闭了正常的请求循环：
 
 ```python
 request_auth = await ai.auth.get_auth(model)
 message = await ai.complete(model, context, auth=request_auth)
 ```
 
-## Credentials and refresh
+## 凭据与刷新
 
-`OAuthCredential` is persisted lifecycle state. `OAuthBearerAuth` is
-request-level state. Model protocol adapters receive only request-level auth and
-resolved headers, never lifecycle credentials or their sources.
+`OAuthCredential` 持续生命周期状态。`OAuthBearerAuth` 是请求级状态。Model 协议适配器只接收请求级认证和解析头，从不接收生命周期凭据或他们的来源。
 
-Within the model's declared auth kind, resolution order remains:
+在模型申报的认证类型中，解析顺序仍为：
 
-1. Explicit request auth.
-2. An explicitly supplied `OAuthCredential`.
-3. An explicit credential file.
-4. The default `FileCredentialStore`.
-5. A registered external `CredentialSource`.
-6. Model-configured API-key environment variables.
+1. 明确请求认证。
+2. 明确供应的 `OAuthCredential`。
+3. 显性凭据文件。
+4. 默认 `FileCredentialStore`。
+5. 一个注册的外部 `CredentialSource`。
+6. 模型配置的 API-key 环境变量。
 
-Provider-managed or generic OAuth credentials can refresh through the model's
-generic OAuth configuration. Updated Loushang credential files and default
-store credentials are written atomically.
+提供方管理或通用 OAuth 凭据可以通过模型的通用 OAuth 配置刷新。更新的 Loushang 凭据文件和默认存储凭据在解剖学上被写入。
 
-An imported credential is refresh-eligible only when its `CredentialSource`
-declares `supports_refresh = True`; a compatible registered refresh extension
-still performs the protocol operation. A source that does not opt in raises
-`CredentialExpiredError` when its token is expired or within the refresh
-window.
+导入的凭据只有在 `CredentialSource` 宣布为 `supports_refresh = True` 时才具有刷新资格；一个兼容的已注册的刷新扩展仍然执行协议操作。在其令牌过期或刷新窗口内不选择加高 `CredentialExpiredError` 的来源。
 
-## Auth extension registry
+## 认证扩展注册表
 
-Special authentication capabilities use `AuthExtensionRegistry`. The registry
-currently supports `CredentialSource` extensions:
+特别认证能力使用 `AuthExtensionRegistry`。注册表目前支持 `CredentialSource` 扩展：
 
 ```python
 from loushang.ai.auth import AuthExtensionRegistry
@@ -133,11 +100,9 @@ extensions = AuthExtensionRegistry([company_source])
 request_auth = await auth.get_auth(model, extensions=extensions)
 ```
 
-Module-level `register_credential_source()` registers a source in the default
-registry. Resolver logic looks up the model's declared auth provider in the
-registry; it contains no provider-ID or base-URL branches.
+模块级 `register_credential_source()` 在默认注册表中注册一个来源。解析器逻辑查看模型的注册表中声明的认证提供商；它没有提供商 ID 或底座 URL 分支。
 
-A credential source defines:
+凭据来源定义了：
 
 - `id`
 - `description`
@@ -145,16 +110,13 @@ A credential source defines:
 - `experimental`
 - `supports_refresh`
 - `matches(model)`
-- `load()` and `load_file()`
+- `load()` 和 `load_file()`
 
-It imports authentication created by another application. It must not implement
-OAuth login, refresh, revocation, model calls, or UI behavior.
+它由另一个应用程序创建的导入认证。它不得执行 OAuth 登录，刷新，撤销，模型调用或 UI 行为。
 
-## OpenAI Codex external credential
+## OpenAI Codex 外部凭据
 
-`OpenAICodexCredentialSource` is an experimental credential importer, not an
-OAuth login provider. It can read a file-backed Codex ChatGPT login from
-`~/.codex/auth.json` and convert it to `OAuthCredential`. Its metadata is:
+`OpenAICodexCredentialSource` 是一个实验性的凭据导入商，而不是 OAuth 登录提供商。它可以从 `~/.codex/auth.json` 读取一个以文件为后端的 Codex ChatGPT 登录，并转换为 `OAuthCredential`。其元数据为：
 
 ```text
 id = "openai-codex"
@@ -164,37 +126,22 @@ experimental = True
 supports_refresh = False
 ```
 
-Loushang does not own an OpenAI OAuth client, does not expose
-`auth.login(codex_model)`, and does not overwrite or refresh this source.
-OpenAI Codex support currently imports existing Codex CLI credentials. It does
-not perform ChatGPT OAuth login.
-Codex owns browser login and automatic token refresh; run `codex login` to
-establish or repair it. Codex may store credentials in an OS credential store,
-in which case experimental file import is unavailable. Treat `auth.json` like a
-password.
+Loushang 不拥有 OpenAI OAuth 客户端，不曝光 `auth.login(codex_model)`，也不覆盖或刷新此来源。OpenAI Codex 支持当前导入现有的 Codex CLI 凭据。它不执行 ChatGPT OAuth 登录。Codex 拥有浏览器登录和自动令牌刷新；运行 `codex login` 用来建立或修复它。Codex 可能在 OS 凭据存储中存储凭据，在这种情况下实验性文件导入是不可用的。将 `auth.json` 当作密码处理。
 
-## Credential storage
+## 凭据存储
 
-`FileCredentialStore` defaults to
-`~/.loushang/auth/{provider}-auth.json`. It writes UTF-8 JSON with atomic replace,
-creates directories with mode `0700`, and uses file mode `0600` where POSIX
-permissions are available. Tokens are excluded from ordinary object reprs and
-must never be logged.
+`FileCredentialStore` 默认值对 `~/.loushang/auth/{provider}-auth.json`。它用原子替换来写 UTF-8 JSON，用模式 `0700` 来创建目录，并在有 POSIX 权限可用的地方使用文件模式 `0600`。托肯斯被排除在普通对象爬行器之外，决不能被记录下来。
 
-## Errors
+## 错误处理
 
-Lifecycle failures are structured authentication errors:
+生命周期失败是结构的认证错误：
 
-- `AuthenticationRequiredError`: no usable authentication; inspect `reason`
-  and `available_actions`.
-- `CredentialExpiredError`: no permitted refresh path exists.
-- `RefreshFailedError`: a configured generic or registered refresh operation
-  failed.
-- `InvalidCredentialError`: credential data is malformed or incompatible.
-- `OAuthProviderNotConfiguredError`: generic OAuth client configuration or its
-  loopback redirect is invalid.
+- `AuthenticationRequiredError`：无可用的认证；检查 `reason` 和 `available_actions`。
+- `CredentialExpiredError`：没有允许的刷新路径存在。
+- `RefreshFailedError`：配置的通用或注册的刷新操作失败。
+- `InvalidCredentialError`：凭据数据不正确或不兼容。
+- `OAuthProviderNotConfiguredError`：通用 OAuth 客户端配置或其回转方向无效。
 
-These failures occur before the provider request, so applications do not infer
-authentication state from a generic HTTP 401.
+这些失败发生在提供方请求之前，所以应用程序不会从通用 HTTP 401 推断认证状态。
 
-Runnable upper-application examples are in [`examples/auth`](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/examples/auth/README.md).
+可运行的上应用示例在 [`examples/auth`](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/examples/auth/README.md) 中。
