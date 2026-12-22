@@ -4,22 +4,22 @@
 
 ## 来源入口
 
-Target 来源入口仍为：
+目标架构沿用以下源码入口。
 
 - `src/loushang/tui/`
 - `src/loushang/harnesstui/`
 - `src/loushang/coding/ui/`
 - `src/loushang/coding/presentation/tui/`
 
-`loushang.tui` 是通用的终端 UI 框架。[`loushang.harnesstui`](../harnesstui/README.md) 装配层将中性 Harness 会话契约调整为可重复使用的 TUI 相互作用。`loushang.coding.presentation.tui` 拥有 Coding 专用生事件，工具，历史，平原和屏幕投影适配器。`loushang.coding.ui` 保留了 UI 状态，产品接口，终端绑定和运行时装配具体。
+`loushang.tui` 提供通用终端 UI 框架。[`loushang.harnesstui`](../harnesstui/README.md) 装配层把与产品无关的 Harness 对话契约适配为可复用的 TUI 交互。`loushang.coding.presentation.tui` 提供 Coding 专用的原始事件、工具、历史、纯文本和屏幕投影适配器。具体的 UI 状态、产品界面、终端绑定及运行时装配仍由 `loushang.coding.ui` 管理。
 
-对于状态呈现，`loushang.tui` 拥有通用状态栏界面组件及其布局，造型，无效和渲染机制。共享的 Harness 状态配置属于 `loushang.harnesstui`；产品含有配置，并保留自己的地位策略。
+`loushang.tui` 提供通用状态栏组件，负责布局、样式、缓存失效和渲染。Harness 的共享状态配置归 `loushang.harnesstui` 管理。各产品填充配置并保留自己的状态展示策略。
 
-通用设置行，主题，格式化和输入辅助函数在 `loushang.tui.settings` 中存在。可重用 Harness 面向设置的页面，模型选择和接口分帧在 `loushang.harnesstui` 向外实时一个层。Product 弹壳仍负责提供值并应用决策。
+通用设置行、主题、格式化和输入辅助函数位于 `loushang.tui.settings`。面向 Harness 的可复用设置页面、模型选择和界面框架位于外一层的 `loushang.harnesstui`。各产品的外层界面仍负责提供设置值和应用用户选择。
 
-宿主剪贴板图像获取在 `loushang.tui.clipboard_image` 中存在。这个通用的能力拥有平台回退，中性图像字节和 MIME 正常化。与 Product 无关持久化进入调用方提供目录，输入编辑器标记跟踪，提示词命令恢复运行于 `loushang.harnesstui.conversation.attachments`。Product 贝壳仍负责工作区目录策略，UI 复制，并转换为模型特有的附着值，如 `ImagePart`。
+`loushang.tui.clipboard_image` 负责从宿主剪贴板读取图片，包括平台回退、通用图片字节和 MIME 类型规范化。`loushang.harnesstui.conversation.attachments` 负责将图片持久化到调用方提供的目录、跟踪编辑器中的图片标记，以及恢复提示词中各项的顺序。产品层仍负责工作区目录策略、UI 文案，并将图片转换为模型专用的附件值，例如 `ImagePart`。
 
-剪贴板图像获取将宿主解决一次，在普通协议之后变成一个有序的后端计划。macOS 上，系统 `NSPasteboard` 适配器首选，`pngpaste` 只保留为兼容性回退。
+剪贴板图片读取组件只探测一次宿主环境，按统一协议生成有优先顺序的后端列表。macOS 优先使用系统 `NSPasteboard` 适配器，仅在兼容性回退时使用 `pngpaste`。
 
 ## 可移交的终端输入
 
@@ -37,7 +37,7 @@ Coding 屏幕应用程序拥有长期存在命的会话记录呈现，cwd 缓存
 
 ## 屏幕 Transcript 区域
 
-显式入口 `loushang.tui.ui_parts.transcript` 拥有全屏布局所使用的通用增量会话记录区域。它拥有稳定而短暂的记录缓存，承诺和起草渲染片段，流式输出 Markdown 片段再利用，尾部剪切，缓存提升以及有限度的驱逐。这些值是终端渲染机制值大于 `DisplayRecord` 值；模块对 Harness 会话，Coding 会话，工具或产品一无所知。
+显式入口 `loushang.tui.ui_parts.transcript` 拥有全屏布局所使用的通用增量会话记录区域。它拥有稳定而短暂的记录缓存，提交和起草渲染片段，流式输出 Markdown 片段再利用，尾部剪切，缓存提升以及有限度的驱逐。这些值是终端渲染机制值大于 `DisplayRecord` 值；模块对 Harness 会话，Coding 会话，工具或产品一无所知。
 
 产品绑定一个长期存在命的 `TranscriptPresentation` 实现，项目呈现准备记录，选择记录宽度，装饰制成行，并供应一个缓存令牌。Coding 因此保留了其 glyphs，主题，路径压缩，工具输出预览以及 cwd 策略。呈现对象不每帧重现，区域保留冻结的缓存键，段标识，记录 - list 标识和流式输出调用形状。
 
