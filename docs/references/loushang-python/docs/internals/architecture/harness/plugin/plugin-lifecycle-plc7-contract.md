@@ -4,7 +4,7 @@
 
 ## 设计决策
 
-`coding.arch.default` 是第二个完整 Bundle 能力提供方。它使用相同的软件包解析，声明，执行审批，精确的负责方准入，组件宿主，Session 关系图，负责方代次，Product Session，停用路径作为 `coding.lsp.default`。
+`coding.arch.default` 是第二个提供完整能力组合包的提供方。它与 `coding.lsp.default` 复用同一套软件包解析、声明、执行审批、指定负责方准入、组件宿主、Session 图、负责方代次、Product Session 和退役流程。
 
 PLC7 必须用一个接受一组有序的第一人 Provider 规格的 Coding 能力-Plugin 组成来取代 LSP-shaped Product 组成接合。LSP 和 Arch 可能保留私有的 Product 适配器，但他们不能拥有对等的装配根目录或独立发布 Session 关系图。
 
@@ -33,10 +33,10 @@ coding.arch -. optional .-> coding.lsp(semantic)
 | Provider 来源 | 经核实的第一当事方软件包修订版本 |
 | Product 范围 | 精确 Coding Session 范围 |
 
-能力只暴露使用方相关的有类型的方面：
+能力只暴露使用方相关的带类型的方面：
 
 - `analysis` 用于确定性分析器操作；
-- `tool-runtime` 用于被接纳的同级模块工具包；与
+- `tool-runtime` 用于被接纳的同级模块工具包；
 - `diagnostics` 用于绑定的 analyzer/cache 诊断信息。
 
 语言提供方，事实缓存记录，索引文件，迁移锁和配额核算仍然是私有的 Bundle 内部。它们不会成为环境服务或公共 Plugin 方面。
@@ -52,8 +52,8 @@ Provider 收到一个严格版本的绑定文档，包含绝对工作区根目�
 3. 不相容的模式被围起来重建或由明确版本的操作迁移，从未乐观地解释；
 4. 失败的写入保留了最后一个完整的版本；
 5. 配额在发布之前被检查，不能被缓存刷新绕过；
-6. 禁用、删除、停用和私密数据删除仍然不同；与
-7. Provider 处置器只关闭自己的代次，绝不删除私有数据。
+6. 禁用、删除、停用和私密数据删除仍然不同；
+7. 提供方的资源释放器只关闭自己所属的代次，绝不删除私有数据。
 
 ## Provider 与工具职责归属
 
@@ -61,7 +61,7 @@ Provider 工厂只收到已声明的依赖方面和不可变绑定输入。它�
 
 文档支持的同级模块 `tool_pack` 只要求 `tool-runtime` 面。工具负责方阶段的 `inspect_import_graph` 隐形，提交仅在能力代次可用后，在 Provider 处置前退役。`on_demand` 控制初始工具激活，而不是 Provider 标识或信任。
 
-无 CLI/bootstrap 调用方在切换后可直接调用 `register_coding_arch_tools()`。兼容性导出只有在无法建造、注册、公布或退休一个实时工具的情况下才能保留。
+无 CLI/bootstrap 调用方在切换后可直接调用 `register_coding_arch_tools()`。兼容性导出只有在无法建造、注册、公布或退役一个实时工具的情况下才能保留。
 
 ## 一个装配和生命周期
 

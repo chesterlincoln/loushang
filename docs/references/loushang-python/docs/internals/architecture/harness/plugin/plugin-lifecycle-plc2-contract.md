@@ -4,12 +4,12 @@
 
 ## 目的和切片边界
 
-PLC2 关闭管理 - `coding.base` 成为生产 Plugin 之前的状态决定权。它分为四个独立的回滚安全片：
+在 `coding.base` 作为生产插件投入使用前，PLC2 明确管理状态的唯一权威来源。这一工作分为四部分，每部分均可独立安全回滚。
 
-1. **PLC2-1 期望的状态台账** 冻结软件包修订版本，安装，期望的选择和状态转换记录；提供持久化回放、幂等性和清单修订版本比较和扫描；并持久地印发现有的 PLC1B `PluginInstanceRevisionRef` 标识。
-2. **PLC2-2 管理命令核心** 位置安装，启用，禁用和移除后面一个内部的有类型的 `PluginManagementService` 和日志操作 progress/results。
-3. **PLC2-3 分阶段更新** 加上软件包中转、迁移隔离标记、原子期望的选择切换和准确的 `restart_required` 结果。
-4. **PLC2-4 停用和清理移交** 加上实例执行状态、负责方停用汇总、日志 ---- 拥有的软件包租约移交、恢复和修理。
+1. **PLC2-1 期望状态台账**冻结软件包修订版本、安装实例、期望选择及状态转换记录，支持持久化回放、幂等和清单修订版本的比较并交换操作，并持久化签发已有的 PLC1B `PluginInstanceRevisionRef` 标识。
+2. **PLC2-2 管理命令核心**通过统一的内部类型化接口 `PluginManagementService` 处理安装、启用、禁用和移除，并将操作进度和结果写入日志。
+3. **PLC2-3 分阶段更新**增加软件包暂存、迁移隔离、期望选择的原子切换，以及精确的 `restart_required` 结果。
+4. **PLC2-4 退役和清理移交**增加实例执行状态、各负责方退役结果汇总、由日志管理的软件包租约移交、恢复和修复。
 
 PLC2-1 是故意的惰性。提交想要的选择不得运行预检，评价定义，导入 Plugin 代码，构建能力图，注册工具或命令，发布资源，变更为 Runtime 配置或 retire/delete 负责方状态。`installed_enabled` 只指想要的选择；绝不意味着运行时状态有效。
 
@@ -22,11 +22,11 @@ PLC2-1 保留了四个标识：
 | 软件包修订版本 | Plugin ID，可选 Plugin 版本，软件包内容摘要，依赖锁摘要，来源标识 | 不可变经核实的软件包证据；非实例或缓存状态类型 |
 | 安装 | Product ID、安装作用域、作用域 ID、Plugin ID | 管理人员理想安排；非运行时负责方作用域或装配成员关系类型 |
 | Plugin 实例修订版本 | 准确的 PLC1B `{instanceId, pluginId, revision}` | 一个选定的 Plugin descriptor/configuration 修订版本的来源信息管理发行 |
-| 库存修订版本 | 每个承诺的状态转换正整数 | 全球期望状态台账 CAS 时钟；不是一个负责方代次 |
+| 库存修订版本 | 每个提交的状态转换正整数 | 全球期望状态台账 CAS 时钟；不是一个负责方代次 |
 
 PLC2-1 接受的安装作用域是 `process`，`tenant` 和 `workspace`。Runtime 作用域仍然是现有的 `process`，`tenant`，`workspace`，`session`，`turn` 和 `channel` 词汇，没有崩溃为安装作用域。
 
-`instanceId` 是不透明。使用方不能从中解析一个 Plugin 型，Product，安装作用域或决定权。台账在第一个启用安装时代和修订版本 `1` 时发布新的不透明 ID；禁用，然后可重新启用，保留 ID 并增加修订版本；删除后新安装开始一个新的安装时代，因此在修订版本 `1` 开始一个新的 ID 时代。调用方不得提供承诺的实例标识。
+`instanceId` 是不透明。使用方不能从中解析一个 Plugin 型，Product，安装作用域或决定权。台账在第一个启用安装时代和修订版本 `1` 时发布新的不透明 ID；禁用，然后可重新启用，保留 ID 并增加修订版本；删除后新安装开始一个新的安装时代，因此在修订版本 `1` 开始一个新的 ID 时代。调用方不得提供提交的实例标识。
 
 ## 版本值记录
 
@@ -45,7 +45,7 @@ PLC2-1 接受的安装作用域是 `process`，`tenant` 和 `workspace`。Runtim
 }
 ```
 
-`pluginVersion` 可能是 `null`，因为现有的已核实的软件包清单允许一个缺席的版本。路径和可变的来源对象被禁止。
+现有的已验证软件包清单允许省略版本，因此 `pluginVersion` 可以为 `null`。禁止传入路径和可变的来源对象。
 
 ### `PluginInstallationKeyV1`
 
@@ -116,20 +116,20 @@ PLC2-1 接受的安装作用域是 `process`，`tenant` 和 `workspace`。Runtim
 
 ### `PluginDesiredStateTransitionV1`
 
-每个日志行包含精确的 `recordVersion`，指定 `inventoryRevision`，`transitionKind`，即完整的变更以及完整的 `previousState`/`committedState`。允许的种类为 `install`，`enable`，`disable`，`remove` 和 `unchanged`。回放重算状态转换，并拒绝一个行，其类型或承诺的状态不能从以前的状态和变更中结果。
+每个日志行包含精确的 `recordVersion`，指定 `inventoryRevision`，`transitionKind`，即完整的变更以及完整的 `previousState`/`committedState`。允许的种类为 `install`，`enable`，`disable`，`remove` 和 `unchanged`。回放重算状态转换，并拒绝一个行，其类型或提交的状态不能从以前的状态和变更中结果。
 
 一个看不见的安装有规范初始状态 `absent`，没有最新的实例引用。一个 `unchanged` 请求仍然被日记账，并推进存货修订版本，因此其 operation/idempotency 结果仍然是持久化。
 
 ## 线性化、幂等性与恢复
 
-期望状态台账是唯一的 PLC2-1 写入方型机车。在一个独家日志锁下：
+期望状态台账是唯一的 PLC2-1 写入方。在一个独家日志锁下：
 
 1. 仅修复一个中断附件留下的不完整的 JSONL 尾端；
 2. 严格解码和重放每个完整的记录；
 3. 返回操作或幂等性键的重试精确值的前状态转换；
 4. 拒绝键中任何一种具有不同变更的再利用；
 5. 在发布标识或更改状态前，将 `expectedInventoryRevision` 与回放头进行对比；
-6. 计算下一个状态和任何台账负责的实例标识；与
+6. 计算下一个状态和任何台账负责的实例标识；
 7. 附加，刷新缓冲区和 fsyncs 完整的状态转换在返回它之前。
 
 失败的附件提交无。一个畸形的完整记录，非毗连的修订版本，不匹配的前身，非法的状态转换，重复的标识或无法验证的发行修订版本失败时拒绝操作。启动没有跳过此证据。快照仅由回放衍生，由安装键排序。
@@ -186,7 +186,7 @@ PLC2-2 使一个内部 `PluginManagementService` 成为 `PluginDesiredStateLedge
 - 完全准确的命令；
 - 状态 `accepted`、`running` 或 `terminal`；
 - 进度码 `command_accepted`，`desired_state_committing`，`desired_state_committed`或 `desired_state_failed`；
-- 赔偿状态，即 PLC2-2 中的 `not_required`；与
+- 赔偿状态，即 PLC2-2 中的 `not_required`；
 - 无效的终端 `PluginManagementOperationResultV1`。
 
 事件序列是准确的：
@@ -198,9 +198,9 @@ accepted(command_accepted, operationRevision=1)
               operationRevision=3)
 ```
 
-一个成功的结果嵌入了确切承诺的 `PluginDesiredStateTransitionV1`，没有错误码。一个失败的结果有一个稳定的错误码，没有状态转换。它不包含任意的异常文本，软件包字节，敏感信息或私有的 Plugin 数据。
+一个成功的结果嵌入了确切提交的 `PluginDesiredStateTransitionV1`，没有错误码。一个失败的结果有一个稳定的错误码，没有状态转换。它不包含任意的异常文本，软件包字节，敏感信息或私有的 Plugin 数据。
 
-`pending_approval` 和 `cancelling` 仍然保留 UPA 操作 - family 状态，而非 PLC2-2 行为的假名。只有实施真正的管理 approval/cancellation 负责方和恢复协议时，它们才变得可以维持。PLC2-2 命令已经是经授权的输入，其 `approvalReference` 在出现时是来源信息而不是决定权由这个服务签发。
+`pending_approval` 和 `cancelling` 是 UPA 操作族的保留状态，不得用作 PLC2-2 现有行为的别名。只有真正实现管理审批、取消的负责组件和恢复协议后，才能发出这两种状态。PLC2-2 命令进入服务时已经过授权。若包含 `approvalReference`，它只说明来源，不代表本服务签发的权限。
 
 ### 双日志的线性化与恢复
 
@@ -211,14 +211,14 @@ accepted(command_accepted, operationRevision=1)
 3. 拒绝键与另一命令重复使用；
 4. 拒绝为同一安装的不同不完整的命令；
 5. 附加物和 Fsyncs `accepted`，然后是 `running`；
-6. 向 PLC2-1 台账提交命令的确切变更；与
+6. 向 PLC2-1 台账提交命令的确切变更；
 7. 追加一条 `terminal` 记录并执行 fsync，记录成功结果或预期的领域失败。
 
 操作锁在预期的状态台账锁之前获得；没有路径以反序方式获取它们。持有操作锁可以防止两个服务实例写入重复进度事件。台账仍然是唯一理想的——状态 CAS/Instance 标识线性化点。
 
 两座 JSONL 文件之间故意没有原子提交的声明。台账附件离开 `accepted` 或 `running` 之前的坠机；恢复重试准确的幂等的变更。台账附件之后但终态事件之前的一次坠毁观测到相同的台账状态转换并完成操作。预期的生命周期领域拒绝会变成持久化最终失败。日志腐败或意外 infrastructure/programming 异常保持非终端和失败时拒绝操作的 recovery/repair；它从未被清洗成一个成功或永久失败的命令。
 
-`recover()` 进程 accepted/running 操作按原接受顺序排列。在恢复完成之前，同一安装的相互冲突的命令被否决；不相关的安装工作可以继续进行。Query/list 项目只为每个操作严格回放事件，从未推断负责方运行时有效性。每个回放还需要一个终端成功，才能将准确的预期状态转换与相同的操作标识匹配；最终失败不能与已承诺的状态转换相矛盾。此交叉日志事实检查不会创建新的写入决定权或 cross- 文件原子性声明。
+`recover()` 进程 accepted/running 操作按原接受顺序排列。在恢复完成之前，同一安装的相互冲突的命令被否决；不相关的安装工作可以继续进行。Query/list 项目只为每个操作严格回放事件，从未推断负责方运行时有效性。每个回放还需要一个终端成功，才能将准确的预期状态转换与相同的操作标识匹配；最终失败不能与已提交的状态转换相矛盾。此交叉日志事实检查不会创建新的写入决定权或 cross- 文件原子性声明。
 
 ## PLC2-2 准确的错误码
 
@@ -245,7 +245,7 @@ PLC2-3 在同一个内部管理决定权中增加了一个更新事务。它仍�
 - 操作标识、幂等性键和预期库存修订版本；
 - 安装键和准确的预期当前软件包修订版本；
 - 一个不同的不可变级软件包修订版本；
-- 执行主体、策略和可选审批来源信息；与
+- 执行主体、策略和可选审批来源信息；
 - 固定动作 `update` 和 `commandVersion=2` 歧视者。
 
 命令不选择实例修订版本，当前期望状态，迁移结果，重启结果或状态转换类型。服务来源于 CAS-protected 当前状态的这些事实。更新 `absent`，软件包 Plugin ID 错配，一个等效的目标修订版本或者一个与舞台命令的预期前身失败时拒绝操作不同的当前软件包修订版本。
@@ -265,11 +265,11 @@ accepted(command_accepted, operationRevision=1)
 
 `update_staged` 坚持完成目标，而使期望的选择不变。PLC2 没有绑定的 `PluginDataFacet` 或私有数据代次，所以唯一合法的 `PluginMigrationFenceV1` 处置是 `not_applicable_unbound`。它只声明这个惰性管理切片没有数据指针或写手租约来迁移。它决不能转换为模式兼容性或完成迁移证据。添加绑定数据负责方需要一个新的隔离标记版本和 UPA 冻结的 Product/data 负责方关卡；它无法扩大现有处置范围。
 
-隔离标记之后，服务构造一个台账只 `PluginDesiredStateUpdateMutationV1`。理想的状态日志存储更新切换为记录版本 2 和状态转换类型 `update`；记录版本 1 没有拓宽。新的记录嵌入了确切的命令衍生变更，隔离标记，前状态并投入状态。
+隔离标记之后，服务构造一个台账只 `PluginDesiredStateUpdateMutationV1`。期望状态日志存储更新切换为记录版本 2 和状态转换类型 `update`；记录版本 1 没有拓宽。新的记录嵌入了确切的命令衍生变更，隔离标记，前状态并投入状态。
 
 在操作日志锁下，然后是期望的状态台账锁，切换比较了全球清单修订版本和准确的预期当前的软件包修订版本。一个附件以原子方式取代了想要的选择中的软件包修订版本。残废的选择保持残废状态，并保留其最新的实例沿袭关系。启用选择保留并用一个修订版本推进相同的不透明实例 ID。一个失败的前提条件或附件使旧的选择不变。
 
-没有交叉文件原子性声明。恢复从最后准确的操作修订版本恢复。重新试验记录修订版本 4 再利用相同的更新变更；想要的台账返回在切换之后但在终端操作事件之前发生崩溃时已经承诺的状态转换。
+没有交叉文件原子性声明。恢复从最后准确的操作修订版本恢复。重新试验记录修订版本 4 再利用相同的更新变更；想要的台账返回在切换之后但在终端操作事件之前发生崩溃时已经提交的状态转换。
 
 ### 精确重新启动结果
 
@@ -298,9 +298,9 @@ PLC2-3 没有 declaration/owner 准入证据用来证明安全生活声明式，
 
 PLC2-4 分为4个回滚安全递增，因为停用协调，实例执行状态，准确的负责方结果和软件包清理属于不同的权限：
 
-1. **PLC2-4A 停用意图移交** 持久地识别出在理想的状态切换之后被启用的实例修订版本和软件包修订版本的精确替换。
+1. **PLC2-4A 退役意图移交**在切换期望状态后，持久化记录被替换的原已启用实例的确切修订版本及其软件包修订版本。
 2. **PLC2-4B 负责方停用聚合** 记录不透明 owner/generation 句柄和经编辑的负责方发布的结果，不调用处置者。
-3. **PLC2-4C 实例 lease/state 关卡**在 Product Plugin 宿主的收购和成员关系决定权下执行 `ACTIVE`，`DRAINING`，`REVOKING` 和 `RETIRED`。
-4. **PLC2-4D 清理租约移交** 执行软件包生命周期负责方的写头清理日志，启动恢复屏障，retry/repair 证据和日志负责的软件包修订版本租约。
+3. **PLC2-4C 实例租约与状态检查**在 Product Plugin Host 对资源获取和成员关系的管理权限内实现 `ACTIVE`、`DRAINING`、`REVOKING` 和 `RETIRED`。
+4. **PLC2-4D 清理租约移交**为软件包生命周期管理组件实现预写清理日志、启动恢复屏障、重试及修复证据，以及由日志管理的软件包修订版本租约。
 
 这一命令并不意味着管理层希望的状态拥有有效的状态。特别是 `installed_enabled` 选择和停用的意向并不能证明实例曾经是 `ACTIVE`，它进入 `DRAINING`，负责方代次停止或者软件包字节是 GC-eligible。

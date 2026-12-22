@@ -4,19 +4,19 @@
 
 ## 职责归属与无副作用边界
 
-`loushang.harness.approval.plugin_execution.PluginExecutionDecisionJournal` 仍然是 PLC3-1/2 添加，PLC3-3 消耗的唯一持久化决定权。一个日志完全属于一个 `installation` 或 `workspace` 作用域，在 Session 近处生存。现有的 Session 授权项存储不重复使用，Plugin 管理，选择，作者，Product 适配器和 UI 不拥有对等决策状态。
+`loushang.harness.approval.plugin_execution.PluginExecutionDecisionJournal` 是 PLC3-1/2 新增并由 PLC3-3 使用的唯一持久化权威来源。每份日志只属于一个 `installation` 或 `workspace` 作用域，在 Session 关闭后仍保留。此处不复用既有的 Session 授权存储。插件管理、选择、编写、Product 适配器和 UI 均不得另行维护同等效力的决策状态。
 
 `PluginSelectionResolver` 单独拥有 PLC3-2 内存中总开机许可。它将一个声称可执行源组线性化，对照聚合近似，但拥有没有审批决定，执行使用状态或收受。许可证类型和签发的方法是内部的，不是软件包导出。
 
-模块型机车为内燃机车，不由 `loushang.harness.approval` 型机车再导出。审批模块记录决定权型机车仅使用状态型和惰性回执型机车。它没有：
+该模块仅供内部使用，`loushang.harness.approval` 不再导出它。Approval 模块只记录权限、使用状态和不带执行能力的回执，不执行以下操作。
 
-- 发放或验证总拥有的启动许可证；
-- 装入、导入或引用一个 Definition/Builder；
-- 读取或重新打开软件包路径或 `VerifiedRevisionHandle`；
-- 创建、输入、清理或替换导入域；
-- 约束、注册、公布或处置贡献项；
-- 变更 Session，能力图，资源代次或 Model 输入；或
-- 添加一个 MCP 服务端，工具或集成路径。
+- 签发或校验由聚合管理的启动许可。
+- 加载、导入或调用 Definition 或 Builder。
+- 读取或重新打开软件包路径或 `VerifiedRevisionHandle`。
+- 创建、进入、清理或替换导入域。
+- 绑定、注册、发布或释放贡献项。
+- 变更 Session、能力图、资源代次或模型输入。
+- 增加 MCP 服务端、工具或集成路径。
 
 协调器只在其内部架构接收 PLC3-3 评估器时才接受可执行文件组。一个没有 `PluginDeclarationHost` 的构造继续拒绝每个可执行文件组作为 `execution_not_consumed`。之后的 PLC5.1 交付使私家 `coding.lsp.default` Product 输入编辑器成为第一次生产调用方：它明确构造了 `PluginDefinitionEvaluator` 和 `PluginImportRealm`，并将评估器注入宿主。这不会造成默认可执行文件入侵或公共 SDK。核准的持久化决策仍有必要，但还不够执行权限。
 
@@ -24,7 +24,7 @@
 
 每期查询和消耗操作都收到已冻结的 `PluginExecutionApprovalSubject` v2. 该主题仍由惰性预检从准确的软件包摘要，依赖锁，入口，来源信任，Product/scope，配置，决定权闭合，保留闭合和 `PluginInstanceRevisionRef` 中衍生出来。日志从不剖析一个清单或构造该主题。
 
-日志的精确 `scopeId` 必须匹配对象。在决策查找或使用创建前不匹配失败。`scopeKind` 是明示的，因为一个相同的字符串标识符决不能静默地将安装决定权转换成工作区决定权，反之亦然。
+日志的精确 `scopeId` 必须匹配对象。在决策查找或使用创建前不匹配失败。`scopeKind` 是明示的，因为一个相同的字符串标识符决不能静默将安装决定权转换成工作区决定权，反之亦然。
 
 ## 聚合启动许可
 
@@ -34,7 +34,7 @@
 
 - 许可胜负：该组留在层面上，等待其解决；
 - 接近或准确的截止时间胜负：许可发放失败，如 `preflight_closing`；
-- 与 `plugin_execution_start_permit_consumed` 相同的声明的第二次签发失败；与
+- 与 `plugin_execution_start_permit_consumed` 相同的声明的第二次签发失败；
 - 文档组失败为 `plugin_execution_start_not_applicable`。
 
 审批，Product，加载器或负责方回调运行均不使用，而总和锁则持有。被拒绝的许可证不能解决声明；工作进程必须安顿下来如此接近就能完成。这是一个内部竞态原始，而不是权限到导入的定义。
@@ -172,12 +172,12 @@ subjectDigest
 每个 JSONL 记录都有精确的 `eventKind`，`eventVersion`，`expectedJournalRevision`，`journalRevision` 和 `payload` 字段。`eventVersion` 是 `1`，`journalRevision == expectedJournalRevision + 1`，修订版本是毗连的。PLC3-1 事件仍为：
 
 - `decision_issued`，包含完整的初始决策；
-- `decision_revoked`，包含预期决策修订版本，完全替换决策，并修改 actor/source/time 来源信息；与
+- `decision_revoked`，包含预期决策修订版本，完全替换决策，并修改 actor/source/time 来源信息；
 - `execution_consumed`，包含预期决策修订版本，完整的 `CONSUMED` 替换决策及其完整的 `CONSUMED_NOT_STARTED` 保留在一个记录中。
 
 PLC3-2 补充：
 
-- `execution_use_transitioned`，包含确切的预期状态，完全替换预定和状态转换时间；与
+- `execution_use_transitioned`，包含确切的预期状态，完全替换预定和状态转换时间；
 - `execution_uses_recovered`，包含当前宿主的靴子，恢复时间和一个排序的非空阵列的完整的 `CANCELLED_BEFORE_START` 替换。
 
 因此，消费和保留是一回放状态转换，而不是两个附录操作。由共享的持久化日志基质修复部分最终行；完全无效的事件，修订版本间隙，孤立项状态转换，重复标识或不可回放的替换失败日志关闭。
@@ -197,8 +197,8 @@ External-boot 恢复取消了一个事件中另一个靴子的 `CONSUMED_NOT_STA
 - `AVAILABLE`/核准和未过期的状态；
 - 现有审批策略和来源信任策略修订版本；
 - 准确的当前吊销时代；
-- 精确的标的值为 Plugin 实例修订版本；与
-- 任何保留授权项或策略规则至审批负责方校验器的生活费。
+- 精确的标的值为 Plugin 实例修订版本；
+- 通过 Approval 负责方提供的校验器，检查保留的授权或策略规则是否仍然有效。
 
 保留决定权校验器是审批负责方本地检查，事务内部为运行。它不能是调用 Plugin 生命周期，聚合，导入 - realm 或 Product 代码。异常与非布尔肯定结果失败时拒绝操作为过期授权。
 

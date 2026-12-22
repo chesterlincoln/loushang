@@ -4,12 +4,12 @@
 
 ## 基本原则
 
-1. Product 策略选择并激活能力；Harness 供应能力贫穷的机制和有类型的扩展接口。
-2. 分类在每一个旧版副作用之前。只有独立证明的 `non_plugin` 结果才能到达旧版软件包实现。
-3. `plugin_bound` 和 `indeterminate` 从不掉下来。被拒绝的 Plugin 操作是处理的，无路径的结果。
-4. 恢复在暴露之前，准确的时代准入在每路由之前再次检查。被获准的请求标识存储在 V2 生命周期请求的独立 `runtimeAdmissionRequestId` 字段，因此在不改变真解析环境指纹的情况下输入相同的原子 accept/request 指纹。在后继时代下不能恢复活动操作，不需要第二个写入方。原 V1 请求型，传输型，指纹型和日志型解码器保存完好；Product 路由器要求 V2，并拒绝其入侵绑定和准入回执之间的任何不匹配。
+1. Product 策略决定选择和激活哪些能力。Harness 提供权限受限的机制和带类型的接口。
+2. 触发任何旧版副作用前，必须先分类。只有具备独立证据的 `non_plugin` 结果才能进入旧版 Package 实现。
+3. `plugin_bound` 和 `indeterminate` 绝不回退到旧版路径。拒绝插件操作也算已处理，返回结果不包含路径。
+4. 对外开放前先恢复，每次路由之前立即复核当前代次的准入。已准入的请求标识存入 V2 生命周期请求的独立 `runtimeAdmissionRequestId` 字段，纳入同一次原子受理及请求指纹计算，不改变实际解析环境的指纹。进行中的操作不能在后继代次下恢复，也无须第二个写入方。V1 原请求类型、传输结构、指纹和日志解码器全部保留。Product 路由器要求 V2，入口绑定和准入回执不匹配时一律拒绝。
 5. 所有运输都带有相同的版本意图。它们唯一的差异是来源信息(`operations`，`session`，`cli`，`rpc` 或 `startup`)和关联标识。
-6. 一个理想的状态提交是通过 `PluginManagementService` 的窄命令端口制成。保留收尾和事务-pin 释放仍为单独的持久化负责方。
+6. 通过 `PluginManagementService` 的专用命令端口提交期望状态。保留资源的收尾和事务固定引用的释放仍由独立的持久化组件管理。
 7. `remove` 和 `uninstall` 可以表示生命周期的意向，但 PLC9A2 不给予文件系统删除能力。理想的缺席不是实际删除。
 
 ## PLC9A2.0：契约、清单与保护措施
@@ -35,7 +35,7 @@ startup ────┘      -> PackageProductLifecycleActivation
 
 ## PLC9A2.1：默认不启用的产品装配与恢复
 
-`compose_package_product_lifecycle` 是唯一的装配辅助函数型机车。它将一个 `PackageLifecycleOwner`，一个注入 PLC9B 事务端口，一个由 Product 负责的入侵工厂，一个划时代准入 owner/request 以及一个有序的恢复端口的 Tiple。架构是惰性的。`activate()` 持有 Product 共享的时代保护机制横跨预检运行时准入，所有普通回收，第二次准入检查，并承认回收。两个准入回执在发布内部活跃的回执前必须达成一致；失败或过期准入或恢复离开路由不运行普通恢复在未获准的时代。
+`compose_package_product_lifecycle` 是唯一的装配辅助函数。它将一个 `PackageLifecycleOwner`，一个注入 PLC9B 事务端口，一个由 Product 负责的入侵工厂，一个划时代准入 owner/request 以及一个有序的恢复端口的 Tiple。架构是惰性的。`activate()` 持有 Product 共享的时代保护机制横跨预检运行时准入，所有普通回收，第二次准入检查，并承认回收。两个准入回执在发布内部活跃的回执前必须达成一致；失败或过期准入或恢复离开路由不运行普通恢复在未获准的时代。
 
 `PluginManagementPackageDesiredStateAdapter` 将后发布 PLC9B 所期望的移交转换为独管命令负责方。V1 涵盖被接受的安装移交，并安装被接受的修订版本的准确禁用；它不会重新解释来源可用性或者执行 remove/GC。适配器需要精确的负责方修订版本投影，并报告 CAS 与观测到的修订版本冲突，而不是猜测。
 
@@ -45,15 +45,15 @@ startup ────┘      -> PackageProductLifecycleActivation
 
 ## PLC9A2.2：分层激活
 
-`PackageOperationsRuntime` 是副作用的窒息点之一。对于每个来源操作，它都会在解决一个本地的路径之前提交有类型的 Product 的意向，称为遗留项化器，改变软件包来源设置或者引用可变 remove/forget 行为。当一个 Product 生命周期活动时，bulk 更新成为 per- 记录路由。其 Product -- -- 拥有的库存供应不透明、作用域 -- -- 目标；IDs 稳定的子项操作允许重启以跳过承诺的子项，只恢复中断的子项。更新可用性检查使用单独的无路径 Product 库存投影，在 Product 路由活动时不能调用遗留项化器。
+`PackageOperationsRuntime` 是副作用的窒息点之一。对于每个来源操作，它都会在解决一个本地的路径之前提交带类型的 Product 的意向，称为遗留项化器，改变软件包来源设置或者引用可变 remove/forget 行为。当一个 Product 生命周期活动时，bulk 更新成为 per- 记录路由。其 Product -- -- 拥有的库存供应不透明、作用域 -- -- 目标；IDs 稳定的子项操作允许重启以跳过提交的子项，只恢复中断的子项。更新可用性检查使用单独的无路径 Product 库存投影，在 Product 路由活动时不能调用遗留项化器。
 
-`PackageProductUpdateManifestJournal` 持久地冻结了每架生命周期负责方绑定，批次操作标识，规范作用域，并在首架子项运行前排序了目标-ref。它返回一个有类型的，无路径 `PackageProductUpdateManifestReceiptV1`；操作负责方重算，并准确比较路由子项前的回执。它始终没有定位器或凭据。重新启动时，恢复只可能精确的与负责方绑定的清单；负责方变更或添加、删除、别名或重排失败时拒绝操作目标。拒绝现有的允许性、关联性、外国所有或非常规存储。清单使用常见的目录 - synced，锁定，部分尾部修复的 JSONL 契约在私家负责方目录内部。
+`PackageProductUpdateManifestJournal` 持久地冻结了每架生命周期负责方绑定，批次操作标识，规范作用域，并在首架子项运行前排序了目标-ref。它返回一个带类型的，无路径 `PackageProductUpdateManifestReceiptV1`；操作负责方重算，并准确比较路由子项前的回执。它始终没有定位器或凭据。重新启动时，恢复只可能精确的与负责方绑定的清单；负责方变更或添加、删除、别名或重排失败时拒绝操作目标。拒绝现有的允许性、关联性、外国所有或非常规存储。清单使用常见的目录 - synced，锁定，部分尾部修复的 JSONL 契约在私家负责方目录内部。
 
-`SessionPackageController.execute_package_lifecycle` 保留了传输的动作，来源信息，操作标识和作用域，并精确发送一次。公共可选 Session 外观接口只转发有类型的调用。CLI 每来源产生一个操作标识；RPC 定型绑定一个供应的命令 id，否则产生一个操作标识。两人都更喜欢有类型的执行器，而不是任何旧版兼容性方法。启动在同步物化之前使用确定性 per-session/source 标识和路由缺失的来源。
+`SessionPackageController.execute_package_lifecycle` 保留了传输的动作，来源信息，操作标识和作用域，并精确发送一次。公共可选 Session 外观接口只转发带类型的调用。CLI 每来源产生一个操作标识；RPC 定型绑定一个供应的命令 id，否则产生一个操作标识。两人都更喜欢带类型的执行器，而不是任何旧版兼容性方法。启动在同步物化之前使用确定性 per-session/source 标识和路由缺失的来源。
 
 RPC 运行时 Product 执行器只有在当前 Session 证明相同的绑定时才能使用。Product 收集异常崩溃到稳定错误码；单列和散列 Plugin 生命周期行重建为精确的 `PackageProductLifecycleRecordV1` 投影，带有衍生名称，不透明来源，空路径，预期 action/correlation，并有固定的失败代码。名称从不透明来源标识，失败代码重算出，来自一个明确的由 Product 负责的允许列表，Product 失败细节从未跨越 RPC。明确的非 Plugin 回退行缩小为单独的不透明，无路径兼容性投影。更新检查行同样按照精确的模式重建，任何失败的批量子项使得 RPC 收藏失败而不返回部分记录。
 
-推出模式是明确的：`legacy` 拒绝 Product 绑定，`dark` 允许一个缺失的绑定，但只要激活就使用，`enforced` 则需要启用生命周期。Product 存货必须携带准确的生命周期 `binding_id`。旧版兼容性只在 legacy/dark 回退中或分类返回明确 `non_plugin` 时才存在。由于一个激实时的 Product Session 会暴露有类型的单来源和集合执行器，所以 CLI/RPC 动态兼容性即使还有一个较老的运行时方法也无法绕过它的分类器。RPC 仅在当前 Session 证明相同负责方绑定时才接受运行时侧有类型的执行器；负责方不匹配和隐藏的有类型的辅助函数失败时拒绝操作。
+推出模式是明确的：`legacy` 拒绝 Product 绑定，`dark` 允许一个缺失的绑定，但只要激活就使用，`enforced` 则需要启用生命周期。Product 存货必须携带准确的生命周期 `binding_id`。旧版兼容性只在 legacy/dark 回退中或分类返回明确 `non_plugin` 时才存在。由于一个激实时的 Product Session 会暴露带类型的单来源和集合执行器，所以 CLI/RPC 动态兼容性即使还有一个较老的运行时方法也无法绕过它的分类器。RPC 仅在当前 Session 证明相同负责方绑定时才接受运行时侧带类型的执行器；负责方不匹配和隐藏的带类型的辅助函数失败时拒绝操作。
 
 运输验证但保留兼容性 `global`，直到任何明确 `non_plugin` 回退完成。Product 意图将其加成 `user`；唯一的旧版设置：`user` 回到 `global` 并拒绝每个未知的作用域而不是默写 Session 状态。Product 存货仅通过 `execute_guarded_query` 读取运行，它持有与路由的变更体相同的划时代保护机制，并在准入，查询或负责方绑定失败上失效。
 
@@ -63,4 +63,4 @@ RPC 运行时 Product 执行器只有在当前 Session 证明相同的绑定时�
 
 `AgentProductConstructionBinding` 拥有这个订单。其最后 Session 工厂接收的生命周期、库存和模式被激活；它不能重选或拆分负责方。Coding 在规范 `create_agent_session*` 入口上暴露了工厂，并将它绑在 `CODING_PRODUCT_ID` 上。与更古老的分裂型内部绑定一起供应一个工厂则被拒绝。关闭工厂是回滚开关，并保持 `legacy`；没有环境单例，自动文件系统策略，也没有推断的存储。
 
-工厂仍然是 Product 负责，因为只有 Product 能够提供公认的 PLC9B 事务，入侵策略，划时代 lease/admission 请求，事务保护机制与它的离线切换协调决定权对齐。A2.3 使完整的装配能够到达并在生产初始化时被激活；它不合成 Harness 内部的安全输入。
+工厂仍归 Product 管理，因为只有 Product 能提供已获准的 PLC9B 事务、入口策略、代次租约及准入请求，以及与离线切换协调权限配套的事务守卫。A2.3 在生产启动流程中接入并启用这套完整装配，Harness 不自行生成这些安全输入。
