@@ -19,12 +19,12 @@ H0 创建了依赖安全扩展接口，后期的 Hosting 资源负责方可以�
 | `effective_environment` | 串对的完整序列；名称是非空的，既不包含 `=`，也不包含 NUL，并且是大小写唯一；数值不包含 NUL |
 | `streams` | 显式 stdin/stdout/stderr 模式; 父级流继承不能代表 |
 
-空的环境是有效的，并完全表示没有环境变量。H0 从未合并 `os.environ`，解决 `PATH`，扩展 `~`，咨询 cwd 或应用 Product 默认值。后平台适配器可能会拒绝本地 OS 不能代表的请求；他们可能不会默默地削弱它。
+空的环境是有效的，并完全表示没有环境变量。H0 从未合并 `os.environ`，解决 `PATH`，扩展 `~`，咨询 cwd 或应用 Product 默认值。后平台适配器可能会拒绝本地 OS 不能代表的请求；他们可能不会静默地削弱它。
 
 ## 租约与端口语义
 
 - `LaunchPreparationPort.prepare` 返回一个由调用方负责的 `LaunchPreparationLease`。Hosting 在验证并关闭租约时会拥有它，但从未将其解释为授权或封装证明。
-- `ProcessHostingPort.start` 在后期的进程生命周期宿主出版进程后将返回一个独家 `ProcessLease`。
+- `ProcessHostingPort.start` 在后期的进程生命周期宿主发布进程后将返回一个独家 `ProcessLease`。
 - `ChildSessionHostingPort.start` 要么返回一个同时包含进程租约和宿主字节端点的 `ChildSessionLease`，要么两者均不返回。
 - H0 保持 `ChildSessionRequest` 构造与任何有效的进程请求兼容。H4 子会话宿主在保留能力或获取资源之前拒绝未经支持的流地形；其 v1 端点要求 `stdin=CLOSED` 和 `stdout=DISCARD`，而 stderr 则仍然明确。
 - 租约协议曝光生命周期操作但无职责归属转移，解脱，PID，生句柄，后端选择或重联接口。

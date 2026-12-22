@@ -17,10 +17,10 @@ Harness 负责：
 - 读取、列出、查找、复制、写入、编辑和敲击执行；
 - 本地操作适配器，忽略匹配，差异代次，进程辅助函数，输出预览，切换投影和中性渲染器；
 - 可选 `fd`/`rg` 发现，管理下下载机制和中性 `LOUSHANG_WORKSPACE_TOOLS_DIR` 位置覆盖；
-- 策略强制执行管道和 `PolicyEnforcementError`，对注射的评估器和 Harness 审批解析器表示；
+- 策略强制执行管道和 `PolicyEnforcementError`，对注入的评估器和 Harness 审批解析器表示；
 - `WorkspaceToolProfile` selection/decoration 加 `WorkspaceToolRegistry.register_profile()`，重用现有定义工厂，贡献解析器，包模型和注册表。
 
-Harness 提供了通用的工作区描述。它没有导入 Coding 或 AI 软件包，选择一个产品工具包，选择允许的根目录，分类风险或解决凭据和模型。
+Harness 提供了通用的工作区描述。它不导入 Coding 或 AI 软件包，选择一个产品工具包，选择允许的根目录，分类风险或解决凭据和模型。
 
 ## 产品职责
 

@@ -176,7 +176,7 @@ class ToolExecutionHost:
 
 适配器分离了两个不可变快照：
 
-- `authorization_arguments` 包含每个影响受保护的资源，策略决定，审批赠与，审计形状的输入或前执行重新验证。它的规范形式保留了当前的指纹行为。
+- `authorization_arguments` 包含每个影响受保护的资源，策略决定，审批授权，审计形状的输入或前执行重新验证。它的规范形式保留了当前的指纹行为。
 - `execution_arguments` 包含处理器需要的完全正常化的输入，包括非决定权字段，如读数抵消和输出限制。
 
 在策略评价前，映射两个都被深深冻结。适配器必须把每个副作用改变值放在 `authorization_arguments` 中；注册表契约测试对内置的工具执行此操作。这既避免了不安全的后审批变更，也避免了不必要的变更到现有的指纹。例如，一个读动作会授权它解决的路径，而它的不可变执行参数也会携带 `offset` 和 `limit`。
@@ -303,11 +303,11 @@ Product
   does not own Policy, Approval, or Gateway dispatch
 ```
 
-依赖是故意单向的：`harness.tools.core` 导入是 `ToolDefinition` 存储的执行绑定型，而 `harness.tools.execution` 通过它的私有结构端口发送，而不是导入 `ToolDefinition`，包括 `TYPE_CHECKING` 下。
+依赖是故意单向的：`harness.tools.core` 导入是 `ToolDefinition` 存储的执行绑定型，而 `harness.tools.execution` 通过它的私有结构端口发送，而非导入 `ToolDefinition`，包括 `TYPE_CHECKING` 下。
 
 `ToolRegistry` 存储定义并可能与其执行范围提供的宿主绑定。它不选择策略，保留审批，构造一个网关或执行效果。
 
-`SessionToolController` 拥有一个编组的会话的实时 `ToolExecutionHost`。其 `WorkspaceToolAuthorizationGateway` 接收有类型的策略评估器和活审批解析器一次；调用上下文提供审计水槽，执行服务，执行环境和配置上限。`ToolDefinition` 和个人工具工厂没有收到这些会话服务。实现授权定义的独立调用方必须用 `create_workspace_tool_execution_host(...)` 构建一个明确的宿主；没有注册表回退能默默地选择一个策略或审批解析器。因此，新的 Product 在不执行策略、审批或网关分发的情况下定义和贡献工具；Product 的会话装配选择标准策略评估器。
+`SessionToolController` 拥有一个编组的会话的实时 `ToolExecutionHost`。其 `WorkspaceToolAuthorizationGateway` 接收有类型的策略评估器和活审批解析器一次；调用上下文提供审计接收端，执行服务，执行环境和配置上限。`ToolDefinition` 和个人工具工厂没有收到这些会话服务。实现授权定义的独立调用方必须用 `create_workspace_tool_execution_host(...)` 构建一个明确的宿主；没有注册表回退能静默地选择一个策略或审批解析器。因此，新的 Product 在不执行策略、审批或网关分发的情况下定义和贡献工具；Product 的会话装配选择标准策略评估器。
 
 ## 9. 注册不变量
 

@@ -57,4 +57,4 @@ Harness 用原生 snake_case 参数和结果记录暴露了中性 `BashExecution
 
 ## 依赖规则
 
-`harness.session.facade` 和 `harness.session.facade_optional` 可能依赖于 `SessionRuntime`，Harness runtime/event/tool 契约和工作区输出类型要求的公 Agent/AI 消息值。导入 Coding，一个 Product 存储，model/provider/auth 运行时，扩展跑者 API，Product 配置或任何 UI/RPC/HTML 模型也不得使用。Product 策略通过绑定的端口而不是导入。可选层绝不能用导入和核心外观接口；这保持了依赖方向的循环。
+`harness.session.facade` 和 `harness.session.facade_optional` 可能依赖于 `SessionRuntime`，Harness runtime/event/tool 契约和工作区输出类型要求的公 Agent/AI 消息值。导入 Coding，一个 Product 存储，model/provider/auth 运行时，扩展跑者 API，Product 配置或任何 UI/RPC/HTML 模型也不得使用。Product 策略通过绑定的端口而非导入。可选层绝不能用导入和核心外观接口；这保持了依赖方向的循环。

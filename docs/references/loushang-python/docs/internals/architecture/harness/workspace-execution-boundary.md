@@ -49,7 +49,7 @@ Coding 仍为产品适配器。它拥有命令风险分类，审批策略，会�
 
 请求捕捉场仍为调用方提供中性配置。其当前的默认值为兼容性保留；Harness 没有决定哪个命令产品可以运行。
 
-`retain_output_artifacts` 默认值至 `True`，为现有的调用方保留诊断交付物契约。从未出版交付物路径的有限使用方可将其设定为 `False`；执行后端然后必须返回已绑定的预览元数据，而不保留捕获文件。交付物创建和清理仍然是后端负责的机制，而不是工具特有的 `unlink()` 逃生舱门。
+`retain_output_artifacts` 默认值至 `True`，为现有的调用方保留诊断交付物契约。从未发布交付物路径的有限使用方可将其设定为 `False`；执行后端然后必须返回已绑定的预览元数据，而不保留捕获文件。交付物创建和清理仍然是后端负责的机制，而不是工具特有的 `unlink()` 逃生舱门。
 
 `materialize_exec_request()` 在请求跨越异步策略或执行边界之前冻结继承的 cwd 和完整的合并环境。`ExecRequest.env` 仍然是对调用方可见的覆盖集；`effective_environment` 是执行专用快照，不得复制到审批，审计或会话记录投影中。`ExecService` 将实现的请求传递给定制的 `ExecBackend` 执行，这些执行必须尊重它的 `cwd` 和 `effective_environment`，而不重读宿主进程状态。单独进行策略评价的调用方必须实现一次，并在评价时使用相同的请求和执行。
 
@@ -69,4 +69,4 @@ coding tools / sessions / extensions / policy
   -> loushang.harness.workspace.truncation
 ```
 
-Harness 工作区模块不能是导入 Coding，TUI，工作，方法或 AI。这一举动并不引入中性执行上下文，本身并不能满足证据关卡对该契约的中性。
+Harness 工作区模块不得导入 Coding，TUI，工作，方法或 AI。这一举动并不引入中性执行上下文，本身并不能满足证据关卡对该契约的中性。

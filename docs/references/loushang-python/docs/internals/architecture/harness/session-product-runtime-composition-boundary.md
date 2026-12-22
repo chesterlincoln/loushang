@@ -36,7 +36,7 @@ Coding 现仅供应其会话记录子级，叉默认配置，公失-cwd 错误�
 
 ## 依赖规则
 
-`harness.session.product_runtime` 可能为导入 Harness session/runtime 模块，可选为 Agent 会话记录配置。它不能是导入 Coding，另一个 Product，UI，Channel，Work 或 Method。配置型通用于 Product 会话，会话记录型和叉载荷。
+`harness.session.product_runtime` 可以导入 Harness session/runtime 模块，可选为 Agent 会话记录配置。它不得导入 Coding，另一个 Product，UI，Channel，Work 或 Method。配置型通用于 Product 会话，会话记录型和叉载荷。
 
 产品可能依赖于此适配器和下层 Harness 契约。一旦适配器获得通过，它们不得保留一个平行的生命周期或会话记录目录引擎。
 

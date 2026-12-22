@@ -22,7 +22,7 @@ H5 允许 Harness Worker 导师在不将 Worker 意义移动到 Hosting 的情�
 
 此路径不即时化 `WorkerHostingActivationV1` 或 `WorkerSessionOwnerRouter`。普通启动和通用 H5c 默认仍为 Current。操作方使用单独审查的原生准备路径；它不能使 H5 的一般密封描述符转移具有代表性，不能替换所需的 Sandbox 证据，也不能显示 H5c rollout/rollback。失败的操作方尝试追随其原选的负责方清理和错误处理；它从不换到另一个负责方发出台。
 
-因此，架构检查只允许现有模块的适配器引用检查。其他非 Worker 使用方，包括 Activation/Router 引用在同一模块中仍然禁止。Hosting 仍然不能为导入 Harness。
+因此，架构检查只允许现有模块的适配器引用检查。其他非 Worker 使用方，包括 Activation/Router 引用在同一模块中仍然禁止。Hosting 仍然不得导入 Harness。
 
 ## H5a 聚合 Worker Session
 
@@ -33,7 +33,7 @@ H5 允许 Harness Worker 导师在不将 Worker 意义移动到 Hosting 的情�
 - `WorkerFramedTransport` 用于现有的 Worker 协议负责方；与
 - 合计 `terminate` 和 `close` 操作。
 
-Current 兼容性总和保留其现有的职责归属顺序。失败号发出在返回前关闭其调用方提供传输。终端监制失败关闭传输，然后用现有的关闭回退终止 Current 进程。狭义的 `bind_current_worker_session_port` 功能只结合了被信任的装配已经持有的发出和传输能力；它的薄荷没有创建子进程或端点决定权，是单用途的。
+Current 兼容性总和保留其现有的职责归属顺序。失败号发出在返回前关闭其调用方提供传输。终端监制失败关闭传输，然后用现有的关闭回退终止 Current 进程。狭义的 `bind_current_worker_session_port` 功能只结合了被信任的装配已经持有的发出和传输能力；它的签发没有创建子进程或端点决定权，是单用途的。
 
 Hosting 适配器映射只包含一个已装入的 `ManagedWorkerLaunchRequestV1`：
 
@@ -66,7 +66,7 @@ Hosting 适配器映射只包含一个已装入的 `ManagedWorkerLaunchRequestV1
 | 回滚 | 装配替换 | 粘性选择器只影响未来的尝试 | 无双负责方回退 |
 | Product/原生证据 | 单独收监的 Product 事实 | H5 本身没有供应；操作方使用自己的原生准备 | 迁移仍为单独工作 |
 
-大胆的差距是故意的和可执行文件。H5 没有通过可变的路径作为密封可执行文件的替代品，使用 `close_fds=False`，暴露生句柄或者将通用准备端口作为 Sandbox 的证明。后期的契约必须引入单独审查的不透明准备能力，Hosting 的精确平台后端和 Sandbox 都可以在 Current 密封的迁移通用描述符路由之前消耗。上文单独审查的原生操作方没有消除这一代表性差距。
+以粗体标出的差异是有意保留的，可通过执行验证。H5 没有通过可变的路径作为密封可执行文件的替代品，使用 `close_fds=False`，暴露生句柄或者将通用准备端口作为 Sandbox 的证明。后期的契约必须引入单独审查的不透明准备能力，Hosting 的精确平台后端和 Sandbox 都可以在 Current 密封的迁移通用描述符路由之前消耗。上文单独审查的原生操作方没有消除这一代表性差距。
 
 ## H5c 选择、诊断信息、与回滚
 

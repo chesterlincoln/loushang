@@ -91,7 +91,7 @@ Work 的权威事实以及 Loushang substrate 的权限、证据、持久化和�
 - 工作日志持久化
 - 原生 TUI 渲染或回放
 
-Current Coding 特有的方法用法通过 `loushang.coding.domain` 进行桥接。这是一个兼容外观层超过共享的 Method 运行时，而不是单独的长期 DomainApp 执行层。在 V3.1 目标中，Coding Product 工作准备器消耗 Method 计划，其 Product 工作执行器将每个被接纳的步骤绑定到 Harness。方法颁布后，`loushang.harnesswork` 拥有由此产生的运行，计划，步骤，结果，事件 -log，回放，交付物引用和偏差事实。
+Current Coding 特有的方法用法通过 `loushang.coding.domain` 进行桥接。这是一个兼容外观层超过共享的 Method 运行时，而不是单独的长期 DomainApp 执行层。在 V3.1 目标中，Coding Product 工作准备器消耗 Method 计划，其 Product 工作执行器将每个被接纳的步骤绑定到 Harness。方法执行后，`loushang.harnesswork` 拥有由此产生的运行，计划，步骤，结果，事件 -log，回放，交付物引用和偏差事实。
 
 ## 与 Agent、Harness 及产品的关系
 
@@ -117,7 +117,7 @@ Coding，Research，PPT 等产品型，Cowork 拥有具体交付物型，内容�
 
 Method 资源可以描述一个不透明 Product 能力需求，但他们不选择一个 Harness 工具包，注册可执行文件工具或者授予运行时决定权。Product 工作准备器在领域中解释要求，并携带到运行特定 Work 契约中；的 Product 执行器，然后通过 Product 的允许的能力目录解决，然后引用 Harness。
 
-`MethodApplicability.capabilities` 仍然是可适用性和匹配的事实。它决不能默默地变成一个运行时授权或 ToolPack 激活字段。仅应用消耗它的 Product/Work 投影来添加一个稳定的执行要求模式。
+`MethodApplicability.capabilities` 仍然是可适用性和匹配的事实。它决不能静默地变成一个运行时授权或 ToolPack 激活字段。仅应用消耗它的 Product/Work 投影来添加一个稳定的执行要求模式。
 
 ## 字段映射
 
@@ -146,13 +146,13 @@ Skill 应提供本地专门知识或能力指导。技能可以改编为兼容�
 
 策略应定义权限，审批和安全性边界。Method 元数据可以携带策略提示，但强制执行属于执行轮次的 domain/runtime 层。
 
-Work 应拥有被接受的业务意图的真正颁布权。汇编和定制的 `MethodPlan` 仍然是可重复使用的进程定义；产品绑定轮次它成为运行特定的法规清单，Work 拥有由此产生的计划和步骤事件，终态结果，事件，日志以及检查接口。
+Work 应拥有被接受的业务意图的真正执行权。汇编和定制的 `MethodPlan` 仍然是可重复使用的进程定义；产品绑定轮次它成为运行特定的法规清单，Work 拥有由此产生的计划和步骤事件，终态结果，事件，日志以及检查接口。
 
 因此，Method 和 Work 是相关但可选的：
 
 - Method 解答应如何进行一个类的工作。
 - Work 解答了这个被接受的实例中发生的事情以及它是如何结束的。
-- Work 可以存在而无需 Method；`MethodPlan` 在被接受和颁布之前不会成为 Work。
+- Work 可以存在而无需 Method；`MethodPlan` 在被接受和执行之前不会成为 Work。
 
 Work 准入和动作审批是独立的决策。准入决定系统是否接受业务承诺。审批机制属于 Harness 和产品策略/UI；Work 只对应记录的事实及其业务副作用。
 
@@ -160,7 +160,7 @@ Work 准入和动作审批是独立的决策。准入决定系统是否接受业
 
 Method 词汇参考了 [OMG SPEM 2.0](https://www.omg.org/spec/SPEM/2.0/PDF)，特别是其将 Method 内容从进程中分离出来以及其进程启用假想。LouShang 目前只声称 SPEM-aligned 术语和部分子集，而不是 SPEM 合规。
 
-`loushang.method` 拥有定义，选择，编译和裁剪。`loushang.harnesswork` 是运行时颁布层；它不是 SPEM `WorkDefinition`，不能复制 SPEM 元模型。参见 [HarnessWork](../harnesswork/README.md)。
+`loushang.method` 拥有定义，选择，编译和裁剪。`loushang.harnesswork` 是运行时执行层；它不是 SPEM `WorkDefinition`，不能复制 SPEM 元模型。参见 [HarnessWork](../harnesswork/README.md)。
 
 ## 元阶段与元角色
 
@@ -180,5 +180,5 @@ Current 运行时支持故意轻：
 - 在自动方法路由前优先使用明文方法选择。
 - 存储与项目方法元数据执行前。
 - 将 `MethodApplicability` 的结构视为稳定，但不要过早固定最终的本体定义。
-- 绑定技能步骤未来局部而不是全球注射所有方法相关的技能。
+- 绑定技能步骤未来局部而不是全局注入所有方法相关的技能。
 - 界定持久化结果、制约因素、交付物、关卡和证据；保持模型特遣队规划，反射以及可替换的核查器舞蹈。

@@ -16,7 +16,7 @@ loushang.foundation.json       # canonical strict JSON value algebra
 
 目前，所有生产使用方都使用规范 `loushang.foundation.json`；已退役的 `loushang.protocol` 软件包不再提供第二个入口。
 
-契约位于 AI 以下，因为 AI，Agent，Harness，Work，Channel 以及未来的产品都需要相同的传输值不变量。AI 不能是导入 Agent 或 Harness，Agent 不能是导入 Harness。
+契约位于 AI 以下，因为 AI，Agent，Harness，Work，Channel 以及未来的产品都需要相同的传输值不变量。AI 不得导入 Agent 或 Harness，Agent 不得导入 Harness。
 
 `loushang.foundation.observability` 拥有规范诊断信息运行时，并使用 `loushang.foundation.json.JSONValue`。诊断投影仍然是明确的规范策略，用于记录和问题细节；这不是第二个 JSON 代数。`ai.structured` 通过严格的 `foundation.json`，会话记录，事件，日志，Channel 和产品传输模式验证模式，必须同样做到。
 
@@ -53,7 +53,7 @@ Transcript，事件和钩子投影在第一次访问时独立地被快照。重�
 
 最终结果在钩子运行前验证任何需要的钩子视图，然后在终态事件或会话记录消息发布前验证会话记录和事件视图。终端释放边界执行此不变量执行工具和即时 preparation/validation 失败。失败变为错误工具结果，其稳定码 `tool_output_projection_failed` 和 JSON 细节包含 `target`，`path` 和 `valueType`。原始的不可预测值不复制为日志，事件载荷，钩子载荷或诊断记录。
 
-投影器异常也是无人信任的边界。其目标路径和值型元数据在进入错误工具结果或诊断记录前经过验证和定界。后工具钩子失败保留了工具现有的 `terminate` 决定，因此可观察性或扩展失败不能默默恢复一个结束工具的运行。
+投影器异常也是无人信任的边界。其目标路径和值型元数据在进入错误工具结果或诊断记录前经过验证和定界。后工具钩子失败保留了工具现有的 `terminate` 决定，因此可观察性或扩展失败不能静默恢复一个结束工具的运行。
 
 投影回调预计为确定性和副作用免费。第一存取快照防止重复的下游编码器再次为相同的视图使用它们。
 

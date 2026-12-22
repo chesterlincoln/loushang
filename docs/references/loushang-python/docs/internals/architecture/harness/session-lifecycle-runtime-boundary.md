@@ -23,7 +23,7 @@ Harness 负责：
 - `resolve_fork_target`，它拥有可重复使用的 `at`/`before` 语法和父级目标选择，而一个 Product 只提供它的边界谓词，父级存取器以及可选的载荷投影。
 - 常见的缺失- cwd 决策形状：错误 by 默认或由 Product 选择的回退 cwd 当请求该策略时。
 - (a) 立即恢复和分阶段恢复共用的候选项路径恢复；因此，cwd 校验，回退重试和处理一个无效的第一候选项不能在两个发布模式之间漂移。
-- `PreparedSessionLifecycleOperation`，一种未出版的候选项租约，其中止为幂等的，其消费最多成功一次。
+- `PreparedSessionLifecycleOperation`，一种未发布的候选项租约，其中止为幂等的，其消费最多成功一次。
 - `AgentTranscriptSessionRuntime`，它用会话记录 directory/index 操作构成一个已经配置的生命周期事务。它不拥有额外的替换状态或生命周期锁。
 
 默认叉的解析器只选择所提供的记录。它从未读过消息角色，提示词，摘要，分支或 Product 树载荷。
@@ -75,7 +75,7 @@ lock
 
 ## 依赖规则
 
-`harness.session.lifecycle` 可能只有导入 Harness 运行时原始种。它决不能是导入 Agent，AI，Coding，另一个 Product，存储执行，扩展，Work，Method 或 UI。因此，它适合 Product 的会话对象不是 Agent 会话。
+`harness.session.lifecycle` 可能只有导入 Harness 运行时原语。它严禁导入 Agent，AI，Coding，另一个 Product，存储执行，扩展，Work，Method 或 UI。因此，它适合 Product 的会话对象不是 Agent 会话。
 
 `harness.session.transcript_lifecycle` 可能依赖于中性生命周期运行时和可选 Agent 会话记录目录配置，但不得依赖于 Coding 或另一个 Product。外观接口被刻意不放入 `harness.transcript`：仅 directory/catalog 职责归属并不意味着职责归属主动会话替换。
 

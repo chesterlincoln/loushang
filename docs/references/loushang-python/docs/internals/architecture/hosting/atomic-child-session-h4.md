@@ -4,7 +4,7 @@
 
 ## 用途和边界
 
-H4 执行 `HOST-CMP-SESSION` 作为一个进程和一个继承的对端端点的唯一总和生命周期负责方。公共 `create_child_session_host` 装配入口选择一个兼容的平台适配器集，只返回 `ChildSessionHostingPort`。一个成功的 `start` 出版一个 `ChildSessionLease`；每个失败的事务都没有公布租约的构成。
+H4 执行 `HOST-CMP-SESSION` 作为一个进程和一个继承的对端端点的唯一总和生命周期负责方。公共 `create_child_session_host` 装配入口选择一个兼容的平台适配器集，只返回 `ChildSessionHostingPort`。一个成功的 `start` 发布一个 `ChildSessionLease`；每个失败的事务都没有公布租约的构成。
 
 子会话宿主拥有没有协议分帧，握手，心跳，Worker 健康，重启，持久化标识，Sandbox 决策或领域发布。它没有在公共接口中添加生的端点工厂，描述符，句柄，地址或初始化环境变量。`stdin=CLOSED` 和 `stdout=DISCARD` 专门为继承的双体端点保留子项标准流；stderr 仍由进程请求管理。
 
@@ -30,7 +30,7 @@ H4 执行 `HOST-CMP-SESSION` 作为一个进程和一个继承的对端端点的
 5. 创建和附加继承的端点对；
 6. 将其单用途子项继承物绑定在匹配的进程后端上；
 7. 运行 `verify_current` 在最后的预创建子进程点；
-8. 从解剖学角度讲，spawn/contain 是进程，转移子项端点；
+8. 以原子方式创建并约束进程，同时移交子进程端点；
 9. 将两个内部租约加在一起保留；
 10. 发布一个 `ChildSessionLease` 并开始自然退出趋同。
 
@@ -66,4 +66,4 @@ H4 执行 `HOST-CMP-SESSION` 作为一个进程和一个继承的对端端点的
 
 ## 公共接口
 
-H4 只添加 `create_child_session_host(...)`。它的由负责方选择的界限覆盖 pending/live 会话，进程 reads/writes，stderr 尾部，终止恩典，stderr 排水和 Windows 端点 I/O 收尾。工厂返回现有的 H0 协议，并曝光没有具体宿主，后端，原生句柄或继承能力。
+H4 只添加 `create_child_session_host(...)`。它的由负责方选择的界限覆盖 pending/live 会话，进程 reads/writes，stderr 尾部，终止宽限期，stderr 排水和 Windows 端点 I/O 收尾。工厂返回现有的 H0 协议，并曝光没有具体宿主，后端，原生句柄或继承能力。

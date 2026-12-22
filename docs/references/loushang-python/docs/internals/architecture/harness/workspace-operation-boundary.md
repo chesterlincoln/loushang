@@ -33,7 +33,7 @@ coding tool pack and product policy
   -> loushang.harness.workspace.operations
 ```
 
-Harness 模块不能是导入 Coding，方法，工作，TUI，AI，提供商或产品软件包。顶级 `loushang.harness.__all__` 中不加入操作符号。
+Harness 模块不得导入 Coding，方法，工作，TUI，AI，提供商或产品软件包。顶级 `loushang.harness.__all__` 中不加入操作符号。
 
 ## 范围之外
 

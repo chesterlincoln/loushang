@@ -80,7 +80,7 @@ same installed loushang distribution
 
 ### 子 Session 托管端口
 
-接受精确的子项会话请求加上由负责方提供的准备租约和解剖返回：
+接受精确的子项会话请求加上由负责方提供的准备租约和原子返回：
 
 - 进程租约；
 - 继承的对等位字节端点的宿主侧；
@@ -98,7 +98,7 @@ Hosting 保证，当这个端口被调用和清洗。Hosting 没有声明，返�
 
 ### 生命周期观测结果接收端
 
-一个可选的使用方负责的汇接受受限的 Hosting 观测结果记录。水槽不能影响发出或清理。失败到记录观测结果不会将资源职责归属或轮次日志传输到生命周期真理中。
+一个可选的使用方负责的汇接受受限的 Hosting 观测结果记录。接收端不能影响发出或清理。失败到记录观测结果不会将资源职责归属或轮次日志传输到生命周期真理中。
 
 ### 平台后端端口
 
@@ -114,7 +114,7 @@ Hosting 保证，当这个端口被调用和清洗。Hosting 没有声明，返�
 | 准确的 OS 进程 created/exited/reclaimed | Hosting 进程生命周期宿主 |
 | 准确的继承的端点对 created/transferred/closed | Hosting 继承的对端端点宿主 |
 | AppServer 监听器已绑定/已接受/已关闭 | AppServer 传输负责方 |
-| 进程 + 端点解剖出版 | Hosting 子项 Session 宿主 |
+| 进程 + 端点原子发布 | Hosting 子项 Session 宿主 |
 | Worker 已握手、健康或已隔离 | Harness Worker 协议与监督器 |
 | restart/adoption 允许 | Product/Harness Worker 生命周期负责方 |
 | 能力代次 published/retired | 精确 Harness/领域代次负责方 |

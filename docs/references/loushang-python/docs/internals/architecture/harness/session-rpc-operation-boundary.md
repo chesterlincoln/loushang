@@ -16,7 +16,7 @@
 
 被接受的传输仍然是兼容性的旧版 Product RPC 词汇，但其实现负责方是 Harness。Coding 不保留请求 parser，响应投影器，模式外观接口或兼容性导入。
 
-`harness.host` 不能是导入 Channel，Work，Coding 或者一个 Product 软件包。`harness.session` 可能在必要时依赖于稳定的 Agent/AI 值契约，但并不依赖于 RPC 传输。
+`harness.host` 不得导入 Channel，Work，Coding 或者一个 Product 软件包。`harness.session` 可能在必要时依赖于稳定的 Agent/AI 值契约，但并不依赖于 RPC 传输。
 
 ## 组件装配
 

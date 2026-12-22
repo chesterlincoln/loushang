@@ -46,7 +46,7 @@ Session Provider 声明一个集合资源要求包含资源运行时，技能激
 ## 依赖与导入规则
 
 - 定义导入仅中性能力契约。
-- Provider 可能为导入聚焦的旧版绑定和侧题运行时契约，但不为 Coding，关系图 Runtime/Binder/Planner/Projector，Product 服务或服务定位器。
+- Provider 可以导入聚焦的旧版绑定和侧题运行时契约，但不为 Coding，关系图 Runtime/Binder/Planner/Projector，Product 服务或服务定位器。
 - 使用方只持有要求作用域 `CapabilityFacetSet`；它不包含导入、Provider 或关系图管理器。
 - `AgentProductSession` 仍然是唯一的生产 Graph/Binder/Projector 负责方和唯一的 Provider construction/Consumer - 抓捕地点。
 - 版本 4 直接消耗需要的 `harness.resources` 和可选的 `harness.workspace`，本身是 `harness.model_input` 的直依赖。丢失的可选 Workspace 输入永远不会成为无法使用的占位符节点。

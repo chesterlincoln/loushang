@@ -47,7 +47,7 @@ Coding 保留了它的六个设置代号，标签，getter/setter 映射，校�
 
 `loushang.harnesstui.conversation.attachments` 在宿主剪贴板读完后拥有产品无关提示词图像附着协调。它将一个中性 `ClipboardImage` 坚持到一个调用方供给目录中，得到一个输入编辑器标记相对于一个调用方供给显示根目录，并跟踪等待附着的轨道，因此提交命令遵循组成文本中的标记顺序。读取、不支持类型、配额和持久化失败作为中性结果返回；产品提供自己的状态副本。
 
-宿主剪贴板后端和 MIME 探测器仍保留在 `loushang.tui.clipboard_image` 中。标准配置接收一个注射式机器局部 `RuntimeScope` 和其私有运行树下方的相位定质；产品可能提供另一个目录配置，并将一个中性提示词附着修改为模型呈现值如 `ImagePart`。Harnesstui 不是导入 AI 消息类型，也不是硬码的 Coding 工作区布局。
+宿主剪贴板后端和 MIME 探测器仍保留在 `loushang.tui.clipboard_image` 中。标准配置接收一个注入式机器局部 `RuntimeScope` 和其私有运行树下方的相位定质；产品可能提供另一个目录配置，并将一个中性提示词附着修改为模型呈现值如 `ImagePart`。Harnesstui 不导入 AI 消息类型，也不是硬码的 Coding 工作区布局。
 
 屏幕宿主从一个应用程序拥有的 `RuntimeResourceOwner` 中获取作用域，它也保留了独家运行租约和具体 ArtifactStore。宿主关闭 Product 内部的负责方屏幕后提供运行时上下文，运行本地使用方完成。Harnesstui 继续仅通过 `RuntimeScope` 到剪贴板输入构建器；它不暴露租约或具体 ArtifactStore 到附着代码。在阶段4A 中，交互路径不需要交付物投影；未来的使用方只能收到它们使用的焦点端口。
 
@@ -155,7 +155,7 @@ Coding 仍然拥有 `_coding_line` 和 `_coding_lines` 中的 glyph 和 rail 转
 
 ## 纯文本会话呈现
 
-`loushang.harnesstui.plain.renderer` 拥有可重复使用的 plain-终端渲染器：stdout 冲洗，助手缓冲，会话记录缓冲区投影，Markdown 和终端区块，status/error/tool 呈现宽处理以及中性呈现配置。它只消耗 TUI 记录，中性工具块和呈现状态值。
+`loushang.harnesstui.plain.renderer` 拥有可重复使用的 plain-终端渲染器：stdout 刷新缓冲区，助手缓冲，会话记录缓冲区投影，Markdown 和终端区块，status/error/tool 呈现宽处理以及中性呈现配置。它只消耗 TUI 记录，中性工具块和呈现状态值。
 
 Coding 保留了稀疏的 `PlainCodingUiRenderer` 配置适配器。适配器拥有 `Loushang TUI` 标题，`/feedback` 中断副本，Coding glyphs，行映射和 Ran/Tested 命令回退。现有共享事件适配器和 Plain 目标拥有事件路由；Coding 保留 Agent 工具结果的适应，并注入 Plain 专用的事件利息旗。
 

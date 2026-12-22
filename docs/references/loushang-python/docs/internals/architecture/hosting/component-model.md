@@ -7,7 +7,7 @@
 | ID | 组件 | 负责的事项 | 不负责的事项 |
 | --- | --- | --- | --- |
 | `HOST-CMP-CONTRACT` | Hosting 契约 Model | 不可变 launch/session 请求，lease/observation 形状，稳定的失败分类学，需要并提供端口契约 | OS 调用、策略决策、协议载荷、持久化 |
-| `HOST-CMP-PROCESS` | 进程生命周期宿主 | 容量预留，创建子进程附着，限值流，退出汇合，terminate/kill/close，进程树木开垦 | 可执行文件准入，Sandbox 意义，restart/adoption，领域停用 |
+| `HOST-CMP-PROCESS` | 进程生命周期宿主 | 容量预留，创建子进程附着，限值流，退出汇合，terminate/kill/close，进程树开垦 | 可执行文件准入，Sandbox 意义，restart/adoption，领域停用 |
 | `HOST-CMP-ENDPOINT` | 继承的对端端点宿主 | parent/child 端点 - pair 创建，准确的句柄继承材料，原始字节传输，对等闭合，端点清理 | 收听端点，接受循环，分帧，握手，RPC，Worker 语义 |
 | `HOST-CMP-SESSION` | 子 Session 宿主 | 准备 + 端点 + 进程事务，原子发布，逆回滚，联合关闭 | Worker 监督，领域发布，持久化 Session 状态 |
 | `HOST-CMP-PLATFORM` | 平台适配器套装 | POSIX/Windows 进程和端点原始，句柄允许列表，进程树信号，明确支持检测 | 调用方策略，无声回退，公共插件扩展 |
@@ -73,7 +73,7 @@ H0 修正 [H0 · Hosting 核心接口与约束](contract-model-h0.md) 中的公�
 - 中性生命周期观测结果和稳定的失败类别；
 - 发出准备和观测结果 Sink 需要端口协议。
 
-它不携带 Plugin ID，能力图天体，工具请求，策略决定，审批记录，Sandbox 状态，Worker 帧或领域代次。
+它不携带 Plugin ID，能力图对象，工具请求，策略决定，审批记录，Sandbox 状态，Worker 帧或领域代次。
 
 ### 进程生命周期宿主
 
@@ -81,13 +81,13 @@ H0 修正 [H0 · Hosting 核心接口与约束](contract-model-h0.md) 中的公�
 
 它拥有进程，直到退出收尾和清理完成。使用方可观测到退出；它不能拆卸或转移生进程职责归属。
 
-天然退出，显式接近，取消在一个状态机上汇合。调用方提供语义的停止期在 Hosting 之外过后，机制序列终止拥有的进程树，定界宽度，终止剩余拥有的树，收获，关闭句柄，并发布一个共享的原始退出结果。失败是总和的，而后期可达到的再生还工艺仍在继续。
+天然退出，显式接近，取消在一个状态机上汇合。调用方提供语义的停止期在 Hosting 之外过后，机制序列终止拥有的进程树，定界宽度，终止剩余拥有的树，回收，关闭句柄，并发布一个共享的原始退出结果。失败是总和的，而后期可达到的再生还工艺仍在继续。
 
 ### 继承的对端端点宿主
 
 提供私用端点 - pair 操作至子会话宿主。它返回一个拥有的宿主侧加上单用途的子项继承材料。创建子进程转移结算后，子项材料消耗或关闭；它不能用于第二个进程。
 
-宿主字节的端点暴露了被绑定的 read/write/close 原始人。它没有消息种类，关联标识，心跳或序列化选择。
+宿主字节的端点暴露了被绑定的 read/write/close 原语。它没有消息种类，关联标识，心跳或序列化选择。
 
 ### 子 Session 宿主
 
@@ -144,7 +144,7 @@ Hosting 至少区分了：
 - 平台不支持；
 - 创建子进程失败或子项在发布前退出；
 - read/write 绑定超过或对等关闭；
-- termination/process - 树木开垦失败；
+- termination/process - 树开垦失败；
 - 聚合清理失败。
 
 Harness 将这些中性分类映射到 Sandbox，Worker，Plugin，Product 以及用户-facing 诊断信息。Hosting 不崩溃，也不给这些更高层次的含义命名。
