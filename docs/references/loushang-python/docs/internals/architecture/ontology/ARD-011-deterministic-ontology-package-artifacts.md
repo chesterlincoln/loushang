@@ -65,7 +65,7 @@ facts / source / identity / projection / query / storage / deployment
 ontology.package              -X-----> registry, filesystem, network, Product
 ```
 
-部署配置 v2 仍为单-Schema 选择，不为导入软件包交付物。连接一个软件包闭合到部署需要后期的多软件包配置决策；此 ARD 不默默扩大 ARD-010。
+部署配置 v2 仍为单-Schema 选择，不导入软件包交付物。连接一个软件包闭合到部署需要后期的多软件包配置决策；此 ARD 不静默扩大 ARD-010。
 
 ### 5. 预留对齐和标准载荷，不伪造内容
 

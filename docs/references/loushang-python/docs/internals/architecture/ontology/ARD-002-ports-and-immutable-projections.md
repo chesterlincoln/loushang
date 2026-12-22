@@ -4,42 +4,42 @@
 
 ## 设计决策
 
-Ontology 分为领域契约，纯领域服务和适配器。
+Ontology 分为领域契约、纯领域服务和适配器。
 
-依赖规则是规范的：
+以下依赖规则必须遵守。
 
-1. 领域软件包不为导入存储适配器。
-2. 查询不是导入的具体适配器。
-3. 内存和 SQLite 适配器互不导入或委托给对方。
-4. Ontology 不是导入 Harness，HarnessWork，Method，Product 或一个领域软件包。
-5. `ontology.core` 不存在。这不是一个兼容性命名空间。
+1. 领域包不得导入存储适配器。
+2. 查询模块不得导入具体适配器。
+3. 内存适配器和 SQLite 适配器不得相互导入或相互委托。
+4. Ontology 不得导入 Harness、HarnessWork、Method、Product 或任何领域包。
+5. `ontology.core` 不存在，也不作为兼容命名空间。
 
 ## Fact 提交边界
 
-`facts.ports` 拥有 `FactReadStore`，`FactStore`，`StoredFact`，`FactCommit`，原子 `FactSelection` 和稳定的冲突错误。`facts.commit` 拥有纯提交规划，日志校验，直系校验和叮当选择。
+`facts.ports` 定义 `FactReadStore`、`FactStore`、`StoredFact`、`FactCommit`、原子性的 `FactSelection` 和稳定的冲突错误。`facts.commit` 负责以纯函数方式规划提交、校验日志与沿袭关系，并按双时态选择事实。
 
-`prepare_fact_commit(...)` 收到一个明确的事实日志快照并被承诺批次标识。它在不更改状态的情况下返回 `PreparedFactCommit`。每个适配器在原子上采用其自己的储存机制：
+`prepare_fact_commit(...)` 接收显式传入的事实日志快照和已提交批次的标识，在不改变状态的情况下返回 `PreparedFactCommit`。各适配器使用各自的存储机制原子地应用该计划。
 
-- `MemoryFactStore` 只更新自己的收藏；
-- `SQLiteFactStore` 计划并写在1`BEGIN IMMEDIATE` 事务内部。
+- `MemoryFactStore` 只更新自己的集合。
+- `SQLiteFactStore` 在同一个 `BEGIN IMMEDIATE` 事务中完成规划和写入。
 
-SQLite 不反射一个 `MemoryFactStore`，子类一个对象存储或者调用在另一个适配器上反射一个私有的方法。
+SQLite 不维护 `MemoryFactStore` 的镜像，不继承对象存储，也不调用其他适配器的私有方法。
 
 ## 投影边界
 
-物化返回一个 `ProjectionSnapshot`，而不是一个密封的变更对象。快照仅包含冻结值：
+物化返回 `ProjectionSnapshot`，而非封存的可变更对象。快照仅包含以下冻结值。
 
-- `ProjectedObject`；
-- `ProjectedProperty`，存储规范 JSON 值并返回已分离的 JSON 树；
-- `ProjectedLink`，其中存储已分离的链接属性；
-- `ProjectionState` 带有不可变构建坐标。来源切和起源跟随 [ARD-004](ARD-004-schema-identity-semantic-references-and-source-input-cuts.md)。
+- `ProjectedObject`。
+- `ProjectedProperty` 存储规范化 JSON 值，返回与内部存储分离的 JSON 树。
+- `ProjectedLink` 存储已分离的链接属性。
+- `ProjectionState` 包含不可变的构建坐标。数据源截点与来源信息遵循 [ARD-004](ARD-004-schema-identity-semantic-references-and-source-input-cuts.md)。
 
-物化使用已分离的输入，包括一个原子 `FactSelection` 和任何需要映射的来源快照。它验证对象类型，继承的属性声明，值类型，需要且独特的属性，链接端点类型，链接重要，需要链接和交叉来源冲突。它无法写入事实或投影存储。
+物化使用与外部状态分离的输入，包括原子选取的 `FactSelection` 及所需的映射源快照。物化过程校验对象类型、继承的属性声明、值类型、属性的必填与唯一性要求、链接端点类型、链接基数、必需链接及跨源冲突。该过程不能写入 Fact 或投影存储。
 
-`ProjectionReadStore` 为查询端口。`read_snapshot()` 捕捉到一个不可变关系图，所以一个多步骤查询不能混合两个并发的替换。`ProjectionStore` 只添加了一个字母操作：`replace(snapshot)`。更换是基础设施状态安装，而不是业务 CRUD。它在解剖学上取代了完整的服务关系图；没有公共创建，设置属性，链接，解链接或删除命令。
+`ProjectionReadStore` 是查询端口。`read_snapshot()` 捕获一份不可变图，保证多步查询不会混用两次并发替换的结果。`ProjectionStore` 只增加一个写操作 `replace(snapshot)`。替换用于安装基础设施状态，不承担业务增删改查。它以原子方式替换完整的在线服务图，不公开创建、设置属性、建立链接、解除链接或删除命令。
 
-当快照实现时，将选择线粒体坐标。查询不再有一个 `AsOf` 步骤，它可能意味着一个密封的快照包含其他有效时间的视图。不同的有效或记录时间需要另一个快照。
+物化快照时即确定双时态坐标。查询不再提供 `AsOf` 步骤，以免让人误以为已封存的快照还包含其他有效时间的视图。如需更改有效时间或记录时间，必须使用另一份快照。
 
 ## 失败与新鲜度约束
 
-物化和新鲜度参见 [ARD-003](ARD-003-declared-state-authority-and-multi-source-materialization.md)，物理 SQLite 布局参见 [ARD-005](ARD-005-source-aware-sqlite-v3.md)。
+物化和新鲜度见 [ARD-003](ARD-003-declared-state-authority-and-multi-source-materialization.md)，SQLite 物理布局见 [ARD-005](ARD-005-source-aware-sqlite-v3.md)。

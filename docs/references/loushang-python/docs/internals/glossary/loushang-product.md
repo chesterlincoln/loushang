@@ -151,11 +151,11 @@ Product 注册表拒绝模棱两可的 Product 标识，不选择默认 Product�
 
 平台或 OEM 机制选择注册的 Product 进行发出，请求，工作区或坚持会话。
 
-在恢复一个会话时，持续 `product_id` 是权威，除非执行一个明确的迁移。 路由决不能默默地将一个 Product 的会话重新解释为另一个 Product。
+在恢复一个会话时，持续 `product_id` 是权威，除非执行一个明确的迁移。 路由决不能静默地将一个 Product 的会话重新解释为另一个 Product。
 
 ### Session 身份信封（Session Identity Envelope）
 
-一个小的通用，版本的路由头在解剖上被规范 Session 持久化负责方所犯。 它包含一个明确的 `product_id`，连续性和 Session 标识，并被限定为不透明 provider/locator 歧视者。 它包含无 Product 载荷，凭据，可变运行时状态，路径或信任决策。
+一个小的通用，版本的路由头以原子方式被规范 Session 持久化负责方所犯。 它包含一个明确的 `product_id`，连续性和 Session 标识，并被限定为不透明 provider/locator 歧视者。 它包含无 Product 载荷，凭据，可变运行时状态，路径或信任决策。
 
 AppHost 通过注入，修订版本绑定的 Session identity/catalog 端口在 Product 特有解析前消耗消息封装。 没有消息封装的旧版候选项需要明确的由 Product 负责的导入，并且从未被 AppHost 指定一个默认 Product。
 
@@ -351,7 +351,7 @@ Runtime 能力形状和变体语义为正交形。 架构文档必须在运行�
 
 ### 协议注入（Protocol Injection）
 
-实现的装配根目录线通过稳定的协议或公用能力契约。 注射对象的 Runtime 调用不产生反向来源依赖：Harness 决不能产生导入或解释通过中性契约注入的 Product 实现。
+实现的装配根目录线通过稳定的协议或公用能力契约。 注入对象的 Runtime 调用不产生反向来源依赖：Harness 决不能产生导入或解释通过中性契约注入的 Product 实现。
 
 ### 组合根（Composition Root）
 
@@ -371,13 +371,13 @@ Runtime 能力形状和变体语义为正交形。 架构文档必须在运行�
 
 在代码中，`CapabilityPack[T]` 包含一个 `pack_id`，来源，优先级，启用了状态，并排序了 `T` 项。 工具包和命令包就是例子。
 
-能力包不是可安装的档案，Product 软件包，Plugin 或多家庭绑定。 它没有发现贡献项或授权项决定权。
+能力包不是可安装的档案，Product 软件包，Plugin 或多类别绑定。 它没有发现贡献项或授权项决定权。
 
 ### Product 能力组合包（Product Capability Bundle）
 
 由几个相关的能力和资源家族组成的组装或分布级组装，可以进入 Product。
 
-例如，一个 `ppt-authoring` Product 能力套装可以提供技能，提示词碎片，工具和命令能力包，甲板资产，渲染器以及交付物处理器。 每个家庭仍然通过自己的 Product——拥有的准入，信任，装配和生命周期规则。
+例如，一个 `ppt-authoring` Product 能力套装可以提供技能，提示词碎片，工具和命令能力包，甲板资产，渲染器以及交付物处理器。 每个类别仍然通过自己的 Product——拥有的准入，信任，装配和生命周期规则。
 
 Product 能力套装不会成为活动 Product。 如果需要 PPT-specific 画布状态，会话兼容性，压缩，审批或交付物生命周期，则使用 PPT Product 和一个明显的 Product 移交。
 
@@ -513,7 +513,7 @@ loushang ppt
 - 一个平台宿主可以同时运行多个产品。
 - 一个 Product Session 就有一个活动 Product。
 - Product 可激活许多被接纳的能力包装和 Product 能力套装； 只有由负责方定义的能力 IDs 生产挂载的能力。
-- Product 能力套装可增强 Product； 它不会默默地取代它。
+- Product 能力套装可增强 Product； 它不会静默地取代它。
 - Product 移交的交叉明确为 Product 会话边界。
 - 安装，发现，准入，激活和执行是独立的生命周期决策。
 

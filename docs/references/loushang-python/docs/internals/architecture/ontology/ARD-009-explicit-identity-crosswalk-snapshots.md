@@ -4,7 +4,7 @@
 
 ## 背景
 
-Mapped 来源天体和链接已经携带规范 Ontology 天体 UUIDs，但 ARD-003 故意将轮次来源记录键的契约推迟至该 UUID。固定的 ERP 引用适配器先前在适配器代码内生成 UUIDs。这是确定性，但它默默地使一个适配器成为企业标识决策的负责方，不能表示模糊。
+Mapped 来源对象和链接已经携带规范 Ontology 对象 UUIDs，但 ARD-003 故意将轮次来源记录键的契约推迟至该 UUID。固定的 ERP 引用适配器先前在适配器代码内生成 UUIDs。这是确定性，但它静默地使一个适配器成为企业标识决策的负责方，不能表示模糊。
 
 标识匹配，评审队列以及掌握的标识符因 Product 和部署而异。把这些能力带入 Ontology 内核将在其持久化，评审和治理要求已知之前创建第二个记录的操作系统。第一个需要的边界更小：一个适配器必须消耗一个明示的，不可变标识提供商结果，并且必须拒绝猜测该结果何时缺失或模糊。
 
@@ -51,7 +51,7 @@ source_record_key
 - `unresolved`：不包含规范 UUID 和候选项；
 - `conflict`：包含至少两个候选项 UUIDs，一个决策引用，没有选中的 UUID。
 
-只有 `confirmed` 才能成为天体 ID。`require_confirmed_identity(...)` 返回 UUID 或提出稳定的失败代码：`identity_missing`，`identity_unresolved`，`identity_conflict`或 `identity_source_mismatch`。候选项顺序不能影响选择，因为辅助函数从不选择候选项。
+只有 `confirmed` 才能成为对象 ID。`require_confirmed_identity(...)` 返回 UUID 或提出稳定的失败代码：`identity_missing`，`identity_unresolved`，`identity_conflict`或 `identity_source_mismatch`。候选项顺序不能影响选择，因为辅助函数从不选择候选项。
 
 决策引用为不透明。它可以指：由 Product 负责的主数据记录，评审 case，审批或另一个持久化解释，而不使 Ontology 理解这个系统。
 

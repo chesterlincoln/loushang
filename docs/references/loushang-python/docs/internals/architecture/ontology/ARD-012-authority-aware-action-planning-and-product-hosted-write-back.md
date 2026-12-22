@@ -4,7 +4,7 @@
 
 ## 背景
 
-前阶段 2 Ontology 运行时可以描述操作状态，实现一个不可变读作快照，并解释每个值是来源后置，本体学拥有，还是衍生。它不能通过一个已出版的语义 Action 来改变这种状态。
+前阶段 2 Ontology 运行时可以描述操作状态，实现一个不可变读作快照，并解释每个值是来源后置，本体拥有，还是衍生。它不能通过一个已发布的语义 Action 来改变这种状态。
 
 将每个 Action 作为对象 CRUD 将打破 ARD-003 已经接受的权限边界：
 
@@ -83,7 +83,7 @@ SourceWriteRequirement
 
 阶段 2 只执行 `OntologyFactEffect`。已发布的以来源为后端的 Action 与 `source_backed_action_unsupported` 失败；`SourceWriteRequirement` 不作为占位公共阶层出现。衍生属性失败为不可写入。
 
-规划使用精确验证的部署配置 v2 选择，使 `SourceBinding` 值能够解决一个来源备份属性到一个具体来源实例和绑定。0或多个匹配启用绑定失败。请求锁的配置内容摘要，所以同一个部署 ID 不能默默地在幂等性键下方的变更路由。计划包含没有端点，凭据，数据库句柄或可执行文件适配器对象。
+规划使用精确验证的部署配置 v2 选择，使 `SourceBinding` 值能够解决一个来源备份属性到一个具体来源实例和绑定。0或多个匹配启用绑定失败。请求锁的配置内容摘要，所以同一个部署 ID 不能静默地在幂等性键下方的变更路由。计划包含没有端点，凭据，数据库句柄或可执行文件适配器对象。
 
 ### 3. 严格按目标属性的 StateAuthority 路由
 
@@ -93,7 +93,7 @@ Action 副作用引用的属性决定路由：
 - `source-backed` 产生一个 `SourceWriteRequirement`；
 - `derived` 作为不可写而被拒绝。
 
-对象存在的决定权可能不同于属性决定权。例如，由来源支持的 ERP 项目可能有一个本体学拥有的评审注释。设置评审音符仍然跟随该属性，提交 Fact。
+对象存在的决定权可能不同于属性决定权。例如，由来源支持的 ERP 项目可能有一个本体拥有的评审注释。设置评审音符仍然跟随该属性，提交 Fact。
 
 第一个片段有一个副作用，因此有一个初级决定权。在单独的决策定义交叉决定权顺序和部分失败之前，不得接受未来的多副作用 Action。它不能跨越 Ontology 和外部系统声明数据库级原子性。
 
@@ -101,7 +101,7 @@ Action 副作用引用的属性决定路由：
 
 Fact 副作用使用当前的不可变 Fact 模型和一个幂等的 `FactBatch`。其批次标识的范围由部署、动作和请求标识确定；用不同的内容重用标识，仍然是冲突。
 
-正常的 Fact 摄入量仍然是无条件的。然而 Action 执行，在解剖学上比较了计划的 `expected_fact_watermark` 和提交的 Fact 批次。调用方随同普通的提交读取的侧面是不够的，因为它创造了 check/time - 使用时间竞态。阶段 2 因此在记忆和 SQLite 中都增加了一个明确的守护 Fact 提交操作，而不是假装 `commit_fact_batch(...)` 供应乐观的并发。现存的同内容回放和同-ID 内容冲突在水印保护机制之前被评价，因此一个恢复的请求可以在日志推进后检索到之前的结果。
+正常的 Fact 摄入量仍然是无条件的。然而 Action 执行，以原子方式比较了计划的 `expected_fact_watermark` 和提交的 Fact 批次。调用方随同普通的提交读取的侧面是不够的，因为它创造了 check/time - 使用时间竞态。阶段 2 因此在记忆和 SQLite 中都增加了一个明确的守护 Fact 提交操作，而不是假装 `commit_fact_batch(...)` 供应乐观的并发。现存的同内容回放和同-ID 内容冲突在水印保护机制之前被评价，因此一个恢复的请求可以在日志推进后检索到之前的结果。
 
 被接受的 Fact 提交是持久化语义的状态。它不会变更安装的投影。物化和原子投影的替换仍为单独的读模型刷新，刷新失败则离开之前的投影安装，并可以注意过期。
 
@@ -144,7 +144,7 @@ guarded Fact commit OR Product-hosted source write
 - 与另一个摘要相同的请求标识失败为幂等性冲突；
 - 更改保护机制的重试需要一个新的请求标识。
 
-Product 拥有持久化 Action 执行台账，因为它拥有授权，外部效应和进程恢复。FactStore 并没有成为通用的 Action 运行日志，ProjectionStore 仍然是一次性的读取模型。HarnessWork 可以被 Product 选为持久化 executor/evidence 宿主，但它是可选的，只共享稳定的引用；Ontology 不为导入 HarnessWork 类型。
+Product 拥有持久化 Action 执行台账，因为它拥有授权，外部效应和进程恢复。FactStore 并没有成为通用的 Action 运行日志，ProjectionStore 仍然是一次性的读取模型。HarnessWork 可以被 Product 选为持久化 executor/evidence 宿主，但它是可选的，只共享稳定的引用；Ontology 不导入 HarnessWork 类型。
 
 最小执行确认是：
 

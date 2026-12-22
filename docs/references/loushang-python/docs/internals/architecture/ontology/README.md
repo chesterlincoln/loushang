@@ -50,7 +50,7 @@ CompiledOntologySchema -----------------------------------------+
 
 物化或投影失败的替换不能取消一个接受的 Fact 批次。后期的 Fact 提交或来源修订版本从不变更已安装的快照的构建坐标。调用方通过 `evaluate_projection_freshness(...)` 将其切口与明确观测到的 Fact 和来源头进行对比。
 
-已执行的本体学拥有的 Action 路径与物化是分开的：
+已执行的本体拥有的 Action 路径与物化是分开的：
 
 ```text
 ActionRequest + DeploymentProfile v2
@@ -118,7 +118,7 @@ Product 或领域适配器在需要语义类型化时可能依赖于公共 Ontol
 - `schema/`：草稿，稳定的语义标识，StateAuthority 声明，编译器，不可变模式，诊断信息和差异；
 - `facts/model.py`：不可变 Fact 消息封装，有类型的断言，来源信息和 FactBatch；
 - `facts/ports.py`：Fact read/write 端口，稳定提交值以及原子 `FactSelection`，包括明确守卫的 Action 提交；
-- `facts/commit.py`：纯提交规划，日志校验，亲缘关系和咬痕选择；
+- `facts/commit.py`：纯提交规划，日志校验，沿袭关系校验和双时态选择；
 - `source/`：不可变模式绑定的来源决定权绑定，映射 object/property/link 快照，精确的内容凹陷的切口，申报覆盖，观测到的来源修订版本坐标，适配器清单和已分离的符合性检查；没有具体连接器；
 - `identity/`：不可变部署作用域明确的横道快照，来源记录标识，解析状态和一个只读解析器端口；没有匹配，评审，可变的注册表或持久化服务；
 - `package/`：一个编译的 Schema，准确的软件包依赖锁，规范交付物摘要和纯闭合集校验；无注册表、版本解析器、多 Schema 装配、对齐载荷或标准载荷；
