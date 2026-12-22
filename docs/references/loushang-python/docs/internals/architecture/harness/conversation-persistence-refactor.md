@@ -7,7 +7,7 @@
 The target is a dependency graph, not three interchangeable storage layers:
 
 ```text
-work.event_logs.jsonl ─────────────────────> journal
+harnesswork.event_log ─────────────────────> journal
 conversation.jsonl_codec / stores.file ──> journal
 transcript ─────────────────────────> conversation
 transcript.jsonl_file ─────────────> journal
@@ -189,25 +189,21 @@ class ConversationLoadResult:
     snapshot: ConversationSnapshot
     diagnostics: tuple[ConversationLoadDiagnostic, ...]
 
-
 @dataclass(frozen=True)
 class ConversationHead:
     key: ConversationKey
     revision: int
     updated_at: datetime
 
-
 @dataclass(frozen=True)
 class ConversationPage:
     heads: tuple[ConversationHead, ...]
     next_cursor: str | None
 
-
 @dataclass(frozen=True)
 class ConversationCommitResult:
     receipt: CommitReceipt
     diagnostics: tuple[ConversationLoadDiagnostic, ...] = ()
-
 
 class ConversationStore(Protocol):
     async def create(
@@ -391,8 +387,7 @@ class ConversationOpenResult:
 ```
 
 Strict corruption is an exception. Compatible recovery is a successful result
-with diagnostics. Phase 0 freezes each existing diagnostic's code, severity,
-path, line, details, and strict/compatible behavior before types move.
+with diagnostics. Preserve the code, severity, path, line, details and recovery mode for each diagnostic.
 
 ## Discovery, Catalog, and Index
 
@@ -417,19 +412,16 @@ class ConversationLocator:
     provider_id: str
     key: ConversationKey
 
-
 @dataclass(frozen=True)
 class ConversationDescriptor:
     locator: ConversationLocator
     source_revision: int
     updated_at: datetime
 
-
 @dataclass(frozen=True)
 class ConversationProviderBinding:
     provider_id: str
     store: ConversationStore
-
 
 @dataclass(frozen=True)
 class ProductConversationProviderRegistration:
@@ -479,7 +471,6 @@ class IndexedProjection(Generic[ProjectionT]):
     locator: ConversationLocator
     source_revision: int
     projection: ProjectionT
-
 
 class ConversationIndex(Protocol[ProjectionT, QueryT]):
     async def upsert(self, item: IndexedProjection[ProjectionT]) -> bool: ...
@@ -602,7 +593,6 @@ Resume therefore uses two Product-owned stages:
 class ResolvedResumeLocator:
     locator: ConversationLocator
     project_hint: ProjectIdentity | None = None
-
 
 @dataclass(frozen=True)
 class PreparedResumeCandidate:
@@ -729,17 +719,7 @@ not yet transactional.
 
 ## Compatibility Strategy
 
-Decision for this Harness migration lane: perform one repository-wide atomic
-Python import cutover and do not add deprecated re-export shims. Although the
-current symbols appear in `__all__`, they have not been accepted as a stable
-external contract for this lane. The Phase 0 symbol ledger drives removal and
-tombstone tests.
-
-In particular, do not re-export conversation classes from `journal`; that
-would recreate the old ownership and risks dependency cycles. If release
-management declares any old path externally supported before implementation,
-pause and record a separate compatibility ADR with warning and removal
-versions rather than making this plan conditional.
+Conversation types stay out of the lower-level journal package to prevent cyclic dependencies.
 
 Conversation JSONL uses one compatibility-oriented decoder:
 
@@ -756,8 +736,6 @@ Session v3 is a separate pre-1.0 format family. It is not part of Resume
 discovery or the Conversation JSONL compatibility promise.
 
 ## Architecture Invariants
-
-After migration:
 
 ```text
 journal             must not import conversation, transcript, or Product
@@ -781,7 +759,3 @@ And:
    messages;
 7. pure branch selection remains ephemeral until a separate persistence
    proposal changes the Native format or Store metadata.
-
-These invariants are more important than reducing the raw package or file
-count. The refactor is successful when each name denotes one role and each
-durable transition has one owner.

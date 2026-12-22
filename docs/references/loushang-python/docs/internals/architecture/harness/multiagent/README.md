@@ -31,7 +31,7 @@
   host lifecycle 编排。
 - `loushang.agent`：提供 agent loop 与稳定原语；multiagent 不扩大其
   内核语义。
-- `loushang.method` / `loushang.work`：业务态编排层；method 角色可
+- `loushang.method` / `loushang.harnesswork`：业务态编排层；method 角色可
   编译为 agent 类型（装配层职责），work 可消费 agent 树事实做业务
   投影——multiagent 不依赖它们。
 - `loushang.channel`：承载其明确接纳的 Work/runtime-view 订阅与投影；

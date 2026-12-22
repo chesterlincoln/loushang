@@ -59,12 +59,9 @@ presentation. Raw intents, action control, model/settings facts, tool/event/
 history projection, approval binding, resume discovery, and Session-facing
 projection adapters live in their Coding feature Python packages instead.
 
-The `loushang.tui` Python package has a 2,200-line upper-budget gate. This is not
-an instruction to move `screen_app.py` into a shared layer: that file
-deliberately owns Coding's long-lived transcript presentation, cwd cache token,
+The Coding screen application owns the long-lived transcript presentation, cwd cache token,
 glyph/theme mapping, path compaction, tool-output preview, 320-line active-window
-policy, and render baseline reset reasons. Those contracts remain covered by
-the independent render-performance gate.
+policy and render baseline reset reasons.
 
 Generic terminal diagnostics aggregation lives in
 `loushang.tui.terminal_diagnostics`. It combines terminal environment,

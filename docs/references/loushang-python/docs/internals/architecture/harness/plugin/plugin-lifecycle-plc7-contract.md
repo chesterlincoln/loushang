@@ -20,7 +20,7 @@ The Arch Bundle is independent of LSP in PLC7:
 coding.arch -> harness.workspace(read, list, search)
 ```
 
-Review found that LSP's current `semantic` facet is a session-control surface,
+LSP's `semantic` facet is a session-control surface,
 not a neutral architecture-fact protocol. PLC7 therefore does not declare a
 synthetic peer dependency. A later tranche may add an optional edge only after
 Coding accepts a narrow consumer-owned fact port and an LSP adapter for it:

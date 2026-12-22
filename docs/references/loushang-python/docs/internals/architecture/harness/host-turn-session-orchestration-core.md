@@ -122,19 +122,9 @@ Harness does not:
 - choose session paths, cwd fallback, retention, or index projections;
 - expose these symbols from top-level `loushang.harness.__all__`.
 
-## Neutrality And Validation
+## Dependency boundary
 
-Harness tests use opaque strings, records, and callbacks rather than Coding or
-Agent values. Coding characterization tests verify prompt queueing, retry and
-compaction events, resource refresh, extension lifecycle, session replacement,
-fork/restore/import, branch-summary navigation, callback order, diagnostics,
-and cancellation cleanup.
-
-The migration is complete only while:
-
-- Harness imports no AI, Agent implementation, Coding, Product, Method, Work,
+- The orchestration core imports no AI, Agent implementation, Coding, Product, Method, Work,
   channel, or TUI implementation;
 - Product adapters do not retain a second implementation of the transferred
-  state machines;
-- focused Harness and Coding tests, architecture boundaries, and the full
-  non-live repository suite pass.
+  state machines.

@@ -16,7 +16,7 @@ AgentEvent                 Agent-loop execution facts, owned by loushang.agent
     |
 RuntimeEvent               transient Host/Session facts, owned by Harness
     |\
-    | \-> Work projection -> WorkEvent, owned by loushang.work
+    | \-> Work projection -> WorkEvent, owned by loushang.harnesswork
     |
     \--> Product projection -> RuntimeEventView -> Channel delivery
 ```

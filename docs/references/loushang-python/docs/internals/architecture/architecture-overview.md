@@ -9,9 +9,6 @@ architecture. Product strategy, mission, and positioning live in
 [Loushang Strategy](../strategy/strategy.md). Detailed subsystem and component
 designs live in their own Architecture Scopes.
 
-Loushang's architecture governance is recorded in the
-[Architecture Governance Profile](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/governance-profile.md).
-
 ## Architecture In One Sentence
 
 Loushang is a modular-monolith runtime platform for complex AI work: models
@@ -35,18 +32,12 @@ Loushang separates five planes:
 These planes may project into one another through explicit adapters, but one is
 not a universal substitute for the others.
 
-For architecture documentation, Facts, Current, Target, Delta, and History are
-also kept distinct. The generated
-[Current Package Dependency Graph](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/generated/current-package-dependencies.md)
-is authoritative for observed static imports; architecture tests are
-authoritative for allowed and forbidden direction.
-
 ## Current Architecture
 
 ### Product and runtime chain
 
 The only installed user-facing console entrypoints currently compose the Coding
-Product. Their exact targets are listed in the generated Current facts.
+Product.
 
 The primary Coding execution chain is:
 
@@ -79,7 +70,7 @@ presentation, domain language, and composition.
 | `loushang.tui` | terminal rendering, input, layout, surfaces and playback substrate |
 | `loushang.method` | method resources, compilation, fixed plans and projections |
 | `loushang.harnesswork` | durable Work lifecycle, authoritative terminal state, event log, query and replay |
-| `loushang.work` | migration-period compatibility/integration namespace over HarnessWork |
+| `loushang.work` | compatibility forwarding to HarnessWork |
 | `loushang.channel` | Work/runtime-view boundary values and narrow JSONL framing/delivery adapters |
 | `loushang.coding` | Coding Product semantics, LSP/Arch capabilities, prompts, product tools, CLI and final UI composition |
 | `loushang.ontology` | versioned semantic schema, immutable facts/provenance, projections and typed queries |
@@ -217,12 +208,4 @@ Accepted Target directions include:
 - AI, Agent, TUI and other reusable scopes preserve narrow public contracts and
   independent evolution.
 
-An accepted Target is not an implementation claim. The
-[Harness Current Owner Map](harness/current-owner-map.md) records both the
-implemented Mount runtime and the remaining Capability rollout boundaries.
-
-Unresolved proposals under `drafts/`, including broader future-V3.1 material,
-remain candidate directions until the governing owner accepts the specific
-contract through a decision or canonical scope document. The AOD's own
-accepted status does not accept those candidates. Follow the
-[Target acceptance rule](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/governance-profile.md#target-acceptance-in-loushang).
+The [Harness capability graph](harness/current-owner-map.md) defines planning, binding, runtime ownership and projection.

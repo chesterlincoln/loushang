@@ -103,12 +103,9 @@ truth for identity decisions. Product is responsible for selecting and
 retaining it and for ensuring that its `deployment_id` matches the deployment
 being composed.
 
-### 5. Keep this cut separate from Deployment Profile v1
+### 5. Deployment Profile binding
 
-ARD-008's Deployment Profile v1 remains unchanged. It locks Schema and Adapter
-manifest artifacts, but does not yet lock an identity provider or crosswalk.
-Adding a provider reference or identity-snapshot digest requires a separate
-profile-version decision together with activation and retention semantics.
+[ARD-010](ARD-010-deployment-bound-source-instances-and-identity-lock.md) defines the Profile v2 lock for immutable Crosswalk namespace, revision, digest and source scope.
 
 The current `MaterializationCut` remains exact for the detached mapped payload:
 canonical object UUIDs are part of that payload and therefore affect its
@@ -116,11 +113,6 @@ digest. It does not record the crosswalk revision or digest, so audit of the
 source-key-to-UUID decision additionally requires the Product host to retain
 the selected crosswalk snapshot. This limitation is explicit rather than
 papered over with a second implicit provenance model.
-
-ARD-010 later supersedes this transitional Profile relationship: Profile v2
-locks the selected Crosswalk namespace, revision, and digest and binds its
-source scopes to selected source instances. The immutable Crosswalk and refusal
-semantics in this ARD remain current.
 
 ## Dependency Direction
 
@@ -155,6 +147,3 @@ ontology.identity           -X-------> Product, database, matcher, review UI
   cuts. This ARD only defines how Product Adapter code may obtain those UUIDs.
 - ARD-006 still keeps concrete Adapter execution in Product. The new resolver
   is injected at that same Product boundary.
-- ARD-008 was the exact Deployment Profile v1 contract when this decision was
-  accepted. ARD-010 now supersedes that shape with Profile v2 and an explicit
-  Crosswalk lock.

@@ -2,7 +2,7 @@
 
 > Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/ai/domain-model.md)
 
-本文以当前 `src/loushang/ai/model/` 实现和 `models.json` 为准，描述模型接入领域语义。
+模型接入的类型关系见[领域模型图](domain-model-uml.md)，调用行为见[公开接口](loushang-ai-public-api-design.md)。
 
 ## 核心结构
 
@@ -116,6 +116,8 @@ provider 与 model 的简写，但
 
 ## 边界约束
 
-本领域不增加另一套模型绑定对象或 resolver 层。`Provider -> Endpoint -> Model`、
-`ModelRegistry`、`ModelSelection`、`APIAdapter` 和 `AssistantMessage` 已覆盖本次所需
-语义；认证类型、OAuth 生命周期和 `ProviderRequest` 也不因模型身份收敛而改变。
+- 模型目录按 `Provider → Endpoint → Model` 表达。加载器读取并校验内置 `models.json` 或显式指定的文件和目录。`ModelRegistry` 负责绑定生效配置并提供查询。
+- 不引入第二套绑定对象。模型选择只保留完整身份，调用时不重新选择 Endpoint。
+- 认证、请求构造与协议适配各自遵循对应接口。目录加载不负责登录或续期。
+
+模型目录的职责摘自[上游目录设计](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/ai/loushang-ai-model-catalog-design-v1.md)，默认加载规则见 [AI 核心接口](ARD-003-core-freeze-contract.md)。

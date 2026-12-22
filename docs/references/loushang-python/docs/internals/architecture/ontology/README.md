@@ -5,12 +5,7 @@
 ## Accepted Direction And Implementation Boundary
 
 [ARD-003](ARD-003-declared-state-authority-and-multi-source-materialization.md)
-defines how application-version source mappings and multiple systems of record
-will enter materialization. It separates business-state ownership
-(`StateAuthority`) from FactStore's semantic-record authority, adding immutable
-mapped source inputs, and separating a projection's build cut from observed
-freshness. It is tracked in
-[#439](https://github.com/zhnt/loushang/issues/439).
+defines how mapped inputs from multiple systems of record enter materialization. State authority, semantic-record ownership and observed freshness are distinct.
 
 The implemented ARD-003 foundation includes materialization correctness
 (atomic Fact selection, immutable build coordinates, explicit Fact freshness,
@@ -29,7 +24,7 @@ and the exact mapped-payload digest while freshness continues to compare cheap
 observable heads. Whole-snapshot materialization accepts only complete source
 coverage.
 
-ARD-005 replaces the undeployed SQLite v2 physical layout with one v3 format
+[ARD-005](ARD-005-source-aware-sqlite-v3.md) specifies SQLite v3, a format
 that round-trips exact source cuts, `FactOrigin`, `SourceOrigin`, and
 `SchemaDefaultOrigin`. ARD-006 defines a serializable adapter manifest,
 structural Product-hosted protocol, and public output conformance boundary;

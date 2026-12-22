@@ -4,29 +4,23 @@
 
 ## 1. 目标与首个场景
 
-使一个明确的小项目从已知测试失败，经真实 Coding 修复，达到有证据的要求满足。
-首版支持本地 SDK、显式 Method、调用方一次推进一批工作；模型自主规划、后台
-唤醒、多目标并行、跨会话迁移和远程 Goal API 留作后续增量。模型修复仍必须真实
-调用已有 Coding/Agent/工具路径，不能用固定补丁代替。
+本地 SDK 可显式选择 Method，由调用方逐批推进工作。以修复测试失败为例，验证 Work 记录失败，修复 Work 按方法执行，新的验证 Work 核对同一组要求，Goal 根据证据决定是否完成。
 
-首个可重复还原项目拟采用单文件 `calculator.py`，要求修复整数减法与 clamp 边界行为；
-初始源码、23 个用例及两步显式 Method 已按[场景记录](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/goal-method-work/minimum-loop-scenario.md)固定；模型与权限配置在实施前固定。完整真实
-轨迹为：初始验证失败的 Work → 按 Method 修复的 Work → 再验证的 Work → 完成决定。
-这已包含多批 Work 与失败证据影响下一批，不刻意诱使模型先产生一次错误补丁。
+模型规划与委派分别见[模型规划](model-planning-loop.md)和[委派执行](delegated-session-execution.md)。本节描述显式调用的基本流程。
 若修复后仍失败，下一次显式推进必须携带新的失败证据；达到配置的累计批次上限
 或不能判明下一步时，停止派发并说明理由。
 
 ## 3. 系统环境与部署边界
 
 研究对象仍是本地 SDK Goal 业务能力，部署仍在同一本地 SDK 进程内。职责归属与
-部署载体分别表达：通用目标控制属于拟新增的 HarnessWork 可选 Goal 模块；Coding
+部署载体分别表达：通用目标控制属于HarnessWork 可选 Goal 模块；Coding
 Product 负责入口、领域策略及原资源装配。模型服务和工具进程是外部协作者。
 
 ```mermaid
 flowchart LR
     Caller[用户 / 本地 SDK 调用方]
     Product["Coding Product<br/>SDK handle / 策略 / 验收 / 装配"]
-    Goal["拟新增 HarnessWork.goal<br/>通用目标控制 / 记录语义"]
+    Goal["HarnessWork.goal<br/>通用目标控制 / 记录语义"]
     Method["已有 Method<br/>显式方法准备"]
     Work["已有 WorkRuntime<br/>受理 / 事实 / 查询 / 取消"]
     Session["已有 Coding / Harness Session / Agent<br/>输入 / 模型 / 工具 / 授权"]
@@ -235,7 +229,7 @@ completed 是其要求版本的历史结论：用户显式修改要求可创建�
 “替换目标”在同一会话 Goal journal 的一条领域记录中同时终结旧目标并创建新目标，
 避免跨两个文件交换活动位。原 Work 未收尾时，新目标仍不得派发新 Work。
 
-## 6. 批次受理、Method 和未来规划（D2/D3）
+## 6. 批次受理、Method 和模型规划（D2/D3）
 
 一次 advance 最多受理一个批次，不含自动循环。initial_check/repair/verification
 是 Coding NextWorkPolicy 的阶段，不写入通用 controller 的固定分支：无当前证据
@@ -260,11 +254,9 @@ Core 确认 basis 未过期、scope/Goal/要求版本正确、无活动或未知
 operation 集合由 Product 声明，Core 按原 Work 状态核验，不能凭 Product 自报 run
 终态。策略的“下一步”或模型 completed 文本本身不是完成判断。
 
-未来模型规划接入的是另一个 Product NextWorkPolicy 实现，经同一 basis、准入、
-Work 和验收；它不得改写要求、绕开权限或新建队列/执行器。本轮只保留这个协同
-合同，不实现通用 planner 或策略注册平台，也不声称已经运行两种模式。
+模型规划通过 Product 的 NextWorkPolicy 接入，沿用状态依据、准入、Work 与验收约束。策略不能改写要求、绕开权限或建立第二套执行器。
 
-prepare/confirm 本身不偷跑模型/工具或受理 Work。未来规划若需模型执行，策略
+prepare/confirm 不执行模型、工具，也不受理 Work。需要模型规划时，策略
 先提出规划 Work，经同一 intent/原执行路径取得结果，再据原事实提出下一工作；
 不能在准备回调里绕过批次计数、授权和用量关联。
 assess 同样只读已有事实和当前有限输入，不自行执行验证命令；需要新验证时返回
@@ -272,7 +264,7 @@ assess 同样只读已有事实和当前有限输入，不自行执行验证命�
 
 ## 7. 受测版本与目标验收（D3/D5）
 
-前置 verification_passed 只反映命令和材料；本轮新增的是 Coding 领域要求侧的
+前置 verification_passed 只反映命令和材料；目标验收还需 Coding 领域要求侧的
 判断。首个项目采用有明确语法域的真实 Python 纯函数项目；不是通用 Python 安全
 执行器。模型实际改写工作区源码，验收执行同一源码 bytes；超出所选领域的语法
 或依赖返回 needs_user/rejected，不能静默切换为信任任意源码自报的测试结果。
@@ -310,7 +302,7 @@ Product acceptance policy 在验证前、修复 Work 收尾后及完成前重新
 均为确切 int，参数绝对值不超过 1000、预期输出不超过 10000，clamp 输入需满足
 lower≤upper；输入包总量上限为 64 KiB。创建时超限即拒绝，
 不是到模型执行后才删除用例。领域策略 id 与这些界限绑定要求，Goal 核心不硬编码
-两个函数或测试数量；本轮具体实现只交付这一明确领域策略。
+两个函数或测试数量；该限制仅适用于此领域策略。
 测试数据、test id 集合和 driver bytes 在创建时固定为原 Blob；源码不能定义或
 覆盖测试、runner、断言和结果序列化逻辑。测试原文的工作区副本同时受 §7.1 保护。
 

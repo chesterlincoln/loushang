@@ -93,7 +93,7 @@ D1/D2 是 Coding 对现有协作的增量，不改变 GoalController 在 Harness
 - allowed_files、read_files与inspect_files各组只接受规范仓库相对文件名；拒绝绝对路径、空/点/父目录段、非规范别名和重复物理文件。allowed是read子集，inspect各组也是read子集，全部成员必须出现在workspace_start。逐成员lstat及父链检查拒绝symlink，解析后仍须位于同一工作树；文件为有界普通单链接文件，单文件≤1 MiB。不能只检查根目录或只复用工具策略。
 - protected必须覆盖实际使用的method.json、driver.py、test_contract.py及任务另行声明的受保护输入；包内成员同样拒绝绝对/父目录、symlink及祖先symlink，并须属于包根。所选Method仍是原唯一repair步骤，非任意执行器。检查选择器限宿主声明的仓库内相对文件/目录，拒绝命令行选项、路径逃逸和symlink别名；解释器由可信宿主固定。
 - 原material()/RepositoryReport的宿主读取接缝必须在hosted模式下使用同一已准入集合，读取前重核物理归属，读取字节后核对摘要：允许文件对应本次候选snapshot，其他只读文件对应workspace_start。构造模型请求/报告或评审材料之前再次检查包与候选。调用原Blob/verification reader建立报告身份，不能另读任意stdout JSON替代。可复用Task/Report内部校验方法，不增加材料存储、持久索引或权限组件。
-- 评审请求中的初始内容必须匹配冻结起点，候选内容匹配identity.inventory；嵌套identity/inventory与宿主持有值深度隔离，不能只冻结最外层对象。整份评审材料（初始/候选内容、要求、验证摘要）最多4 MiB，超限拒绝而非静默截断。真实试验选足够小的任务；当前原snapshot仍可能扫描更大Git清单，不据材料上限声称全仓扫描有硬上限。
+- 评审请求中的初始内容必须匹配冻结起点，候选内容匹配identity.inventory；嵌套identity/inventory与宿主持有值深度隔离，不能只冻结最外层对象。整份评审材料（初始/候选内容、要求、验证摘要）最多4 MiB，超限拒绝而非静默截断。当前原snapshot仍可能扫描更大Git清单，不据材料上限声称全仓扫描有硬上限。
 
 以上防止错误任务配置及已检测的文件替换越界；不承诺对恶意同UID竞态读的原子快照。若需要更强隔离，应另设计受控文件访问/进程边界，不能把两次摘要检查宣传成隔离。
 

@@ -3,7 +3,7 @@
 > Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/glossary/loushang-product-zh.md)
 
 本文档是 [Loushang Product And OEM Glossary](./loushang-product.md) 的中文
-对照表，用于团队讨论、架构评审和实现计划编写。英文术语及完整边界定义以
+对照表。英文术语及完整边界定义以
 `loushang-product.md` 为规范源。
 
 ## 核心心智模型
@@ -102,9 +102,9 @@ Extension        → 向已准入运行时扩展面贡献行为
 每个 Product 都可以具备适合自己的代码能力，但并非每个 Product 都是 Coding
 Product。挂载 Harness 所有的 read、list、search、write、edit 或进程执行机制，
 不会创建第二个 Product，也不会自动授予不受限 shell、网络、依赖安装或工作区
-访问权。已接受的目标 Coding 专属可挂载 Capability ID 只有
-`coding.arch` 和 `coding.lsp`；对应 Coding 常量已存在，但顶层 planner 与
-live Mount graph 尚未实现。read、list、search、write、edit 与授权进程
+访问权。`coding.arch` 和 `coding.lsp` 由 Coding 通过 Product 允许的配置接入。
+[Harness](../architecture/harness/current-owner-map.md) 负责能力图的规划、绑定、运行与只读投影。
+read、list、search、write、edit 与授权进程
 执行是 `harness.workspace` 的内部 facet。Coding 对这些共享机制的缺省 pack、
 文案、策略和激活选择，以及其他 Product Kernel 语义仍由 Coding 拥有。
 

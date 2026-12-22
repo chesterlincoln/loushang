@@ -151,10 +151,7 @@ Identity artifact; Identity does not depend back on Deployment.
 
 ## Relationship To Earlier Decisions
 
-- This ARD supersedes ARD-008's Profile v1 shape and its separate
-  `enabled_binding_ids`. ARD-008 remains historical rationale for exact Schema
-  and Adapter artifact locks.
-- This ARD implements ARD-009's deferred Profile lock while preserving Product
+- The Profile pins the Crosswalk identity. The Product owns mutable matching and review state.
   ownership of mutable matching and review state.
 - ARD-004 and ARD-005 remain authoritative for mapped source cuts, operational
   origins, freshness, and SQLite projection persistence.

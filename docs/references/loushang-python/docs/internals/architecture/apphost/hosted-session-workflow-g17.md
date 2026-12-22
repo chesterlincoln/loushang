@@ -201,13 +201,7 @@ authenticated capability records remain errors.
 
 ## G17.2 Picker And Interaction
 
-### Reviewed Presentation Budget And State Ownership
-
-The architecture review approved one new `harnesstui/mux/session_picker.py`
-module with a 450-line cap and a 950-line cap (previously 850) for the exact
-existing shell/terminal/tasks/screen group. The G11 semantic controller group's
-600-line cap is unchanged. The picker is explicitly inventoried and receives
-the same no-filesystem/process/reverse-import checks as the shell.
+### Picker ownership
 
 One serialized query runner belongs to the existing ShellActions owner. Scope
 changes and refresh coalesce into one latest pending request; they do not
@@ -285,10 +279,9 @@ ends its child; local detach leaves the independent application/accepted work
 alive. G16 stop stays a separate explicit command. No automatic backgrounding,
 supervisor installation, orphan adoption or active-turn replay is introduced.
 
-### G17.3 Implementation Boundary Check
+### Single settlement owner
 
-The architecture follow-up accepts an optional async settlement callback in the
-terminal runner: Product composition binds it to the launch owner's close,
+The terminal runner accepts an optional asynchronous settlement callback. Product composition binds it to the launch owner's close,
 which adopts one UI-detach callable without importing UI. Default/G16 callers
 retain the existing shell-owned cleanup. The same selected settlement strategy
 must also cover `shell.start()` failure: its current automatic five-second
@@ -313,20 +306,13 @@ the closing fence, so a late lease cannot be discarded. It borrows
 LaunchPreparationPort, not ownership of a shared preparation service. Transfer
 stdout to a raw drain only after RemoteAppClient.close succeeds **and the
 retained startup/hello task has actually settled and cannot publish another
-reader**. Lifecycle review found a P1 in the weaker close-only condition:
+reader**.
 RemoteAppClient.start performs hello IO in the caller task before registering
 its response reader, so close can succeed while a cancellation-resistant hello
 read still owns stdout. Close must fence late-ready publication synchronously,
 retain that startup task and wait for actual settlement before any reader
 handoff. On failure retain ownership and terminate at the independent cutoff
 before attempting settlement again. No private reader-field
-inspection or concurrent drain is an acceptable substitute. These are concrete
-implementation constraints, not launcher or native acceptance evidence.
+inspection or concurrent drain is an acceptable substitute.
 
-The architecture reviewer approved one optional `apphost/launcher.py` with a
-550-line cap for the launch/client owner and its private pipe bridge together.
-The exact allowed cross-package imports are Hosting public contracts and
-AppServer client, framing, remote client and protocol values. AppHost core and
-facade stay default-dark; no private Hosting backend, Product, AppService or UI
-dependency is added. Implementing A0.5 must update the old no-launcher assertion,
-exact optional-module inventory and G15/G17 inventories, not relax core gates.
+The optional launcher depends on public Hosting contracts and AppServer client, framing and protocol types. Core AppHost remains independent of private Hosting backends, Products, AppService and UI.

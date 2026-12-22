@@ -6,7 +6,7 @@
 
 HarnessTUI presents verified history, readiness, and explicitly unsent pending text. Display targets and execution targets remain distinct through resume, switching, and failure.
 
-The project owner accepted the cross-scope #696 boundaries on 2026-10-12:
+Related Resume contracts
 [ARD-004](../decisions/accepted/ARD-004-resume-history-and-current-authority.md),
 [ARD-005](../decisions/accepted/ARD-005-resume-continuation-commit.md), and
 [ARD-006](../decisions/accepted/ARD-006-hosted-resume-readiness-and-admission.md).
@@ -22,7 +22,6 @@ per-window drafts and bounded asynchronous controls. Harnesstui binds read-only
 help/approval details to the current attachment/question; the generic TUI
 `TextPager` owns only text layout and navigation. Process launch, native local
 connections and application lifetime stay outside Harnesstui.
-
 
 This layer owns reusable Harness-oriented terminal interaction, including:
 
@@ -292,9 +291,7 @@ must call the target directly without constructing an intermediate event,
 action list, tuple, mapping, generator, or concatenated buffer. Render caching,
 segmentation, invalidation, frame composition, and terminal writes remain in
 `loushang.tui` and the product renderer; this projection layer does not replace
-or bypass the frozen TUI render-performance contract. A marked Product-binding
-test exercises the complete adapter-to-projector-to-target delta path, so the
-existing `make test-tui-render-contract` gate covers this new boundary.
+or bypass the TUI rendering contract.
 
 The explicit `projection`, `plain_target`, and `screen_target` module paths
 above are the stable imports for this capability. The Python package initializer

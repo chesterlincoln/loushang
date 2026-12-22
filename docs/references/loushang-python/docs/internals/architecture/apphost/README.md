@@ -6,7 +6,7 @@
 
 AppHost retains one canonical Product binding and its final close owner. Resume readiness is an internal Product state within that binding.
 
-The project owner accepted the cross-scope #696 boundaries on 2026-10-12:
+Related Resume contracts
 [ARD-004](../decisions/accepted/ARD-004-resume-history-and-current-authority.md),
 [ARD-005](../decisions/accepted/ARD-005-resume-continuation-commit.md), and
 [ARD-006](../decisions/accepted/ARD-006-hosted-resume-readiness-and-admission.md).
@@ -22,9 +22,7 @@ AppHost is a sibling Architecture Scope and initially remains in the main
 `loushang` distribution. A separate distribution requires independent demand
 and a later packaging decision.
 
-## Target
-
-The accepted target adds, by separately reviewed slices:
+## Composition
 
 1. an immutable admitted Product/profile catalog and explicit router;
 2. request-bound, revision-pinned Session candidate routing and explicit

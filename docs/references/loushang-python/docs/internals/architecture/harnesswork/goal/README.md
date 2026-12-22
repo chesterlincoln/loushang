@@ -23,10 +23,10 @@ import Coding/Method。外围节点表示间接环境路径。
 ```mermaid
 flowchart TB
     Entry["Product 入口 / 装配（新增 Goal 绑定）<br/>首版 Coding SDK handle"]
-    G["harnesswork.goal（拟新增）<br/>目标控制 / 记录语义"]
-    N["Product NextWorkPolicy（拟新增）<br/>工作选择 / 方法与执行绑定准备"]
-    A["Product GoalAcceptancePolicy（拟新增）<br/>领域证据 / 要求覆盖 / 当前性"]
-    S["Product GoalRecordStore（拟新增适配）<br/>绑定存储根 / writer / durable ACK"]
+    G["harnesswork.goal<br/>目标控制 / 记录语义"]
+    N["Product NextWorkPolicy<br/>工作选择 / 方法与执行绑定准备"]
+    A["Product GoalAcceptancePolicy<br/>领域证据 / 要求覆盖 / 当前性"]
+    S["Product GoalRecordStore<br/>绑定存储根 / writer / durable ACK"]
     W["已有 WorkRuntime<br/>受理 / 查询 / 等待 / 取消"]
     M["已有 Method<br/>显式方法准备"]
     F["已有 Work 事实 / Blob / 工作区<br/>领域材料与实际输入"]
@@ -98,8 +98,7 @@ flowchart TB
 
 图中内部模块只解释职责，不冻结 Python 文件数量或导入路径。Codec 的实现属于
 记录组件；该组件允许对存储适配暴露窄的 encode/decode 功能，使适配能够复用
-同一格式，不意味着把 Codec 提升为独立组件或允许导入其私有实现。具体 Python
-入口待实现时按这一组件边界选择，当前不存在可调用的 Goal 公共 API。
+同一格式。`loushang.harnesswork.goal` 显式导出 `GoalController` 和协作接口。使用普通 Work 时不会自动启用 Goal。
 
 GoalController 与记录组件的区分是编排与纯记录语义：前者取得原 Work/策略事实、
 检查当前 basis 和完成前提；后者检查已有记录的结构、序号、引用、版本及状态

@@ -42,7 +42,7 @@ own the conversion from their input into a `WorkOperation`, operation dispatch,
 event projection, host policy, and rendering. Coding keeps its legacy RPC
 command table, Coding event schema, and extension UI widget vocabulary.
 
-The adapter may depend on `loushang.work` and `loushang.foundation.json` only.
+The adapter uses Channel values and codecs, the public Work types from `loushang.harnesswork` and strict JSON values from `loushang.foundation.json`.
 It must not import AI, Agent, Harness, Coding, Method, or TUI runtime packages.
 
 ## Evolution

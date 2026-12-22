@@ -25,8 +25,7 @@ transaction or durable retry across every backend.
 
 ## Decision And Exact Scope
 
-Select the third option for the first user-message-triggered writable current
-Resume. The existing message commit owner constructs one `agent.message`
+For the first user message in a writable Resume, the existing message commit owner constructs one `agent.message`
 record carrying the original `UserMessage`, its existing resource evidence,
 and a versioned, bounded Coding-owned RuntimeBinding metadata key. Metadata
 keys are merged before commit; conflicts fail closed. The same fixed canonical
@@ -142,30 +141,4 @@ and the default coordinator remain required.
 
 ## Version And Rollback Boundary
 
-The first release must identify a concrete minimum writer build or protocol
-capability that understands RuntimeBinding and its continuation gate. Existing
-`pyproject.toml` uses `0.1.0`, so that package version alone is insufficient
-to name the boundary. The protocol capability is fixed above; the concrete
-first shipping build and tested N/N+1 artifacts must be recorded before release.
-
-A 2026-10-12 local probe used `main` at `e0878dfa` as the old reader/writer
-and an `agent.message` carrying a small unknown `coding.runtimeBindingV1`
-metadata object. The old reader decoded the `UserMessage` and an export
-preserved the unknown metadata. A copy opened by the old writer accepted a
-new `UserMessage` without that metadata. This establishes why old-writer
-rollback cannot be treated as safe. It does **not** verify the final Binding
-schema, released N/N+1 artifacts, compaction, Blob references, or crash
-recovery; those remain release gates.
-
-A second local probe on 2026-10-12 used `main` at `29ff1c45` to read and export
-a UserMessage with the current internal RuntimeBinding v1 shape and Resource
-evidence metadata. The old reader displayed the message and retained both
-metadata keys in the export; the new decoder validated that exported binding.
-This is local source-version evidence only, not an N/N+1 released-artifact gate.
-
-N and N+1 reader/export tests must demonstrate that a known `agent.message`
-still displays or exports appropriately with the new metadata. An old writer
-may ignore it; therefore this proposal does not claim safe downgrade writing.
-The product must document unsupported rollback write recovery unless a tested
-old-binary-readable fence is separately accepted. A reader/export claim is
-not a writer claim.
+The minimum writer must understand RuntimeBinding and the continuation gate. Reader and export compatibility for `agent.message` does not imply safe downgrade writes. An older writer may ignore metadata. Rollback writes require an explicit compatible fence or a documented recovery path.

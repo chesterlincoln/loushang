@@ -117,8 +117,7 @@ authoritative outcome, event log, query and replay. Lightweight Coding Session
 turns do not require HarnessWork. Coding owns the adapter from Product intent,
 Method output and runtime evidence into Work semantics.
 
-`loushang.work` is a compatibility/integration namespace over the migrated
-HarnessWork kernel, not a second Work owner.
+`loushang.work` forwards compatibility imports to HarnessWork.
 
 ### Channel
 
@@ -204,18 +203,9 @@ contribute declarations only through the admitted Harness/Product mechanism.
 Method plans, model todo state and Session transcript are not durable Work
 authority. Work events and terminal outcomes remain HarnessWork-owned.
 
-## Current And Target
+## Product composition
 
-Current:
-
-- installed CLI/TUI entrypoints compose Coding;
-- shared mode/Host mechanisms have moved to Harness/HarnessTUI;
-- Harness provides the live Capability graph Planner, Binder, Runtime and
-  Projector; Coding LSP is production-mounted, while Arch is not yet a live
-  graph node;
-- LSP and Arch have concrete implementation slices;
-- Method, HarnessWork and Channel integrations are optional;
-- Coding remains the only installed Product.
+Coding composes the CLI and TUI. Harness owns the capability planner, binder, runtime and projector. [Product profiles](../harness/plugin/plugin-lifecycle-plc6-contract.md) can request `coding.lsp.default` and `coding.arch.default` on demand. They share the Session graph. Arch can operate without LSP. Method, HarnessWork and Channel remain optional.
 
 ## Related Decisions
 

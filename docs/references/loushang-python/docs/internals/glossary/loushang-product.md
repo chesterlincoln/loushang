@@ -316,9 +316,9 @@ The Product whose kernel owns the complete repository-engineering experience,
 including Coding-specific prompts, tool-pack defaults, repository and Git
 workflow, session compatibility, diagnostics, and Product presentation.
 
-The accepted target Coding-specific mountable Capability IDs are `coding.arch`
-and `coding.lsp`; matching Coding constants already exist, while the top-level
-planner and live Mount graph do not. Workspace read, list, search, write, edit,
+Coding provides `coding.arch` and `coding.lsp` through Product-admitted profiles.
+[Harness](../architecture/harness/current-owner-map.md) plans, binds, runs and projects the capability graph.
+Workspace read, list, search, write, edit,
 and process-execution facets belong to the Product-neutral
 `harness.workspace` Capability selected and configured by Coding; they are not
 Coding-owned merely because Coding was their first consumer. Other Coding-

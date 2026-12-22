@@ -16,30 +16,15 @@
 HarnessWork。Goal 共享代码不 import Coding/Method 或 Harness 私有 I/O；物理
 存储适配复用原机制并由 Product 注入。它不新增 Work 引擎、消息队列或默认调度器。
 
-[可选Goal记录后端](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harnesswork/key-designs/goal-record-store-convergence.md)已将Coding原单份
-物理backend接入`integrations.goal_store`，通过Journal明确支持的`owned`接缝复用
-原writer/Rooted IO/JSONL。Code保原路径、owner标签和薄构造，Product仍持有/关闭
-同一store；Goal core及包根不自动导入backend，不反向依赖Product或私有Harness IO。
-此职责迁移不改变原记录、锁、版本及清理合同，也不表示整个Coding重构完成。
+可选的 `integrations.goal_store` 适配器复用 Journal 提供的写入与存储接口。Product 负责注入和关闭存储，Goal 核心不依赖物理后端。
 
 HarnessWork 是 Harness 的可选持久履约扩展。它负责把一个已接受业务意图推进到可判定、
 可查询、可回放的终局，同时复用 Harness 的执行 scope、工具、审批、取消和 presentation
 机制。它不是每个 turn、tool call、agent invocation 或进程内 task 的别名。
 
-## Current Boundary
+## 职责边界
 
-当前迁移分支已建立 `loushang.harnesswork`，并迁入 types、ports、runtime、event log、
-run/plan projection、中立 log inspection CLI，以及 Session/Agent integration owners。
-Coding、Channel 已通过各自 adapter 接入 canonical HarnessWork API；生产代码不再
-依赖 `loushang.work`。旧包仅保留 symbol-identical forwarding facade，作为有测试约束的
-兼容入口。Ontology 的早期 Action adapter 已由 ontology ARD-001 删除；在正式 ActionPlan、
-authorization 和 commit contract 成立前不预建替代 bridge。
-
-Harness owner map 继续禁止 Harness import Work/HarnessWork，并把 Method-to-Work preparation、
-Product Work execution、存储位置/保留策略和最终投影留给 Product。当前 Method 又复用了
-Harness resource/frontmatter mechanics，因此它是“不依赖 HarnessWork 的可选方法层”，而
-不是完全脱离 Harness base 的独立发行物。本提案必须通过迁移更新这些边界，不能把目标
-描述当作当前事实。
+`loushang.harnesswork` 负责 Work 类型、运行、日志、投影和 Session 集成。`loushang.work` 仅用于兼容转发。Product 将 Method 的计划绑定到具体 Work，选择存储位置、留存策略及呈现方式。Method 可以复用 Harness 的资源与前置信息解析接口，核心不依赖 HarnessWork。
 
 ## Package And Dependency Topology
 
@@ -78,10 +63,6 @@ ontology core -/-> harness / harnesswork
 harnesstui  -/-> method / ontology domain types
 ```
 
-允许 Method 继续依赖当前已接受的窄 Harness resource/frontmatter mechanics；若未来需要
-Method 完全脱离 Harness，必须先下沉该 owner 并增加单独 import gate，不由 HarnessWork
-迁移顺带完成。
-
 物理目录不是判断边界的充分条件。只有同时需要领域包与 HarnessWork 类型的代码，才能进入
 领域包的 `integrations.harnesswork`；不能把跨层代码塞进 HarnessWork core。
 
@@ -96,12 +77,11 @@ Method 完全脱离 Harness，必须先下沉该 owner 并增加单独 import ga
 | Product | 用户意图、领域 payload、capability binding、具体 artifact、错误解释、最终 UI | 通用 Work/Harness 机制 |
 | Harnesstui | 中立运行/Work presentation 的终端交互 | Work authority、领域状态解释 |
 
-ARD-019 已接受的 Target 补充：HarnessWork 拥有通用默认记录/映射/确认/读取机制，Product 选择场景策略并绑定资源。
-上表的“产品 policy/default”指产品策略选择，不排除共享库提供无需自定义策略的缺省行为；新增机制尚未实现。
+[ARD-019](../decisions/accepted/ARD-019-work-facts-and-transcript-sharing.md) 规定 HarnessWork 提供通用记录、映射、确认和读取机制，Product 选择场景策略并绑定资源。
 
 ## Core Model
 
-迁移首先保留当前 Work 模型，而不是从零发明第二套：
+Work 核心对象如下。
 
 ```text
 WorkOperation       已接受边界之前的不可变业务命令，operation_id 是幂等键
@@ -116,7 +96,7 @@ WorkOutcome         结构化业务结果（target）
 InvocationRef       与 tool/agent/host invocation 的相关引用（target）
 ```
 
-HarnessWork 新增而当前 Work 尚未提供的核心访问对象：
+以下是访问接口的设计目标，使用时需核对具体版本的可用性。
 
 ```text
 WorkRef             可序列化的稳定引用
@@ -133,7 +113,7 @@ WorkResultRecord    持久化 typed result/error/reconciliation 的 target 记�
 
 ## WorkHandle Contract
 
-建议的 SDK 形状：
+SDK 语义示例
 
 ```python
 class WorkHandle:
@@ -247,7 +227,6 @@ class WorkExecutionContext(Protocol):
 
     def publish(self, fact: WorkEventFact) -> WorkEvent: ...
 
-
 class WorkDomainExecutor(Protocol):
     async def execute(
         self,
@@ -255,14 +234,12 @@ class WorkDomainExecutor(Protocol):
         context: WorkExecutionContext,
     ) -> object: ...
 
-
 class WorkDomainCancellation(Protocol):
     async def cancel_and_wait(
         self,
         operation: WorkOperation,
         context: WorkExecutionContext,
     ) -> WorkCancellationOutcome: ...
-
 
 class WorkExecutionBinding:
     executor: WorkDomainExecutor
@@ -367,19 +344,7 @@ HarnessWork 不支持脱离 Harness 独立安装；这正是取消独立 Work �
 
 ## Persistence And Recovery
 
-当前 `loushang.work` 已有 Memory/JSONL event log、严格 sequence、query、subscribe、replay
-projection，并在启动时把未完成历史 run 标记为 `orphaned`。迁移不能把“可回放”夸大为
-“可自动恢复”。
-
-目标分两步：
-
-1. **语义等价迁移**：保留当前 journal/replay/orphan detection，不引入恢复承诺；
-2. **可恢复执行 ARD**：另行定义 handler checkpoint、lease/fencing、claim、resume、重复投递、
-   outbox、external-effect reconciliation 和 store transaction boundary。
-
-在第二步完成前，`durable` 只表示权威运行事实持久且可回放，不表示进程崩溃后必然从中断
-步骤继续执行。文档、API 和 UI 必须显示 `orphaned/reconciliation_required`，不能伪装成
-自动恢复成功。
+HarnessWork 通过 Memory 或 JSONL 事件日志提供顺序记录、查询、订阅、重放和投影。启动时将未完成的历史运行标记为 `orphaned`。持久化保证运行事实可回放。进程中断后，界面和 API 必须明确显示孤立或需要核对的状态，不能将回放报告为执行已自动恢复。
 
 ## Non-Goals
 
@@ -389,5 +354,4 @@ projection，并在启动时把未完成历史 run 标记为 `orphaned`。迁移
 - 不让 WorkHandle 代替授权、审批或 Action commit；
 - 不把可回放日志等同于跨进程自动恢复；
 - 不在本设计中确定数据库、队列或分布式调度技术；
-- 不因包名收敛改变业务终态或旧日志含义；
-- 不立即删除已实现的 `loushang.work`，也不在未接受设计前更新 current owner map。
+- 包装层不得改变业务终态或旧日志语义。

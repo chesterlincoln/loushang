@@ -2,13 +2,7 @@
 
 > Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/coding/key-designs/hosted-goal-budget-observation.md)
 
-## 1. 问题、需求与裁剪
-
-2026-11-02一次真实托管仓库试验：4次模型调用耗时合计约86.9秒，规划到实施之间约15.4秒；完整verifier前检约21.6秒。120秒业务期限不足以覆盖这个组合，最终planning/repair完成，Goal paused/not_satisfied、execution_unresolved=false，没有verification/review。它没有证明在线成功闭环，也没有调用额或配额耗尽证据。
-
-原规划输入的Work预算6/2是正确的，但repair_calls=12/provider_attempts=3未表达托管全程6调用/单次尝试1的更严约束，未表达剩余时间。两个Work产生约20.8 MB记录，约99%为ContentDelta；这是后续事件选择问题，不在本次删改日志。只读测量发现全量Work query约0.6秒，原Transcript读取约0.03秒，当前code lane全仓inventory热读约0.5秒；这是事后局部测量，不是原15秒的完整归因。
-
-原始试验、冻结任务及分析保留在产品树外 `architecture-analysis/hosted-repository-goal-live-824-20261102/`；产品设计只引用去环境化结论，不复制原运行材料。
+## 1. 预算与观察要求
 
 | ID | 需求与质量场景 | 优先级 / 难度 |
 | --- | --- | --- |
@@ -20,21 +14,7 @@
 
 适用范围为同进程 SDK 和 Linux/POSIX 仓库任务，不涉及远程 wire、跨进程恢复、多 writer 或长任务调度。
 
-## 2. Current：源码事实与约束
-
-| 事实 | 源码与影响 |
-| --- | --- |
-| calculator配置deadline默认/上限120；repository继承它 | `coding/_hosted_goal_config.py`、`_hosted_repository_config.py`。这是Product样例约束，不是HarnessWork限制 |
-| 一份调用额度 | `adapters/_goal_planning_limits.py:PlanningCallAllowance`在await前计入total_calls/calls，失败不返还；hosted覆盖输出上限和provider尝试为1 |
-| 两类模型材料 | `_goal_planning_shared.py:_planning`构造规划input；`_goal_repository.py:_implementation`通过原Method提供实施材料。设计基线尚无托管有效预算块 |
-| 同一执行owner计时及收尾 | `_hosted_goal_work.py:GoalInvocation`持有deadline/latch；原guard负责settle，超时后不把清理失败当业务成功 |
-| 公开query为完整业务观察 | `appservice/goal.py:query/wait` → `coding/hosted_goal.py:query_goal` → `adapters/goal.py:query` → policy.assess；不是廉价进度读取 |
-| busy之前也检查仓库 | `_goal_repository.py:assess_now`先_current_inputs/task.snapshot，再检查facts.busy；外层循环及原advance多次评估 |
-| Work DTO辅助器会展开历史步骤 | `_hosted_work_observation.py:observe_work_run`调用runtime.query + plan projection；轻量路径不能直接复用这个完整辅助器 |
-| 已有常量成本读口 | `WorkRuntime.get_run(run_id)`读取原内存状态/历史投影；get_recording读原确认观察器。get_cancellation对当前owner的run读取原状态，对历史run可能query日志，故不能无条件称为轻量 |
-| 原事实可重复查，非追加索引缺失 | event_log已有operation/run/session索引；query递归校验/复制选中的payload。WorkRecordingPolicy只控制持久性要求，不提供流式内容过滤开关 |
-
-## 3. 候选系统环境与职责
+## 2. 系统环境与职责
 
 ```mermaid
 flowchart LR
@@ -62,21 +42,21 @@ flowchart LR
 | 原Coding hosted facade | 完整query保持；新增progress投影原Goal/Work/recording事实 | 缓存验收结果并冒称实时current |
 | AppService/AppServer | 可选进度能力、同process DTO语义；复用既有撤权/身份检查 | 工作区访问、provider或领域策略 |
 
-## 4. 有效预算合同（候选）
+## 3. 有效预算合同
 
-### 4.1 配置与权威
+### 3.1 配置与权威
 
-仅repository允许可信宿主显式选择更长的`deadline_seconds=T`；仍要求有限正数、拒绝bool/NaN/Infinity，不在core换成另一个普适数字。缺省仍120，calculator仍保留其120上限；原Work≤6、planning≤2、总调用C≤8、单次输出O≤1024不扩大。具体真实任务的T须由宿主按模型耗时、验证时间及余量冻结；本稿不批准任何在线任务或时间数值。
+仅repository允许可信宿主显式选择更长的`deadline_seconds=T`；仍要求有限正数、拒绝bool/NaN/Infinity，不在core换成另一个普适数字。缺省仍120，calculator仍保留其120上限；原Work≤6、planning≤2、总调用C≤8、单次输出O≤1024不扩大。具体真实任务的T须由宿主按模型耗时、验证时间及余量冻结。
 
 repository新增候选配置`closeout_reserve_seconds=R`，缺省0保留旧行为；要求有限实数且`0 ≤ R < T`。有R的任务将模型阶段截止定义为`M = started + T - R`，业务总截止为`D = started + T`。两者由原Invocation在run开始时一次导出，包含Goal初始化；状态查询、重试清理不延长时钟。
 
-R是“最多允许模型阶段占用到何时”的分配，不保证后续一定成功，不是另一个任务/Work槽位。R=0保持同一总截止。新真实仓库试验若需要收尾预留，应显式选R并记录verifier/reviewer估算；不能把0当已作可行性论证。
+R是“最多允许模型阶段占用到何时”的分配，不保证后续一定成功，不是另一个任务/Work槽位。R=0保持同一总截止。若需收尾预留，宿主显式选择 R 并记录验证与评审的时间估算。
 
 配置选中后的静态值作为version=1的`hosted_execution_limits`附加到该新Goal原metadata，并在创建时冻结，至少包含T/R/C/O/provider_attempts=1及现有profile标识。原`planning_limits`仍表达原任务的profile合同，不混入时变值。Policy受理核对配置与自身冻结元数据一致；模型不能写此字段。没有新的持久账本；旧Goal无此字段按原profile解释，不补写。
 
 单调时钟的绝对值不落盘，不承诺重开进程后继续使用剩余时间。金额与输入token硬上限不在本切片；原Transcript继续提供实际用量。
 
-### 4.2 传给模型的快照
+### 3.2 传给模型的快照
 
 原规划JSON的`limits`改为**本次有效模型上限投影**，不修改Policy内部profile限额或旧Goal.metadata.planning_limits：provider_attempts=1，repair_calls=min(profile.repair_calls,C)，planning_calls=min(profile.planning_calls,C)，Work阶段限额取原任务与宿主更严值。额外`hosted_budget` version=1说明总调用C、已用total_calls、剩余额度、O、总时限T、R及捕获时的模型阶段/业务剩余秒数。
 
@@ -88,7 +68,7 @@ Work剩余名额取原Goal剩余与宿主命令剩余的更小值：`min(goal.li
 
 若准备与受理之间时间/额度减少，执行owner按实际值拒绝或停止；不会因模型快照显示尚有额度而豁免。有效O是上限，模型能力/已有CallOptions可进一步收紧，provider实际账单仍以原记录为准。此快照适用于当前单Goal单Session有界profile，不覆盖子Session聚合。
 
-### 4.3 推进、截止与竞争
+### 3.3 推进、截止与竞争
 
 ```mermaid
 sequenceDiagram
@@ -118,7 +98,7 @@ sequenceDiagram
 
 原guard的business run负责等待当前阶段的截止；沿原超时取消和settle路线工作，不能在外层timeout返回后遗留未接管的Work。planning、inspect、repair均受M约束，verification/review受D约束。原Invocation在命令边界检查；模型阶段耗尽用稳定码`goal_model_stage_deadline_exceeded`，总时限用原`goal_deadline_exceeded`。
 
-原Allowance的stream入口在计数、调用provider之前同步询问同一Invocation的截止检查；该检查不另持时钟、任务或额度。这样即使同步工作推迟事件循环处理timeout，也不能在已观察到M到期后开始下一次provider调用。已在进行的调用仍由原取消/收尾机制处理，不宣称provider远端副作用可被硬抢占。Current尚无此截止检查，这是本稿要求的增量。
+原Allowance的stream入口在计数、调用provider之前同步询问同一Invocation的截止检查；该检查不另持时钟、任务或额度。这样即使同步工作推迟事件循环处理timeout，也不能在已观察到M到期后开始下一次provider调用。已在进行的调用仍由原取消/收尾机制处理，不宣称provider远端副作用可被硬抢占。
 
 同一检查点先保留已经锁定的停止原因；尚未锁定时先检查D，再在模型阶段检查M。因此R=0且两者同时到期仍使用原总时限码。阶段切换与停止检查在同一owner的无await段完成，不允许另一执行对象补发后续命令。
 
@@ -126,7 +106,7 @@ sequenceDiagram
 
 同步文件检查不可抢占、协作取消及settlement可超出业务期限，HG-002的物理限制继续成立。已进入原命令的内部受理边界也不升级为硬实时保证；观察到截止后不再发起下一条业务命令。取消、错误、录制未知、清理失败仍用原保留/重试合同；retry_settlement不消耗新模型调用、不重建D/M、不启动验证。时间预留不允许删验收或自动通过。
 
-## 5. 轻量进度合同（候选）
+## 4. 轻量进度合同
 
 新增可选同进程`ScopedGoalClientV1.progress(control, handle)`与对应Product port能力。`GoalCapabilityV1`尾部增加缺省false的`supports_progress`；旧port不声明则返回既有unsupported，**禁止悄悄退回完整query**。原query、wait、retry_settlement的返回及完整验收语义不变，旧调用者不需修改。
 
@@ -153,9 +133,9 @@ progress复用`GoalQueryV1/GoalObservationV1`，不是第二个Goal记录模型�
 
 复杂度目标为O(B)，B为本Goal批次数；repository B≤6，calculator B≤8，不随token流量或20 MB历史正文增长。验收用“不调用上述重放/业务路径”的可观测断言，不用未经机器基线校准的固定毫秒门槛。未来若需要跨进程进度或完整步骤缓存须另评；本切片不扩大到远程wire。
 
-## 6. 架构协同、兼容与不做的改变
+## 5. 兼容边界
 
-| 对象 | 保持有效 | 本稿提出的增量 |
+| 对象 | 保持有效 | 可选扩展 |
 | --- | --- | --- |
 | HG-001 calculator | 原120/8/1024配置及默认入口；query/wait完整语义 | 可选progress协商，不要求旧port支持 |
 | HG-002 repository | 同canonical Session、6/2、内容白名单、原验证与纯reviewer、原停止清理 | 可信宿主显式T/R；预算快照；独立progress |
@@ -166,4 +146,4 @@ progress复用`GoalQueryV1/GoalObservationV1`，不是第二个Goal记录模型�
 
 新增预算元数据的版本未知时，新写/执行入口拒绝而非忽略；历史只读可保留原事实，不借此宣称新预算已经落实。当前hosted仍不支持跨进程执行恢复，故不设计旧进程以新deadline续跑。回滚代码后保留新原始记录，不删除Session或Blob；再次执行应走已支持的新运行入口，不能重放旧外部动作。
 
-本轮**保留全部ContentDelta与持久事实、原完整query/业务重复复核**。先把进度轮询从重路径移走；不会声称这已消除规划→实施的15秒间隔。记录粒度、历史复制优化留待实际消费者与不可变边界另行决策；共享primitive的正确性保护不可为“快”而删除。
+轻量进度查询保留原始持久记录，不能替代完整查询对完成依据的核对。

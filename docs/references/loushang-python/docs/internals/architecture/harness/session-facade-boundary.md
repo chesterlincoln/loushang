@@ -131,7 +131,7 @@ names, aliases, correlation fields, and optional tool rendering, so it is a
 Product adapter rather than a Harness event schema.
 
 The standard Coding Channel adapter instead admits a `WorkOperation` into
-`loushang.work.WorkRuntime`; it remains an injected Channel port and does not
+`loushang.harnesswork.WorkRuntime`; it remains an injected Channel port and does not
 give Channel a Harness dependency. Its Coding domain executor owns the Work
 execution and cancellation linkage to the bound session.
 

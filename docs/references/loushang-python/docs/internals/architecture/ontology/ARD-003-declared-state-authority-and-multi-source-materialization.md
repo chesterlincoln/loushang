@@ -2,48 +2,15 @@
 
 > Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/ontology/ARD-003-declared-state-authority-and-multi-source-materialization.md)
 
-## Context
+## State ownership
 
-[ARD-001](ARD-001-factstore-semantic-authority.md) removed a dangerous split
-inside Ontology: callers could no longer choose between mutable object writes
-and Fact commits. That decision correctly made the append-only FactStore the
-only accepted semantic write authority in the current runtime and made object,
-property, link, index, and cache state disposable projections.
-
-That boundary was decided before source adapters, application-version
-mappings, Actions, or multi-source objects existed. Applying it literally to
-ERP, HR, CRM, OA, and other enterprise systems would require every mapped
-source property to become an individual Fact before materialization. It would
-also conflate two different meanings of authority:
-
-- which system owns a piece of business state and accepts changes to it;
-- which Ontology store owns an accepted semantic record.
+[FactStore](ARD-001-factstore-semantic-authority.md) owns accepted semantic records. State ownership determines which system can accept a change to a particular value. A mapped source may retain that authority.
 
 The distinction matters. An ERP can remain the system of record for a project
 budget while Ontology retains a selected regulatory Claim about that budget.
 Conversely, a source-backed property need not receive a full Fact envelope when
 an immutable, versioned mapped source input can reproduce it with sufficient
 lineage.
-
-The Fact-only implementation reviewed before acceptance exposed three
-correctness gaps that the first implementation slice resolves:
-
-1. materialization selects `facts_as_of(...)` and reads the Fact watermark
-   separately, so a concurrent commit can make an older selection claim a
-   newer watermark;
-2. immutable projection build coordinates and live freshness are represented
-   by one `ProjectionState`; SQLite updates its source watermark after a Fact
-   commit while Memory does not, producing different adapter semantics;
-3. SQLite reconstructs a projection using several reads without one explicit
-   read transaction, so a concurrent replacement can expose mixed versions.
-
-Palantir's public documentation supports objects backed by input datasources,
-user edits stored separately from those datasources, materialization of their
-combined current state, and explicit conflict strategies. It does not establish
-that every source-backed Action must write through to the external system or
-that every source property is stored as a per-property Fact. Loushang must
-declare its own authority and write-back contracts rather than present an
-inference about Palantir internals as fact.
 
 ## Decision
 
@@ -305,30 +272,9 @@ composition may use HarnessWork when durable scheduling, recovery, or execution
 evidence is required. Harness and HarnessWork do not gain Ontology types in
 their public protocols.
 
-## Relationship To Earlier Decisions
+## Related contracts
 
-This ARD partially supersedes ARD-001 as follows:
-
-- rule 1 is narrowed: Ontology-owned state and published semantic Claims enter
-  FactStore; versioned mapped source input may materialize without per-property
-  Facts;
-- rule 2 changes its rebuild inputs from schema + FactStore to schema + mapped
-  source inputs + FactSelection;
-- rule 5 changes: ontology-owned commands compile to FactBatch, while a
-  source-backed command produces the source-write contract selected by the
-  later Action ARD;
-- rule 6 separates immutable projection build coordinates from live freshness.
-
-The following ARD-001 decisions remain:
-
-- no mutable ObjectStore or generic object mutation authority;
-- projection, index, cache, and search state are disposable;
-- failed projection installation cannot discard accepted semantic records;
-- raw, unmapped external records are not Ontology Facts.
-
-ARD-002 remains authoritative for port separation, adapter independence, and
-immutable whole-snapshot replacement. Its then-current SQLite v2 layout was
-later replaced by ARD-005; no compatibility reader or migration is implied.
+[ARD-002](ARD-002-ports-and-immutable-projections.md) defines independent storage adapters and whole-snapshot replacement. [ARD-005](ARD-005-source-aware-sqlite-v3.md) defines the SQLite format.
 
 This ARD also supersedes the target identity rule in
 [Schema Evolution](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/ontology/schema-evolution.md): object-type, property, and link-type

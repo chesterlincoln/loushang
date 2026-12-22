@@ -24,10 +24,10 @@
 - `loushang.method`
 - `loushang.tui`
 - `loushang.harnesswork`
-- `loushang.work`（迁移期 compatibility/integration namespace）
-- `loushang.apphost`（A0.4 default-dark runtime 与可选 hosted binder）
-- `loushang.appserver`（A0.4 contract-only structural Product ports）
-- `loushang.appservice`（G11 in-process hosted Session / MuxSpace semantics）
+- `loushang.work`（仅转发旧接口，兼容已有调用方）
+- `loushang.apphost`（应用装配、路由与生命周期）
+- `loushang.appserver`（客户端契约、协议与传输适配）
+- `loushang.appservice`（托管 Session、MuxSpace 与连接协调）
 
 `loushang.appservice` 是 G11 落地的独立应用语义 Scope，只负责 hosted Session、
 MuxSpace 与逻辑 attachment 协调，不负责 AppServer transport、AppHost 生命周期
@@ -86,41 +86,13 @@ Python 对象到 JSON 的容错转换。
 
 ### loushang-ontology
 
-可选的 operational ontology infrastructure。它把 Product / Domain adapter
-提供的版本化 schema 和 immutable FactBatch 转成受约束、可重建的语义对象图，
-并返回稳定对象 ID、typed query、不可变投影构建坐标与独立 freshness diagnostics。
+Ontology 按 Schema 声明状态归属，将选定的 Fact 与已映射的来源快照物化成只读投影。查询读取同一份不可变快照，构建时的输入与查询时的新鲜度分开表示。
 
-```text
-Product / Domain Adapter
-          | FactBatch
-          v
-     +----------+-------> Memory / SQLite v2 FactStore
-     | Ontology |-------> immutable ProjectionSnapshot
-     +----------+-------> Memory / SQLite ProjectionStore
-          |
-          +-------------> typed QueryResult
+- 本体持有的状态通过带条件检查的 Fact 批次提交，外部来源持有的状态由 Product 负责集成。派生状态不可直接写入。
+- Schema v4 定义 Action，Deployment Profile v2 锁定来源实例、适配器及可选身份映射。SQLite v3 保存物化输入和来源信息。
+- Ontology 核心不依赖 Harness、HarnessWork、Agent、AI、Channel 或 Product。授权与外部适配器执行留在 Product 边界。
 
-Ontology -> Foundation JSON
-```
-
-Ontology core 不依赖 Harness、HarnessWork、Agent、AI、Channel 或 Product。
-当前没有 ontology/HarnessWork Action bridge；未来 Action contract 成立后由
-Product adapter 同时依赖两者，HarnessWork 不反向拥有 ontology 类型。
-
-当前已完成 schema kernel、Wave 2A 和 Phase 2：除 immutable
-Fact/Provenance、双时间选择和 typed query 外，还提供独立的 Fact/Projection
-端口、纯 commit planner、不可变 ProjectionSnapshot、全量原子 replace，以及互不
-委托的 Memory/SQLite adapters。SQLite 当前格式直接为带
-`storage_layout=phase2` 的 v2；不提供 v1 或旧 v2 reader/migrator。
-ARD-003 的首个 correctness slice 还提供原子 `FactSelection`、纯 freshness evaluator
-和 SQLite 单读事务快照；schema v2 进一步为 ObjectType、object Property 和 LinkType
-提供 package-local stable semantic ID，schema v3 又要求这些 operational definition
-显式声明 `source-backed`、`ontology-owned` 或 `derived` StateAuthority。当前 Fact-only
-runtime 仍只从 FactStore 物化；目标架构允许后续 mapped source input 按声明的
-`StateAuthority` 参与物化。
-`ontology.core`、直接对象 mutation 与兼容 facade 已退出源码和公共面。
-它尚不包含 OWL/SHACL、Action/Decision runtime、SDK 生成、分布式 serving 或行业领域包。详见
-[Loushang Ontology Architecture](./ontology/README.md)。
+具体能力范围见 [Ontology](./ontology/README.md)，存储格式见 [ARD-005](./ontology/ARD-005-source-aware-sqlite-v3.md)，写入边界见 [ARD-012](./ontology/ARD-012-authority-aware-action-planning-and-product-hosted-write-back.md)。
 
 ### loushang-hosting
 
@@ -144,23 +116,7 @@ Authorization、Sandbox、协议、领域发布、日志保留或 durable Sessio
 catalog、显式 Product routing、每 Session 唯一的 scoped Product Runtime binding、
 delivery profile 选择，以及进程级 admission fence 和有序释放。
 
-A0.4 当前实现标准库-only core contracts、catalog/router、每 Session canonical
-live registry、embedded profile 生命周期，以及可选 hosted structural-port
-binder。G8 增加 Coding-owned、default-dark 的 Product/Worker join；G9.1--G9.2
-增加唯一的显式 Product composition 与 rollback/crash 演练；G9.3 以源码入口
-清单接受 `RETAIN` 决议。G10 增加唯一的精确 installed canary 子命令，以
-Product-owned durable control 显式调用 composition 和短生命周期 Hosting
-child。这个 canary 路径独立于普通 Coding CLI/TUI/SDK。G11 的 AppService
-是独立的进程内应用语义 owner。
-
-G9.0 已接受 V1 收口边界，G9.1--G9.2 已实现显式组合和运行级
-rollback/crash 演练，但不改变上述 Current。G9.3 已决定保留 Current；
-G9.4 已从不可变 lane head 独立晋升到 `main`。合并不推导激活，激活也不
-推导删除 Current；G9 能力仍为 default-dark。
-G10 已实现这个更窄的边界：只有精确的 installed canary 命令可经 G9
-composition 启动短生命周期 Hosting child，并保留 Linux/Windows 独立证据；
-普通 Coding CLI/TUI/SDK、AppServer/AppService 与 named mux 不在该路由中，
-G9.3 `RETAIN` 继续有效。
+AppHost 通过注册表维护每个 Session 的唯一绑定。嵌入模式和托管模式共用该边界。显式的短生命周期子进程入口独立于普通 Coding CLI、TUI 和 SDK。
 
 AppHost core 不依赖 Harness、Hosting、AppServer、AppService、UI framework 或
 具体 Product。可选 `apphost.hosted` 使用 AppServer 的 structural ports。
@@ -284,7 +240,7 @@ Agent loop 由 `loushang.agent` 拥有，其扩展形态为固定骨架加
 `AgentLoopConfig` 注入端口，不做可替换插件；此跨 `agent`/`harness` 所有权的
 决策记录于
 [ARD-001: Agent Loop Ownership And Extension Shape](./decisions/ARD-001-agent-loop-ownership-and-extension-shape.md)。
-后续 harness 迁移准则、shared capability 边界和 coding 迁移 inventory 见
+共享能力与 Product 的职责边界见
 [Loushang Harness Architecture](./harness/README.md)。
 
 ### loushang-channel
@@ -401,9 +357,7 @@ Product Session；只有被接受为持久业务承诺的运行才需要 Harness
 ### loushang-harnesswork / loushang-work compatibility
 
 `loushang.harnesswork` 是可选的跨产品持久履约扩展。它接受具有可判定终局的业务意图，
-并拥有该承诺的产品中立运行事实、事件日志与 run projection。迁移期间
-`loushang.work` 对已迁 kernel 提供 forwarding，并暂时保留 plan、CLI 和 Agent/session
-integration surfaces。
+并负责运行事实、事件日志、运行和步骤投影。计划投影、日志检查及 Session 集成也归属 HarnessWork。`loushang.work` 仅转发兼容接口，见 [HarnessWork](./harnesswork/README.md)。
 
 负责：
 
@@ -565,7 +519,7 @@ operation/event 边界，不是 Product runtime 的统一入口。Product 本身
 - Agent 可以依赖 AI，但不依赖 Harness、Work、Method、TUI 或 Product；
 - Harness 可以通过受控 profile 依赖 Agent/AI contract，但不依赖 Product、
   HarnessWork、Method、Channel、HarnessTUI 或 TUI；
-- Harness 可以在兼容迁移通过后依赖 Hosting 的稳定公共 contract；Hosting 不得
+- Harness 可通过显式适配器依赖 Hosting 的稳定公共接口；Hosting 不得
   反向依赖 Harness；
 - HarnessWork 位于 Harness 之上，不把 Work ownership 反向注入 Harness；
 - HarnessTUI 可以依赖 Harness 与 TUI，但不依赖 Coding；

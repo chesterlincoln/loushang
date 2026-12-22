@@ -124,13 +124,6 @@ directly and without an alias imports that codec from
 `resources.plugins.revisions`; neither imported name may be rebound.
 The Coordinator module permits no wildcard import, because its exported names
 could shadow either exact boundary binding.
-Architecture tests verify the handle annotation and receiver, freeze those three call edges,
-scan raw-decoder symbol references (including module/import/assignment aliases),
-and reject every helper call from this method even when its import lives outside
-the three package-boundary directories. A helper therefore cannot create a peer
-decode route. A real `VerifiedRevisionHandle` integration fixture separately
-proves the static receiver constraint at runtime.
-
 ## Exact PLC1B Wire Records
 
 All object field sets below are exact. Lists described as sorted must already be
@@ -842,10 +835,10 @@ PLC1B scans the accepted group set before accepting any declaration input. If
 any group is `execution_preflight`, the Coordinator claims no group, accepts no
 Builder output or external executable declaration, imports no code, closes the
 aggregate once as `ABORTED` with `execution_not_consumed`, and calls finalization
-zero times. Executable Builder codec tests remain isolated unit tests. Only PLC3
+zero times. Only PLC3
 adds the evaluator port and the Host construction of executable Batch/evidence.
 
-The Coordinator and future evaluator live in the higher
+The Coordinator and evaluator live in the higher
 `loushang.harness.plugin_authoring` composition layer. Lower
 `resources.plugins` declarations/selection code never imports that layer.
 

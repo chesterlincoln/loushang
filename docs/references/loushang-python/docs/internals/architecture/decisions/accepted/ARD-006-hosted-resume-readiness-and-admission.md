@@ -24,7 +24,7 @@ source-current facts, not an existing background activation queue.
 
 ## Decision And Exact Scope
 
-Select the third option. AppHost creates
+AppHost creates
 or attaches exactly one canonical live binding for a given Product continuity
 identity. A new persisted Session's binding may initially expose Product
 identity, read-only history snapshot, readiness status, subscription, and

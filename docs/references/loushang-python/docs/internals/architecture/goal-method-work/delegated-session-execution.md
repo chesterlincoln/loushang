@@ -52,9 +52,9 @@ AgentRef 是执行者 incarnation，Session ID 是实际执行上下文身份，
 | --- | --- | --- |
 | reuse | 指定此前已建立的 exact AgentRef + child Session ID；延续其已有上下文 | 同一修复路线连续推进；必须仍开放、前轮及交接已收敛、无残留输入，策略和权限兼容。不仅按路径或“最新 child”猜测 |
 | fresh | 新 AgentRef、新 Session；ForkTier.none | 独立尝试、切换关注点、避免旧上下文干扰；仍会收到产品指令和冻结任务材料，空历史不等于没有任务上下文 |
-| inherit | 新 AgentRef、新 Session；ForkTier.all 或 last(n)，固定来源截点 | 需要已有背景但之后独立演进；本稿来源限定为该 owner 授权的父 Session，非任意 child、外部 Session 或未提交内存尾部 |
+| inherit | 新 AgentRef、新 Session；ForkTier.all 或 last(n)，固定来源截点 | 需要已有背景但之后独立演进；来源限定为该 owner 授权的父 Session，非任意 child、外部 Session 或未提交内存尾部 |
 
-逻辑关系为 Goal → 多批 Work → 各批一次执行选择；不同批可指同一 child，也可指不同 child。首版继续沿原仓库单 repair 步骤 Method，每个实施 Work 只选一个 child，不在批次中间切换。多 child 可同时保留，但最多一个实施轮次活动；多 Work 并发、跨 Goal 共享 child、给新 actor 接管同一个可写 Session、任意子历史 fork 均不在本稿范围。
+逻辑关系为 Goal → 多批 Work → 各批一次执行选择；不同批可指同一 child，也可指不同 child。首版继续沿原仓库单 repair 步骤 Method，每个实施 Work 只选一个 child，不在批次中间切换。多 child 可同时保留，但最多一个实施轮次活动；多 Work 并发、跨 Goal 共享 child、给新 actor 接管同一个可写 Session、任意子历史 fork 均不在该委派合同范围。
 
 首次创建请求用原 operation_id 关联，不新增持久 Session 分配 ID。reuse 冻结已有 exact ref、实际 Session ID 和预期上轮；fresh/inherit 在受理前没有实际 child 身份，只冻结创建请求，实际 ref/Session/round 由运行报告交付。换 child 必须体现为后续 Work 的新选择；不得覆写历史映射、复活已关闭 ref，或把新 incarnation 冒称上下文连续。
 

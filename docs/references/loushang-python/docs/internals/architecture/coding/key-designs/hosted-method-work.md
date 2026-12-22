@@ -154,7 +154,7 @@ Product 配置显式限定 Method 步骤数和执行提交配额，沿用 regist
 
 accept 当前实现无悬挂 I/O；本设计仍不把一次 await 的返回当作“未受理”证明。submit task 未进入即被取消时可由原 invocation 确认无提交；若无法证明是否受理，settle 沿原 operation 检查并保留未知状态，不能重提。正常完成的 execution outcome 必须依据最终 Work 状态和记录确认；failed/cancelled/确认不可用不能返回 succeeded。无需将 Work 的业务失败永久保留成清理失败：业务 outcome 与是否仍有未收敛执行分别判断。
 
-实施复核补充：终态 append 失败可能使公开 run.status 看似 completed，但原 runtime 仍持有活动执行；清理以原 `active_runs()` 为准。记录无法确认后，该 Method owner 的 capability 返回 `accepting=False`，AppService 在原 registry 受理前拒绝新 submission；旧 submission 仍沿原 registry 去重、查询和清理，不建立第二份去重记录。该收窄不增加重放或恢复承诺。提交 task 已结束而无 run 时，清理尚未完成也不能继续报告 `not_yet_observed`，缺少未提交证明则为 `unknown`。
+终态 append 失败可能使公开 run.status 看似 completed，但原 runtime 仍持有活动执行；清理以原 `active_runs()` 为准。记录无法确认后，该 Method owner 的 capability 返回 `accepting=False`，AppService 在原 registry 受理前拒绝新 submission；旧 submission 仍沿原 registry 去重、查询和清理，不建立第二份去重记录。该收窄不增加重放或恢复承诺。提交 task 已结束而无 run 时，清理尚未完成也不能继续报告 `not_yet_observed`，缺少未提交证明则为 `unknown`。
 
 继承原 guard 的完成/中断竞争规则：run 尚未形成候选 outcome 时，中断传播给原任务；候选结果已形成、正在 settle 时，中断只记录 interrupt_requested，不重写候选结果、不向清理重复注入取消。因而 Work completed + execution running/settling + interrupt_requested 可以最终 succeeded；失败的 settlement 重试也保留原候选结果。每个 Method 步骤独立采集受理/Agent outcome，不能沿用上一步缓存；模型 aborted 要保留中断语义，不能归为成功。
 

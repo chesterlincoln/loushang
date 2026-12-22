@@ -18,21 +18,9 @@ The principal drivers are as follows.
    respective Product identity conditions are met.
 5. A history preview cannot silently become an executable branch.
 
-Current code couples these questions. `coding/composition_provenance.py` resolves
-the stored set against the current registry and compares its fingerprint.
-`coding/session_manager.py` compares stored Runtime and Capability Profiles
-with current snapshots for persistent restore. `coding/session/agent_session.py`
-compares startup receipt fields with the current composition and refuses
-historical input without startup evidence. `coding/managed_catalog.py` uses
-current-profile validation to classify a candidate as available. Tests in
-`tests/coding/test_plugin_p3_composition_choice.py`,
-`tests/coding/test_runtime_profile.py`, and `tests/coding/test_cli.py` encode
-these current refusals. This is source evidence, not an accepted future
-behavior.
-
 ## Decision And Exact Scope
 
-Select the third option for ordinary Resume. Historical provenance, receipt,
+Historical provenance, receipt,
 Runtime Profile, and Capability
 Profile are immutable audit facts. Decode them using their own versioned shape
 and internal references. Current registry entries or snapshot equality cannot
@@ -95,10 +83,7 @@ authority journal or lifecycle owner was introduced.
 This supplies the Embedded subject dependency in the default runtime builder;
 it does not establish the default history/first-input coordinator, current
 content closure, effect settlement or writable Hosted activation. Existing
-current Policy, Sandbox and Approval checks remain required. Its producer and
-default-builder regressions are in
-`tests/coding/test_resume_permission_confirmation.py`; original native model
-send/revocation checks use it in `test_runtime_resume_first_input.py`.
+current Policy, Sandbox and Approval checks remain required.
 
 Coding owns compatibility and historical intent. Harness owns read-only
 projection and Writer fencing. AppHost retains Product identity and one live

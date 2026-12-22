@@ -48,7 +48,6 @@ class ContextItem(Generic[T]):
     pinned: bool = False
     metadata: Mapping[str, object] = field(default_factory=dict)
 
-
 @dataclass(frozen=True)
 class ContextBundle(Generic[T]):
     items: tuple[ContextItem[T], ...]
@@ -111,7 +110,6 @@ usage records provide neutral inputs:
 ```python
 class CompactionStrategy(Protocol, Generic[T]):
     def plan(self, request: CompactionRequest[T]) -> CompactionPlan: ...
-
 
 class ContextReducer(Protocol, Generic[T]):
     async def reduce(
@@ -242,7 +240,6 @@ class JournalRecordCodec(Protocol, Generic[R]):
     def encode_record(self, record: R) -> Mapping[str, object]: ...
     def decode_record(self, value: Mapping[str, object]) -> R: ...
 
-
 class JournalHeaderCodec(Protocol, Generic[H]):
     def encode_header(self, header: H) -> Mapping[str, object]: ...
     def decode_header(self, value: Mapping[str, object]) -> H: ...
@@ -254,25 +251,7 @@ mappings, and sequences. It must not silently serialize arbitrary objects with
 `repr()` in durable formats. Unsupported values produce a typed error or
 diagnostic chosen by the caller.
 
-At completion of this foundation wave, concrete codec ownership was:
-
-- Coding owns Coding transcript entries, custom messages, model/thinking
-  changes, compaction-entry projection, and their compatibility codec;
-- `loushang.work` owns `WorkOperation`, `WorkEvent`, and `EventLogEntry`
-  encoding;
-- future Research/PPT/Design/Cowork packages own their domain record codecs;
-- AI owns the stable base-message and message-part codec for AI-owned value
-  types;
-- Agent owns the extension-message codec protocol and registry that composes
-  those base codecs;
-- each Product owns codecs for its custom transcript entries and message
-  extensions.
-
-The follow-on Agent Transcript Profile supersedes the first item for common
-Agent transcript records: it composes stable AI/Agent codecs into a standard
-optional profile and migrates Coding to it. Products continue to own only their
-domain-specific payload codecs and projections. The generic journal itself
-remains unaware of both Agent messages and Product payloads.
+The [Agent Transcript Profile](agent-transcript-profile-boundary.md) composes the AI base codecs and the Agent extension registry for shared records. Products own domain-specific payloads and projections. HarnessWork owns the encoding of `WorkOperation`, `WorkEvent` and `EventLogEntry`. The generic journal remains independent of message and payload semantics.
 
 Harness may import stable `loushang.agent` value primitives elsewhere, but this
 journal design remains opaque and does not import `loushang.ai`.
@@ -366,7 +345,7 @@ rebuild, cwd, model/thinking state, file naming, and session summaries.
 
 ## Work Adoption
 
-`loushang.work` remains the owner of operations, events, run/plan/step
+`loushang.harnesswork` remains the owner of operations, events, run/plan/step
 projections, artifact refs, delivery hints, and Work event schemas. It may
 depend on the lower Harness journal engine; Harness must not import Work.
 
@@ -473,7 +452,7 @@ The target direction is:
 Coding compaction/session/store adapters -----> loushang.harness.context
                                          \----> loushang.harness.journal
 
-loushang.work event-log adapter --------------> loushang.harness.journal
+loushang.harnesswork event-log adapter --------------> loushang.harness.journal
 
 future product adapters ----------------------> both Harness packages
 ```

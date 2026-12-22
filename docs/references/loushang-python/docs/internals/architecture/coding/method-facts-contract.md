@@ -20,7 +20,7 @@ MethodProjector
 ```
 
 `loushang.method` owns the meaning and shape of these facts. `loushang.coding`
-and `loushang.work` treat them as opaque mappings to persist and replay.
+and `loushang.harnesswork` treat them as opaque mappings to persist and replay.
 
 ## Stable Public Fields
 

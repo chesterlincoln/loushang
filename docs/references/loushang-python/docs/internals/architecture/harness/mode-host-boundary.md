@@ -15,7 +15,7 @@ is split by responsibility:
 | plain and JSON output loop, session state observation and tool-line rendering | `harnesstui.conversation.plain_mode` | Work execution binding and event projection |
 | operation grammar, prompt/queue/lifecycle/model/diagnostic handlers | `harness.session` and `harness.host.rpc` | Product ports and protocol profile |
 | Channel Work/runtime-view framing, correlation, cancellation and delivery | `loushang.channel` | Product operation port |
-| Work operation facts and Coding domain mapping | `loushang.work` / `loushang.coding` | Coding domain binding |
+| Work operation facts and Coding domain mapping | `loushang.harnesswork` / `loushang.coding` | Coding domain binding |
 
 The shared RPC host receives `RpcEventProjection` and
 `RpcDiagnosticsProjection` ports. It does not import Coding or decide a

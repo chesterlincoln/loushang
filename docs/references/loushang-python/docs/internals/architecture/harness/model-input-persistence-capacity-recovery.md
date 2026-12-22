@@ -4,7 +4,7 @@
 
 ## Decision Summary
 
-The corrective work preserves PR #451's central guarantee:
+The persistence guarantee applies to all recorded inputs.
 
 ```text
 freeze the exact logical and Provider-visible request
@@ -120,7 +120,7 @@ Before v2 writes are enabled:
 Changing only the record kind is insufficient because unknown kinds are also
 opaque to the current generic decoder.
 
-Bridge result (2026-08-15): `ConversationPayloadCodecRegistry` now allows a
+`ConversationPayloadCodecRegistry` now allows a
 profile to mark core payload kinds as requiring a known version. The standard
 Agent transcript profile marks both Model Input kinds required, so an unknown
 Model Input payload version fails with
@@ -224,7 +224,7 @@ V2 reconstruction:
 - treats component bundles without a referencing prepared snapshot as orphan
   facts, never as a model-visible invocation.
 
-Implementation result (2026-08-16): Model Input payload version 2 now uses
+Model Input payload version 2 now uses
 typed value, sequence-tail, mapping-root, and canonical-JSON chunk nodes in
 bounded bundles. Normal writes use v2 while v1 remains readable. Large JSON
 string tokens are aligned independently before deterministic 48 KiB
@@ -263,7 +263,7 @@ all AI-internal retries for the logical invocation finish. It references:
 A crash may leave prepared snapshots without a terminal outcome. Replay
 classifies those invocations as `unknown`; it does not invent a terminal fact.
 
-Implementation result (2026-08-16): AI exposes a Harness-neutral terminal
+AI exposes a Harness-neutral terminal
 outcome recorder on the existing prepared-request committer. The Provider
 runtime invokes it once, after its internal retry loop reaches a terminal raw
 part. The Harness committer serializes the outcome through the same revision

@@ -76,16 +76,9 @@ AppServer structural Product ports, and an outer launcher may consume only
 serialized Hosting contracts. Python factories, runtime handles, Session
 locators, and AppService objects never cross a process boundary.
 
-### 6. Enter implementation through A0 slices
+### 6. Optional adapters
 
-- A0.1 implements only the standard-library Contract Model and immutable
-  catalog input validation.
-- A0.2 may add catalog/router, exact subject-bound admission-pin verification,
-  idempotent create and injected Session candidate routing, and explicit
-  importer behavior over unrelated fakes.
-- A0.3 may add the canonical live-binding lifecycle and embedded profile.
-- A0.4/A0.5 hosted and launcher adapters remain separately accepted optional
-  edges.
+Hosted and launcher adapters are independently selectable.
 
 No A0 slice activates the PLC9C5 native Worker route. Product/native Worker
 activation remains an independently reviewed Product/Harness decision and all

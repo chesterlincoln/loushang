@@ -31,8 +31,7 @@ The frozen core is governed by these decisions:
 
 ## Rationale
 
-This branch prefers fewer concepts, shorter call chains, less public API, and
-earlier failures over broader abstraction. The package is still allowed to keep
+The public contract keeps the call path small and rejects invalid options early. The core retains
 proven reliability mechanics such as raw parts, bounded queues, retry before
 visible output, cancellation, typed errors, structured output parsing, tool-call
 assembly, usage, trace redaction, and credential-store safety.
@@ -50,10 +49,3 @@ Positive:
 - Provider adapters receive one normalized request object for one selected API.
 - Unsupported explicit options fail before provider calls instead of being
   silently ignored.
-
-Negative:
-
-- Older branch internals and deprecated aliases are intentionally removed.
-- Some process and migration docs become historical and must not be treated as
-  product documentation after the freeze.
-- Users relying on old internal types need to move to the frozen public API.

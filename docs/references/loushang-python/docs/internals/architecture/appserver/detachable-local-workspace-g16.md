@@ -301,8 +301,7 @@ means `stop_requested`, not `cleanup_completed`; attempt that response within
 the write deadline before starting connection teardown. Once stop is admitted,
 a failed response write does not discard the stop request. Its single-flight
 owner is published before the write and cannot await itself through the
-connection that requested it. The CLI must print that distinction. Native
-tests observe actual process exit separately. A normal client detach never
+connection that requested it. The CLI reports acknowledgement separately from actual process exit. A normal client detach never
 invokes that stop callback.
 
 ## Product And Terminal Integration

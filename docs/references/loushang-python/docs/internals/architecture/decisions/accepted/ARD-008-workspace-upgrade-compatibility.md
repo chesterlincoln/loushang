@@ -21,17 +21,7 @@ store fence must never cause fallback to an old writer, including when that
 fence is corrupt or the new store fails to open. Existing permission, corruption,
 concurrency and execution-admission checks remain applicable.
 
-These requirements supersede the 2026-10-01 fresh-only ordinary-startup boundary
-in the [PLC9 historical ledger](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/plugin/plugin-experience-and-plc9-closure-design.md#accepted-pre-b-compatibility-boundary).
-They inherit the [recovery and evolution principle](../../loushang-architecture-principles.md#8-default-for-long-horizon-recovery-and-evolution).
-
-## Options And Decision
-
-| Option | Compatibility | Consequences |
-| --- | --- | --- |
-| Keep fresh-only startup | Existing users lose ordinary startup | Violates WS-COMPAT-001 |
-| Automatically convert every old store during startup | Requires complete settings, Source, desired-state and interrupted-migration recovery | The existing bounded adoption tools do not establish this general conversion contract |
-| Retain the existing fence-aware storage owner for unfenced workspaces | Reuses existing readers, writers, Plugin management and runtime leases | Selected; keeps old state in place and requires continued compatibility maintenance |
+## Decision
 
 Coding selects its existing compatible Session route when an unfenced workspace
 has prior Plugin settings, lifecycle state or Package members. Detection reads

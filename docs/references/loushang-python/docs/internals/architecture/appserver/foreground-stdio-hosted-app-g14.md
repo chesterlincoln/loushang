@@ -227,12 +227,5 @@ Session through its existing lifecycle. G13 records do not replace its
 transcript or replay active work. Model, tool and credential choices remain
 Product settings, never arbitrary remote factory/module names.
 
-Tests inject only model responses and explicitly safe tool behavior at the
-trusted composition seam. A scripted test model is not the installed product
-implementation. An installed-entrypoint smoke test and a real subprocess
-Session test are both required; a fake service echo alone is insufficient.
-
 Harnesstui's existing Hosted Mux profile receives the transport AppClient.
-It does not spawn the server or read Product state. Prove snapshot, streamed
-projection, interaction response and interrupt through that same controller,
-not a second UI-specific wire API.
+It consumes snapshots, streamed projections, interaction responses and interrupts through the same controller. It does not spawn the server or read Product state.

@@ -6,7 +6,7 @@
 
 AppService retains attachment, controller, and execution ownership and consumes a narrow Product readiness and durable-input lookup port. It does not own a second preparation queue.
 
-The project owner accepted the cross-scope #696 boundaries on 2026-10-12:
+Related Resume contracts
 [ARD-004](../decisions/accepted/ARD-004-resume-history-and-current-authority.md),
 [ARD-005](../decisions/accepted/ARD-005-resume-continuation-commit.md), and
 [ARD-006](../decisions/accepted/ARD-006-hosted-resume-readiness-and-admission.md).
@@ -73,7 +73,7 @@ dependencies here.
 The application must install it before exposing clients or starting execution,
 and must never expose a legacy unscoped client to the same untrusted peers.
 
-R2's canonical-name migration on 2026-11-09 retains `AppClientScopeV1` as the
+The public API retains `AppClientScopeV1` as the
 same concrete type as `ScopedAppServicePortV1`; the class declaration and
 runtime name remain legacy for compatibility. `AppServicePortV1` is the
 separate shared Protocol provided by this facade, not a second owner or a

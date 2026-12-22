@@ -368,19 +368,9 @@ deletion of a committed or pinned immutable revision.
 The operation's terminal `rejected`/`cancelled` disposition never reopens; a
 separate `cleanup_retryable` substatus records cleanup progress and repair.
 
-## Exact Entrypoint Gate
+## Entrypoint authorization
 
-The canonical source occurrence inventory is maintained in
-`plugin-lifecycle-plc9-inventory.md` and verified from the Python AST across all
-of `src/loushang`. It has two independent machine-checked blocks:
-
-- an ingress/declaration inventory of 110 exact `(path, qualified scope,
-  lifecycle symbol)` rows and 163 occurrences; and
-- an effect/capability inventory of 141 exact rows and 157 occurrences covering
-  materializer/backend/store/source-resolver/operations construction plus
-  materialize/update/remove/forget/publish/bind/reopen capabilities.
-
-Together the inventories include:
+The same ingress restrictions apply to all entrypoints, including
 
 - Coding and shared CLI queries/commands;
 - RPC Package capabilities and bindings;
@@ -389,15 +379,7 @@ Together the inventories include:
 - startup `PackageSourceResolver` auto-materialization; and
 - direct `PackageMaterializer` sync/check and mutable remove/forget seams.
 
-The scanner counts module/class/function definitions, imports and renamed
-imports, names, attribute access, and exact dynamic strings at the narrowest
-scope. Adding, deleting, renaming, or changing a count requires the same
-reviewed inventory update. Computed reflection, string-built method names, and
-callable laundering are forbidden, not “unseen means allowed.” Static inventory
-does not claim a complete Python call graph: runtime route-conformance and
-negative side-effect tests remain an activation gate.
-
-During implementation every entrypoint submits the unclassified typed request
+Computed reflection, dynamically constructed method names and indirect callable forwarding must not bypass ingress. Every entrypoint submits the unclassified typed request
 to the one ingress authority before side effects. Only independently proved
 `non_plugin` input may reach separately accepted behavior. `plugin_bound` or
 `indeterminate` enters the PLC9B owner or returns the stable classified refusal.

@@ -43,9 +43,7 @@ owner settlement before transport and process survival add new failure domains.
 | `G12-R6-ORDERED-SHUTDOWN` | Close first fences new application and AppService admissions, then closes AppService attachments/Sessions, then shuts down AppHost Runtime, then settles Product-factory construction debt. A later phase never runs while a prerequisite remains unresolved. |
 | `G12-R7-RETRYABLE-CLEANUP` | Construction, request, cancellation and close failures retain exact owner-specific cleanup debt. Close is idempotent and retryable; cancellation joins adopted cleanup before propagation. |
 | `G12-R8-CLIENT-ONLY-PRESENTATION` | Harnesstui consumes only `AppClientV1` and protocol values. AppHost and Coding do not import Harnesstui, and Harnesstui does not import AppHost, AppService, Product or Harness. |
-| `G12-R9-REAL-VERTICAL-CANARY` | An explicit in-process test traverses AppHost routing, Coding foreground binding, AppService, AppClient and Harnesstui controller for mux create, member create/resume, snapshot, turn/event, detach and close. Parser-only or isolated fakes do not satisfy it. |
 | `G12-R10-SCOPE-COMPATIBILITY` | Canonical cwd and user-home create/resume preserve Product, continuity, Session, scope and scope fingerprint. Legacy candidates remain migration-required and are rejected by G12 rather than opened by path. |
-| `G12-R11-BOUNDED-EVIDENCE` | Inventory v5 records every new composition surface, package budgets remain reviewable, and deterministic lifecycle/error tests cover concurrency, cancellation, stale generation and cleanup retry. |
 | `G12-R12-NO-AUTHORITY-EXPANSION` | Passing G12 grants no AppServer listener, local IPC, authentication, daemon continuity, Hosting service control, installed hosted route, default profile/owner change, Current deletion, multi-client takeover, or AppHost crash recovery. |
 
 ## Component And System Boundary

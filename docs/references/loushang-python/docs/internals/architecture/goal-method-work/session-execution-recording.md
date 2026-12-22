@@ -4,27 +4,23 @@
 
 ## 1. 结果与范围
 
-第一切片让现有本地 `CodingGoal` 的多批 Work 使用新记录合同，并可选择将规划、Method 执行的消息交接到原 Transcript 引用机制。关闭执行 owner 后，新进程能够核验这些批次的来源；原命令验证继续使用已有 Work 证据及 Blob。
-
-三种需求不是三套 Goal 引擎，也不要求先建设通用执行模式注册表。先交付同一执行者、同一 Session；新鲜上下文和继承上下文的子 agent 依靠已有 Multiagent 能力，后续单独验证 Goal 接入及持久证据边界。本轮不启用 CodingGoal 的 multiagent，不改变“模型规划仅新建 Session、不得自动续跑”的现有限定。
-
-本轮不裁剪 Work 正文，不迁移 TUI/AppHost 默认入口，不改完整审计、GC、跨用户共享和在线模型预算；不把计算器 profile 扩成任意仓库任务适配器。真实仓库适配后续使用同一共享接缝，不复制本稿的记录实现。
+本地 `CodingGoal` 可以在多批 Work 之间使用同一 Session，并按记录合同将消息引用关联至 Transcript。关闭写入端后，获授权的读取方可以核验来源。委派使用[独立子 Session 的执行合同](delegated-session-execution.md)。
 
 ## 3. 三种需求及正交边界
 
-| 用户需求 | 执行者 / 上下文 | 复用机制 | 现状及本轮范围 |
+| 场景 | 执行者与上下文 | 复用机制 | 约束 |
 | --- | --- | --- | --- |
-| 多批 Work 复用原 Session | 当前执行者 / 原 Session 连续上下文 | 原 GoalController、WorkRuntime、SessionTurnExecutor | 第一切片；串行推进 |
-| 新 Session，类似子 agent | 委派执行者 / 新鲜上下文 | 原 Multiagent + ForkTier.none + CodingSubagentFactory | 底座已有；Goal 接入与交接待后续设计 |
-| 子 agent 复用原 Session 背景 | 委派执行者 / 固定父历史截点 | 原 TranscriptWatermark + ForkTier.all 或 last + 独立子 Session | 底座已有；共享的是历史语义，不是父可写 Session |
+| 多批 Work 复用原 Session | 当前执行者与连续上下文 | GoalController、WorkRuntime、SessionTurnExecutor | 串行推进 |
+| 独立子会话 | 委派执行者与空白上下文 | Multiagent、ForkTier.none | 不继承父历史 |
+| 继承父会话背景 | 委派执行者与固定父历史截点 | TranscriptWatermark、ForkTier.all 或 last | 子会话独立写入 |
 
 历史选择、工作区隔离、记录保留是三个不同问题：继承上下文不授予工具权限，也不自动共享/隔离文件；复用现有 agent type 与 workspace lease 决定文件边界。子 Session 的运行历史与父 Session 分离，但现有临时子 Session 不提供跨进程持久历史保证。`all/last` 还受原过滤和模型继承规则约束，不能承诺原始全部消息或不同模型的缓存前缀。
 
-未来优先由父 Goal 关联父 Work，父 Work 的 Product executor 经原 Multiagent 委派任务，取得结果后再交接业务证据。子 agent 身份使用原 AgentRef/incarnation，不新造另一套树；原完成通知不自动等于 Work 完成或 Goal 验收。子执行如果要成为独立 Work、拥有持久 Transcript 或跨 Session Goal，须再设计身份、来源与保留合同；本稿不以一个 `mode` 参数隐含接受这些能力。
+父 Goal 关联父 Work，Product 通过 Multiagent 委派任务并交接证据。子 Agent 沿用 AgentRef 和 incarnation。子 Agent 的完成通知不等于 Work 完成或 Goal 验收通过。
 
 ## 4. 系统环境与组件协作
 
-下图以 Coding Goal 接入为黑盒，实线为第一切片依赖，虚线为后续委派需求。部署范围为同机、同一 Linux 用户、本地 SDK 进程；冷读在 writer 停止后的独立进程执行。跨进程仅共享原文件，不新增服务或 RPC。
+部署范围为同机、同一 Linux 用户和本地 SDK 进程。冷读由独立进程在写入端停止后执行。虚线表示可选委派。
 
 ```mermaid
 flowchart LR
@@ -33,11 +29,11 @@ flowchart LR
   P -->|执行、记录确认及来源交接| W["HarnessWork Work / Session 集成"]
   P -->|显式方法准备| M["Method"]
   P -->|原会话与存储授权| S["Harness Session / Transcript / Blob"]
-  P -.->|后续：委派与完成通知| A["Harness Multiagent / Coding 子会话工厂"]
+  P -.->|委派与完成通知| A["Harness Multiagent / Coding 子会话工厂"]
   Reader["独立进程：有原存储权限的读取方"] -->|只读追溯| P
 ```
 
-| 已有责任单元 | 本轮变化 | 不承担 |
+| 组件 | 职责 | 不承担 |
 | --- | --- | --- |
 | Coding Goal Product owner | 持有原 reader、期限与 Work 装配；执行静止后关闭 reader；提供窄的冷读装配 | fork、消息队列、来源格式、摘要、通用投影 |
 | Coding 下一工作/验收策略 | 创建标准 executor 时调用共享准备函数；保留规划/验证报告和业务验收 | 新建 Work 引擎、把来源完整判为业务完成 |

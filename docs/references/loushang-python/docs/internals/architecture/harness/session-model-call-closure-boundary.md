@@ -82,11 +82,7 @@ Failure semantics are fixed as follows:
   registration, retry, compaction, side-question, and watcher cleanup before
   reporting completion.
 
-These rules preserve the existing transition evidence in
-`tests/harness/runtime/test_transition.py::test_transition_host_does_not_publish_session_after_dispose_failure`
-and
-`tests/harness/runtime/test_session_operations.py::test_session_operation_reports_after_commit_without_rolling_back`.
-They do not require a cross-Store transaction or rollback of an object after
+Session transitions do not require a cross-Store transaction or rollback of an object after
 its irreversible disposal has started.
 
 Only the current Session may create a Model Input committer. The committer must
@@ -154,14 +150,11 @@ The following are invalid and fail closed:
 - continuing transport after required durable commit failure, cancellation, or
   an unknown commit outcome that cannot be reconciled.
 
-The current awaited event path is retained as the Tool-result ordering seam:
-`tests/coding/test_agent_session_retry.py::test_agent_session_retry_preserves_queued_messages_until_retry_continues`
-characterizes continuation ordering, while PR8 adds an explicit
-Tool-result-commit failure regression before changing production wiring.
+The awaited event path preserves Tool-result ordering through retries.
 
 ## Compaction Lineage
 
-PR8 adds a new compaction lineage payload version rather than rewriting old
+A versioned compaction lineage payload preserves old
 records. The new payload references the Model Input snapshot IDs for every
 summary request used to produce the checkpoint or branch summary. Split-turn
 compaction retains both ordered snapshot IDs.
@@ -184,7 +177,7 @@ legacy Session.
 - Side questions and summary calls that race a main-turn transcript mutation
   fail closed and may be retried from a new source revision.
 - An unknown Store outcome is reconciled only through the existing operation
-  identity and authoritative reload behavior. PR8 does not add a second WAL.
+  identity and authoritative reload behavior. This contract does not add a second WAL.
 - Provider retries may append more than one prepared snapshot for one logical
   invocation. Product retries always start a new logical invocation.
 - Shutdown cancels new sampling, waits for owned commit/transport tasks to
@@ -223,8 +216,7 @@ legacy Session.
   Projector;
 - no generic distributed transaction or cross-Store rollback;
 - no persistence of provider credentials or arbitrary runtime objects;
-- no forced migration of v1 compaction records; and
-- no PR9 explain/diff/DOT or multi-Product aggregation work.
+- no forced migration of v1 compaction records.
 
 ## Bound Product Profile Retirement (A176)
 
@@ -264,6 +256,4 @@ The actual RegistrationLease, OwnerPublication, published-composition cleanup,
 Graph and Sandbox owners are reused. One readonly base-evidence role contains
 only management-lease presence and close. Deferred-slot typing erases its
 candidate parameter locally only for `close`; no candidate is read, written,
-activated or newly admitted. Coding's BaseAssembly `close` implementation remains
-an existing dependency and is not credited as migrated by A176. The broader
-P1–P4 convergence and its remaining domain/owner boundaries stay open.
+activated or newly admitted. Coding retains its BaseAssembly `close` implementation.

@@ -148,6 +148,4 @@ Costs:
 
 - Fact and FactBatch JSON formats advance to v2;
 - all Fact producers and source bindings must provide schema identity;
-- SQLite v2 development stores containing Fact v1 payloads are recreated rather
-  than migrated;
 - partial source snapshots remain unsupported.

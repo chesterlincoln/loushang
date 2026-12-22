@@ -100,7 +100,7 @@ Display preferences remain localStorage. Open-window selection and drafts stay
 local; persisted last-visited session is only a recovery default. This is a
 single-user operator profile, not a newly implemented account system.
 
-## Listener ownership (2026-11-11)
+## Listener ownership
 
 `gui/web` owns HTTP parsing, limits, origin checks, static assets, listener startup,
 endpoint discovery and lifetime. It is Rust code and runs without a desktop window.

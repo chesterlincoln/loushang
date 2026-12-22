@@ -33,7 +33,7 @@ Neutral Harness core packages must not import:
 - `loushang.ppt`
 - `loushang.cowork`
 - `loushang.method`
-- `loushang.work`
+- `loushang.harnesswork` and its `loushang.work` compatibility facade
 - `loushang.tui`
 
 Agent/AI integration packages may import stable public `loushang.agent` and

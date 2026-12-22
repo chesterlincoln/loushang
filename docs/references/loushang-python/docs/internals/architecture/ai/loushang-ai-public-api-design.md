@@ -5,8 +5,7 @@
 ## Design Goal
 
 The package exposes the smallest stable surface required to call one concrete
-model. Product orchestration, account lifecycle, session state, quota control,
-and endpoint selection stay outside the package.
+model. Model invocation uses the endpoint and credentials selected before the call. Product orchestration, Session state and quota control are outside the invocation layer. See [authentication](../../../auth/oauth.md) for the credential lifecycle.
 
 The stable call path is:
 

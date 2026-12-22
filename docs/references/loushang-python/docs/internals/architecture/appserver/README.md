@@ -2,7 +2,7 @@
 
 > Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/appserver/README.md)
 
-## First-message model selection (2026-11-17)
+## First-message model selection
 
 The managed connection's read-only `workspace/models` operation
 returns the existing `sessionModels` value for a registered Workspace path or
@@ -16,7 +16,7 @@ controls, and then submits.
 
 ## Service Port Names And Legacy Compatibility
 
-Canonical source names adopted in the R2 implementation on 2026-11-09:
+Canonical names and compatibility aliases
 
 | Legacy public type | Canonical import name | Kind |
 | --- | --- | --- |
@@ -62,7 +62,7 @@ exchange. HarnessGUI retries the original exchange within the same startup
 budget before acquiring attachment authority. The original exchange keeps
 the two-field model result and model-only selection behavior.
 
-The reviewed decision keeps level resolution in Coding and uses the
+The protocol keeps level resolution in Coding and uses the
 existing model selection authority, with an explicit opt-in to protect
 strict legacy decoders.
 
@@ -93,7 +93,7 @@ with the original first message.
 
 AppServer retains client framing and transport. Product readiness projections preserve old Ack completion timing and negotiate supported continuation behavior.
 
-The project owner accepted the cross-scope #696 boundaries on 2026-10-12:
+Related Resume contracts
 [ARD-004](../decisions/accepted/ARD-004-resume-history-and-current-authority.md),
 [ARD-005](../decisions/accepted/ARD-005-resume-continuation-commit.md), and
 [ARD-006](../decisions/accepted/ARD-006-hosted-resume-readiness-and-admission.md).

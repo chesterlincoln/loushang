@@ -16,25 +16,7 @@ isolation, messaging, authority, execution attachment, and real-time facts.
 It does not know a Method plan, a Work run, an acceptance rule, or a Product
 artifact.
 
-The scheduling layer is owned by `loushang.work` and, eventually,
-`loushang.method`. It selects agent types, dependencies, retry policy,
-checkpoints, durable execution, workspace policy, and acceptance rules.
-
-```text
-Coding / PPT / Design / Research
-        | product types, tools, and presentation
-        v
-Method (optional) -> Work scheduler
-                         | durable operations and event log
-                         v
-                 harness.multiagent
-                         | cooperation control plane
-                         v
-       runner / HostRuntime / queue / approval / transcript / workspace
-```
-
-Dependencies point down. In particular, `harness.multiagent` must not import
-`work`, `method`, a Product package, or `harnesstui`.
+The Product chooses the task policy and acceptance criteria. It may bind a Method plan to durable Work through [HarnessWork](../../harnesswork/README.md). The technical runtime coordinates live agents and depends on neither Method nor Work.
 
 ## Technical Runtime
 
@@ -71,11 +53,6 @@ mandatory files. `AgentInputFacade` lives in the thin session adapter because
 it wraps an already-existing Product queue; it is not a second queue.
 `SubagentRunHandle` is the one intentional async support file because task
 ownership and cancellation races require an independent test boundary.
-
-Delivery is incremental: `types.py`, `registry.py`, and the pure lifecycle
-portion of `control.py` land first.  `context.py` and live run ownership are
-connected only after incarnation- and round-safe transitions are covered by
-tests.  This staging does not add another architectural layer.
 
 ### Execution And Workspace
 
@@ -124,7 +101,7 @@ phase-one public interface. A remote client alone does not justify it. Harness
 extracts the smallest proven internal port only when at least two physical
 backends must participate transparently in the same logical tree or share
 attach, lease, fencing, checkpoint, orphan and recovery semantics. Host
-infrastructure supplies those physical backends. `loushang.work` does not
+infrastructure supplies those physical backends. `loushang.harnesswork` does not
 implement the port: Work owns accepted business lifecycle and durable facts;
 a Product `WorkDomainExecutor` maps business steps to Harness execution and
 maps execution facts back to `WorkEvent` values.
@@ -411,29 +388,9 @@ A Product may later expose safe wrappers such as `compare_artifact_revisions`
 or `apply_change_set`; the latter always uses product-specific conflict and
 approval semantics. Git merge is not a generic multi-agent tool.
 
-## Scheduling Layer
+## Durable facts
 
-`loushang.work` owns durable multi-agent scheduling. It records the authority
-for long-running work rather than making a TUI task table or a live control
-tree pretend to be durable.
-
-```text
-agent_requested
-workspace_acquired
-agent_started
-agent_progressed
-agent_checkpointed
-agent_waiting_for_approval
-agent_completed | agent_failed
-agent_retry_scheduled | agent_orphaned
-workspace_retained | workspace_released
-```
-
-The scheduler can drive fan-out/fan-in, pipelines, independent review,
-adversarial review, specialist routing, hierarchical aggregation, and durable
-monitoring. `MethodPlan` may eventually compile into these operations, but is
-not required for a Product or a user-directed coordinator to use the technical
-runtime today.
+The Product maps execution facts to Work events where durable tracking is needed. A live agent tree or terminal task list cannot substitute for the Work log. See [delegated execution](../../goal-method-work/delegated-session-execution.md).
 
 ## Presentation
 

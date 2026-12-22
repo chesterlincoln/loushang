@@ -481,8 +481,7 @@ may narrow it. Approval may select a grant within the applicable ceiling. No
 decision may widen it beyond managed, Product, parent-delegated, or executor
 constraints.
 
-Implementation checkpoint (2026-07-27): the first enforcement-facing slice is
-implemented as `harness.authorization.EffectiveExecutionProfile`. It carries
+`harness.authorization.EffectiveExecutionProfile` carries
 the currently enforceable filesystem roots and network authority, intersects a
 requested profile with its ceiling, adapts current Policy/Approval decisions,
 and projects into `SandboxScopeRequest`. Secret filtering, privilege and
@@ -1240,7 +1239,7 @@ owned by Policy, not by the presenter or approval broker. This revises local
 interaction and classification only; it does not select a new sandbox mode or
 replay persisted approval receipts as authority.
 
-#### Full Access execution selection (2026-10-18)
+#### Full Access execution selection
 
 Accepted contract: a root Coding session's Full Access selection applies to
 filesystem tools, shell commands and hosted process starts immediately, without

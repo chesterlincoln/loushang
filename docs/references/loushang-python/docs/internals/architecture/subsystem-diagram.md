@@ -24,19 +24,23 @@ flowchart TD
     HTUI["loushang.harnesstui\nconversation UI composition"]
     TUI["loushang.tui\nterminal substrate"]
     HWORK["loushang.harnesswork\ndurable Work facts"]
-    WORK["loushang.work\ncompatibility/integration"]
+    WORK["loushang.work\ncompatibility only"]
     METHOD["loushang.method\nwork contract and plans"]
     CHANNEL["loushang.channel\nboundary values and delivery"]
     ONTOLOGY["loushang.ontology\nsemantic facts and projections"]
     FOUNDATION["loushang.foundation\nstrict values and observability"]
     HOSTING["loushang.hosting\ndefault-dark local child mechanism"]
-    APPHOST["loushang.apphost\nA0.4 default-dark runtime"]
-    APPSERVER["loushang.appserver\nstructural ports only"]
+    APPHOST["loushang.apphost\ncomposition and lifetime"]
+    APPSERVER["loushang.appserver\nprotocol and transport"]
+    APPSERVICE["loushang.appservice\nhosted Session and MuxSpace"]
 
     CODING -->|composes| HARNESS
     HARNESS -->|executes one prepared run through| AGENT
     AGENT -->|streams through| AI
-    APPHOST -.->|optional hosted wiring| APPSERVER
+    CODING -->|explicit hosted composition| APPHOST
+    APPHOST -.->|hosted application lifecycle| APPSERVICE
+    APPHOST -.->|optional connection adapters| APPSERVER
+    APPSERVICE -->|implements service ports defined by| APPSERVER
 
     CODING -->|binds conversation UI| HTUI
     HTUI -->|uses terminal primitives| TUI
@@ -66,6 +70,8 @@ flowchart TD
     TUI["TUI"]
     HOSTING["Hosting"]
     APPHOST["AppHost"]
+    APPSERVER["AppServer"]
+    APPSERVICE["AppService"]
     OTHER["Channel / Method / HarnessWork / Ontology / ..."]
 
     LSP["coding.lsp"]
@@ -79,6 +85,8 @@ flowchart TD
     LOUSHANG --> TUI
     LOUSHANG --> HOSTING
     LOUSHANG --> APPHOST
+    LOUSHANG --> APPSERVER
+    LOUSHANG --> APPSERVICE
     LOUSHANG --> OTHER
 
     CODING --> LSP
@@ -99,18 +107,8 @@ HarnessWork -> Harness
 Work compatibility -> HarnessWork
 Ontology -> Foundation
 Harness -> Hosting
-AppHost A0.1 -> Python standard library only
+AppHost core -> standard library and injected ports
+AppService -> AppServer contracts
 ```
 
-This is a descriptive projection of policy, not its normative source or an
-exhaustive allowlist. Exact forbidden and exception edges are executable under
-`tests/architecture/` and explained by canonical scope boundaries.
-
-Future Product scopes such as Design, Research, PPT, or Cowork remain peers of
-Coding when accepted and implemented. They are not children of Agent, Work, or
-Method merely because they consume those capabilities.
-
-The accepted Target allows future AppHost runtime/profile components to depend
-on AppHost contracts and injected Product ports. Optional hosted and launcher
-adapters may depend on AppServer and Hosting respectively; those optional
-edges are not AppHost core dependencies and are not implemented by A0.1.
+Optional AppHost adapters compose services and transport. The core remains independent of concrete Products, Hosting and UI frameworks. See [AppHost](apphost/README.md), [AppServer](appserver/README.md) and [AppService](appservice/README.md).
