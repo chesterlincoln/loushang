@@ -4,9 +4,9 @@
 
 ## 背景
 
-`loushang-coding` 需要支持扩展侧提供商注册，同时重用 `loushang-ai` 作为权威 AI 基础层。
+`loushang-coding` 需要允许扩展注册提供商，并继续以 `loushang-ai` 作为 AI 能力的权威实现。
 
-`loushang-ai` 已经有一个结构化的 provider/model 配置系统：
+`loushang-ai` 已支持结构化的提供商和模型配置。
 
 - `Provider`
 - `Endpoint`
@@ -84,4 +84,4 @@ Provider/model 配置不应该成为模型注册表，流式输出传输和登�
 - `loushang-ai` 仍然独立有用，并且比引用实现的提供商配置更具表现力。
 - Extension 提供商诏令仍然是可能的，但是他们的模式跟随 loushang，而不是引用实现。
 - Provider/model，API 流提供商和 OAuth 提供商职责保持隔离。
-- 未来提供商的工作应该参照这个边界来评价，然后在核心扩展 APIs 中加入更多的引用型字段。
+- 后续扩展提供商能力时，应先按上述职责边界评估，再决定是否需要在核心扩展 API 中增加参照实现风格的字段。

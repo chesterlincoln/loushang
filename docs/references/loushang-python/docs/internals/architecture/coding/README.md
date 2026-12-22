@@ -4,13 +4,13 @@
 
 ## 会话恢复契约
 
-Coding 拥有历史意图，Product 兼容性，现执行准入和同-ID 继续执行。绑定和资源证据使用原来的 Transcript 提交负责方。
+Coding 负责解释历史意图、判断 Product 兼容性、决定当前执行能否准入，以及在原 ID 下继续执行。绑定和资源证据由原有的 Transcript 提交组件处理。
 
-[ARD-004](../decisions/accepted/ARD-004-resume-history-and-current-authority.md)，[ARD-005](../decisions/accepted/ARD-005-resume-continuation-commit.md) 和 [ARD-006](../decisions/accepted/ARD-006-hosted-resume-readiness-and-admission.md) 中定义了交叉作用域恢复契约。该设计获接受并不意味着可写版本已具备发布条件或性能已达标。
+跨模块恢复契约见 [ARD-004](../decisions/accepted/ARD-004-resume-history-and-current-authority.md)、[ARD-005](../decisions/accepted/ARD-005-resume-continuation-commit.md) 和 [ARD-006](../decisions/accepted/ARD-006-hosted-resume-readiness-and-admission.md)。接受这些契约并不表示可写版本已满足发布条件或性能要求。
 
 ## 适用范围
 
-[Goal 执行上下文与 Work 来源记录](../goal-method-work/session-execution-recording.md)。重新使用现有的 Session、Work 和多剂边界；它的第一个切片只连接本地的 Coding Goal 到共享的记录和 Transcript 来源。它不启用子进程执行或变更普通 CLI/TUI 默认值。
+[Goal 执行上下文与 Work 来源记录](../goal-method-work/session-execution-recording.md)。它复用现有 Session、Work 和 Multiagent 的职责边界。首阶段只把本地 Coding Goal 接入共享记录机制和 Transcript 数据源，不启用子任务执行，也不改变常规 CLI 和 TUI 的默认行为。
 
 [共享子项 Session 装配](../harness/multiagent/child-session-composition.md) 将子项的创建，圆形改造和清理移动到 Harness。Coding 保留角色，model/tool 选择，沙箱配置及其当前的非持久化子项策略；现有 Coding 工厂入口代表参加该机制的代表。
 
@@ -49,7 +49,7 @@ Coding 仍为薄而真实的 Product，而非空的外观接口。它保留领�
 - `coding.lsp` 和 `coding.arch` 可能依赖于 Coding 选择的狭义 Harness 工作区，进程托管，工具装配和生命周期契约。
 - Harness 既不导入 Coding 能力。
 - `coding.arch` 仍然可用，没有 LSP。
-- 可选语义依赖是使用方由 Arch 拥有，作为有类型的 `coding.lsp(semantic)` 面注入；子项既不发现对等的运行时，也不拥有对方的生命周期。
+- 可选语义依赖是使用方由 Arch 拥有，作为带类型的 `coding.lsp(semantic)` 面注入；子项既不发现对等的运行时，也不拥有对方的生命周期。
 - 任何新的同级模块依赖都需要这个父级关系图，既包括子项边界，也包括一个架构测试到变更。
 
 ## 现有产品装配
@@ -88,4 +88,4 @@ flowchart TD
 4. LSP 和 Arch 是可选的 Coding 能力，而不是强制的 Agent/AI 依赖。
 5. 轻量级 Session 轮次不需要 Method，Work 或 Channel。
 6. 持久化 Work 事实不崩溃为 Session 会话记录或模型待办事宜状态。
-7. 最终 Product UI 仍与终端原始体和与 Product 无关 HarnessTUI 相互作用分离。
+7. 最终 Product UI 仍与终端原语和与 Product 无关 HarnessTUI 相互作用分离。

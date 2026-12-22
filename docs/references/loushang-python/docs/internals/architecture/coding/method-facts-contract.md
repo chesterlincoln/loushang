@@ -4,9 +4,9 @@
 
 ## 适用范围
 
-Method 事实是 `MethodProjector` 发出的元数据结构，因此一个准备的 Coding 轮次及其工作日志可以保留方法，计划和步骤标识，而不重新分解方法资产。
+Method 事实是 `MethodProjector` 输出的结构化元数据。准备好的编程轮次及其工作日志据此保留方法、计划和步骤的标识，无须重新解析方法资源。
 
-事实流程为：
+事实的传递路径如下。
 
 ```text
 MethodProjector

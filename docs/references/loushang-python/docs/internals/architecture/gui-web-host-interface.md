@@ -2,11 +2,11 @@
 
 > Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/gui-web-host-interface.md) · [译前摘编](https://github.com/chesterlincoln/loushang/blob/56a962d392b1cec9377d11419e1b65ee030e8490/docs/references/loushang-python/docs/internals/architecture/gui-web-host-interface.md)（机器辅助翻译）
 
-Tauri 在进程中发送本地请求。独立的 Rust Web 监听器在回转时接受浏览器请求。两者都使用 `gui/app-client` 打开现有的认证的 AppServer 连接。AppHost 拥有 Workspace 路径，Mux 供给和 Session 执行。宿主起止属于独立服务管理器起止。
+Tauri 在进程内分发本地请求。独立的 Rust Web 监听器只在回环地址接收浏览器请求。两者都通过 `gui/app-client` 建立现有的 AppServer 认证连接。AppHost 管理 Workspace 路径、Mux 创建与配置以及 Session 执行。宿主的启动和停止由独立的服务管理器负责。
 
 ## 托盘集成契约
 
-TypeScript 条目：`sharedSettings<T>(request)` 从 `gui/src/client/hostApi.ts`。原生条目: `invoke("client_settings", { request })`。Rust 负责方: `gui/src-tauri/src/client_settings.rs`；它对本地目标使用共享的 Rust AppServer 客户端。无结果包括提供商凭据。本地网络访问不需要登录令牌。
+TypeScript 入口为 `gui/src/client/hostApi.ts` 中的 `sharedSettings<T>(request)`，原生入口为 `invoke("client_settings", { request })`。Rust 实现位于 `gui/src-tauri/src/client_settings.rs`，访问本地目标时复用共享的 Rust AppServer 客户端。所有返回结果都不得包含提供商凭据。本地 Web 访问无须登录令牌。
 
 ### 列出已保存的连接
 
@@ -18,11 +18,11 @@ TypeScript 条目：`sharedSettings<T>(request)` 从 `gui/src/client/hostApi.ts`
 {"selectedId":"local","connections":[{"id":"local","name":"Local","kind":"local","selected":true,"webUrl":"http://127.0.0.1:1422"},{"id":"office","name":"Office","kind":"remote","selected":false,"webUrl":"https://host.example"}]}
 ```
 
-`local` 是预留的。它总是代表这个机器。列表不会启动宿主或适配器。配置的动态本地端口可以拥有 `webUrl: null`，直到适配器启动发布 `state/web/endpoint.json`。托盘代码应当将本地显示名称本地化。
+`local` 为保留值，始终表示本机。列举连接不会启动宿主或适配器。配置为动态分配的本地端口可以先使用 `webUrl: null`，直至适配器启动并发布 `state/web/endpoint.json`。托盘应按当前语言显示本地连接名称。
 
 ### 选择连接
 
-请求: `{"operation":"connections/select","connectionId":"office"}`。返回更新的列表。只选择 `connections.json` 中存在的条目；它不停止上一个宿主或启动选中的宿主。在选择之后再创建 UI 客户端；不重用绑在上一个连接上的客户端。
+请求为 `{"operation":"connections/select","connectionId":"office"}`，返回更新后的列表。只能选择 `connections.json` 中已有的条目。选择操作不会停止原宿主，也不会启动新选中的宿主。选定连接后应重新创建 UI 客户端，不得复用绑定到上一条连接的客户端。
 
 ### 查询或管理未选中的指定宿主
 

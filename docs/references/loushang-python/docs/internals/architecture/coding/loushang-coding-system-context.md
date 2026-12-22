@@ -6,13 +6,13 @@
 
 ## 适用范围
 
-本文档将 `loushang.coding` 视为黑盒 Product，并描述了其直接角色，邻接架构作用域，信息流，信任边界和物理载体。Coding 内部和子项能力组件被刻意推迟到自己的文件。
+本文将 `loushang.coding` 视为黑盒 Product，描述与其直接交互的参与者、相邻架构范围、信息流、信任边界及物理载体。Coding 的内部结构和各项子能力由相应组件的文档说明。
 
 ## 定位
 
-Coding 是安装的 Product 装配根。它拥有 Coding 特有意图，提示词，策略选择，工具，能力选择，兼容性投影和最终 CLI/UI 装配。
+Coding 是已安装 Product 的装配根。它负责处理编程场景特有的意图、提示词、策略选择、工具、能力选择、兼容性投影，以及 CLI 和 UI 的最终装配。
 
-Coding 从 Harness，Agent，AI，HarnessTUI，TUI，Method，HarnessWork 和 Channel 中消耗了可重复使用的契约。可再利用的机制保留其较低的负责方；Coding 没有重新执行它们，以方便 Product。
+Coding 使用 Harness、Agent、AI、HarnessTUI、TUI、Method、HarnessWork 和 Channel 提供的可复用契约。通用机制仍由原有下层组件负责，Coding 不为方便产品接入而重新实现这些机制。
 
 ## 逻辑系统上下文
 
