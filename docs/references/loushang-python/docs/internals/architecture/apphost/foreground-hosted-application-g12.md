@@ -30,11 +30,11 @@ default Coding CLI / TUI / SDK -> unchanged Current path
 | `G12-R3-APPHOST-ROUTING` | AppService 的 Coding 解析器映射 create/resume 到 AppHost create/resume。后向兼容的 AppHost 创建请求将可选请求的连续性和发现作用域带入规范创建-if-缺席的意向，路由器在 Product 工厂副作用之前同时验证。解析器收到一个规范无路径的 Session identity/catalog 端口，从未获得 cwd/home 路径，从未打开一个定位器，并拒绝模棱两可或错配的标识。|
 | `G12-R4-FOREGROUND-PRODUCT` | Coding 的 G12 Product 工厂从最终打开的 AppHost 候选项中创建了一个独立拥有的前身托管会话绑定。它既不选择也不使用导入 Hosting，也不重复使用 G9/G10 Worker 金丝雀负责方。|
 | `G12-R5-LEASE-OWNERSHIP` | AppService 拥有一个托管会话包装器；包装器拥有一个 AppHost 配置租约，并关闭了 AppHost Session 绑定的准确位置。借用的 Product 端口从未超过 AppHost 获得过决定权的接近。|
-| `G12-R6-ORDERED-SHUTDOWN` | 关闭时先禁止应用和 AppService 接受新操作，然后依次关闭 AppService 的附着和 Session、关闭 AppHost Runtime、清理 Product 工厂构造期间遗留的资源。前置事项未解决时，绝不进入下一阶段。 |
+| `G12-R6-ORDERED-SHUTDOWN` | 关闭时先禁止应用和 AppService 接受新操作，然后依次关闭 AppService 的附着和 Session、关闭 AppHost Runtime、清理 Product 工厂构造期间遗留的资源。前置事项未解决时，绝不进入下一阶段。|
 | `G12-R7-RETRYABLE-CLEANUP` | 架构，请求，取消和关闭的失败保留了确切的负责方——特定的待清理事项。关闭为幂等的可重试；取消在传播前加入被采用的清理。|
 | `G12-R8-CLIENT-ONLY-PRESENTATION` | Harnesstui 只消耗 `AppClientV1` 和协议值。AppHost 和 Coding 不导入 Harnesstui，Harnesstui 不导入 AppHost，AppService，Product 或 Harness。|
 | `G12-R10-SCOPE-COMPATIBILITY` | 规范 cwd 和用户家 create/resume 保存 Product，连续性，Session，作用域和作用域指纹。旧版候选项仍然是迁移需要，被 G12 拒绝，而不是路径打开。|
-| `G12-R12-NO-AUTHORITY-EXPANSION` | 通过 G12 并不意味着支持 AppServer 监听、本地 IPC、认证、守护进程连续性、Hosting 服务控制、已安装的托管路由、修改默认配置或负责方、删除 Current、多客户端接管或 AppHost 崩溃恢复。 |
+| `G12-R12-NO-AUTHORITY-EXPANSION` | 通过 G12 并不意味着支持 AppServer 监听、本地 IPC、认证、守护进程连续性、Hosting 服务控制、已安装的托管路由、修改默认配置或负责方、删除 Current、多客户端接管或 AppHost 崩溃恢复。|
 
 ## 组件和系统边界
 
@@ -43,7 +43,7 @@ default Coding CLI / TUI / SDK -> unchanged Current path
 | `loushang.apphost.application` | 选项进程本地 service/runtime 装配，应用程序准入隔离标记，密报和依赖顺序 | App 协议行为，Product 构造策略，传输，监听器，OS 进程或呈现 |
 | AppHost 核心 | 目录，路由，规范实时 Product 绑定，配置租约和运行时关闭 | AppService 语义，Product 内部，Session 存储根目录或 UI |
 | `loushang.appservice` | 命名为 mux，逻辑附着，托管会话职责归属和边框交付 | AppHost 路由、Product 选择、传输或进程生命周期 |
-| `loushang.coding.hosted.application` | 明确前台 Product registration/factory，AppHost - 后置解析器，规范作用域映射和 Coding 绑定校验 | mux 策略，通用 AppHost 核心，Harnesstui 状态，传输或 Hosting |
+| `loushang.coding.hosted.application` | 在前台显式注册 Product 及其工厂、由 AppHost 支持的解析器、规范作用域映射和 Coding 绑定校验 | mux 策略、通用 AppHost 核心、Harnesstui 状态、传输或 Hosting |
 | `loushang.coding.appservice_adapter` | 产品特有 Session 控制/投影适配器 | AppHost 路由，穆克斯注册表或进程生命周期键 |
 | `loushang.harnesstui.mux` | 客户端托管呈现和附着控制器 | 服务构造，Product/session 职责归属或 AppHost 关闭 |
 

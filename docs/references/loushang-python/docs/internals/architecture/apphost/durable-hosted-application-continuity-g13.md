@@ -38,7 +38,7 @@ G13 是真实背景部署被接受之前所需的连续性内核。它证明了�
 | `G13-R9-MULTI-RECORD-ISOLATION` | 一个存储根目录可能包含数个独立的按键应用程序记录，但每个运行时会打开一个键，并完全承认一个 Product ID。没有引入全球实时应用程序管理器，跨产品 MuxSpace 或默认 Product 回退。|
 | `G13-R10-ORDERED-SETTLEMENT` | 关闭隔离标记 application/AppService 准入，关闭实时服务 → AppHost → Product 负责方使用 G12 命令，然后释放连续性租约，同时保留记录重新开始。明确停用是一个单独的操作，它结算活负责方，比较和-wap 删除记录，然后释放租约。失败的先决条件保留了确切的债务；第二个应用程序实例无法提前获取键。|
 | `G13-R11-BOUNDED-PRIVATE-STORAGE` | 具体 JSON 存储得到一个精确的根目录，创建私有状态交付物，使用边界严格的解码和原子替换，fsyncs 提交内容，只暴露安全错误码，并且从未解决 cwd，home 或环境本身。腐败或不相容的记录失败时拒绝操作，并且不是隐含的覆写。|
-| `G13-R12-NO-AUTHORITY-EXPANSION` | 通过 G13 并不意味着支持 AppServer 连接、监听或 IPC、网络认证、Hosting 进程或服务控制、脱离运行的 OS 进程、已安装的托管路由、修改默认配置或负责方、删除 Current、多客户端接管、崩溃后恢复进行中的 Turn，或机器重启后仍可用。 |
+| `G13-R12-NO-AUTHORITY-EXPANSION` | 通过 G13 并不意味着支持 AppServer 连接、监听或 IPC、网络认证、Hosting 进程或服务控制、脱离运行的 OS 进程、已安装的托管路由、修改默认配置或负责方、删除 Current、多客户端接管、崩溃后恢复进行中的 Turn，或机器重启后仍可用。|
 
 ## 系统与组件边界
 
@@ -54,7 +54,7 @@ G13 是真实背景部署被接受之前所需的连续性内核。它证明了�
 
 A179 将 Product 目录准备和应用程序恢复尝试保留在原实例上作为两个资源作用域。私有可选 `apphost.integrations._continuity_preparation` 执行准备作用域；其加号为负责方实例，`continuity` 则不导入。实际 Runtime，内尝试和共享的固定 open/close 控制仍保留在 `continuity` 中。Product 配置保留精确的请求准入，工作区就绪状态资格和 registration/resolver 构造。核心 `_ownership` 原始结算完成失败的建造；可选调用方明确提供原失败第一次借用任务加入。核心保留其标准库仅依赖边界，具体尝试均保留其原有的十四槽位和公开签名。现有的 application/continuity 模块预算和核心依赖边界保持不变。原有的私有核心 void-join 循环现在使用原始的 Foundation 取消直接通过共享关闭来保留原始。
 
-持久化目录是理想记录的目录，而不是服务定位器或活应用程序注册表. “几个应用程序”是指一个被接纳的根目录下的几个孤立的持久化键。它不是指一个 AppService 坐标多个产品或一个进程 - Global 管理器拥有每个活应用程序。
+持久化目录保存期望状态记录，不承担服务定位或活动应用注册的职责。“多个应用”指同一个已获准的根目录下有多个相互隔离的持久化键，并不意味着同一个 AppService 协调多个 Product，或由进程级全局管理器接管所有活动应用。
 
 ## 依赖方向
 
@@ -73,7 +73,7 @@ Hosting -/-> appservice / appserver / apphost / Product / UI
 AppServer -/-> appservice.continuity / AppHost / Hosting / Product / UI
 ```
 
-具体 JSON 适配器属于语义记录旁，因为它是唯一能理解模式的组件。接收装配外侧的根目录；它不创建导入 PlatformPaths 或创建新的 Global 状态策略。它使用标准库的 JSON 解码器，并带有精确的重复键钩子，因此 G13 不创建新的 AppService - 对 Foundation 依赖，仅用于编码方便。
+只有具体的 JSON 适配器理解这份模式，因此它与语义记录放在一起。适配器从外层装配取得已获准的确切根目录，不导入 PlatformPaths，也不新设全局状态策略。它使用标准库 JSON 解码器，通过钩子精确检查重复键。G13 无须为方便编码而增加从 AppService 到 Foundation 的依赖。
 
 ## 标识与持久化记录
 
@@ -192,7 +192,7 @@ explicit application retirement
 
 | 威胁 | 控制 |
 | --- | --- |
-| 持续记录激活托管模式 | 准确 G13 激活和调用方 -- -- 提供 key/store 应用程序；记录为惰性事实 |
+| 持久化记录会激活托管模式 | 必须显式激活 G13，并由调用方提供应用键和存储。记录本身只描述事实。 |
 | 2个进程变更一个应用程序 | 生命周期 OS 锁加 application/epoch/revision 围栏 |
 | 过期 Product 代次已复活 | 代次不包括在记录中；当前 AppHost 准入和规范恢复重运行 |
 | 部分恢复发布短线的 munx | 全水或无水的私有补液和逆清理 |

@@ -21,7 +21,7 @@ GUI 将模型选择保存在未发送的草稿中。提交时，先绑定到已�
 | `ExecutionClientV1` | `ExecutionPortV1` | 可选执行协议 |
 | `ResumeInputLookupClientV1` | `ResumeInputLookupPortV1` | 可选恢复查找协议 |
 | `ManagedMuxCreationClientV1` | `ManagedMuxCreationPortV1` | 可选创建协议 |
-| `ManagedMuxCloseClientV1` | `ManagedMuxClosePortV1` | 可选 close/result - 读协议 |
+| `ManagedMuxCloseClientV1` | `ManagedMuxClosePortV1` | 可选的关闭与结果读取协议 |
 | `appservice.client_scope.AppClientScopeV1` | `appservice.client_scope.ScopedAppServicePortV1` | 具体的应用程序创建决定权外观接口 |
 
 每个规范名称都是对它现有的模块中原类型对象的指派。旧的导入，运行时名称，协议成员和精确模型的检查仍然兼容。共享的协议没有控制器或生命周期状态；的外观接口执行，同时保留原有的控制器成员关系和交付围栏。AppService 仍然拥有语义操作；AppServer 仍然拥有这些协议声明。没有作用域是拆分。

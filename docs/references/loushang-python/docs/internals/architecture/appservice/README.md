@@ -59,7 +59,7 @@ AppService 调用 Product 只通过 `HostedSessionResolverV1` 和它归还的拥
 
 G12 不将生命周期决定权移动到 AppService。可选外置 `apphost.application` 负责方隔离标记并在 AppHost 前关闭此服务，而 AppService 继续只知道其注入的与 Product 无关解析器。
 
-G13.1 - G13.2 执行公认的严格的 record/store，可选的持久化 AppService 变更和全或无的恢复。AppService 从未发现过路径或 acquires/releases 它的租约。已执行的可选 `apphost.continuity` 负责方持有租约至 G12 收尾；Product/Harness 仍为规范 Session 恢复的权威。
+G13.1 至 G13.2 实现已接受的严格记录与存储契约、可选的 AppService 持久化变更和全有或全无的恢复。AppService 不自行发现路径，也不获取或释放租约。已实现的可选组件 `apphost.continuity` 持有租约直至 G12 收尾结束。规范 Session 的恢复仍由 Product 和 Harness 负责。
 
 ## 范围之外
 

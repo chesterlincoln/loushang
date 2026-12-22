@@ -108,7 +108,7 @@ EOF 在此配置中为终端，包括提示词期间的 EOF。调试一个 mux �
 
 ### Product 与客户端职责
 
-新的安装前台命令是一个独特的路由；现有的 `loushang`，`loushang-tui`，SDK 和嵌入式行为保留默认。配置包括一个可信任的工作区，精确的应用连续性 root/key 和由 Product 负责的 cwd/user - home 规范 Session 作用域绑定。客户端作用域指纹和 Session IDs 是选择器，而不是路径或授权授权项。它们必须匹配获准的作用域事实；错配失败时拒绝操作。恢复调用与正常开机时的规范恢复路径相同。
+新增的显式前台命令使用独立路径，现有 `loushang`、`loushang-tui`、SDK 和嵌入式行为仍是默认行为。配置包括可信工作区、精确的应用连续性根目录与键，以及 Product 管理的当前工作目录和用户主目录对应的规范 Session 作用域绑定。客户端作用域指纹和 Session ID 只用于选择，不代表路径或授权。它们必须与获准的作用域信息匹配，不匹配即拒绝。恢复与常规打开共用同一条规范恢复路径。
 
 制作绑定从声明的规范 Session 候选项中创建了真正的 Coding AgentSession，将公共 RuntimeEvents/snapshots 的映射标定为客户端值，拥有审批请求/响应关联，并通过现有的生命周期关闭 Session。G13 记录不取代其会话记录或回放的主动工作。Model，工具和凭据选择仍然为 Product 设置，从不任意的远程 factory/module 名称。
 

@@ -29,7 +29,7 @@ Coding 目前拥有：
 - 模型 preference/persistence 策略超过共享的 AI/Harness 机制；
 - CLI/SDK 装配和最终 plain/TUI/RPC Product 绑定；
 - Coding 特有 Method/Work/Channel 适配器；
-- Coding -- -- 拥有的 LSP 和架构 -- -- 分析能力；
+- 由 Coding 管理的 LSP 和架构分析能力。
 - 最终 Coding 呈现，接口和终端绑定。
 
 可重复使用的 Session，Host/RPC 机制，工具，资源，扩展，策略，审批，沙箱，事件和会话机制是 Harness 拥有的。与 Product 无关 conversation/TUI 装配是 HarnessTUI 负责。

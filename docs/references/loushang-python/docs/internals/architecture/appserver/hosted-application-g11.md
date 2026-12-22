@@ -32,11 +32,11 @@ G11 不为普通的会话激活 G10 Hosting 金丝雀，也不取代 G9.3 `RETAI
 | `G11-R5-AGGREGATE-ISOLATION` | 成员关系变更序列化每 MuxSpace。整个 Product Session I/O 之间没有进程全局锁，也没有转弯。独立 MuxSpaces 和会话仍为并发。|
 | `G11-R6-ATTACH-BARRIER` | 附加返回每个成员一个稳定的成员关系修订版本+一个权威 snapshot/cursor 对，然后在相应的游标之后只交付事件。并发成员关系变更生成一个带类型的重试，从不混合修订版本。|
 | `G11-R7-BOUNDED-DELIVERY` | 每个附着拥有一个有界限的逻辑邮箱。临界溢出值为附着落后，需要新鲜的快照；它不能屏蔽 Product 事件来源或另一个附着。|
-| `G11-R8-LIFECYCLE` | 分离只终止本次附着的投递并收回展示方的权限。移除成员和关闭 Session 是两个独立操作。关闭 mux 时先结束附着，再关闭其管理的 Session。关闭须有时限、幂等且可安全取消。 |
+| `G11-R8-LIFECYCLE` | 分离只终止本次附着的投递并收回展示方的权限。移除成员和关闭 Session 是两个独立操作。关闭 mux 时先结束附着，再关闭其管理的 Session。关闭须有时限、幂等且可安全取消。|
 | `G11-R9-PRODUCT-EDGE` | Coding 适配器使用公共 Harness Session 控制器加上不可变公共 AppHost Session 消息封装和明文 Product 标识。其投影客户端安全 snapshots/events，并曝光无 model/provider，定位器，工具实现，路径，凭据或生异常。|
 | `G11-R10-PRESENTATION-ISOLATION` | Harnesstui 只拥有窗口选择，草稿，焦点，滚动状态，reducer/controller 行为和渲染投影。AppService 没有 TUI 状态；界面组件不执行服务或套接字 I/O。|
 | `G11-R11-COMPATIBILITY` | Session 标识消息封装号和作用域事实号由 Product 解析器号保存。G11 测试 create/resume 选择用于 cwd 和 user-home 候选项，但不能使跨进程重新开始或降级声明。|
-| `G11-R12-NO-AUTHORITY-EXPANSION` | 通过 G11 并不意味着支持 AppServer 监听、IPC、守护进程、Hosting 服务控制器、A0.5 启动器、更改默认负责方、删除 Current、多客户端接管，或在 AppHost 崩溃后恢复进行中的轮次。 |
+| `G11-R12-NO-AUTHORITY-EXPANSION` | 通过 G11 并不意味着支持 AppServer 监听、IPC、守护进程、Hosting 服务控制器、A0.5 启动器、更改默认负责方、删除 Current、多客户端接管，或在 AppHost 崩溃后恢复进行中的轮次。|
 
 ## 构成部分职责归属
 
