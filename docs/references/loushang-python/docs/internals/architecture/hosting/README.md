@@ -1,119 +1,79 @@
-# Loushang Hosting Architecture
+# Hosting 进程托管架构
 
-> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/hosting/README.md)
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/hosting/README.md) · [译前摘编](https://github.com/chesterlincoln/loushang/blob/56a962d392b1cec9377d11419e1b65ee030e8490/docs/references/loushang-python/docs/internals/architecture/hosting/README.md)（机器辅助翻译）
 
-## Scope
+## 适用范围
 
-Hosting is the Product-neutral substrate for owning bounded local
-child execution. It creates and owns local processes, inherited peer byte
-endpoints,
-and the atomic lifetime that joins them into one child session.
+Hosting 是自有约束的本地子进程执行的与 Product 无关基础层。它创建并拥有本地的进程，继承的对等位字节端点以及将它们合并成一个子会话的原子生命周期。
 
-Hosting is a scope rather than a synonym for a package directory because it
-owns OS-facing lifecycle, identity, resource, portability, cancellation, and
-failure semantics. Its placement is accepted by
-[ARD-002: Hosting Top-Level Placement](../decisions/ARD-002-hosting-top-level-placement.md).
+Hosting 是作用域而不是软件包目录的同义词，因为它拥有 OS-facing 生命周期，标识，资源，可移植性，取消和失败语义。[ARD-002：Hosting 顶级位置](../decisions/ARD-002-hosting-top-level-placement.md) 接受其设置。
 
-## Owns
+## 负责的事项
 
-- shell-free local process creation and one-owner process lifetime;
-- bounded process capacity, stdio mechanics, exit settlement, termination,
-  kill fallback, and process-tree reclamation;
-- inherited native peer-endpoint creation and exact parent/child handle
-  ownership;
-- atomic process-plus-endpoint child-session creation and rollback;
-- platform-backend selection and explicit unsupported-platform failure;
-- neutral observations about resources Hosting actually created and closed.
+- Shell 无关本地进程创建和1负责方进程生命周期；
+- 限量进程容量，stdio 机制，退出收尾，终止，终止回退和进程树木改良；
+- 继承的原生对等端点创建和精确 parent/child 句柄职责归属；
+- 原子进程 - + - 端点子项会话创建和回滚；
+- 平台后端选择和明确不支持的平台失败；
+- 中性观测结果大约资源 Hosting 实际创建和关闭。
 
-## Does Not Own
+## 不负责的事项
 
-- Product or Plugin selection, trust, admission, installation, or activation;
-- Policy, Approval, Authorization, credentials, Sandbox policy, or claims that
-  a launch is safe;
-- Worker framing, handshake, heartbeat, request correlation, restart, durable
-  attempt journals, or domain generation publication;
-- tool semantics, LSP semantics, Capability graphs, registries, or management
-  read models;
-- remote execution, scheduling, daemon discovery, live process adoption, or
-  surviving-process reattachment;
-- AppServer listener selection, accept loops, transport authentication,
-  connection routing, or slow-client policy;
-- durable Session state, log retention, trace storage, clipboard, images, or
-  Product artifact meaning.
+- Product 或 Plugin 选择、信任、准入、安装或激活；
+- 策略、审批、授权、凭据、Sandbox 策略或声明认为发出安全；
+- Worker 分帧，握手，心跳，请求关联，重新启动，持久化尝试日志或领域代次发布；
+- 工具语义，LSP 语义，能力关系图，注册表或管理改为模型；
+- 远程执行，调度，守护进程发现，实时的进程采用或幸存的进程重排；
+- AppServer 监听器选择，接受循环，传输认证，连接路由或慢客户端策略；
+- 持久化 Session 状态，日志保留，追踪存储，剪贴板，图像或 Product 交付物意义。
 
-## Direct Actors And Neighboring Scopes
+## 直接参与方与相邻模块
 
-| Actor or scope | Relationship to Hosting |
+| 执行主体或范围 | 与 Hosting 的关系 |
 | --- | --- |
-| Harness composition root | initial trusted consumer; supplies admitted requests and owns the security/domain interpretation |
-| Harness Sandbox adapter | implements the required preparation/cleanup port; Hosting treats it as mechanism, not proof of safety |
-| Harness Worker supervisor | receives a child-session lease and byte transport; retains protocol and restart ownership |
-| Cross-Product AppHost | its controller-side launcher may request exact hosting of the complete foreground AppHost executable; target-process composition and application meaning remain outside Hosting |
-| Local operating system | creates processes, descriptors/handles, endpoint pairs, exit status, and termination effects |
-| Future trusted host scopes | may consume the same ports only after a real use case and parent-level dependency review |
-| Plugin author SDK / Worker child | never receives a Hosting owner, raw process host, or endpoint factory |
+| Harness 装配根目录 | 初始信任的使用方；提供已获准的请求，并负责解释安全与领域语义 |
+| Harness Sandbox 适配器 | 执行所需的 preparation/cleanup 端口；Hosting 把它当作机制，而不是安全性的证明 |
+| Harness Worker 主管 | 接收子项会话租约和字节传输；保留协议并重新启动职责归属 |
+| 跨产品 AppHost | 其控制器侧启动器可精确请求完整的前缘 AppHost 可执行文件的托管；目标进程装配和应用程序含义仍然在 Hosting 之外 |
+| 本地操作系统 | 创建进程，descriptors/handles，端点对，退出状态和终止效果 |
+| 未来信任的宿主作用域 | 只有在实际使用大小写和父级级依赖评审后，才会消耗相同的端口 |
+| Plugin 作者 SDK / Worker 子项数据 | 从未收到 Hosting 负责方，生进程宿主或端点工厂 |
 
-## Direct Child Components
+## 直接子项组件
 
-| ID | Component | Owns |
+| ID | 组件 | 负责的事项 |
 | --- | --- | --- |
-| `HOST-CMP-CONTRACT` | Hosting Contract Model | immutable requests, leases, observations, stable failure categories, and required-port shapes |
-| `HOST-CMP-PROCESS` | Process Lifetime Host | process capacity, spawn attachment, stdio, exit convergence, termination, and reclamation |
-| `HOST-CMP-ENDPOINT` | Inherited Peer Endpoint Host | parent/child endpoint pairs, handle allowlisting/transfer, byte transport, and endpoint cleanup |
-| `HOST-CMP-SESSION` | Child Session Host | the atomic process-plus-endpoint transaction and joint lifetime |
-| `HOST-CMP-PLATFORM` | Platform Adapter Set | exact POSIX and Windows mechanics and fail-closed platform selection |
+| `HOST-CMP-CONTRACT` | Hosting 契约 Model | 不可变请求，租约，观测结果，稳定的失败类别以及需要的端口形状 |
+| `HOST-CMP-PROCESS` | 进程生命周期宿主 | 进程容量，创建子进程附着，stdio，退出汇合，终止以及直接利用 |
+| `HOST-CMP-ENDPOINT` | 继承的对端端点宿主 | parent/child 端点对，句柄 allowlisting/transfer，字节传输和端点清理 |
+| `HOST-CMP-SESSION` | 子 Session 宿主 | 原子进程 - + - 端点事务和联合生命周期 |
+| `HOST-CMP-PLATFORM` | 平台适配器套装 | 精确的 POSIX 和 Windows 机制和失败时拒绝操作平台选择数据 |
 
-The detailed responsibilities and allowed edges are in
-[Component Model](component-model.md). Candidate discovery and refinement are
-retained separately as validation evidence rather than treated as the final
-model.
+详细的职责和允许的边缘在 [组件模型](component-model.md) 中。候选项发现和精细化分别作为校验证据保留，而不是作为最后的模型处理。
 
-## Core Invariants
+## 核心不变量
 
-1. A process, PID, descriptor, address, handshake, or log line never becomes
-   Policy, Approval, Sandbox, Plugin, or domain authority.
-2. Each OS resource has exactly one live owner and one idempotent close path.
-3. Child-session publication is atomic: the caller receives both a running
-   process lease and the host endpoint, or receives neither.
-4. Only the child endpoint is inheritable, only for the intended spawn; the
-   parent endpoint and ambient handles are not inherited.
-5. Cancellation never abandons an in-flight spawn, endpoint, process tree, or
-   external preparation cleanup.
-6. PID alone is never durable identity; v1 does not reattach to a surviving
-   process.
-7. Native byte transport carries bytes only. Framing and domain meaning remain
-   above Hosting.
-8. Unsupported or unproven platform behavior fails closed; there is no silent
-   TCP, stdio, filesystem-rendezvous, or uncontained fallback.
-9. Hosting chooses no user-home, workspace, log, or durable-state root. Any
-   unavoidable temporary artifact is caller-rooted, owner-private,
-   lease-bound, and removed during cleanup.
-10. Hosting observations report only Hosting facts and never synthesize
-    security or business evidence owned by a caller.
+1. 进程，PID，描述符，地址，握手或 log 行从未变成策略，审批，Sandbox，Plugin 或领域决定权。
+2. 每个 OS 资源都有精确的一个活负责方和一个幂等的接近路径。
+3. 子项会话出版物是原子式的：调用方既接收运行过程租约，又接收主机端点或接收结果均不。
+4. 只有子项端点才能继承，只能继承预定的创建子进程；父级端点和环境句柄不是继承的。
+5. 取消从不放弃进行中的创建子进程，端点，进程树或外部准备清理。
+6. 单是 PID 就永远不是持久化标识；v1 不会重新附着到幸存的进程上。
+7. 原生字节传输只携带字节。分帧和领域的含义仍然在 Hosting 上方。
+8. 未支持或未证实的平台行为失败时拒绝操作；不存在无声的 TCP，stdio，文件系统 - endezvous 或未装入的回退。
+9. Hosting 不选择用户家，工作区，日志或持久化状态根目录。任何不可避免的临时交付物是调用方根基，负责方私有，租约绑定，并在清理期间被移除。
+10. Hosting 观测结果只报告 Hosting 事实，从未合成调用方拥有的安全或业务证据。
 
-## Vocabulary And Inherited Principles
+## 词汇和继承的原则
 
-- Inherits the [Loushang Architecture Principles](../loushang-architecture-principles.md),
-  especially stable substrate, structural security, explicit authority, and
-  verification/traceability.
-- **Process lease**: the exclusive lifetime capability for one Hosting-owned
-  child process; it is not a durable identity or authority grant.
-- **Inherited peer endpoint**: a host/child local byte channel transferred only
-  to the intended child without service discovery or stdout address
-  negotiation. It is not an AppServer listener.
-- **Child session**: the atomic Hosting-owned aggregate of one process lease
-  and one inherited host peer endpoint. It is not a Harness Session or Worker protocol
-  session.
-- **Preparation lease**: caller-supplied exact spawn material, final validation,
-  and cleanup. Hosting does not reinterpret it as authorization or containment
-  proof.
+- 继承 [Loushang 架构原则](../loushang-architecture-principles.md)，特别是稳定的基础层，结构安全，显式决定权和 verification/traceability。
+- **进程租约**：一个 Hosting -- -- 拥有的子进程的独家生命周期能力；这不是持久化标识或决定权的授权项。
+- **继承的对端端点**：一个 host/child 本地字节通道只转让给预期的子项，而不需服务发现或 stdout 地址谈判。这不是一个 AppServer 监听器。
+- **Child 会话**：一个过程租约和一个继承的宿主对等端点的原子主控总和。这不是一个 Harness Session 或 Worker 协议会话。
+- **准备租约**：调用方提供准确的创建子进程材料，最终校验和清理。Hosting 不重新将其解释为授权或封装证明。
 
-## Composition, Interaction And Dependency
+## 装配、交互与依赖
 
-- [System Context](system-context.md) defines logical and physical boundaries,
-  trust flows, provided ports, and required ports.
-- [Component Model](component-model.md) defines final components, composition,
-  main interactions, and intended/forbidden dependencies.
-- [Hosted Application Support Boundary](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/hosting/key-designs/hosted-application-support-boundary.md)
-  defines how embedded, foreground, sidecar, and daemon profiles relate to
-  Hosting without moving AppService into this scope.
+- [系统环境](system-context.md) 定义了逻辑和物理的边界，信任流量，提供了端口，并且需要端口。
+- [组件模型](component-model.md) 定义了最终组件，装配，主要相互作用以及 intended/forbidden 依赖。
+- [托管应用支持边界](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/hosting/key-designs/hosted-application-support-boundary.md) 定义了嵌入式，前台，附属文件和守护进程配置如何与 Hosting 相关而不将 AppService 移动到这个作用域。

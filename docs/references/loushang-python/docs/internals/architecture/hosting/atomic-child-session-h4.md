@@ -1,122 +1,69 @@
-# Loushang Hosting H4 Atomic Child Session
+# H4 · 子进程与通信端点的一体化管理
 
-> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/hosting/atomic-child-session-h4.md)
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/hosting/atomic-child-session-h4.md) · [译前摘编](https://github.com/chesterlincoln/loushang/blob/56a962d392b1cec9377d11419e1b65ee030e8490/docs/references/loushang-python/docs/internals/architecture/hosting/atomic-child-session-h4.md)（机器辅助翻译）
 
-## Purpose And Boundary
+## 用途和边界
 
-H4 implements `HOST-CMP-SESSION` as the sole aggregate lifetime owner for one
-process and one inherited peer endpoint. The public
-`create_child_session_host` composition entrypoint selects one compatible
-platform adapter set and returns only `ChildSessionHostingPort`. A successful
-`start` publishes one `ChildSessionLease`; every unsuccessful transaction
-publishes neither constituent lease.
+H4 执行 `HOST-CMP-SESSION` 作为一个进程和一个继承的对端端点的唯一总和生命周期负责方。公共 `create_child_session_host` 装配入口选择一个兼容的平台适配器集，只返回 `ChildSessionHostingPort`。一个成功的 `start` 出版一个 `ChildSessionLease`；每个失败的事务都没有公布租约的构成。
 
-The Child Session Host owns no protocol framing, handshake, heartbeat, Worker
-health, restart, durable identity, Sandbox decision, or domain publication.
-It adds no raw endpoint factory, descriptor, handle, address, or bootstrap
-environment variable to the public surface. `stdin=CLOSED` and
-`stdout=DISCARD` reserve the child standard streams exclusively for the
-inherited duplex endpoint; stderr remains governed by the process request.
+子会话宿主拥有没有协议分帧，握手，心跳，Worker 健康，重启，持久化标识，Sandbox 决策或领域发布。它没有在公共接口中添加生的端点工厂，描述符，句柄，地址或初始化环境变量。`stdin=CLOSED` 和 `stdout=DISCARD` 专门为继承的双体端点保留子项标准流；stderr 仍由进程请求管理。
 
-## Composition And Platform Set
+## 装配和平台套装
 
-The composition root constructs a process backend and endpoint backend as one
-exact set:
+装配根构造一个进程后端和端点后端精确的集合：
 
-| Platform | Process backend | Endpoint backend | Shared invariant |
+| 平台 | 进程后端 | Endpoint 后端 | 共享不变量 |
 | --- | --- | --- | --- |
-| POSIX | `posix-process-group-v1` | `posix-socketpair-v1` | the socket child side is accepted only by the POSIX spawn seam |
-| Windows | `windows-job-v1` | `windows-anonymous-pipes-v1` | one Win32 API owner supplies the atomic Job/handle-list spawn and pipe handles |
+| POSIX | `posix-process-group-v1` | `posix-socketpair-v1` | 套接字子项侧仅为 POSIX 创建子进程扩展接口所接受 |
+| Windows | `windows-job-v1` | `windows-anonymous-pipes-v1` | 一个 Win32 API 负责方供应原子 Job/handle - 列出创建子进程和管道句柄 |
 
-Construction fails closed if either member is unavailable. There is no
-cross-platform mix, stdio fallback, TCP fallback, filesystem rendezvous, or
-partially returned host. The existing public `create_process_host` remains an
-independent process-only composition entrypoint.
+失败时拒绝操作号架构，如果任一成员都无法使用。没有交叉平台混合，stdio 回退，TCP 回退，文件系统交会或部分返回宿主。现有的公用 `create_process_host` 仍然是独立进程——只使用装配入口。
 
-## Atomic Start Transaction
+## 原子启动事务
 
-The exact successful order is:
+确切的成功顺序是：
 
-1. have the Session Host validate the immutable request's reserved-stream
-   topology before capacity or resource acquisition;
-2. reserve aggregate session capacity;
-3. reserve process capacity;
-4. acquire the caller's `LaunchPreparationLease`;
-5. create and attach the inherited endpoint pair;
-6. bind its single-use child inheritance to the matching process backend;
-7. run `verify_current` at the final pre-spawn point;
-8. atomically spawn/contain the process and transfer the child endpoint;
-9. attach both internal leases to the aggregate reservation;
-10. publish one `ChildSessionLease` and start natural-exit convergence.
+1. 在能力或资源获取之前，Session 宿主验证不可变请求的预留流地形；
+2. 储备总量会话容量；
+3. 预备进程能力；
+4. 获取调用方的 `LaunchPreparationLease`；
+5. 创建和附加继承的端点对；
+6. 将其单用途子项继承物绑定在匹配的进程后端上；
+7. 运行 `verify_current` 在最后的预创建子进程点；
+8. 从解剖学角度讲，spawn/contain 是进程，转移子项端点；
+9. 将两个内部租约加在一起保留；
+10. 发布一个 `ChildSessionLease` 并开始自然退出趋同。
 
-The endpoint is deliberately created inside the Process Host preparation
-transaction. This preserves the process-capacity-before-preparation rule while
-letting the Process Host retain its single final verification and spawn owner.
-A private deferred-inheritance capability carries no raw value until the
-endpoint has been attached and rejects a backend mismatch before spawn.
-The prepared request is validated again before endpoint acquisition, because
-preparation may return a different materialized request. This host-level check
-preserves H0 `loushang.hosting/v1` construction compatibility: creating a
-`ChildSessionRequest` does not itself reject a process-only stream topology.
+端点是故意在进程宿主准备事务内部创建的。这保留了进程容量在准备规则之前，同时让进程宿主保留其唯一的最终核查和创建子进程负责方。私有的推迟继承能力在端点被附加之前不携带原始价值，并在创建子进程之前拒绝后端不匹配。准备的请求在端点收购前再次被验证，因为准备可能还原不同的已实现的请求。此宿主级检查保留 H0 `loushang.hosting/v1` 构造兼容性：创建 `ChildSessionRequest` 本身不会拒绝进程专用流地形。
 
-## Ownership And Rollback Matrix
+## 职责归属与回滚矩阵
 
-| Failure or cancellation point | Owned material | Required settlement before propagation |
+| 失败或取消点 | 拥有材料 | 传播前需要的收尾 |
 | --- | --- | --- |
-| aggregate/process capacity | no caller preparation or OS resource | release the aggregate reservation |
-| caller preparation | only material attached by the caller itself | caller port reports failure; Hosting releases its reservations |
-| endpoint acquisition or binding | preparation plus any attached pair | settle Endpoint Host rollback, close preparation, and close any returned endpoint lease without skipping either owner |
-| final verification | preparation and endpoint | Process Host closes preparation; Session Host closes endpoint |
-| spawn before process attachment | preparation and endpoint | close transfer material, preparation, and endpoint |
-| spawn after process attachment or early exit | process tree, preparation, endpoint | reclaim process/tree/handles and preparation, then close endpoint |
-| aggregate publication fence | both internal leases | close process lease first, then endpoint lease; publish neither |
+| aggregate/process 容量 | 无调用方准备或 OS 资源 | 释放总保留 |
+| 调用方准备 | 仅由调用方本身附加的材料 | 调用方端口报告失败；Hosting 发布其保留 |
+| 端点获取或绑定 | 准备外加任何附加配对 | 解析 Endpoint 宿主回滚，关闭准备，并关闭任何返回的端点租约，不跳过任何负责方 |
+| 最终验证 | 准备与端点 | 进程宿主关闭准备；Session 宿主关闭端点 |
+| 进程附着前的创建子进程键 | 准备与端点 | 关闭时转移材料，准备和端点 |
+| 进程附着或早期退出之后的创建子进程 | 进程树、准备、端点 | 回收 process/tree/handles 和准备，然后关闭端点 |
+| 总计发布隔离标记 | 均为内部租约 | 关闭进程租约，然后关闭端点租约；既不发布 |
 
-Primary failure or cancellation remains primary. Cleanup failures are attached
-as causes/notes or aggregates, and later reachable cleanup is still attempted.
-Cancellation is delayed until the owned rollback task settles. Failed cleanup
-retains capacity debt, faults the relevant owner against new work, and is never
-reported as successful release.
+初等失败或取消仍为初等。清理失败作为 causes/notes 或聚合物附着，后来可达到的清理仍然尝试。取消延迟到拥有的回滚任务结算。失败清理保留了容量债务，使相关的负责方与新工作脱节，从未被报告为成功释放。
 
-This rule crosses nested owners. If an Endpoint Host acquisition or Process
-Host unpublished-spawn rollback reports typed cleanup debt, the Session Host
-also retains its aggregate reservation and faults even when no constituent
-lease was returned to it. Host close then drives the nested owner's retry path;
-the earlier cleanup failure remains visible rather than being erased by a later
-successful retry.
+这个规则横跨了负责方的巢。如果 Endpoint 宿主收购或进程宿主未公布创建子进程回滚报告有类型的清理债务，则 Session 宿主也保留其总的保留意见和错误，即使没有归还构成租约。宿主关闭后驱动嵌入式负责方的重试路径；早期的清理失败仍然可见，而不是被后来成功的重试所抹去。
 
-## Joint Lifetime And Close
+## 组合生命周期与关闭
 
-The aggregate lease is the only public joint owner. Explicit close and natural
-process exit converge on one cancellation-shielded close operation. The
-process lease closes first so the child tree can no longer use the channel;
-the endpoint closes second. Concurrent callers share that operation. A
-cancelled waiter does not discard a successfully completed owner task, so a
-later close cannot repeat cleanup or lifecycle observations. A transient
-endpoint or unpublished-process cleanup failure may be retried, but the
-aggregate host stays faulted and accepts no new sessions after observing
-incomplete cleanup.
+聚合租约是唯一的公用联合负责方。明确近和自然进程退出会合于一个取消屏蔽的近操作。进程租约先关闭，使子项树不能再使用通道；端点关闭第二。并发调用方分享了操作的分数。被取消的服务员不会丢弃一个成功完成的负责方任务，所以后期的关闭不能重复清理或生命周期观测结果。瞬态端点或未公布的进程清理失败可以重试，但集合宿主在观测到不完整的清理后仍然存在断层，不接受新的会话。
 
-Host close fences new starts, cancels pending start transactions, waits for
-their transaction-settlement events rather than arbitrary later caller work,
-closes published aggregate leases, and finally closes both internal hosts.
-Cleanup failure never reopens the host or erases its prior capacity debt.
+宿主关闭隔离标记新开始，取消待启动事务，等待他们的事务收尾事件而非任意的后期调用方工作，关闭已公布的集合租约，最后关闭两个内部宿主。清理失败从不重新打开宿主，也不抹去其先前的容量债务。
 
-## Observability
+## 可观测性
 
-Process, Endpoint, and Session observations use the same opaque `session_id`.
-Each component retains its own `owner_id` and exact backend identity. The
-Session component emits capacity, preparing, published, cleaning, closed, and
-failed transitions. Observation callbacks remain synchronous, bounded,
-non-owning, and unable to veto lifecycle work.
+进程，Endpoint 和 Session 观测结果使用相同的不透明 `session_id`。每个部件都保留自己的 `owner_id` 和准确的后端标识。Session 组件释放能力，准备，发布，清洗，关闭，并失败状态转换。观测结果回调仍为同步，定界，不拥有，无法否决生命周期作品。
 
-These facts prove only Hosting mechanism state. They do not assert handshake
-success, protocol health, Sandbox containment, Plugin admission, or domain
-publication.
+这些事实只证明了 Hosting 机制状态。他们没有断言握手成功，协议健康，Sandbox 遏制，Plugin 准入或领域发布。
 
-## Public Surface
+## 公共接口
 
-H4 adds only `create_child_session_host(...)`. Its owner-selected bounds cover
-pending/live sessions, process reads/writes, stderr tail, termination grace,
-stderr drain, and Windows endpoint-I/O settlement. The factory returns the
-existing H0 protocol and exposes no concrete host, backend, native handle, or
-inheritance capability.
+H4 只添加 `create_child_session_host(...)`。它的由负责方选择的界限覆盖 pending/live 会话，进程 reads/writes，stderr 尾部，终止恩典，stderr 排水和 Windows 端点 I/O 收尾。工厂返回现有的 H0 协议，并曝光没有具体宿主，后端，原生句柄或继承能力。

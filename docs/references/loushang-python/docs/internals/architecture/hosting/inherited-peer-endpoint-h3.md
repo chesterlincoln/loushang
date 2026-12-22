@@ -1,33 +1,25 @@
-# Hosting H3 Inherited Peer Endpoint
+# H3 · 继承的对端通信端点
 
-> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/hosting/inherited-peer-endpoint-h3.md)
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/hosting/inherited-peer-endpoint-h3.md) · [译前摘编](https://github.com/chesterlincoln/loushang/blob/56a962d392b1cec9377d11419e1b65ee030e8490/docs/references/loushang-python/docs/internals/architecture/hosting/inherited-peer-endpoint-h3.md)（机器辅助翻译）
 
-## Purpose And Boundary
+## 用途和边界
 
-H3 implements `HOST-CMP-ENDPOINT` as a private resource owner. It creates one
-unnamed host/child byte pair, exposes only the bounded host endpoint, and hands
-one backend-bound single-use inheritance capability to the process platform
-adapter. H3 also implements the H2 private transfer seam in both process
-backends.
+H3 作为私用资源负责方执行 `HOST-CMP-ENDPOINT`。它创建了一个未命名的 host/child 字节对，只曝光了被绑定的宿主端点，并交给了一个后端绑定的单用途继承能力到进程平台适配器。H3 在两个进程后端中也执行 H2 私有转录扩展接口。
 
-H3 does not expose an endpoint factory publicly, publish a process-plus-endpoint
-session, choose a protocol, perform a handshake, listen for later clients, add
-an address to argv or environment, or activate a Harness Worker route. Atomic
-composition and the public `ChildSessionHostingPort` were deliberately deferred
-to H4.
+H3 不公开曝光一个端点工厂，发布一个进程与端点组成的会话，选择一个协议，执行一个握手，听后一个客户端，在 argv 或环境中添加一个地址或者激活一个 Harness Worker 路由。原子装配和大众 `ChildSessionHostingPort` 被故意推迟至 H4.
 
-## Ownership Model
+## 职责模型
 
-The pair has exactly two ownership branches:
+双对完全有两个职责归属分支：
 
-| Resource | Owner before spawn | Successful transfer | Failure or close |
+| 资源 | 创建子进程前的负责方键 | 成功转让 | 失败或关闭 |
 | --- | --- | --- | --- |
-| host read/write side | Endpoint Host lease | remains with the lease | closed by the lease |
-| child stdin/stdout side | single-use inheritance capability | matching process backend closes the parent's copy after atomic spawn | capability closes every untransferred copy |
-| blocking I/O operation | endpoint transport | remains tracked after caller cancellation | transport close unblocks and joins it |
-| endpoint capacity | pending reservation or published lease | remains charged while the lease is live | released only after pair cleanup settles |
+| 宿主读取/写入侧 | Endpoint 宿主租约 | 保留在租约中 | 租约关闭 |
+| 子项 stdin/stdout 侧 | 单用途继承能力 | 匹配进程后端在原子创建子进程之后关闭父级的副本 | 能力关闭每份未转发的副本 |
+| 屏蔽 I/O 操作键 | 端点传输 | 在调用方取消之后跟踪 | 传输关闭屏蔽并加入其中 |
+| 端点容量 | 待保留或已公布的租约 | 租约正在运行时继续充电 | 仅在对清理和解后发布 |
 
-The inheritance capability has four private states:
+旧版能力有4个私有状态：
 
 ```text
 owned --matching claim--> claimed --spawn success + parent close--> transferred
@@ -35,94 +27,36 @@ owned --matching claim--> claimed --spawn success + parent close--> transferred
   +-------- close ----------+-------------------------------> closed
 ```
 
-A backend mismatch does not consume the capability. A second claim, a transfer
-without a claim, or malformed native values fails as
-`endpoint_transfer_failed`. If closing the parent's child-side copy fails, the
-state remains retry-closeable; it is never falsely marked transferred.
+后端不匹配不会消耗能力。秒声明，没有声明的传输或原生的数值格式错误失败为 `endpoint_transfer_failed`。如果关闭父级的子项侧复制失败，状态仍为重试可关闭；它从未被错误标记转移。
 
-## Transport And Process Stream Boundary
+## 传输与进程流边界
 
-The inherited endpoint occupies child standard input and standard output. This
-is a mechanism mapping, not semantic stdout discovery: the child receives a
-duplex byte channel at its conventional stdio handles and Hosting interprets
-none of its bytes. The process request used with inheritance must therefore
-declare `stdin=CLOSED` and `stdout=DISCARD`; the aggregate session owns those
-two directions through `HostByteEndpoint`, and the `ProcessLease` cannot expose
-duplicate stream owners. Child stderr remains independently governed by the
-process request.
+继承的端点号占据子项标准输入和标准输出。这是机制映射，不是语义 stdout 发现：子项在其常规的 stdio 句柄中接收到双倍字节通道，Hosting 解释其字节无一字节。因此，用于继承的进程请求必须宣布 `stdin=CLOSED` 和 `stdout=DISCARD`；会话通过 `HostByteEndpoint` 拥有这两个方向，`ProcessLease` 不能暴露重复流负责方。子项 stderr 仍由进程请求独立管理。
 
-No descriptor, handle, address, token, or endpoint name enters argv or the
-complete effective environment. This preserves the H0 materialized-request
-boundary and prevents a bootstrap variable from becoming ambient authority.
+没有描述符，句柄，地址，令牌或端点名称进入 argv 或完全有效的环境。这保留了 H0 实现的请求边界，并阻止初始化变量成为环境决定权。
 
-## POSIX Mechanism
+## POSIX 机制
 
-The POSIX endpoint backend uses one unnamed `AF_UNIX` `SOCK_STREAM`
-`socket.socketpair`. The host socket is nonblocking and non-inheritable. The
-child socket is non-inheritable in the parent and is supplied explicitly as
-both `stdin` and `stdout` to `asyncio.create_subprocess_exec` with
-`close_fds=True` and `start_new_session=True`.
+POSIX 端点后端使用一个未命名的 `AF_UNIX` `SOCK_STREAM` `socket.socketpair`。宿主套接字是非阻塞和不可继承的。子项套接字在父级中是不可继承的，并明确作为 `stdin` 和 `stdout` 到 `asyncio.create_subprocess_exec` 同时与 `close_fds=True` 和 `start_new_session=True` 同时提供。
 
-The spawn implementation duplicates that exact child socket onto descriptors
-0 and 1 before exec and closes the source descriptor. No `pass_fds`, listener,
-filesystem rendezvous, TCP fallback, or ambient descriptor inheritance is
-used. After successful creation the parent's child-socket copy is closed by
-the transfer capability. The host socket is proved absent from the child.
+创建子进程实现在来源描述符执行和关闭前复制了精确的子项套接字到描述符 0 和 1。不使用 `pass_fds`，监听器，文件系统会合，TCP 回退或环境描述符继承。在成功创建后，父级的子项 - socket 副本通过传输能力关闭。宿主套接字被证明是子项没有的。
 
-## Windows Mechanism
+## Windows 机制
 
-The Windows endpoint backend creates two unnamed anonymous pipes: host-write to
-child-stdin and child-stdout to host-read. Only the child read/write handles
-remain inheritable. They replace the process backend's ordinary stdin/stdout
-handles in the exact `PROC_THREAD_ATTRIBUTE_HANDLE_LIST`; the Job Object stays
-in `PROC_THREAD_ATTRIBUTE_JOB_LIST`. `CreateProcessW` therefore attaches both
-tree ownership and the endpoint allowlist before the primary thread runs.
+Windows 端点后端创建了两个无名匿名管道：宿主写到子项 stdin，子项 stdout 到宿主读。只有子项 read/write 句柄仍然可以继承。它们在准确的 `PROC_THREAD_ATTRIBUTE_HANDLE_LIST` 中替换进程后端的普通 stdin/stdout 句柄；任务对象保留在 `PROC_THREAD_ATTRIBUTE_JOB_LIST` 中。因此，`CreateProcessW` 在初级线程运行前同时附加了树职责归属和树端点允许列表。
 
-The raw spawner treats supplied endpoint handles as caller-owned throughout
-acquisition. It neither closes them on failure nor returns parent process-stream
-handles. After successful process creation, the process backend marks transfer
-and closes the parent's child-handle copies. Child stderr remains separately
-created and owned by the process transport.
+原始派生器将供应的端点句柄视为在整个获取过程中拥有的调用方。它既不在失败上关闭它们，也不返回父进程流句柄。在进程成功创建后，进程后端标记转录并关闭父级的子项句柄拷贝。子项 stderr 仍由进程传输单独创建并拥有。
 
-Synchronous pipe I/O runs on a capacity-derived private executor. Caller
-cancellation does not cancel the owned native operation. Endpoint close first
-uses each executor thread identity with `CancelSynchronousIo`, joins each
-tracked operation, closes both host handles, and only then lets host shutdown
-close the executor. A fixed settlement interval fences kernel anomalies.
-Windows 10 or later is
-already required by the H2 atomic Job Object path; absence of required Win32
-APIs fails closed rather than selecting another transport.
+同步管 I/O 运行在容量衍生的私有执行器上。调用方取消不取消拥有的原生操作。Endpoint 关闭首先使用每个执行器线程标识与 `CancelSynchronousIo`，加入每个跟踪操作，关闭两个宿主句柄，然后才让宿主关闭关闭执行器。固定收尾间隔隔离标记内核异常。H2 原子任务对象路径已经要求 Windows 10 或以后；不需要 Win32 APIs 失败时拒绝操作，而不是选择另一个传输。
 
-## Lifecycle, Bounds, And Failure Semantics
+## 生命周期、限制与失败语义
 
-`_InheritedEndpointHost` reserves capacity before backend creation and counts
-pending reservations together with live leases. The host fixes maximum live
-endpoints, bytes per read, and bytes per write. Native kernel buffers provide
-backpressure; Hosting adds no unbounded application queue.
+`_InheritedEndpointHost` 在后端创建前的预留能力，与实时租约一起计算待定的预留。宿主修正每个读数的最大实时的端点字节以及每个写数的字节。原生内核缓冲区提供背压；Hosting 没有添加无约束应用程序队列。
 
-Close is idempotent and cancellation-shielded. Host close fences new creation,
-cancels pending creators, waits for their rollback, closes every published
-lease, then closes the backend. A caller cancelled after native attachment does
-not regain control until both sides of the pair have been reclaimed. Cleanup
-failures are aggregated and do not skip later cleanup. A failed pair close is
-retryable, keeps its capacity debt, and faults the host against new creation;
-it is never counted as a successful release.
+关闭为幂等的和取消屏蔽。宿主关闭隔离标记新创作，取消待定的创作者，等待他们的回滚，关闭每一个出版的租约，然后关闭后端。在原生附着物在对子双方恢复之前，一个调用方不能恢复控制而取消。清理失败是聚合的，不跳过后面的清理。失败的对子关闭是可重试的，可以保留其容量债务，并且使宿主对新创建有过失；失败的对子闭合是可重试的；它从未被算作成功释放。
 
-Ownership also survives failures before a pair object can be returned. The
-Windows backend records any raw handles that fail to close during partial pipe
-acquisition and retries them from backend close. A provider that attaches a
-pair and then fails leaves that pair on the Endpoint Host reservation until a
-close retry settles it. These debts use a typed private `cleanup_failed` cause,
-allowing an aggregate Session Host to retain its own reservation even though it
-received no endpoint lease.
+职责归属在一对象可以返回之前也存活了失败。Windows 后端记录任何在部分管道获取过程中未能关闭的原始句柄以及重试从后端关闭。一个提供商附着一对，然后在 Endpoint 宿主保留区上未将该对留下，直到一个关闭的重试解析为止。这些债务使用有类型的私有 `cleanup_failed` 原因，使 Session 宿主总额即使没有收到端点租约，但仍能保留自己的保留。
 
-The Endpoint Host emits bounded `HOST-CMP-ENDPOINT` lifecycle observations with
-an opaque endpoint owner, optional aggregate-session correlation, and exact
-backend identity. Observation callbacks are non-owning and cannot veto or
-delay resource transitions.
+Endpoint 宿主发出的 `HOST-CMP-ENDPOINT` 生命周期观测结果带有不透明端点负责方，可选的集合会话关联，并精确后端标识。观测结果回调是非拥有的，不能否决或延迟资源状态转换。
 
-Peer closure is represented as read EOF or `peer_closed` on write. Backend
-creation failures map to `endpoint_unavailable`; target mismatch, invalid stream
-topology, reuse, or parent-copy transfer failure maps to
-`endpoint_transfer_failed`. Neither category asserts Worker health or protocol
-meaning.
+per 闭合在写入时以读作 EOF 或 `peer_closed` 表示。后端创建失败映射到 `endpoint_unavailable`；目标不匹配，无效的流地形，再利用或父级复制将失败映射传输到 `endpoint_transfer_failed`。两者均不主张 Worker 健康或协议意义。

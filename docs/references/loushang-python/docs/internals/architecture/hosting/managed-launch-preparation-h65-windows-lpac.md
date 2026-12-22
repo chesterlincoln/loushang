@@ -1,83 +1,39 @@
-# Hosting H6.5 Windows LPAC Managed Preparation
+# H6.5 · Windows LPAC 受管进程的启动准备
 
-> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/hosting/managed-launch-preparation-h65-windows-lpac.md)
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/hosting/managed-launch-preparation-h65-windows-lpac.md) · [译前摘编](https://github.com/chesterlincoln/loushang/blob/56a962d392b1cec9377d11419e1b65ee030e8490/docs/references/loushang-python/docs/internals/architecture/hosting/managed-launch-preparation-h65-windows-lpac.md)（机器辅助翻译）
 
-## Purpose
+## 设计目的
 
-H6.5 defines the Product-neutral native mechanics required by PLC9C5 C5.5.
-It owns Windows profile/SID/DACL operations, LPAC process attributes, exact
-handle and Job composition, native token verification, and reversible native
-cleanup. It does not know Product, Plugin, Worker, Sandbox policy, admission,
-requiredness, Session routing, recovery budgets, or semantic publication.
+H6.5 定义了 PLC9C5 C5.5 要求的与 Product 无关原生机制。它拥有 Windows profile/SID/DACL 操作，LPAC 进程属性，精确的句柄和 Job 装配，原生令牌验证以及可逆的原生清理。它不知道 Product，Plugin，Worker，Sandbox 策略，准入的要求性，Session 路由，恢复预算或语义发布。
 
-The existing H6.3 `windows-restricted-direct-import-pe-v1` profile remains a
-trusted-payload mechanics profile. H6.5 adds a distinct
-`windows-lpac-contained-pe-v1` profile; it does not weaken or rename H6.3.
+现存的 H6.3 `windows-restricted-direct-import-pe-v1` 配置仍然是可信任的载荷机制配置。H6.5 增加了一个不同的 `windows-lpac-contained-pe-v1` 配置；它不会削弱或重命名 H6.3。
 
-## Contract Boundary
+## 契约边界
 
-Trusted composition supplies two private, typed specifications through the
-existing H6 reservation-scoped capture model:
+信任的装配通过现有的 H6 预留范围捕捉模型提供了两个私有的有类型的规格：
 
-1. an attempt provision/verify/cleanup specification containing an opaque
-   receipt/attempt key, exact locked runtime-closure identity, fixed grant
-   intent, expected profile/SID fingerprints, and a caller-owned durable
-   lifecycle witness; and
-2. an attempt capture specification containing the provisioned-profile
-   fingerprint, exact Process launch request, executable/cwd/content identity,
-   scratch settlement generation, platform identity, and attempt token.
+1. 含有不透明 receipt/attempt 键、精确锁定的运行时闭合标识、预期 profile/SID 指纹的固定授权项意向和调用方 -- -- 拥有的持久化生命周期证人的尝试 provision/verify/cleanup 规格；与
+2. 一个尝试捕获规格，包含提供配置指纹，精确进程启动请求，executable/cwd/content 标识，抓收尾代次，平台标识和尝试令牌。
 
-Hosting returns only bounded opaque witnesses and H6 native material. It never
-returns a path, profile moniker, SID, ACL, token, descriptor, handle, Job, or
-backend instance. The future implementation remains private to
-`loushang.hosting`; no public author SDK or top-level Hosting export is added.
-Profile creation and DACL mutation occur only after the caller has durably
-registered the exact attempt as effectful; a pre-admission probe performs no
-native mutation.
+Hosting 只返回绑定的不透明目击证人和 H6 原生材料。它从不返回一个路径，配置摩尼克尔，SID，ACL，令牌，描述符，句柄，Job 或后端实例。未来的实现对 `loushang.hosting` 来说仍然是私有的；未添加公共作者 SDK 或顶级 Hosting 导出。配置的创建和 DACL 的变更仅在调用方持久地将准确的尝试注册为有效后才发生；一个准入探测器没有原生变更。
 
-## Exact Runtime Closure
+## 精确 Runtime 闭合
 
-The grant target is a dedicated immutable Worker runtime closure, not a Plugin
-package root. The Package owner must publish a separate root containing only
-the exact admitted executable and immutable files required by that Worker.
-The executable and cwd are descendants of that root. No manifest, credential,
-other contribution, user file, mutable cache, symlink/reparse point, external
-hard link, device path, UNC path, or alternate data stream is admitted.
+授权项目标是专用不可变 Worker 运行时闭合，而不是 Plugin 包根目录。软件包负责方必须单独公布一个根目录，只包含该 Worker 要求的被获准的可执行文件和不可变文件的准确性。可执行文件和 cwd 是该根目录的后代。没有清单，凭据，其他贡献，用户文件，可变缓存，symlink/reparse 点，外部硬链接，设备路径，UNC 路径或备用数据流被接受。
 
-The H6.5 provisioner:
+H6.5 供给者：
 
-- opens the runtime root, executable, cwd, and their complete local-volume
-  ancestor chain without following reparse points;
-- validates file kind, volume/file identity, link count, bounded tree shape,
-  content digests, and containment inside the dedicated root;
-- grants the exact Package SID read, execute, and traverse rights only;
-- rejects write, delete, ownership, DACL mutation, recursive inheritance
-  beyond the exact closure, or any pre-existing broader grant; and
-- rechecks the grant and locked identities immediately before every spawn.
+- 打开运行时根目录，可执行文件，cwd，及其完整的本地容量祖先链，不跟随复刻点；
+- 验证文件类型，volume/file 标识，链接计数，绑定的树形，内容摘要以及专用根目录内部的封装；
+- 仅给予确切的软件包 SID 读取、执行和转录的权利；
+- 拒绝写入、删除、职责归属、DACL 变更、超出确切闭合的递归性继承或任何先前存在的更广泛的授权项；与
+- 重新检查补助金，并在每创建子进程之前锁定标识。
 
-The attempt-specific AppContainer profile filesystem is the only writable
-authority. The zero-capability LPAC receives no registry authority; in
-particular, it is not granted the `registryRead` capability. Hosting creates a
-fresh profile for every attempt and never reuses a predecessor's private files
-or OS-owned profile state.
-Windows remains the owner of the Package SID ACL on the profile root and
-`Temp`; Hosting records both directory identities in the private-state witness
-and never rewrites those platform-owned ACLs. After the Job tree is settled,
-Hosting performs bounded, no-follow validation and removal of the exact `Temp`
-scratch subtree, rejecting reparse points, foreign hard links, streams,
-devices, depth, entry-count, and byte-count overflow. Concurrent hostile
-same-user processes are outside the stated threat model. Hosting does not
-recursively reinterpret or delete the platform-owned profile layout. With all
-native handles closed,
-`DeleteAppContainerProfile` is the sole owner that deletes the complete OS
-profile, remaining filesystem storage, and private registry state. Cleanup
-ambiguity or residue blocks a successor.
+尝试特定的 AppContainer 配置文件系统是唯一可写决定权的。0-能力 LPAC 没有获得注册表决定权；特别是，它没有被授予 `registryRead` 能力。Hosting 为每个尝试创建一个新鲜的配置，并且从不重复前身的私有文件或 OS-owned 配置状态。Windows 仍然是配置根目录和 `Temp` 上的软件包 SID ACL 的负责方；Hosting 记录在状态的私有证人中都是目录标识，并且从未重写这些平台的拥有 ACLs。工作树落定后，Hosting 执行定界的，不跟随校验并移除确切的 `Temp` 抓取子树，拒绝 reparse points，外国硬链接，流，设备，深度，条目计数以及字节数的溢出。并发敌对的同用户进程在声明的威胁模型之外。Hosting 不重复重释或删除由平台负责的配置布局。由于所有原生句柄关闭，`DeleteAppContainerProfile` 是唯一一个删除完整的 OS 配置，剩余文件系统存储和私有注册表状态的负责方。清理模糊性或残留性会阻断一个后继器。
 
-## Provisioning State Machine
+## 资源准备状态机
 
-The caller remains the durable transaction owner; Hosting is the native effect
-participant. The caller must persist each transition by CAS before asking for
-the next effect:
+调用方仍为持久化事务负责方；Hosting 是原生副作用的参与者。调用方在要求下一个副作用前，必须坚持每状态转换到 CAS：
 
 ```text
 ABSENT
@@ -94,159 +50,63 @@ ABSENT
 any uncertain native effect -> DEBT
 ```
 
-Each Hosting result binds the operation nonce, prior-state fingerprint,
-receipt/attempt key, native profile/SID fingerprint, runtime/profile identity
-fingerprints, grant digest, and platform identity. An exception after a native
-call begins is treated as possibly effectful. The caller records `DEBT`; it
-does not retry create, grant, revoke, or delete as though no effect occurred.
+每个 Hosting 结果绑定操作非 ce，前状态指纹，receipt/attempt 键，原生 profile/SID 指纹，runtime/profile 标识指纹，Grant 摘要和平台标识。原生调用开始后的异常被视为可能有效。调用方记录 `DEBT`；它不创建、批准、撤销或删除重试，仿佛没有副作用。
 
-Windows exposes deterministic Package SID derivation, but no public read-only
-API that proves whether an arbitrary profile moniker is registered. Recovery
-therefore never fabricates such a query. A `RESERVED`, `PROFILE_CREATED`,
-`GRANTS_APPLIED`, `CLEANING`, or `DEBT` record can reconstruct a pathless
-cleanup-only witness from its durable attempt id, high-entropy operation nonce,
-lifecycle fingerprint, deterministic moniker, and derived SID. That witness
-cannot authorize launch or grant creation. It permits only exact Package-SID
-DACL revocation and bounded profile/private-state deletion; absent grants and
-an absent profile are successful cleanup replay. A profile observed during
-ordinary creation as already existing, an unexpected SID, a widened or partial
-DACL, a changed closure identity, or an unknown private state is
-foreign/ambiguous and cannot be adopted for launch. A conclusive
-`ERROR_ALREADY_EXISTS` creation collision created no attempt-owned native
-effect and must never mint a cleanup witness or delete that foreign profile.
-Cleanup is allowed only
-through the exact cleaning attempt record and only after the caller proves that
-no admitted attempt can still run. Repeated exact cleanup is idempotent;
-unrelated profiles and grants are never touched.
+Windows 曝光确定性软件包 SID 衍生，但没有公开的只读 API 可以证明任意的配置 moniker 是否注册。恢复因此从未编造过这样的查询。`RESERVED`，`PROFILE_CREATED`，`GRANTS_APPLIED`，`CLEANING`或 `DEBT` 记录可以重建一个没有路径的清理——只能从其持久化尝试 id，高通操作非 ce，生命周期指纹，确定性 moniker 以及衍生出来的 SID 中重建一个目击证人。该证人不能授权发出或批准创作。它只允许精确的软件包 SID DACL 撤销和限定的 profile/private 状态删除；缺额授权项和缺额配置是成功的清理回放。普通创作时观察到的已经存在的配置，意外的 SID，拓宽或部分 DACL，改变的闭合标识或未知的私有状态是 foreign/ambiguous，不能采用来进行发出。决定性的 `ERROR_ALREADY_EXISTS` 生成碰撞产生无尝试负责的原生副作用，并且决不能薄荷清理目击证人或删除该外国配置。清理只允许通过精确的清理尝试记录，并且只有在调用方证明没有被接纳的尝试仍然可以运行之后才能允许。重复的清理精确是幂等的；与配置无关的授权项从未触及过。
 
-This caller-owned journal prevents a crash between `CreateAppContainerProfile`
-and receipt publication from silently converting an unknown profile into
-authority. It also prevents two Product or host processes from concurrently
-provisioning or cleaning the same attempt.
+此由调用方负责的日志防止在 `CreateAppContainerProfile` 和回执发布之间发生崩溃，无法静默地将未知的配置转换成决定权。它还防止两个 Product 或宿主进程同时提供或清洗相同的尝试。
 
-Process-tree settlement and containment settlement are distinct results.
-Closing the last Job handle may prove the tree absent but cannot prove that
-the DACL grant, profile filesystem, or private registry state was removed.
-Hosting emits separate opaque observations for those edges; only the caller
-may join them into its versioned durable cleanup settlement.
+进程树收尾和封装收尾是独特的结果。关闭最后一个任务句柄可能证明树不存在，但不能证明 DACL 授权项配置文件系统或私有注册表状态被移除。Hosting 为这些边缘发出单独的不透明观测结果；只有调用方可以加入到其版本的持久化清理收尾中。
 
-## LPAC Process Construction
+## LPAC 进程构建
 
-The attempt capture owner follows the existing H6 attach-before-cancellation
-and one-use state machine. Its final synchronous effect composes one
-`STARTUPINFOEX` attribute list containing exactly:
+尝试捕获负责方遵循了现有的 H6 附加前取消和单用途状态机。其最终的同步副作用组成了一个 `STARTUPINFOEX` 属性列表，精确包含：
 
-- `PROC_THREAD_ATTRIBUTE_SECURITY_CAPABILITIES` with the expected Package SID
-  and zero capability SIDs;
-- `PROC_THREAD_ATTRIBUTE_ALL_APPLICATION_PACKAGES_POLICY` with
-  `PROCESS_CREATION_ALL_APPLICATION_PACKAGES_OPT_OUT`;
-- `PROC_THREAD_ATTRIBUTE_JOB_LIST` with the exact kill-on-close Job; and
-- `PROC_THREAD_ATTRIBUTE_HANDLE_LIST` with only Worker endpoint stdin/stdout
-  and the Hosting-owned discarded stderr handle.
+- `PROC_THREAD_ATTRIBUTE_SECURITY_CAPABILITIES`，与预期的软件包 SID 和0能力 SIDs；
+- 带有 `PROCESS_CREATION_ALL_APPLICATION_PACKAGES_OPT_OUT` 的 `PROC_THREAD_ATTRIBUTE_ALL_APPLICATION_PACKAGES_POLICY`；
+- `PROC_THREAD_ATTRIBUTE_JOB_LIST` 与精确的杀近任务；与
+- `PROC_THREAD_ATTRIBUTE_HANDLE_LIST` 只有 Worker 端点 stdin/stdout，而由 Hosting 负责的已丢弃的 stderr 句柄。
 
-The process is created suspended. Hosting attaches the process owner, verifies
-the child token is an LPAC token with the exact Package SID and zero
-capabilities, and verifies Job membership before resuming the sole initial
-thread. The parent-side exact attribute manifest is the inheritance authority;
-child self-report is never production authorization evidence. A verification
-failure terminates and drains the Job before the thread can execute. Failure
-before OS creation receives the
-H6 pre-effect receipt; a conclusive false process-creation result receives the
-settled-without-process receipt; every ambiguous post-effect result is fenced.
+进程被创建为暂停。Hosting 附进程负责方，验证子项令牌为 LPAC 令牌，准确为软件包 SID 和0能力，并在恢复唯一初始线程之前验证 Job 成员关系。父级侧精确属性清单是继承决定权；子项自报从不生产授权证据。验证失败在线程执行前终止并排出任务。OS 创建前的失败收到 H6 前的副作用回执；确定性的假进程创建结果接收未结算的进程回执；每个模糊的后副作用结果被围起来。
 
-No inherited environment is permitted. Hosting validates the OS-returned
-`<LocalAppData>\Packages\<profile>\AC` layout, derives the host
-`LocalAppData`, and seeds `LOCALAPPDATA`, `TEMP`, and `TMP` below that host root
-so `CreateProcessW` performs exactly one AppContainer redirection into the
-selected profile. `SystemRoot` comes from an explicit OS API. Every key and
-value is covered by the execution-closure fingerprint; `PATH`, proxy
-variables, credentials, user shell configuration, Python variables, loader
-controls, and caller-supplied values are absent. The native child oracle
-reports only boolean/categorical results and bounded fingerprints.
+不允许使用继承的环境。Hosting 验证 OS-returned `<LocalAppData>\Packages\<profile>\AC` 布局，生成宿主 `LocalAppData`，种子 `LOCALAPPDATA`，`TEMP`和以下的 `TMP`，宿主根目录因此 `CreateProcessW` 完全执行一个 AppContainer 重定向到选定的配置。`SystemRoot` 来自一个明确的 OS API。每个键和值由执行闭合指纹覆盖；`PATH`，代理变量，凭据，用户 Shell 配置，Python 变量，加载器控件和调用方提供值缺失。原生子项甲骨文只报告 boolean/categorical 结果，并限定指纹。
 
-The LPAC environment contains no registry capability. Through
-`GetAppContainerRegistryLocation(KEY_READ)`, the no-CRT oracle proves that the
-current profile's registry root cannot even be opened for read. It does not
-touch the ambient `HKEY_CURRENT_USER` predefined handle, which is not a valid
-LPAC probe. This denial is a deliberate consequence of the zero-capability
-profile, not a scratch-storage failure. A future Product runtime that requires
-`registryRead` is a different, strictly wider profile and must receive a
-separately reviewed policy id, closure, native oracle, and activation decision.
+LPAC 环境包含没有注册表能力。通过 `GetAppContainerRegistryLocation(KEY_READ)`，no-CRT oracle 证明当前配置的注册表根目录甚至无法打开读取。它不会触碰环境 `HKEY_CURRENT_USER` 预定义的句柄，它不是一个有效的 LPAC 探测器。这种否认是0 -能力配置的蓄意后果，而不是刮伤存储失败。一个需要 `registryRead` 的未来 Product 运行时是不同的，严格来说是宽的配置，必须获得单独审查的策略 id，闭合，原生甲骨文和激活决策。
 
-## Native Security Oracle
+## 原生安全性判定依据
 
-The mandatory Windows AMD64 oracle launches a purpose-built no-CRT child and
-proves from inside that child:
+强制 Windows AMD64 甲骨文发出一个目的建造的无-CRT 子项，并从内部证明子项：
 
-- LPAC token, exact Package SID, zero capability count, and All Application
-  Packages opt-out are effective;
-- the exact runtime closure is readable/executable but not writable or
-  deletable;
-- profile-private filesystem scratch is writable and cannot escape through
-  reparse, link, stream, or path traversal, while registry access is denied;
-- an unrelated same-user file cannot be opened and a same-user process cannot
-  be opened with mutation, VM, or handle-duplication rights;
-- a parent-created loopback listener is reachable by an unrestricted control
-  process but unreachable by a separate bounded zero-capability LPAC probe;
-  the probe emits a bounded stage transcript before WinSock initialization,
-  socket creation, and connect, and any successful connect fails the report;
-- only the exact endpoint and stderr handles are inherited; and
-- descendant creation is denied, or—if the platform permits it—the descendant
-  remains in the atomically assigned Job; either way the complete tree is gone
-  before settlement.
+- LPAC 令牌，精确的软件包 SID，0能力计数，所有应用程序软件包选择退出有效；
+- 确切的运行时闭合是 readable/executable，但不可写入或删除；
+- 配置私有文件系统抓痕可写，无法通过 reparse，链接，流或路径 traversal 逃脱，而注册表访问被拒绝；
+- 无法打开不相关的同用户文件，也不能打开带有变更、VM 或句柄复制权限的同用户进程；
+- 由父级创建的回路监听器通过不受限制的控制进程可以到达，但无法通过单独的0-能力 LPAC 探测器到达；探测器在 WinSock 初始化、套接字创建和连接之前发出一个受限的会话记录阶段，任何成功的连接都会使报告失效；
+- 只有端点和 stderr 句柄的准确数字是继承的；与
+- 拒绝后代的创造或如果平台允许，则其后代仍留在解剖分配的工作之中；无论是哪种方式，完整的树消失在收尾之前。
 
-The main, network, and descendant probes each own a fresh attempt-specific
-profile and exactly one root process. Every probe settles its Job, grants,
-scratch, and profile before the next profile is created; evidence-only process
-separation never weakens the one-profile/one-attempt/one-root rule.
+主，网络和后代探测器各自拥有一个新鲜的尝试特有配置以及精确的一个根进程。每个探测器在下一个配置创建之前就解决其任务、授权项、刮伤和配置；证据专用进程分离从不削弱一个 - profile/one attempt/one 根目录规则。
 
-The network probe accepts only `WSAEACCES` at the exact attempted stage or
-`WSASYSCALLFAILURE` during `WSAStartup`; the latter is WinSock's generic result
-when an underlying provider/catalog system call cannot complete and still
-proves that the zero-capability child did not obtain a usable network stack.
-Negative handle and platform probes may also accept exact
-`STATUS_INVALID_HANDLE` fail-fast termination when the bounded categorical
-transcript proves the purpose-built probe had reached that sole outstanding
-operation. An earlier, different, or ambiguous termination fails the report.
+网络探测器在精确的尝试阶段只接受 `WSAEACCES`，在 `WSAStartup` 阶段只接受 `WSASYSCALLFAILURE`；后者是 WinSock 在底层提供商或目录系统调用无法完成时返回的通用结果，仍可证明零能力子进程没有获得可用的网络栈。负句柄和平台探测器也可以接受精确的 `STATUS_INVALID_HANDLE` 故障快速终止，当定界绝对会话记录证明目的制造的探测器已经到达唯一未完成的操作时。早先的、不同的或模棱两可的终止报告未能提交。
 
-The report also injects profile/SID/DACL/runtime/private-state/platform/handle
-substitution, cancellation at every acquisition and both sides of the process
-effect, early exit, failed token verification, failed resume, containment-
-cleanup faults, concurrent provisioning/cleanup, same-boot uncertainty, and
-path/secret/handle sentinel redaction. Missing LPAC, opt-out, Job-list, token
-inspection, DACL, or native compiler support fails the required CI job rather
-than skipping it.
+该报告还注入了 profile/SID/DACL/runtime/private state/platform/handle 替代，取消在每次获得和进程副作用，早期退出的两侧，令牌验证失败，恢复封存清理断层，并发 provisioning/cleanup，同步不测，path/secret/handle 哨点校正。缺少 LPAC，选择退出，任务列表，令牌检查，DACL 或原生编译器支持失败了所需的 CI 任务而不是跳过它。
 
-## Source Placement And Dependency Rules
+## 来源放置和依赖规则
 
-The implementation may extend only:
+实现只可延长：
 
-- `src/loushang/hosting/_windows_launch_preparation.py` for the private
-  provision/capture specifications and native owner state;
-- `src/loushang/hosting/_win32_process.py` for raw Win32 bindings and exact
-  attribute/token/DACL operations; and
-- `src/loushang/hosting/_windows_process.py` for the matched Process backend
-  double dispatch.
+- `src/loushang/hosting/_windows_launch_preparation.py` 用于私有 provision/capture 规格和原生负责方状态；
+- 生 Win32 绑定和准确 attribute/token/DACL 操作的 `src/loushang/hosting/_win32_process.py`；与
+- 对应的进程后端双分发的 `src/loushang/hosting/_windows_process.py`。
 
-A separate file may be introduced only if the H6.5 implementation review shows
-that provisioning and attempt ownership cannot remain cohesive in the current
-module; it must still be Hosting-private. Hosting imports no Harness module.
-H6.5b itself added no Harness consumer. The C5.5c transition allows only
-the existing `src/loushang/harness/worker/_native_profile_bridge.py` to lazily
-import the exact reviewed private H6.5 symbols.
+只有在 H6.5 实现评审显示供给和尝试职责归属不能在当前的模块中保持凝聚力的情况下，才可引入单独的文件；肯定还是 Hosting 私有的。Hosting 导入无 Harness 模块。H6.5b 本身添加了无 Harness 使用方。C5.5c 状态转换只允许现有的 `src/loushang/harness/worker/_native_profile_bridge.py` 懒散导入，精确的被审查的私有 H6.5 符号。
 
-The existing PLC9B AppContainer adapter remains Package-owned. It may later be
-rewired to consume an accepted Product-neutral injected Hosting capability,
-but H6.5 does not import it, copy its Package coordinator, change its behavior,
-or use its report as H6.5 evidence.
+现有的 PLC9B AppContainer 适配器仍然为软件包所有。以后可能会重新用电路来消耗一个公认的与 Product 无关注射的 Hosting 能力，但 H6.5 没有导入它，复制它的软件包协调器，变更它的行为或者使用它的报告作为 H6.5 证据。
 
-## Non-Goals
+## 范围之外
 
-- arbitrary Windows executables, Python runtimes, dynamic Plugin loading, or a
-  general AppContainer SDK;
-- network capabilities, COM/registry/device capabilities, UI, clipboard, or
-  interactive desktop access;
-- remote services, surviving-process adoption, or cross-user/service profiles;
-- Product selection, required/optional interpretation, Session discovery,
-  Worker protocol, readiness, fallback, or domain publication; and
-- Current-owner deletion or default activation.
+- 任意 Windows 可执行文件，Python 运行时，动态 Plugin 加载或普通 AppContainer SDK；
+- 网络能力，COM/registry/device 能力，UI，剪贴板或交互式桌面访问；
+- 远程服务，幸存的进程采用或交叉 user/service 配置；
+- Product 选择，required/optional 解释，Session 发现，Worker 协议，就绪状态，回退或领域发布；与
+- Current 负责方删除或默认激活。

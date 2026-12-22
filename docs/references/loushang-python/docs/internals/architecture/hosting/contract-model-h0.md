@@ -1,74 +1,44 @@
-# Hosting H0 Contract Model
+# H0 · Hosting 核心接口与约束
 
-> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/hosting/contract-model-h0.md)
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/hosting/contract-model-h0.md) · [译前摘编](https://github.com/chesterlincoln/loushang/blob/56a962d392b1cec9377d11419e1b65ee030e8490/docs/references/loushang-python/docs/internals/architecture/hosting/contract-model-h0.md)（机器辅助翻译）
 
-## Purpose
+## 设计目的
 
-H0 creates the dependency-safe seam on which later Hosting resource owners can
-be built. It fixes immutable request, result, failure, observation, and port
-vocabulary without performing process creation, endpoint creation, filesystem
-mutation, environment discovery, or Harness migration.
+H0 创建了依赖安全扩展接口，后期的 Hosting 资源负责方可以在其上构建。它修饰不可变请求，结果，失败，观测结果和端口词汇，不执行进程的创建，端点的创建，文件系统的变更，环境发现或 Harness 迁移。
 
-The implementation is `src/loushang/hosting/contracts.py` and
-`src/loushang/hosting/errors.py`. The public surface is exported by
-`loushang.hosting`.
+实现型为 `src/loushang/hosting/contracts.py` 型和 `src/loushang/hosting/errors.py`。公共接口由 `loushang.hosting` 导出。
 
-## Materialized Launch Contract
+## 物化后的启动契约
 
-`ProcessLaunchRequest` is immutable after construction. Its validation is
-lexical and side-effect free:
+`ProcessLaunchRequest` 在建造后为不可变。它的校验是词典式的，副作用是免费的：
 
-| Field | Contract |
+| 字段 | 契约 |
 | --- | --- |
-| `argv` | non-empty string sequence; `argv[0]` is an absolute local executable path; no NUL; never a shell string |
-| `cwd` | non-empty absolute local path with no NUL; validation does not expand home, resolve symlinks, or inspect the filesystem |
-| `effective_environment` | complete sequence of string pairs; names are non-empty, contain neither `=` nor NUL, and are case-fold unique; values contain no NUL |
-| `streams` | explicit stdin/stdout/stderr modes; parent-stream inheritance is not representable |
+| `argv` | 非空字符串序列；`argv[0]` 是本地绝对的可执行文件路径；无 NUL；绝不是 Shell 字符串 |
+| `cwd` | 非空绝对局部路径，无 NUL；校验不扩展家门、解锁或检查文件系统 |
+| `effective_environment` | 串对的完整序列；名称是非空的，既不包含 `=`，也不包含 NUL，并且是大小写唯一；数值不包含 NUL |
+| `streams` | 显式 stdin/stdout/stderr 模式; 父级流继承不能代表 |
 
-An empty environment is valid and means exactly no environment variables. H0
-never merges `os.environ`, resolves `PATH`, expands `~`, consults cwd, or applies
-Product defaults. Later platform adapters may reject a request that the local
-OS cannot represent; they may not silently weaken it.
+空的环境是有效的，并完全表示没有环境变量。H0 从未合并 `os.environ`，解决 `PATH`，扩展 `~`，咨询 cwd 或应用 Product 默认值。后平台适配器可能会拒绝本地 OS 不能代表的请求；他们可能不会默默地削弱它。
 
-## Lease And Port Semantics
+## 租约与端口语义
 
-- `LaunchPreparationPort.prepare` returns one caller-owned
-  `LaunchPreparationLease`. Hosting will own when it verifies and closes that
-  lease, but never interprets it as authorization or containment proof.
-- `ProcessHostingPort.start` will return one exclusive `ProcessLease` after a
-  later Process Lifetime Host publishes the process.
-- `ChildSessionHostingPort.start` will return one `ChildSessionLease` containing
-  one process lease and one host byte endpoint, or return neither.
-- H0 keeps `ChildSessionRequest` construction compatible with any valid
-  process request. The H4 Child Session Host rejects unsupported stream
-  topology before reserving capacity or acquiring resources; its v1 endpoint
-  requires `stdin=CLOSED` and `stdout=DISCARD`, while stderr remains explicit.
-- lease protocols expose lifecycle operations but no ownership transfer,
-  detach, PID, raw handle, backend selection, or reconnect surface.
+- `LaunchPreparationPort.prepare` 返回一个由调用方负责的 `LaunchPreparationLease`。Hosting 在验证并关闭租约时会拥有它，但从未将其解释为授权或封装证明。
+- `ProcessHostingPort.start` 在后期的进程生命周期宿主出版进程后将返回一个独家 `ProcessLease`。
+- `ChildSessionHostingPort.start` 要么返回一个同时包含进程租约和宿主字节端点的 `ChildSessionLease`，要么两者均不返回。
+- H0 保持 `ChildSessionRequest` 构造与任何有效的进程请求兼容。H4 子会话宿主在保留能力或获取资源之前拒绝未经支持的流地形；其 v1 端点要求 `stdin=CLOSED` 和 `stdout=DISCARD`，而 stderr 则仍然明确。
+- 租约协议曝光生命周期操作但无职责归属转移，解脱，PID，生句柄，后端选择或重联接口。
 
-These are structural Python protocols. H0 does not use runtime protocol checks
-as security or lifecycle evidence.
+这些是结构 Python 协议。H0 不使用运行时协议检查作为安全或生命周期证据。
 
-## Failure And Observation Contract
+## 失败与观测结果契约
 
-`HostingFailureCategory` is mechanism-only. A category such as
-`preparation_rejected`, `spawn_failed`, or `cleanup_failed` does not claim that
-Policy denied an action, Sandbox containment succeeded, a Worker is unhealthy,
-or Product publication failed.
+`HostingFailureCategory` 是机制仅限。`preparation_rejected`，`spawn_failed`或 `cleanup_failed` 等类别没有声明，策略否认动作，Sandbox 封装成功，Worker 不健康或 Product 发布失败。
 
-`HostingObservation` has a closed schema: component, lifecycle transition,
-bounded opaque owner/session/backend identifiers, and an optional typed failure
-category. It has no arbitrary mapping, message, environment, command, path,
-handle, protocol payload, or caller-domain field. Failed observations require a
-failure category; non-failed observations cannot carry one.
+`HostingObservation` 有一个闭合的模式：组件，生命周期状态转换，绑定的不透明 owner/session/backend 标识符以及一个可选的有类型的失败类。它没有任意的映射，消息，环境，命令，路径，句柄，协议载荷或调用方领域字段。观测结果失败需要一个失败类别；非故障观测结果无法携带。
 
-An observation sink is optional and non-owning. Later resource owners must
-prevent sink failure from changing resource ownership or skipping cleanup.
+观测结果槽是可选的和不可拥有的。后期资源负责方必须防止下沉失败改变资源职责归属或跳过清理。
 
-## Compatibility Rule
+## 兼容性规则
 
-The current `loushang.harness.workspace.process` API remains authoritative for
-existing consumers. H0 introduces no re-export and changes no Harness runtime
-behavior. A later compatibility slice must map fields explicitly, retain
-current default-dark Worker gates, and prove equivalent cleanup before any
-consumer switches owner.
+当前的 `loushang.harness.workspace.process` API 仍然是权威，用于现有的使用方。H0 引入了不复——导出，变更引入了 Harness 运行时行为。后期的兼容性切片必须明确映射字段，保留当前默认不启用 Worker 关卡，并在任何使用方开关负责方之前证明等效清理。
