@@ -1,4 +1,4 @@
-# Loushang Strategy
+# Loushang 产品战略
 
 > Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/strategy/strategy.md)
 
