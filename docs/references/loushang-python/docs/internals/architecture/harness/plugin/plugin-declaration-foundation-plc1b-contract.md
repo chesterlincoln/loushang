@@ -45,7 +45,7 @@ PLC1B 引擎上限是这个版本的一部分：一个声明文档最多为 4,19
 
 `loushang.harness.resources.plugins._strict_json` 中一个私有低级 `StrictPluginJsonCodec` 拥有 UTF-8/BOM/constant / 重复的 key/depth 解码和规范重编码。`PluginManifestParser` 与规范字节平等被禁用后使用，然后将解码索引通过严格的索引编解码器。`PluginDeclarationDocumentCodec`，与 `resources.plugins` 下的低位声明记录合用同一原始，需要规范字节平等。较高的 `PluginDeclarationCoordinator` 导入既不是 `json`，也不是生的 JSON 解码器：它的一个文档组读取的正是一个合格接收的 `VerifiedRevisionHandle.open_file()` 调用，之后是调用 `PluginDeclarationDocumentCodec.decode_bytes()`。从来没有调用 `Path.open`，`read_text`，`read_bytes` 或者另一个字节辅助函数。
 
-这个边界是由精确的 import/call 边缘冻结的，而不是由解码器名称的 heuristic 冻结。协调器将字节内侵隔离在一个私有 `_read_and_decode_document(handle: VerifiedRevisionHandle, locator)` 方法中。方法中正好包含一个 `handle.open_file(locator)`，一个从返回的流读取和一个直接 `PluginDeclarationDocumentCodec.decode_bytes(verified_bytes)` 调用；它不接受读取器或解码器回调，也不产生其他调用。`decode_bytes` 为无状态 class/static 模式编解码器入口。协调器存储 no 编解码器实例或编解码器值属性，所以没有构建器注入，实例重新绑定，属性或动态覆盖扩展接口。协调器直接且无别名导入，编解码器来自 `resources.plugins.declarations`，`VerifiedRevisionHandle` 来自 `resources.plugins.revisions`；输入的名称都不可能反弹。协调器模块不允许使用导入通配符，因为其导出的名称可以影子精确的边界绑定。
+这个边界是由精确的 import/call 边缘冻结的，而不是由解码器名称的 heuristic 冻结。协调器将字节内侵隔离在一个私有 `_read_and_decode_document(handle: VerifiedRevisionHandle, locator)` 方法中。方法中正好包含一个 `handle.open_file(locator)`，一个从返回的流读取和一个直接 `PluginDeclarationDocumentCodec.decode_bytes(verified_bytes)` 调用；它不接受读取器或解码器回调，也不产生其他调用。`decode_bytes` 为无状态 class/static 模式编解码器入口。协调器存储 no 编解码器实例或编解码器值属性，所以没有构建器注入，实例重新绑定，属性或动态覆盖扩展接口。协调器直接且无别名导入，编解码器来自 `resources.plugins.declarations`，`VerifiedRevisionHandle` 来自 `resources.plugins.revisions`；输入的名称都不可能重新绑定。协调器模块不允许使用导入通配符，因为其导出的名称可以影子精确的边界绑定。
 ## 精确 PLC1B 传输记录
 
 下面的所有对象字段都准确无误。所分类的清单必须已经按输入的顺序排列；解码器不会静默重排传输字节。
@@ -79,7 +79,7 @@ PLC1B 将未公布的 `CapabilityProviderDeclarationPayload` 推进到 v2. 它�
 
 | 键 | 类型/值 |
 | --- | --- |
-| `executionModel` | 确切贡献 -- -- 运行时标签 `"in_process"` |
+| `executionModel` | 所贡献运行时的标签必须精确为 `"in_process"` |
 | `path` | 非空规范包含修订版本根相对于目录的 Python 路径字符串 |
 | `symbol` | 非空规范符号字符串 |
 | `symbolReferenceVersion` | 整数 `2` |
@@ -94,7 +94,7 @@ PLC1B 将未公布的 `CapabilityProviderDeclarationPayload` 推进到 v2. 它�
 | `payloadVersion` | 整数 `2` |
 | `provider` | 精确的 `CapabilityBundleProvider` 负责方模式对象 |
 
-V2 移除了冗余的 v1 `configurationFingerprint`：领域包装的 `reservationFingerprint` 已经绑定软件包默认配置，而 `configurationMapFingerprint` 则在发布之后单独绑定 Product 有效的配置。缺少 `disposer`，一个无效的 `factory` 或 null/unknown 对等字段失败了下面准确的诊断信息。载荷或符号引用都没有包含 `packageDigest`。宿主校验在解析符号视图存在之前，将每个引用绑定在所选软件包的精确内容摘要和索引项的 `contributionExecutionModel` 上。这仅仅是结构来源信息校验；符号解析，可调用对象装载和导入仍然被推迟到组件宿主。未公布的 payload/symbol 引用 v1 形状为失败时拒绝操作；无来源 - kind 特有解码器或兼容性化名残存。
+V2 删除了 v1 中冗余的 `configurationFingerprint`。带有领域封装的 `reservationFingerprint` 已绑定包的默认配置，发布后再由 `configurationMapFingerprint` 单独绑定 Product 的生效配置。缺少 `disposer`、`factory` 为 null、同级字段为 null 或出现未知同级字段时，均按下文指定的诊断规则报错。载荷和两个符号引用均不含 `packageDigest`。在生成已解析符号视图之前，Host 必须校验每个引用，确保其绑定到所选包的确切内容摘要和对应索引项的 `contributionExecutionModel`。这里只检查来源信息的结构。符号解析、可调用对象加载及导入仍由 Component Host 在后续执行。对未发布的 v1 载荷和符号引用格式一律拒绝，不再保留针对特定来源类型的解码器或兼容别名。
 
 ### `PluginContributionIndex` v2
 
@@ -295,12 +295,12 @@ evidenceFingerprint
 | `indexFingerprint` | 领域 `loushang.plugin-contribution-index/v2`; `index` = 准确的指数 v2 消息封装 |
 | `reservationFingerprint` | 领域 `loushang.plugin-contribution-reservation/v2`; `reservation` = 准确的 v2 索引项目 |
 | `reservationClosureFingerprint` | 领域 `loushang.plugin-reservation-closure/v1`; `reservations` = 贡献项- ID-sorted `{contributionId, reservationFingerprint}` 列表 |
-| `configurationMapFingerprint` | 领域 `loushang.plugin-group-configuration/v1`; `configurations` = 当前 SourceProposal/SourceGroup 的完整保留闭合投影，编码为 `(pluginId, contributionId)` - 排序精确 Product 负责有效条目 `{configuration, contributionId, pluginId}` |
+| `configurationMapFingerprint` | 域为 `loushang.plugin-group-configuration/v1`，`configurations` 为当前 SourceProposal 或 SourceGroup 的完整预留闭包投影。编码时采用由 Product 管理的精确生效配置条目 `{configuration, contributionId, pluginId}`，按 `(pluginId, contributionId)` 排序 |
 | `declarationFingerprint` | 领域 `loushang.plugin-declaration/v2`; `declaration` = 准确声明 v2 传输记录 |
 | `subjectDigest` | 领域 `loushang.plugin-execution-approval-subject/v2`; `subject` = 准确对象 v2 传输记录 |
 | `sourceGroupFingerprint` | 领域 `loushang.plugin-declaration-source-group/v1`; 精确字段 `allowedAuthorityCeiling`，`ambientHostAuthority`，`configurationMapFingerprint`，`dependencyLockDigest`，`instanceRevisionRef`，`packageContentDigest`，`packageSourceIdentity`，`pluginId`，`policyRevision`，`productId`，`requestedAuthorities`，`reservationClosureFingerprint`，`scopeId`，`sourceDescriptorFingerprint`，`sourceTrustClass`，`sourceTrustPolicyRevision` |
 | `sourceGroupId` | 领域 `loushang.plugin-declaration-source-group-use/v1`; 精确字段 `preflightUseId`、`sourceGroupFingerprint` |
-| `declarationSetFingerprint` | 领域 `loushang.plugin-declaration-set/v2`; `declarations` = `(pluginId, contributionId)` - 排序的 `{contributionId, declarationFingerprint, pluginId}` 列表 |
+| `declarationSetFingerprint` | 域为 `loushang.plugin-declaration-set/v2`，`declarations` 为按 `(pluginId, contributionId)` 排序的 `{contributionId, declarationFingerprint, pluginId}` 列表 |
 | `evidenceFingerprint` | 领域 `loushang.plugin-declaration-evidence/v1`; `evidence` = 准确证据传输记录 |
 | `candidateFingerprint` | 领域 `loushang.plugin-contribution-candidate/v2`; 精确字段 `declarationFingerprint`，`evidenceFingerprint`，`packageContentDigest`，`sourceGroupFingerprint` |
 
@@ -383,7 +383,7 @@ evidenceFingerprint
 
 PLC1B 引入了纯数据的 `PluginPreflightContextV1`，精确的 `contextVersion: 1`，非空字符串 `productId`，`scopeId`和 `policyRevision`，加上 `instanceRevisionRefs`：一个 Plugin ID-sorted 非空的 Tuple，精确的 `PluginInstanceRevisionRef` 值。Product 装配输入为每个选定的 Plugin ID 配备了精确的1名裁判员，没有额外的裁判员；重复 Plugin IDs，实例 IDs 或 refs 失败时拒绝操作。确切的分类键是 `(pluginId, instanceId, revision)`。PLC1B 验证了完整的一对一覆盖，没有发明或坚持这些值。PLC2 做出相同的标识持久化，并拥有它的生命周期而不改变其意义或指纹。
 
-`PluginSelectionPlanV2` 是唯一传入 `preflight()` 的 Product 决定权。其冻结的进程本地数据类有 `planVersion: 2`，`context`，`selectedPluginIds`，`selectedContributions`，`sourceTrustSnapshots`，`effectiveConfigurationSet` 和 `allowedAuthorityCeiling` 的准确性。Plugin IDs 和决定权上限被排序为独特的非空弦拖曳；贡献项严格来说是 `(pluginId, contributionId)` -- -- 各种确切的参考。它拥有的完全是一个上下文而不是对等 `productId`/`scopeId`/策略参数。`PluginSourceTrustSnapshotV1` 有 `trustSnapshotVersion: 1`，`pluginId`，`packageSourceIdentity`，`sourceTrustClass`，`sourceTrustPolicyRevision` 和布尔 `trusted`；它必须精确匹配已发布的绑定并完全覆盖所选集。只有 `trusted: true` 才能达到 `pending_approval` 或 `accepted`；未信任的来源是决策查找之前的 `rejected`。要求的权限是完整来源闭合的排序结合，必须是排序的 Product 上限的一个子集，两个列表都被绑定在 group/Subject 指纹中。计划缺少，额外或重复的 refs，信任快照或有效的配置条目被拒绝。发布的软件包和绑定也组成了 Plugin ID 独一对一的映射，并精确覆盖计划。SourceProposals 是严格独特的，由 `(pluginId, sourceDescriptorFingerprint)` 进行排序；一个 package/source 键无法拆分或重复。
+`PluginSelectionPlanV2` 是传给 `preflight()` 的唯一权威 Product 输入。它是仅在进程内使用的冻结数据类，字段恰为 `planVersion: 2`、`context`、`selectedPluginIds`、`selectedContributions`、`sourceTrustSnapshots`、`effectiveConfigurationSet` 和 `allowedAuthorityCeiling`。Plugin ID 和权限上限分别用元组表示，元素均为非空字符串，须排序且不得重复。贡献项采用精确引用，严格按 `(pluginId, contributionId)` 排序。计划只持有一个 Context，不能把 `productId`、`scopeId` 和策略作为并列参数传入。`PluginSourceTrustSnapshotV1` 仅含 `trustSnapshotVersion: 1`、`pluginId`、`packageSourceIdentity`、`sourceTrustClass`、`sourceTrustPolicyRevision` 和布尔字段 `trusted`。快照必须与已发布的绑定精确一致，并完整覆盖所选集合。只有 `trusted: true` 才能进入 `pending_approval` 或 `accepted` 状态。不受信任的来源在查询决定前就应标为 `rejected`。请求的权限是完整来源闭包中所有权限的有序并集，且必须是 Product 有序权限上限的子集。两份列表均须纳入组和 Subject 的指纹。引用、信任快照或生效配置条目有缺失、多余或重复时，拒绝该计划。已发布的包与绑定也必须按 Plugin ID 唯一对应，并恰好覆盖整个计划。SourceProposal 必须唯一，严格按 `(pluginId, sourceDescriptorFingerprint)` 排序。同一包与来源的组合键不得拆分或重复。
 
 Product 配置负责方执行所有默认值，OEM/Product 的超载，删除，灵敏分类以及预检之前的敏感信息解析策略。PLC1B 只接收到已解冻的 `PluginEffectiveConfigurationSetV1`，与 `configurationSetVersion: 1` 和 `entries` 完全一致。每个条目都有 `configuration`，`contributionId` 和 `pluginId`；条目由 `(pluginId, contributionId)` 严格排序，并准确覆盖计划中每一个拟议来源保留的闭合的结合。对于每个 SourceProposal/SourceGroup，PLC1B 项目，来源的完全保留闭合中的条目准确，并从本地排序的投影中计算 `configurationMapFingerprint`。没有计划全局配置指纹，一个组可能不会哈希值或者保留另一个组的条目。因此，只更改 B 配置组并不改变变更组 A 的配置指纹，组指纹，主体或审批查找键，除非 A 和 B 是相同的来源闭合。PLC1B 验证和哈希值这些投影；它没有覆盖、删除、合并或敏感分类算法，不接受对等 `overlays` 参数。敏感信息值从未输入此映射。在任何筑巢深度，一个包含 `$secretRef` 的对象必须只包含该键，其值是精确标记的引用 `{"$secretRef":{"authorityClass":...,"providerId":...,"referenceId":..., "rotationEpoch":...,"secretReferenceVersion":1}}`，其中前三个值是非空字符串，而 `rotationEpoch` 是非负非布尔整数。PLC1B 拒绝标记错误的引用，但不能推断普通的 JSON 字符串是否敏感。Product 配置负责方在构建 Set 之前必须拒绝模式敏感的路径的原始值；PLC1B 集成固定图证明，负责方移交，而 PLC1B 固定图证明只有标签结构，而解析的敏感信息没有到达它的输入，摘要或诊断。
 
@@ -393,8 +393,8 @@ Product 配置负责方执行所有默认值，OEM/Product 的超载，删除，
 
 | 记录 | 拥有的田地 |
 | --- | --- |
-| `PluginPreflightProposal` | 精确的权威计划加 `(pluginId, sourceDescriptorFingerprint)` - 组合的 SourceProposals；不需要 ID，终端把手、组、预定或闸门 |
-| `PluginDeclarationSourceProposal` | 公布软件包 ref，准确来源 descriptor/fingerprint，完整贡献 - ID-sorted Index 闭合，Product 负责有效配置 entries/fingerprint，准确信任快照，requested/allowed 权限，严格 `sourceDisposition = data_only | execution_subject(subject)`；它没有被接受的关卡 |
+| `PluginPreflightProposal` | 完整、权威的原始计划及按 `(pluginId, sourceDescriptorFingerprint)` 排序的 SourceProposal，不含使用 ID、终态句柄、组、预留项或门控项 |
+| `PluginDeclarationSourceProposal` | 已发布的包引用、精确的来源描述符及其指纹、按贡献项 ID 排序的完整索引闭包、由 Product 管理的生效配置条目及其指纹、精确的信任快照、请求和允许的权限，以及严格符合约束的 `sourceDisposition = data_only | execution_subject(subject)`。它不持有任何已通过的 Gate |
 | `PluginPreflightOutcome` | `accepted(AcceptedPluginPreflight)`; `pending_approval(subjects, diagnostics)`；`denied(diagnostics)`; 或 `rejected(diagnostics)`，没有无效的对等字段 |
 | `AcceptedPluginPreflight` | `preflightUseId`，`hostBootId`( 也在本地输入为 `hostEpoch` )，单调截止时间，准确背景，身份排序的 SourceGroups 以及不透明的内部终端手柄 |
 | `PluginDeclarationSourceGroup` | 使用 ID，组 ID/fingerprint，软件包 ref，来源 descriptor/fingerprint，Context/instance ref，完整 closure/fingerprint，有效 configuration/fingerprint，trust/authority 事实和一个关卡 |
@@ -410,7 +410,7 @@ Product 配置负责方执行所有默认值，OEM/Product 的超载，删除，
 只有 `accepted` 创建：
 
 - 加密随机 `preflightUseId` 编码为 48 小写十六进制字符，与当前靴子中活跃和保留的墓碑 IDs 相撞；
-- 一种 32 - 小写-hex `hostBootId`(进程局部 `hostEpoch` 是这个值，从来没有第二次标识)和单调 `expiresAt` 截止时间；
+- 一个由 32 个小写十六进制字符组成的 `hostBootId`（进程内的 `hostEpoch` 与之同值，不构成第二个身份标识），以及以单调时钟为基准的截止时间 `expiresAt`；
 - 一个内部终端句柄；
 - 在接受值可见之前注册的一个进程负责方到期 task/reaper；
 - 准确的尝试绑定的 SourceGroups；
@@ -460,7 +460,7 @@ PLC1B 进程文档按序分组，但使用这个相同的声明接口。PLC3 可
 
 协调器是终端操作中唯一的调用方；解析器的私有终端端口拥有 CAS，并通过当前的宿主靴子保留终端墓碑。`CLOSING_*` 期间，声明返回 `preflight_closing`，而 finalize/abort/expire 加入关闭，然后返回准确的最终结果。重复或赛车调用定型返回 `preflight_already_finalized`，`preflight_already_aborted`或 `preflight_expired`。半导体时间为进程内截止时间的权威；壁点到期仅为诊断。以前的宿主靴子中的任何令牌返回 `preflight_expired`；PLC1B 不添加一个持久化总计存储。PLC2 可能持续 management/audit 投影，但不能成为对等终端负责方。
 
-进程负责方执行 `maxActiveAttempts = 1024`，`maxTerminalTombstones = 8192` 每宿主靴和 `maxAttemptLifetimeSeconds = 300`。它只收紧未参考的终端墓碑，从来不是 active/closing 尝试；ID 碰撞检查既包括活动状态，也包括保留下来的墓碑。压缩之后，独特性依赖于 192 - 位随机碰撞阻力，而不是一个无约束的历史 ID 集。在被接受的令牌发布前，能力耗尽拒绝。
+进程负责方强制执行 `maxActiveAttempts = 1024`、每次宿主启动期间的 `maxTerminalTombstones = 8192` 和 `maxAttemptLifetimeSeconds = 300`。回收时仅清除不再被引用的终态墓碑记录，绝不清除活动中或正在关闭的尝试。检查 ID 冲突时必须同时检查活动状态和保留的墓碑记录。回收后，依靠 192 位随机 ID 极低的碰撞概率保障唯一性，无需无限保存历史 ID。容量耗尽时，必须在发放接受令牌前拒绝请求。
 
 ## PLC1B 可执行文件边界
 
@@ -470,7 +470,7 @@ PLC1B 在接受任何声明输入之前扫描已接受的组合。如果有任�
 
 同一高的层正好暴露了一种生产装配条目，`PluginDeclarationHost.resolve()`。一个宿主实例构造并保留一个 Resolver/Coordinator 对。它通过 `pending_approval`，`denied` 和 `rejected`，作为其现有的不可变结果启用，但直接将 `accepted` 转移给协调器，并仅曝光 `PluginSelection` 成功。它从不写审批决定，也不返回接受的令牌到 Product 代码。因此在 PLC3 之前，一个可执行文件接受的臂仍然跟随协调器的带类型的 `execution_not_consumed` 聚合中止隔离标记。
 
-后期的 Product 协调驱动器 `PluginDeclarationHost.resolve_for_product()` 构造了这个相同的宿主和调用 `resolve()` 一次，然后最多在询问了明确供应的 Product 发行人关于返回的待决对象之后再制造一次。它要求发行人；它不推断审批，签名或消费决策，返回一个接受的令牌或调用 preflight/terminal 端口直接。现有的 `resolve()` 仍然是上述唯一的声明装配条目。日志拥有持久化，Product 发行机保留决策决定权。Denied/rejected/still - 将结果保留 Product error/diagnostic 契约。
+后续的 Product 协调驱动程序 `PluginDeclarationHost.resolve_for_product()` 构造同一个 Host 并调用一次 `resolve()`。若返回待决主体，则向显式提供的 Product 签发方查询，之后最多再调用一次。签发方是必需参数。驱动程序不得自行推定已获批准、签署或消费决定、返回接受令牌，也不得直接调用预检或终态端口。现有的 `resolve()` 仍是上文所述唯一的声明组合入口。日志负责持久化，决定权仍归 Product 签发方。对于拒绝授权、拒绝受理或仍待决定的结果，继续遵守 Product 的错误和诊断契约。
 
 PLC1B 移除或私有化当前顶级的 `build_execution_approval_subject`，`PluginPreflight`，直接 `finalize()` 和 `rollback()` 入口。调用方仅通过 `PluginPreflightOutcome` 接收拟议主题；只有协调器持有内部终端句柄。架构扫描禁止非协调器主题构造或终端调用。
 
@@ -548,7 +548,7 @@ invalid_plugin_effective_configuration
 | 资源子类型标签未知 | `unsupported_resource_item_kind` |
 | 资源定位器类型标签未知 | `unsupported_resource_item_locator_kind` |
 | 证据结合标签在此切片中未知或未启用 | `unsupported_plugin_declaration_evidence_kind` |
-| 索引 `items` 不是贡献 - ID 排序 | `plugin_contribution_index_unsorted` |
+| 索引中的 `items` 未按贡献项 ID 排序 | `plugin_contribution_index_unsorted` |
 | 指数包含重复贡献标识 | `duplicate_plugin_contribution_identity` |
 | 文档 `declarations` 没有排序 `(pluginId, contributionId)` | `plugin_declaration_document_unsorted` |
 | 文件含有重复的声明标识 | `duplicate_plugin_declaration_identity` |
@@ -558,10 +558,10 @@ invalid_plugin_effective_configuration
 | 证据 attempt/group/use 标识不匹配当前接受的尝试 | `plugin_declaration_evidence_attempt_mismatch` |
 | 有效的配置覆盖，条目标识或精确的 `$secretRef` 形式无效 | `invalid_plugin_effective_configuration` |
 
-一个不支持或缺失的版本歧视者使用上面列出的记录特定的 `unsupported_*_version` 代码。与错误的 JSON 类型相关的歧视者使用 `plugin_declaration_field_type_mismatch`。专用类型执行模型，排序，复制，闭合，证据尝试以及有效配置行凌驾于一般的 value/cross - 战地行，因此表中的任何无效条件都不能被指定为两个代码。
+缺少版本判别字段或版本不受支持时，使用上表针对该记录指定的 `unsupported_*_version` 错误码。判别字段的 JSON 类型错误时使用 `plugin_declaration_field_type_mismatch`。针对种类、执行模型、顺序、重复项、闭包、证据中的尝试及生效配置的专用规则，优先于通用取值和跨字段规则。这样表中每种无效情况只会对应一个错误码。
 
 解码优先级为确定性：UTF-8/BOM/JSON/duplicate 键失败先；然后是版本歧视者的严格整数类型和辅助值；之后加入标签联盟；然后是精确的字段集、字段类型和字段值；然后进行 ordering/duplicate 专门检查；然后横跨 field/closure 校验；最后是规范字节平等。对于已知的未公布的旧版索引，声明，主题，决策，能力提供方载荷，资源项载荷，Tool/Command 包载荷和符号引用形状，缺少版本歧视者映射，与该记录精确的 `unsupported_*_version` 代码而不是精确的场错配。缺少对等字段的当前支持的版本是精确的字段错配。因此，决策与 `decisionRecordVersion: 2` 和 `subjectSchemaVersion: 1` 是 `unsupported_plugin_execution_approval_subject_version`；未转录的决策为 `unsupported_plugin_execution_decision_record_version`；而一个有支持的 `evidenceVersion` 但错误的 `documentSchemaVersion` 的证据是 `unsupported_plugin_declaration_document_version`。
 
-涅盘令亦定。索引 envelope/version 在项目 field/type 之前，贡献 kind/model，然后嵌入来源 version/kind/cross - 实地检查；order/duplicate/closure 检查遵循成功的项目解码。通用声明解码在负责方载荷解码之前。资源项目载荷版本先于它的子类型，精确的字段集，字段类型，定位器型和子类型特定路径的制约，然后是 reservation/package 跨字段检查。Tool/Command pack 载荷版本在它的精确的战地集，战地类型，catalog/item 的犬形化，筑巢带类型的要求，最后 reservation/owner 的交叉战地检查。在包装要求命令和重复检查前，Nested 要求契约范围及侧面解码。能力提供方载荷版本先于它的字段 set/types，然后 Provider 元数据需要工厂，最后需要失效的处置器。缺少的处置者为 `plugin_declaration_exact_field_mismatch`；`disposer: null` 是有效的；无效的工厂是 `plugin_declaration_field_type_mismatch`。
+嵌套检查的顺序也已固定。先检查索引外层结构和版本，再检查条目字段和类型、贡献项种类和模型，随后检查嵌套来源的版本、种类和跨字段约束。条目解码成功后才检查顺序、重复项和闭包。先解码通用声明，再解码负责方的载荷。资源条目载荷依次检查版本、子类型、精确字段集、字段类型、定位符种类和子类型特有的路径约束，最后检查预留项与包之间的字段关系。工具包和命令包载荷依次检查版本、精确字段集和字段类型，规范化目录及条目，解码嵌套的类型化要求，最后检查预留项与负责方之间的字段关系。嵌套要求的契约范围和能力面须在检查包要求的顺序和重复项之前解码。能力 Provider 载荷依次检查版本、字段集和字段类型、Provider 元数据、必填的工厂字段，最后检查必填但可为 null 的清理器字段。缺少清理器字段时返回 `plugin_declaration_exact_field_mismatch`，`disposer: null` 合法，工厂字段为 null 时返回 `plugin_declaration_field_type_mismatch`。
 
 未知的联合标签不属于版本错误，应使用上文为该记录限定的确切 `unsupported_*_kind` 诊断码。PLC1B 遇到已知的 `in_process_evaluated` 证据时，必须在接受任何可执行字段之前以 `unsupported_plugin_declaration_evidence_kind` 失败。字段集合不匹配、键重复、字节形式不规范、闭包不匹配和证据与尝试不匹配分别使用不同的诊断码。清单解析器保留这些带类型的编解码错误码，绝不能统一改为 `invalid_plugin_contribution_index`。`PluginManifestError.code` 保持原嵌套错误码不变，其路径只补充清单位置。

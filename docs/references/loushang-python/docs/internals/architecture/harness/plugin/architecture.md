@@ -64,7 +64,7 @@ source authority evidence + bounded byte stream
 
 ### 5. 显式声明操作是否可逆
 
-Live 注册和负责方代次必须拥有幂等的停用句柄。进程启动有终止和清理。软件包更新阶段在指针切换之前是新的修订版本。不可逆的外部效应从来不被称为"可回滚"，仅仅因为其调用方是 Plugin。
+Live 注册和负责方代次必须拥有幂等的停用句柄。进程启动有终止和清理。软件包更新阶段在指针切换之前是新的修订版本。不可逆的外部效应从不被称为"可回滚"，仅仅因为其调用方是 Plugin。
 
 Loushang 没有强制推行通用的 Terraform-风格的 `plan/apply` 协议。普通脚本和工具使用现有的副作用，策略，审批，Sandbox 和审计路径。带有持久化外部变更的领域可以在准确的负责方下定义自己的带类型的 prepare/apply/reconcile 契约；这是领域能力，不是 Plugin 生命周期。
 
@@ -76,13 +76,13 @@ SDK 可能向普通作者隐藏指纹，租约，审批回执，进程启动，I
 
 | 概念 | 含义 | 可以执行代码吗？| Runtime 权限 |
 | --- | --- | --- | --- |
-| 资源 | Model - 或用户显示的内容如 Skill，提示词，方法，主题或资产 | 否；引用的动作是单独的 | 资源负责方 |
+| 资源 | 面向模型或用户的内容，例如 Skill、提示词、方法、主题或素材 | 否，引用的动作单独处理 | 资源负责方 |
 | 软件包交付物 | 不可变分布字节和依赖元数据 | 否 | 软件包存储仅 |
 | Plugin | 可独立选择的激活标识 + 带类型的贡献项 | 不单靠标识 | 管理来源信息仅 |
 | 贡献项 | 一个带类型的声明给一个负责方 | 取决于执行形状 | 候选项仅 |
 | 能力 | 稳定类型化定义/Provider/使用方契约 | Provider 实现可选择 | 能力负责方与关系图 |
 | Extension | Extension 负责方下的 Product 可编程贡献 | 5月 (中文(简体) ) | Extension 负责方 |
-| 内置 Plugin | Product - 装有明确 Plugin 标识的 Plugin | 在宣布的形状下 | 同样的下游负责方 |
+| 内置 Plugin | 随 Product 发布、具有明确 Plugin 身份的插件 | 按声明的形式执行 | 下游负责方不变 |
 | 嵌入式贡献项 | Product 构造输入不包含独立 Plugin 生命周期 | 只有当 Product 明确绑定信任的代码时 | Product 和下游负责方 |
 | Worker | 监督子进程执行一个版本的负责方协议 | 是 | 授权范围超出 IPC 和封禁范围 |
 | Plugin 实例修订版本 | 一个选中的 Plugin 修订版本，配置，作用域和执行域 | 坐标为直径宿主 | 实例生命周期与来源信息仅 |
@@ -107,7 +107,7 @@ SDK 可能向普通作者隐藏指纹，租约，审批回执，进程启动，I
 
 执行地形学，生命周期和最小决定权通常与准确的贡献和可执行文件使用结合，而不是与 Plugin 整体结合。软件包可以携带只使用数据的 Skill 和本地的 Worker，而不授予 Skill 的 Worker 的生命周期或决定权。
 
-发布方资格是带类型的标识加盟，并不一定是 DNS-style 显示字符串。例如，当前内置的 ID `coding.lsp.default`，由 Loushang 的内置 source/publisher 决定权及其不可变软件包修订版本来限定。外部发布必须提供同样明确的发布方决定权；单显示名称从不标识。
+发布方资格是带类型的标识等待完成，并不一定是 DNS-style 显示字符串。例如，当前内置的 ID `coding.lsp.default`，由 Loushang 的内置 source/publisher 决定权及其不可变软件包修订版本来限定。外部发布必须提供同样明确的发布方决定权；单显示名称从不标识。
 
 标识域不能崩溃：
 
@@ -146,8 +146,8 @@ Agent 循环型特别保留为 `loushang.agent` 型拥有。插件可在循环�
 
 每个可插件的机制有三个凝聚部分：
 
-1. (a) 领域拥有的稳定定义；
-2. (a) 负责方获准的一个或多个 Provider 候选项；
+1. 由所属领域维护的稳定定义；
+2. 该领域负责方准入的一个或多个候选 Provider；
 3. 从精确挂载的代次中捕获的窄使用方面。
 
 多提供商聚合是负责方定义。Plugin 管理器不能发明合并，优先，替换或冲突规则。资源目录可以聚合许多来源组件，因为资源负责方定义了策略；完整的能力套装仍为一个负责方接收的 Provider。
@@ -157,7 +157,7 @@ Agent 循环型特别保留为 `loushang.agent` 型拥有。插件可在循环�
 | 状态 | 单曲写入方 | 读取投影 |
 | --- | --- | --- |
 | 软件包修订版本与租约 | 软件包生命周期/存储负责方 | Plugin 库存，诊断信息 |
-| Plugin 理想状态 | `PluginManagementService` | CLI/RPC/UI/SDK |
+| Plugin 期望状态 | `PluginManagementService` | CLI/RPC/UI/SDK |
 | 执行决策及其用途 | Approval/execution 信任负责方 | 审计、实例诊断信息 |
 | 能力准入与挂载 | 准确的能力负责方和关系图绑定器 | 有效运行时数据 |
 | 资源/工具/Extension 代次 | 精确领域负责方 | Product 使用方、状态 |
@@ -178,8 +178,8 @@ Agent 循环型特别保留为 `loushang.agent` 型拥有。插件可在循环�
 物化是失败时拒绝操作，必须：
 
 - 执行配置的下载大小，扩展总字节数，文件计数，每文件大小，目录深度以及耗尽前的压缩-ratio 限制；
-- 拒绝绝对路径，`..` 转录，duplicate/case - 缩合条目，设备文件，FIFOs，套接字以及可以逃出或别名于候选项树外的连锁或硬链接；
-- 仅使用不跟随文件的创建，在宿主 - mind 隔离目录内写入，而从未对已公布的修订版本进行提取；
+- 拒绝绝对路径、通过 `..` 进行的路径穿越、重复或仅大小写不同的条目、设备文件、FIFO、套接字，以及可能越出候选目录树或指向树外同一对象的符号链接或硬链接；
+- 只允许在 Host 新建的隔离目录中写入，创建文件时不得跟随符号链接，解压时绝不能覆盖已发布的修订版；
 - 在获取、拆卸或验证时，执行无软件包管理器生命周期钩子、来源构建、设置脚本、导入或相邻的可执行文件；
 - 解决每对不可变交付物的依赖，并附有预期摘要，递归适用相同的物化规则，并在激活前冻结完全的依赖关闭；
 - 计算规范 tree/release 摘要和依赖锁，重新验证最终树，然后以原子方式发布不可变修订版本或删除失败上的隔离。
@@ -280,7 +280,7 @@ owner state:   exact domain-owner generation lifecycle
 - 要求的封装和 network/filesystem 上限；
 - 准确的 Tool/Policy/Approval/audit 职责归属。
 
-目录和 Skill parser 从未执行脚本。PLC8 发布稳定 native/package 管理的 Skill 动作声明，并绑定执行精确资源负责方证据，审批，进程宿主，并需要封存。目前获准管理的执行路径是 Linux -- -- 具体的；其他脚本仍然只能通过已经授权的通用工具来引用。单是子进程就不是 Sandbox 了。
+目录和 Skill 解析器都不得执行脚本。PLC8 发布稳定的原生及包内托管 Skill 动作声明。执行时必须精确匹配资源负责方提供的证据、Approval 决定、Process Host 和所需的隔离条件。目前仅在 Linux 上允许这种托管执行方式。其他脚本仍只能通过已获授权的通用工具调用。仅创建子进程并不能构成沙箱。
 
 ## 执行架构
 
@@ -289,7 +289,7 @@ owner state:   exact domain-owner generation lifecycle
 | 地形学 | 适当使用 | 安全状况 | 负责方路径 | 状态 |
 | --- | --- | --- | --- | --- |
 | `none` | 资源与静态声明 | 无代码执行 | 带类型的解析器和精确负责方 | 作为 `data_only` 执行 |
-| `in_process` | 窄低纬度第一 - party/OEM 提供方 | 单独确定的宿主等值信任；进程无法封存 | 已验证的定义评估器和组件宿主 | 部分执行 |
+| `in_process` | 职责单一、延迟低的第一方或 OEM Provider | 必须另行建立与宿主同级的信任关系，无法实行进程隔离 | 经验证的定义求值器与 Component Host | 部分实现 |
 | `one_shot` | 受约束的脚本、格式化器、生成器、命令辅助函数 | 精确动作授权; 未信任的代码需要封存 | Exec/Tool 路径核定数 | PLC8 native/package 管理下的 Skill 外观接口已执行；目前在 Linux 上的执行管理 |
 | `local_worker` | 长期存在，有状态，流式输出，原生，依赖冲突或第三方提供方 | 每个非宿主等效可执行文件都需要经过证明的不可降低的容器加窄 IPC | 准确的负责方宿主超过授权的进程宿主 | 声明，生命周期，监督，恢复和通过 PLC9C5 C5.5c 执行的明确的 Linux/Windows AMD64 Coding 金丝雀；独立作者的自装只读查询轮在这些平台上有明确的 Product 路由；默认仍为 Current |
 | `remote_service` | 管理连接器或外部托管提供方 | 经认证的窄协议，外形策略，租户隔离和远程信任证据 | 准确的领域负责方对一个由宿主负责的客户端绑定 | Target; 协议特定 |
@@ -393,7 +393,7 @@ Domain:    what do messages mean and what may be published?
 - 生成的文件是可复制的，模式版本化的，并且可分解。Runtime 反射不是真理的来源。
 - 高级 APIs 是带负责方限定；没有通用 `register(name, object)` 逃生舱门。
 
-当前的公共包装声明 API；生成软件包交付物，而不是 Product 准入或 Session - 使用回执：
+当前公开的包声明 API 生成包产物，不会授予 Product 准入资格，也不会生成会话使用回执。
 
 ```python
 from loushang.plugin import package, resource
@@ -451,7 +451,7 @@ SDK 号舰装有一台模式编译器，校验器号舰能：
 - Work 主要受益于技能，方法，连接器，领域资源以及监督整合。
 - Coding 主要受益于语言服务，架构分析器，Tool/Command 包，仓库技能以及项目范围资源。
 - 两者都暴露了一条连贯的 list/inspect/enable/disable/update/explain 旅程。
-- Product -- -- 共享带类型的状态的特定 UX 项目；它不拥有另一个 Plugin 注册表或生命周期写入方。
+- Product 专属的用户界面展示共享的类型化状态，不另设 Plugin 注册表，也不负责写入生命周期状态。
 
 基础 Product 仍然有用，每个可选的 Plugin 禁用。对于 Coding，Product Kernel，agent/session 编排，最低强制系统提示词，恢复路径仍然为 Product 负责。`coding.base` Plugin 可以提供 selectable/default 资源和工具的贡献，但是它不能成为 Coding ProductKernel，也不能成为一个可用 Product 的唯一路径。
 

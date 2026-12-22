@@ -84,7 +84,7 @@ PluginPackageLifecycleLedger <- narrow retention evidence port
 | 不可变发布回执 v1 | operation/request 标识，Product/scope 和 Installation/Plugin 标识，分类与隔离指纹，指定根目录 role/ref，完整闭合 graph/set 摘要，准确带类型的稳定 refs (从未活动句柄)，提交设置 refs，保留-pin 证据，store/root 标识，阶段序列和提交修订版本 |
 | 软件包生命周期状态与失败 v1 | 主体类型与 ID、操作及请求指纹、阶段、尝试代次、终态处理结果、证据引用、稳定的错误码、失败阶段、可重试性、重试范围、操作员应采取的动作、已脱敏且大小受限的详情以及状态修订版本 |
 
-`PluginDependencyClosureLock` v1 仍然为回放只保留其现有含义：final 软件包 - tree 摘要 + 安装的 `name==version` 事实。v1 记录从未满足 PLC9B 递归性验证，没有读取器可解码 v1 字节为闭合 v2. 不支持的未来证据版本失败时拒绝操作。
+`PluginDependencyClosureLock` v1 仍仅用于回放，含义保持不变，即最终包目录树的摘要和已安装的 `name==version` 事实。v1 记录无法满足 PLC9B 的递归验证要求。任何读取方均不得将 v1 字节按闭包 v2 解码。遇到不支持的未来证据版本时一律拒绝。
 
 PLC9B v1 标识使用小写十六进制 SHA-256 相对于严格的 UTF-8 JSON：排序对象键，没有重复键，没有浮点，没有微不足道的白空以及精确的非敏感信息字符串。`RECORD` 轮接受 `sha256`，`sha384` 或 `sha512`；weaker/unknown 算法失败时拒绝操作和空 hash/size 只能用于 RECORD 文件及其明确允许的签名文件。解析环境覆盖每个可以变更标记或轮子兼容性选择的输入。规范的发行名称在相同的指定正常化后进行对比，而两个正常化到一个名称的交付物是终端冲突，从来就不是循环耐受或最后的写入方赢的选择。
 
@@ -117,13 +117,13 @@ accepted
 - `acquiring` 至 `closure_verified` 只在负责方创建，私有，标识固定隔离中运行。每个归档条目在创建任何对象之前都会实现正常化和授权。
 - `transaction_pinned` 在任何东西进入存储命名空间之前，在根目录和每个依赖上获得一个版本的事务披针。
 - `staging` 只给不可变存储一个已校验的绑定候选项能力，而不是路径名。阶段性参考文献为负责方私有版本，管理层或当前的 digest/source API 不能重新开放。
-- `set_published` 是整个关系图上的一个原子提交集清单。该边缘之前的坠机只离开舞台，无法选择的内容。恢复重新验证了阶段标识，要么推进同一套，要么转让给证据后置的清理。目录单独存在从来不是准入。
+- `set_published` 是整个关系图上的一个原子提交集清单。该边缘之前的坠机只离开舞台，无法选择的内容。恢复重新验证了阶段标识，要么推进同一套，要么转让给证据后置的清理。目录单独存在从不是准入。
 - `committed` 可持久地绑定套装清单和事务针。只读软件包提交准入端口是唯一从指定的根目录反射到短寿命 `VerifiedRevisionHandle` 的路由。准入检查请求和操作指纹，Product/scope，Installation/Plugin 标识，指定根目录 role/ref，准确的承付套装标识和 closure/set 摘要。一个依赖，一个来自另一个集的参考或者一个错误的操作，作用域或者 Plugin 失败，而没有重新打开任何存储对象。
 - 后期希望的 install/update 使用一个持久化 `RetentionHandoffReceiptV1` 状态机：`opened -> dependency_pinned -> desired_committed -> settled`(或 `aborted` 在希望的提交之前)。它首先在移交标识下获得准确的依赖的固定句柄设定，然后提交期望状态带有预期的修订版本 CAS，然后提出持久化想要的回执到保留端口。只有保留负责方以原子方式记录 `settled` 之后，它才能被释放的事务披针。没有交叉负责方原子声明：在理想提交离开事务披针外加任何获得的依赖披针之前发生坠机；理想的提交离开两套完整的固定句柄后坠毁；回放从任意边向精确的集合汇合，从不产生零点的缺口。一个被拒绝的理想 CAS aborts/releases 只有依赖的固定句柄，并保留事务的固定句柄。过期回执和并发回放无法释放或扩大。拒绝，取消或永远不选择的发布使事务指针能够被相同的恢复状态机可见。PLC9D 拥有物理交付物删除；PLC9B 拥有定界隔离清理，不能默不作声地放弃保留证据。
 
 慢来源 I/O，解析，散列和提取从不持有日志锁。在创建隔离区之前，每个尝试会将 bytes/count 保留到全球配额上，并获得独具特色的，由负责方创建的，孤立的目录加上一个定界的 lease/fencing 时代。过期尝试只能在该精确的目录内部写到它的 lease/deadline，不能写较新的尝试的目录或任何 staged/publication 命名空间；其有界残留物仍在充电中，直至根清理成功。每个阶段附加是预期的阶段比较和游过 `(operation, request fingerprint, attempt epoch, prior journal revision)`。一个过期工作进程不能附加，更新一个租约，舞台，发布一个集或者在较新的恢复尝试获胜后提交。任何业主在召唤另一个业主时，无论是表演 I/O 还是等待租约时，都不得持有其锁。发布和后来的选择是两个截然不同的锁无关的 saga：
 
-1. 软件包负责方执行并释放其操作阶段 CAS；调用保留端口以获取事务号针并等待负责方到释放；规范 `(store identity, typed ref)` 顺序中的调用存储，每个存储只持有并释放自己的锁；performs/releases 已提交的套装 CAS；然后是 performs/releases，然后是操作 `committed` CAS，然后返回回执。它从来不是调用想要的应用。
+1. 软件包负责方执行并释放其操作阶段 CAS；调用保留端口以获取事务号针并等待负责方到释放；规范 `(store identity, typed ref)` 顺序中的调用存储，每个存储只持有并释放自己的锁；performs/releases 已提交的套装 CAS；然后是 performs/releases，然后是操作 `committed` CAS，然后返回回执。它从不是调用想要的应用。
 2. 后期管理层的命令先通过提交准入，调用保留负责方以获得准确的依赖披针，记录 `dependency_pinned`，调用获得预期的负责方，在保留调用返回后，修订版本 CAS 又通过调用保留负责方再次通过记录 `desired_committed` 和 `settled` 和释放获得事务披针。拒绝调用，即相同的保留负责方到记录 `aborted`，释放只拒绝依赖针。
 
 没有跨负责方锁的巢穴，每个临界区段都有界限。并发同输入尝试趋同；不同的输入拒绝；现有摘要只有在精确的候选项、set- 成员关系和存储标识重新验证后才可重新使用。
@@ -136,18 +136,18 @@ accepted
 | --- | --- |
 | `package_target_classification_indeterminate`、`package_target_classification_changed` | 终端用于此请求；评审策略或者在负责方事实变更之后提交新的请求 |
 | `package_source_unauthorized`、`package_source_provenance_changed` | 终端; 评审策略/来源权限 |
-| `package_acquisition_limit_exceeded`、`package_operation_timed_out` | 仅当尚未确定采用哪个已获取的摘要时可重试。否则，同一请求到此终止。 |
+| `package_acquisition_limit_exceeded`、`package_operation_timed_out` | 仅当尚未确定采用哪个已获取的摘要时可重试。否则，同一请求到此终止。|
 | `package_acquisition_digest_mismatch`、`package_artifact_identity_changed` | 终端安全失败 |
 | `package_archive_malformed`、`package_archive_path_rejected`、`package_archive_name_collision`、`package_archive_entry_type_rejected` | 终端交付物拒绝 |
 | `package_resource_limit_exceeded`、`package_wheel_metadata_invalid`、`package_wheel_record_invalid`、`package_artifact_type_rejected` | 终端交付物拒绝; 一个新的交付物需要一个新的操作 |
 | `package_closure_artifact_invalid`、`package_closure_conflict`、`package_closure_evidence_unsupported` | 终端用于 graph/evidence 版本 |
 | `package_publication_root_untrusted`、`package_publication_collision`、`package_commit_admission_denied` | 终端安全失败; 修复从不覆盖或允许未提交的参考文献 |
 | `package_operation_interrupted` | 可用更大的栅栏尝试时代重试 |
-| `package_attempt_stale` | 在本地拒绝过期的尝试并终止该次尝试。重试和恢复继续使用已胜出的操作标识。 |
+| `package_attempt_stale` | 在本地拒绝过期的尝试并终止该次尝试。重试和恢复继续使用已胜出的操作标识。|
 | `package_quarantine_cleanup_retryable` | 终端操作加上可重试的负责方根目录清理子状态；重试领域 `cleanup`、操作方动作 `repair` |
 | `package_operation_identity_conflict` | 终端; 调用方必须使用新的操作标识 |
-| `package_operation_cancelled` | 终端和操作方 -- -- 提出请求；重试是一个新的操作 |
-| `package_retention_handoff_interrupted` | 在隔离约束下回放同一移交回执，允许重试。仍能看到确切的固定引用。 |
+| `package_operation_cancelled` | 由操作人员请求，进入终态。如需重试，须发起新操作 |
+| `package_retention_handoff_interrupted` | 在隔离约束下回放同一移交回执，允许重试。仍能看到确切的固定引用。|
 | `package_desired_revision_conflict` | 终端移交中止; 期望状态和事务针保持不变 |
 | `package_retention_handoff_stale` | 终端调用方拒绝，无日志或披针变更 |
 | `package_runtime_epoch_unsupported` | 终端进程内; 升级运行时或离线恢复 |

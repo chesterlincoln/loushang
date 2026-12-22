@@ -14,7 +14,7 @@ Arch 套装是 PLC7 中 LSP 中的独立：
 coding.arch -> harness.workspace(read, list, search)
 ```
 
-LSP 的 `semantic` 面是会话 - control 接口，而不是中性架构事实协议。PLC7 因此不声明合成对等物依赖。在 Coding 接受狭义的使用方负责的事实端口和 LSP 适配器之后，后一档可能才会添加一个可选的边：
+LSP 的 `semantic` 能力面用于会话控制，无法充当中立的架构事实协议。因此 PLC7 不声明人为构造的同级依赖。后续阶段只有在 Coding 接受由消费方定义、职责单一的事实端口及相应的 LSP 适配器后，才能添加可选依赖。
 
 ```text
 coding.arch -. optional .-> coding.lsp(semantic)

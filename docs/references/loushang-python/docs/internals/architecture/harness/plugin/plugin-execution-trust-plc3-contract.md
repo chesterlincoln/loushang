@@ -105,7 +105,7 @@ subjectKind
 subjectSchemaVersion
 ```
 
-`recordVersion` 是 `1`；`subjectKind` 是准确的 `plugin_declaration_execution`；`subjectSchemaVersion` 是 `2`。标签使这个记录成为审批负责的 Plugin 决策决定权的可执行文件声明臂。PAP5 只能通过延长这个相同的日志负责方和事件结合来增加一个单独版本的激活臂；它不能创建第二个 Plugin 决策存储。决策和执行使用 IDs 是新鲜的 192 - 位小写十六进制值。时代是非负数的 Unix 纪元毫秒，到期严格遵循发行时间。状态为：
+`recordVersion` 为 `1`，`subjectKind` 必须精确等于 `plugin_declaration_execution`，`subjectSchemaVersion` 为 `2`。该标签表明这条记录属于 Approval 负责的 Plugin 决策中的可执行声明分支。PAP5 只能在同一日志负责方和事件联合类型上扩展，添加单独管理版本的激活分支，不得另建 Plugin 决策存储。每次都要新生成决定 ID 和执行使用 ID，均为以小写十六进制表示的 192 位值。时间采用自 Unix 纪元起算的非负毫秒数，到期时间必须严格晚于签发时间。状态如下。
 
 ```text
 approved: AVAILABLE -> CONSUMED | REVOKED
@@ -147,7 +147,7 @@ STARTING             -> EVALUATED | FAILED_AFTER_START
 
 ### `PluginExecutionConsumptionReceiptV1`
 
-只有准确的 boot/current - realm `EVALUATED` 使用一个回执的项目。衍生的非持久性回执有：
+只有与本次启动和当前导入域精确匹配的 `EVALUATED` 使用记录才能生成回执。回执由记录推导得出，不持久化，且只含以下字段。
 
 ```text
 decisionId
@@ -182,7 +182,7 @@ PLC3-2 补充：
 
 因此，消费和保留是一回放状态转换，而不是两个附录操作。由共享的持久化日志基质修复部分最终行；完全无效的事件，修订版本间隙，孤立项状态转换，重复标识或不可回放的替换失败日志关闭。
 
-External-boot 恢复取消了一个事件中另一个靴子的 `CONSUMED_NOT_STARTED` 每一次使用。重复的恢复没有剩余的候选项附件。Current - 未启动的用途仍未改变。`STARTING` 和 `FAILED_AFTER_START` 的用途从未被恢复重写过，并且将其确切的 `(hostBootId, importRealmId)` 投射为被污染的领域。恢复因此报告隔离证据，但没有执行模块缓存清理。
+跨启动恢复通过一个事件取消来自其他启动周期的全部 `CONSUMED_NOT_STARTED` 使用记录。重复恢复时若已无候选项，则不追加事件。本次启动中尚未开始的使用记录保持不变。恢复绝不改写 `STARTING` 或 `FAILED_AFTER_START` 记录，并将这些记录中精确的 `(hostBootId, importRealmId)` 组合标记为已污染的导入域。因此恢复只报告隔离依据，不清理模块缓存。
 
 ## 线性化与核对
 
@@ -200,7 +200,7 @@ External-boot 恢复取消了一个事件中另一个靴子的 `CONSUMED_NOT_STA
 - 精确的标的值为 Plugin 实例修订版本；
 - 通过 Approval 负责方提供的校验器，检查保留的授权或策略规则是否仍然有效。
 
-保留决定权校验器是审批负责方本地检查，事务内部为运行。它不能是调用 Plugin 生命周期，聚合，导入 - realm 或 Product 代码。异常与非布尔肯定结果失败时拒绝操作为过期授权。
+保留授权的校验由 Approval 负责方在事务内本地执行。校验器不得调用 Plugin 生命周期、聚合、导入域或 Product 代码。抛出异常或返回值并非布尔值 true 时，一律按授权已失效处理并拒绝操作。
 
 查询是幂等的，从日志重建。它只为匹配未过期的 `AVAILABLE` 或 `DENIED` 记录返回严格的 v2 选择视图。使用、撤销、过期、错误作用域和未知的决策项目 `missing`；消耗的命令仍然报告确切的终端原因。
 

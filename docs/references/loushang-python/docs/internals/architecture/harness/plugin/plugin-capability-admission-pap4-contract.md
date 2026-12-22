@@ -15,7 +15,7 @@
 内部的上层 `plugin_authoring.provider_admission.prepare_capability_provider_candidate()` 大桥只接受精确敲定的 `PluginSelection` 中包含的一个 `PluginContributionCandidate`。它重新使用单一的严格 `CapabilityProviderDeclarationPayload.from_dict()` 解码器并重新检查：
 
 - 选定的 Plugin/contribution 标识和已公布的保留消息封装；
-- Provider 能力、Plugin - 衍生的来源和声明选择规则；
+- Provider 能力、源自 Plugin 的来源信息和声明选择规则；
 - 要求的权限和贡献项执行模型；
 - Product 有效的配置对惰性绑定输入；
 - 软件包 content/dependency 锁摘要、declaration/evidence 指纹；

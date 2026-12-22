@@ -30,7 +30,7 @@ PLC2-1 接受的安装作用域是 `process`，`tenant` 和 `workspace`。Runtim
 
 ## 版本值记录
 
-每个记录是严格 JSON：准确的键，原生 JSON 整数只，非空 UTF-8 字符串，小写 64 - 字符 SHA-256 值。未知的版本和未知的字段失败时拒绝操作。
+每条记录都必须符合严格的 JSON 约束。键集合必须精确匹配，整数只允许使用原生 JSON 整数，字符串必须为非空 UTF-8 字符串，SHA-256 值必须由 64 个小写十六进制字符组成。发现未知版本或未知字段时一律拒绝。
 
 ### `PluginPackageRevisionRefV1`
 
@@ -146,7 +146,7 @@ PLC2-1 接受的安装作用域是 `process`，`tenant` 和 `workspace`。Runtim
 | 软件包修订版本 Plugin ID 与安装不同 | `plugin_package_revision_mismatch` |
 | 尝试更新时没有 PLC2-3 阶段的路径 | `plugin_update_requires_staging` |
 | 非法想要的 -- 状态转换 | `invalid_plugin_lifecycle_transition` |
-| 实例标识发行器返回一个 invalid/already - 已发行的 ID | `plugin_instance_identity_conflict` |
+| 实例标识签发方返回无效或已签发过的 ID | `plugin_instance_identity_conflict` |
 | 腐败的回放链条或发行的标识 | `plugin_lifecycle_journal_corrupt` |
 
 错误包含没有软件包字节，私有 Plugin 数据，审批敏感信息或来源凭据。
@@ -280,7 +280,7 @@ PLC2-3 没有 declaration/owner 准入证据用来证明安全生活声明式，
 - 更新 `installed_disabled` 返回 `succeeded` 而不重新启动记录；
 - 更新 `installed_enabled` 返回 `restart_required`，其理由代码为 `enabled_package_revision_changed`，并列出一个非空的规范更改的软件包修订版本字段。
 
-变化场词汇依此顺序为 `pluginVersion`，`packageContentDigest`，`dependencyLockDigest` 和 `packageSourceIdentity`。未来的与负责方绑定的协议可能只从持久化 admission/import - realm 证据中缩小这一保守的结果；适配器或调用方断言不能这样做。在此之前，没有实时的负责方可以不尊重返回的重启边界而消耗新启用的修订版本。
+变更字段的名称依次限定为 `pluginVersion`、`packageContentDigest`、`dependencyLockDigest` 和 `packageSourceIdentity`。未来与负责方绑定的协议只能依据已持久化的准入或导入域证据缩小这一保守判定的范围，不能仅凭适配器或调用方的声明作出调整。在此之前，任何仍在运行的负责方都必须遵守返回的重启要求，才能使用新启用的修订版。
 
 ### PLC2-3 准确的错误码
 

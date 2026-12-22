@@ -31,7 +31,7 @@ startup ────┘      -> PackageProductLifecycleActivation
                            -> PLC9B router -> injected transaction
 ```
 
-没有新 UI 或管理 - SDK 协议的推断。后期的传输必须将现有的 A1 command/query 端口绑定用于管理操作，交付物操作的 A2 软件包意图端口，然后在启用前通过相同的符合性固定。
+不据此推导新的 UI 或管理 SDK 协议。后续传输层必须将管理操作绑定到现有 A1 命令和查询端口，将产物操作绑定到本节的 A2 包意图端口，并通过同一套一致性测试后才能启用。
 
 ## PLC9A2.1：默认不启用的产品装配与恢复
 
@@ -45,9 +45,9 @@ startup ────┘      -> PackageProductLifecycleActivation
 
 ## PLC9A2.2：分层激活
 
-`PackageOperationsRuntime` 是副作用的窒息点之一。对于每个来源操作，它都会在解决一个本地的路径之前提交带类型的 Product 的意向，称为遗留项化器，改变软件包来源设置或者引用可变 remove/forget 行为。当一个 Product 生命周期活动时，bulk 更新成为 per- 记录路由。其 Product -- -- 拥有的库存供应不透明、作用域 -- -- 目标；IDs 稳定的子项操作允许重启以跳过提交的子项，只恢复中断的子项。更新可用性检查使用单独的无路径 Product 库存投影，在 Product 路由活动时不能调用遗留项化器。
+`PackageOperationsRuntime` 是所有副作用的唯一控制点。对每项来源操作，都必须先提交类型化的 Product 意图，之后才能解析本地路径、调用旧版物化器、更改包来源设置，或执行会修改状态的移除或遗忘操作。Product 生命周期处于活动状态时，批量更新按记录逐一分派。由 Product 管理的清单提供与作用域绑定的不透明目标。借助稳定的子操作 ID，重启后可跳过已提交的子操作，只恢复被中断的子操作。检查是否有可用更新时，使用单独的、不含路径的 Product 清单投影。Product 路由生效期间，此检查不得调用旧版物化器。
 
-`PackageProductUpdateManifestJournal` 持久地冻结了每架生命周期负责方绑定，批次操作标识，规范作用域，并在首架子项运行前排序了目标-ref。它返回一个带类型的，无路径 `PackageProductUpdateManifestReceiptV1`；操作负责方重算，并准确比较路由子项前的回执。它始终没有定位器或凭据。重新启动时，恢复只可能精确的与负责方绑定的清单；负责方变更或添加、删除、别名或重排失败时拒绝操作目标。拒绝现有的允许性、关联性、外国所有或非常规存储。清单使用常见的目录 - synced，锁定，部分尾部修复的 JSONL 契约在私家负责方目录内部。
+`PackageProductUpdateManifestJournal` 在首个子操作执行前将生命周期负责方绑定、批操作 ID、规范化作用域和有序目标引用集写入持久存储并固定下来。它返回不含路径的类型化 `PackageProductUpdateManifestReceiptV1`。操作负责方在分派子操作前须重新计算回执并逐项精确比对。存储中不含定位符或凭据。重启后只能恢复与原负责方精确绑定的清单。负责方发生变化，或目标被增删、改用别名或调换顺序时，一律拒绝恢复。已有存储若权限过宽、存在链接、归属他人或并非常规文件，也必须拒绝。清单位于负责方的私有目录内，遵循通用 JSONL 契约，包括同步目录、加锁和修复不完整的尾部记录。
 
 `SessionPackageController.execute_package_lifecycle` 保留了传输的动作，来源信息，操作标识和作用域，并精确发送一次。公共可选 Session 外观接口只转发带类型的调用。CLI 每来源产生一个操作标识；RPC 定型绑定一个供应的命令 id，否则产生一个操作标识。两人都更喜欢带类型的执行器，而不是任何旧版兼容性方法。启动在同步物化之前使用确定性 per-session/source 标识和路由缺失的来源。
 
