@@ -2,7 +2,7 @@
 
 基准为 [zhnt/loushang 的 a52b07cee197 提交](https://github.com/zhnt/loushang/tree/a52b07cee19785948dbadad3b21147cef5239f7b)。各篇按设计主题摘编并链接到该版本原文。摘编保留部分原章节编号。已接受的设计目标可能尚未实现，核对实际行为时以同一版本的源码和测试为准。Rust 版已确认的设计见[正式设计](../design/README.md)。
 
-本目录共 183 篇，正文以中文为主。英文标识、代码块和图中标签按原文保留。部分译文由机器辅助生成，尚未逐句人工校订。核对职责归属、否定条件、失败语义或接口细节时，请对照[译前摘编](https://github.com/chesterlincoln/loushang/tree/56a962d392b1cec9377d11419e1b65ee030e8490/docs/references/loushang-python/docs)及各篇链接的上游原文。
+本目录共 183 篇，正文以中文为主。英文标识、代码块和图中标签按原文保留。其中标有“机器辅助翻译”的 124 篇均已对照译前摘编校对，重点核对职责归属、准入条件、执行顺序和异常处理。全文经过程序检查，尚未逐句人工审定。核对职责归属、否定条件、失败语义或接口细节时，请对照[译前摘编](https://github.com/chesterlincoln/loushang/tree/56a962d392b1cec9377d11419e1b65ee030e8490/docs/references/loushang-python/docs)及各篇链接的上游原文。
 
 ## 阅读入口
 
