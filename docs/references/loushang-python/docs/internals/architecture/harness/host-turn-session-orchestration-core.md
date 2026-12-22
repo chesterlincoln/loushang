@@ -1,35 +1,23 @@
-# Host Turn And Session Orchestration Core Boundary
+# 宿主对回合与会话的协调
 
-> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/host-turn-session-orchestration-core.md)
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/host-turn-session-orchestration-core.md) · [译前摘编](https://github.com/chesterlincoln/loushang/blob/56a962d392b1cec9377d11419e1b65ee030e8490/docs/references/loushang-python/docs/internals/architecture/harness/host-turn-session-orchestration-core.md)（机器辅助翻译）
 
-## Harness Ownership
+## Harness 的职责
 
-`loushang.harness.runtime` owns:
+`loushang.harness.runtime` 负责：
 
-- `TurnOrchestrator`, which orders interception, preflight, active-run queueing,
-  before-run preparation, message construction, pending-input drain, start
-  hooks, acceptance reporting, and delegated execution;
-- `TurnInputQueue`, which combines the neutral input ledger with an injected
-  delivery queue while preserving snapshots, notification, consumption, clear,
-  and continue-turn ordering;
-- `RetryCoordinator`, which owns attempt state, exponential backoff,
-  single-flight delay, cancellation handles, waiter completion, exhaustion,
-  and delegated continuation;
+- `TurnOrchestrator`，命令截取，预检，活动运行排队，在运行准备，消息建造前，待排输入排水，开始钩子，验收报告，授权执行；
+- `TurnInputQueue`，将中性输入台账与注入的交付队列结合，同时保留快照，通知，消耗，清除，并持续轮次排序；
+- `RetryCoordinator`，拥有尝试状态，指数反转，单飞行延迟，取消句柄，服务员完成，耗尽以及委托继续执行；
 
-`loushang.harness.host.routing.PayloadEventRouter` remains an outer
-payload-neutral adapter utility; it is not part of the execution/queue/retry
-state-machine core.
+`loushang.harness.host.routing.PayloadEventRouter` 仍为外载荷中性适配器用途；它不是 execution/queue/retry 状态机器核心的一部分。
 
-The existing `loushang.harness.context.CompactionCoordinator` remains the only
-generic compaction single-flight lifecycle. Product compaction adapters reuse
-it rather than introducing a parallel Host compaction state machine.
+现有的 `loushang.harness.context.CompactionCoordinator` 仍然是唯一的通用压缩单飞生命周期。Product 压缩适配器重用它，而不是引入平行的宿主压缩状态机。
 
-`loushang.harness.resources` owns filesystem snapshot polling and the ordered
-`prepare -> load -> discover -> commit` refresh pipeline. Sync entry points
-reject async drivers instead of leaking un-awaited operations. Async entry
-points support both current and legacy runtime discovery signatures.
+`loushang.harness.resources` 拥有文件系统快照投票和订票
+`prepare -> load -> discover -> commit` 刷新处理流程。同步入口拒绝异步驱动程序，而不是泄露未期待的操作。异步入口支持当前和遗留的运行时发现签名。
 
-`loushang.harness.extensions.ExtensionRuntimeCoordinator` owns:
+`loushang.harness.extensions.ExtensionRuntimeCoordinator` 负责：
 
 ```text
 reload request
@@ -40,91 +28,48 @@ reload request
   -> synchronize diagnostics
 ```
 
-It also owns refresh guards, failure containment, binding refresh order, and
-context invalidation delegation. Product adapters supply event values,
-diagnostic records, and binding contents.
+它还拥有刷新保护机制，失败封装，绑定刷新订单以及上下文失效委派。Product 适配器供应事件值，诊断记录和绑定内装。
 
-`loushang.harness.runtime` owns:
+`loushang.harness.runtime` 负责：
 
-- `SessionOperationCoordinator`, which serializes prepare, cancellation,
-  replacement, activation, after-commit callbacks, phase-aware failure
-  reporting, and rollback of an uncommitted candidate;
-- exclusive file-import staging and cleanup without Product transcript
-  interpretation;
-- async replacement callback validation and callback ordering;
-- `NavigationTransactionCoordinator`, which owns one active abort scope and
-  deterministic before, commit, success, failure, and final cleanup ordering.
+- `SessionOperationCoordinator` 负责串行处理准备、取消、替换、激活、提交后回调、按阶段报告失败及未提交候选项的回滚。
+- 排他性文件导入装配和清理，不作 Product 会话记录解释；
+- 异步替换回调校验和回调排序；
+- `NavigationTransactionCoordinator`，它拥有一个在提交，成功，失败之前的活跃中止作用域和确定性以及最后的清理排序。
 
-`SessionOperationCoordinator` composes the existing `SessionTransitionHost`.
-Cancellation during candidate preparation or replacement cleans up an
-uncommitted candidate and staged file without misclassifying cancellation as a
-Product runtime failure. Activation and after-commit failures still propagate
-after the new candidate becomes current, matching the accepted session
-transition contract.
+`SessionOperationCoordinator` 组成了现有的 `SessionTransitionHost`。候选项准备期间的取消或替换清理一个未承诺的候选项，并上演文件，没有将取消错误分类为 Product 运行时失败。激活和后提交失败在新候选项成为当前值后仍然传播，与被接受的会话状态转换契约相匹配。
 
-`SessionTransitionHost` also exposes post-release invalidation notifications.
-They run after the previous session is disposed and the current slot is cleared,
-but before candidate activation. Unlike the existing primary and subscribed
-before-invalidate callbacks, these notifications are non-veto observers:
-ordinary observer failures are isolated so cleanup projections cannot roll a
-transition back after the old runtime has already been released. Cancellation
-still propagates. An observer may schedule a later transition, but direct
-same-task replacement or disposal re-entry is rejected because the outer
-candidate has not yet reached activation.
+`SessionTransitionHost` 也暴露了后释放无效通知。它们在之前的会话被处理后运行被清除，而现在的槽位被清除，但在候选项激活之前。与现有的主机和在生效前订阅的回调不同，这些通知是非 veto 观察者：普通的观察者失败被隔离，所以清理投影在旧的运行时已经发行后不能将一个状态转换卷回。取消仍在传播。观察者可以安排较晚的状态转换，但直接相同的任务替换或处置重入因外候选项尚未达到激活而被拒绝。
 
-The release boundary is split around its irreversible step. Product
-before-release callbacks and primary/before-invalidate callbacks run while the
-old session is still current and may veto the transition. After they succeed,
-the host clears the current slot before calling the session disposer. A disposer
-failure or cancellation therefore propagates without republishing an object
-that may already be partly or fully finalized; an uncommitted candidate is
-still rolled back by `SessionOperationCoordinator`.
+释放边界围绕其不可逆的步骤进行分割。Product 在释放回调和 primary/before 之前无效回调运行，而旧会话仍然在流传，可能否决状态转换。在他们成功后，宿主在调用会话处置器之前就清除了当前的槽位。因此，处置者失败或取消在不重印可能已经部分或全部完成的对象的情况下进行传播；一个未承诺的候选项仍然被 `SessionOperationCoordinator` 卷回。
 
-`loushang.harness.session.SessionLifecycleRuntime` is the higher-level active
-session profile over those two primitives. It supplies the common
-new/restore/fork/import/dispose transaction and accepts Product store/hooks.
-Its default `ForkProfile` supports only `at`; a Product can inject extra fork
-positions and a resolver without putting Product transcript semantics into
-Harness. See [Session Lifecycle Runtime Boundary](session-lifecycle-runtime-boundary.md).
+`loushang.harness.session.SessionLifecycleRuntime` 是这两个原始人之上的更高层次的活跃会话配置。它供应常用的 new/restore/fork/import/dispose 事务并接受 Product store/hooks。它的默认 `ForkProfile` 只支持 `at`；Product 可以注入额外的叉位和一个解析器而不将 Product 会话记录语义注入 Harness。参见 [Session 生命周期 Runtime 边界](session-lifecycle-runtime-boundary.md)。
 
-## Product Ownership
+## 产品职责
 
-Coding and future Product adapters retain:
+Coding 和未来 Product 适配器保留：
 
-- concrete message construction, input transformation, Product preflight
-  decisions, prompts, skills, and before-start hook payloads; neutral slash
-  parsing now lives in `loushang.harness.commands`;
-- retry error classification, retry defaults, Product events, and user-facing
-  failure wording;
-- compaction thresholds, exact summary prompts, model calls, transcript
-  mutation, artifacts, and continuation policy;
-- extension event and decision schemas, binding contents, activation and
-  permission policy, diagnostic codes, and remediation;
-- session header and entry codecs, JSONL compatibility, storage roots, cwd
-  recovery, import acceptance policy, summary/index fields, and retention;
-- concrete fork/tree targets, branch-summary generation and artifacts,
-  commands, control/model/auth, channels, and UI.
+- 具体消息构造，输入转换，Product 预检决策，提示词，技能，启动前为钩子载荷；中性斜拉片现在位于 `loushang.harness.commands`；
+- 重试错误分类，重试默认值，Product 事件以及用户化的失败措辞；
+- 压缩阈值，精确汇总提示词，模型调用，会话记录变更，交付物和继续执行策略；
+- 扩展事件和决策模式、绑定内装物、激活和权限策略、诊断编码以及补救；
+- 会话标题和条目编解码器，JSONL 兼容性，存储根目录，cwd 恢复，导入验收策略，summary/index 字段，保留；
+- 具体 fork/tree 目标，分支简表代次和交付物，命令，control/model/auth，通道和 UI。
 
-`AgentSession` remains the Coding composition root and public Product facade.
-`AgentSessionRuntime` remains the Product adapter for concrete fork payload
-interpretation, extension events, diagnostics, roots, and presentation. The
-reusable active-session transaction and lifecycle state now live in
-`harness.session.SessionLifecycleRuntime`.
+`AgentSession` 仍为 Coding 装配根型和公 Product 外观接口。`AgentSessionRuntime` 仍然是 Product 适配器用于具体载荷解释，扩展事件，诊断信息，根目录和呈现。可重复使用的活动会话事务和生命周期状态现在在 `harness.session.SessionLifecycleRuntime` 中存在。
 
-## Non-Goals
+## 范围之外
 
-Harness does not:
+Harness 没有：
 
-- implement or import the Agent loop or AI message/model types;
-- parse Product commands or choose retryable errors;
-- define Product compaction, summary, artifact, or transcript semantics;
-- choose resource activation, extension permissions, or Product diagnostics;
-- choose session paths, cwd fallback, retention, or index projections;
-- expose these symbols from top-level `loushang.harness.__all__`.
+- 执行或导入的 Agent 循环或 AI message/model 类型；
+- 解析 Product 命令或选择可重试的错误；
+- 定义 Product 压缩、摘要、交付物或会话记录语义；
+- 选择资源激活，扩展权限或 Product 诊断信息；
+- 选择会话路径，cwd 回退，保留或索引投影；
+- 从顶层的 `loushang.harness.__all__` 中曝光这些符号。
 
-## Dependency boundary
+## 依赖边界
 
-- The orchestration core imports no AI, Agent implementation, Coding, Product, Method, Work,
-  channel, or TUI implementation;
-- Product adapters do not retain a second implementation of the transferred
-  state machines.
+- 编排核心不导入 AI、Agent 实现、Coding、Product、Method、Work、Channel 或 TUI 实现。
+- Product 适配器不保留被转移的状态机中的第二架实现。

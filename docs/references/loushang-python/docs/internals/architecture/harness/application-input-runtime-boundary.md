@@ -1,32 +1,26 @@
-# Application Input Runtime Boundary
+# 应用输入的运行时处理
 
-> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/application-input-runtime-boundary.md)
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/application-input-runtime-boundary.md) · [译前摘编](https://github.com/chesterlincoln/loushang/blob/56a962d392b1cec9377d11419e1b65ee030e8490/docs/references/loushang-python/docs/internals/architecture/harness/application-input-runtime-boundary.md)（机器辅助翻译）
 
-## Decision
+## 设计决策
 
-`loushang.harness.session.ApplicationInputRuntime` owns common delivery
-coordination for an `ApplicationMessage`. It is an optional Agent transcript
-profile component. A Product adapts its own extension, SDK, RPC, or UI input
-shape into the standard message and supplies the commit, queue, turn, and
-projection ports.
+`loushang.harness.session.ApplicationInputRuntime` 拥有一个 `ApplicationMessage` 通用的交付协调。这是一个可选的 Agent 会话记录配置组件。Product 将自己的扩展，SDK，RPC 或 UI 输入形状调整为标准消息，并供应提交，队列，轮次和投影端口。
 
-Harness owns the following delivery modes:
+Harness 拥有以下交付模式：
 
-| Mode | Runtime action | Durable commit owner |
+| 模式 | Runtime 动作 | 持久化提交负责方 |
 | --- | --- | --- |
-| `direct` | commit, then invoke the injected direct projector | `TranscriptCommitter` |
-| `trigger_turn` | invoke the injected Agent turn | Agent event router -> `TranscriptCommitter` |
-| `next_turn` | append to the next-turn queue | Agent event router -> `TranscriptCommitter` |
-| `steering` | enqueue a visible steering item | Agent event router -> `TranscriptCommitter` |
-| `follow_up` | enqueue a visible follow-up item | Agent event router -> `TranscriptCommitter` |
+| `direct` | 提交，然后引用注入的直接投影器 | `TranscriptCommitter` |
+| `trigger_turn` | 引用注入的 Agent 轮次 | Agent 事件路由器 -> `TranscriptCommitter` |
+| `next_turn` | 附加到下一个轮次队列 | Agent 事件路由器 -> `TranscriptCommitter` |
+| `steering` | 排列可见的引导项目 | Agent 事件路由器 -> `TranscriptCommitter` |
+| `follow_up` | 排列一个可见的后续项目 | Agent 事件路由器 -> `TranscriptCommitter` |
 
-No controller, queue, or event router owns a second ApplicationMessage journal
-append path. The durable record id remains distinct from the stable
-`application_message_id`.
+没有控制器，队列或事件路由器拥有第二个 ApplicationMessage 日志附加路径。持久化记录 id 仍然与稳定的 `application_message_id` 区分开来。
 
-## Direct Commit Contract
+## 直接提交契约
 
-For `direct` input the ordering is fixed:
+`direct` 输入的订单是固定的：
 
 ```text
 TranscriptCommitter commit
@@ -35,49 +29,27 @@ TranscriptCommitter commit
   -> Product projects message_start and message_end
 ```
 
-Within one runtime instance, a successfully projected direct application id is
-not projected again. If projection raises after a successful commit, the id is
-not marked projected; a later delivery of the same id reuses the durable record
-and retries only projection. `TranscriptCommitter` rejects the same id with a
-different payload and rebuilds its commit index from the opened transcript.
+在一个运行时实例内，无法再次预测成功预测的直接应用 id。如果投影成功提交后上升，则未标出 id；同一 id 的后交付只重复持久化记录和重试的投影。`TranscriptCommitter` 以不同的载荷拒绝相同的 id，并从打开的会话记录重建其提交指数。
 
-This is idempotent transcript commit, not transactional exactly-once delivery.
-Queued and trigger-turn input may still execute more than once if a caller
-submits it more than once; their transcript append remains idempotent by
-application id. Crash recovery does not persist projection completion or queue
-delivery acknowledgement.
+这是幂等的会话记录提交，不是事务完全在交付。排队和触发轮次输入如果调用方多次提交，则仍然可能不止一次执行；其会话记录附件通过应用程序 ID 仍然为幂等的。崩溃恢复不持久投影完成或队列交付确认完成。
 
-## Product Adapter
+## 产品适配器
 
-Coding keeps:
+Coding 保存：
 
-- Pi-compatible `sendMessage` and `sendUserMessage` argument parsing;
-- its `deliverAs` and `triggerTurn` mapping into a standard delivery mode;
-- UserMessage construction, preflight, command rejection, Extension API error
-  wording, and Product event/UI/RPC projections;
-- Product construction of the direct projector that refreshes its Agent state
-  and publishes its accepted event projection.
+- Pi-兼容 `sendMessage` 和 `sendUserMessage` 参数解析；
+- 其 `deliverAs` 和 `triggerTurn` 映射改为标准交付模式；
+- UserMessage 构造、预检、命令拒绝、Extension API 错误措辞和 Product event/UI/RPC 投影；
+- Product 建造了刷新其 Agent 状态的直投影器，并公布其被接受的事件投影。
 
-Coding's extension message controller no longer imports `SessionManager` or
-appends an ApplicationMessage itself.
+Coding 的扩展消息控制器不再导入 `SessionManager` 或附加一个 ApplicationMessage 本身。
 
-The optional `harness.extensions.agent.input` profile is a consumer of this
-runtime, not a second delivery engine. It accepts already-normalized typed
-extension application/user input and invokes injected delivery and prepared
-queue ports. It does not import `harness.session`. Coding's extension adapter
-performs Pi-compatible argument parsing and chooses the typed delivery mode
-before calling the profile. In particular, the profile does not receive raw
-extension dictionaries and does not parse `customType`, `deliverAs`, or
-`triggerTurn`; those are Product wire-contract concerns.
+可选 `harness.extensions.agent.input` 配置是这个运行时中的使用方，而不是第二个交付引擎。它接受已经常态化的有类型的扩展 application/user 输入并引用注入交付并准备队列端口。它没有导入 `harness.session`。Coding 的扩展适配器执行 Pi-兼容参数解析，在调用配置前选择有类型的交付模式。特别是，配置不接收原始的扩展字典，也不解析 `customType`，`deliverAs` 或 `triggerTurn`；这些是 Product 传输契约关注的问题。
 
-## Dependency Boundary
+## 依赖边界
 
-The runtime imports only Harness transcript values and injected ports. It does
-not import Coding, Store backends, extensions, Agent execution, AI providers,
-authentication, Work, Method, or presentation code.
+运行时导入只有 Harness 会话记录值，并注入端口。它没有导入 Coding，存储后端，扩展，Agent 执行，AI 提供方，认证，Work，Method 或呈现代码。
 
-## Non-goals
+## 不涉及的范围
 
-This boundary does not add a queue database, outbox, distributed lease,
-cross-process delivery acknowledgement, persistent event transport, or a new
-extension wire API.
+此边界不添加队列数据库，发售的租约，跨进程交付确认，持久化事件传输或新的扩展传输 API。

@@ -1,27 +1,21 @@
-# Agent Transcript Interaction Runtime Boundary
+# Agent 会话记录的交互与运行
 
-> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/agent-transcript-interaction-runtime-boundary.md)
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/agent-transcript-interaction-runtime-boundary.md) · [译前摘编](https://github.com/chesterlincoln/loushang/blob/56a962d392b1cec9377d11419e1b65ee030e8490/docs/references/loushang-python/docs/internals/architecture/harness/agent-transcript-interaction-runtime-boundary.md)（机器辅助翻译）
 
-## Decision
+## 设计决策
 
-`loushang.harness.transcript` owns the standard interaction mechanics
-over an already-open Agent transcript:
+`loushang.harness.transcript` 在已经打开的 Agent 会话记录上拥有标准交互机制：
 
-- selected-branch navigation and editor-text recovery for standard user and
-  application input records;
-- one cancellable branch-summary transaction, standard summary events, durable
-  summary/label ordering, and transcript context replay;
-- persisted model and thinking-selection mechanics, scoped-selection parsing,
-  and deterministic cycling;
-- transcript inspection: message counts, fork candidates, entry text, recent
-  assistant text, compaction presence, and tree leaf count.
+- 标准用户和应用输入记录的选定分支导航和编辑器 - text 恢复；
+- 可切换的分支 -- -- 事务、标准摘要事件、持久化 summary/label 排序和会话记录上下文回放；
+- 持续模型和思维选择机制、范围选择解析和确定性循环；
+- 会话记录检查：消息计数，分叉候选项，条目文本，近代助理文本，压缩存在和叶节点计数。
 
-This is an optional Agent/AI profile. `harness.conversation` remains neutral;
-it does not import Agent or AI types.
+这是可选的 Agent/AI 配置。`harness.conversation` 保持中立；它不包含导入 Agent 或 AI 类型。
 
-## Ownership
+## 职责归属
 
-Harness provides:
+Harness 提供：
 
 ```text
 AgentTranscriptNavigationRuntime
@@ -30,47 +24,27 @@ AgentTranscriptInspector
 CancellationController / CancellationSignal
 ```
 
-The navigation runtime operates on `AgentTranscriptSession`. It resolves the
-selected record, performs leaf changes or appends a standard branch summary,
-then invokes the injected context applier. A label remains an append-only
-annotation record, so the active leaf may advance past the returned summary
-record ID. Summary start/completion use the existing common runtime events.
+导航运行时在 `AgentTranscriptSession` 上运行。它解决所选的记录，实现叶变更或附加一个标准的分支摘要，然后引用注入的上下文应用。标签仍为附件唯一的注释记录，所以活性叶片可能会通过返回的摘要记录 ID 前进。摘要 start/completion 使用现有的通用运行时事件。
 
-The selection runtime stores only stable model selection snapshots and thinking
-levels. It accepts a Product-supplied `ModelSelectionCatalog`; Harness neither
-discovers providers nor resolves credentials.
+选择运行时存储只稳定模型选择快照和思维水平。它接受 Product-供应 `ModelSelectionCatalog`；Harness 既不发现提供方，也不解决凭据。
 
-The inspector is a read model. It has no TUI, RPC, JSON casing, storage-root,
-or Product stats policy.
+巡视员是读取模型。它没有 TUI，RPC，JSON 弹壳，存储根目录或 Product 统计策略。
 
-## Product Binding
+## 产品绑定
 
-A Product supplies:
+一套 Product 用品：
 
-- model catalog and model object construction;
-- model/auth side effects and model-selection defaults;
-- branch-summary prompt/profile, model selection, domain detail decoration, and
-  error wording;
-- extension before-hooks, cancellation policy, diagnostics, and Product events;
-- context application to its Agent/runtime state;
-- TUI, RPC, HTML, CLI, and Work projections.
+- 模型目录和模型对象构造；
+- model/auth 副作用和模型选择默认值；
+- 分支概述 prompt/profile，模型选择，领域细节装饰和错误措辞；
+- 扩展前钩子，取消策略，诊断信息和 Product 事件；
+- 上下文适用于其 Agent/runtime 状态；
+- TUI、RPC、HTML、CLI 和 Work 投影。
 
-Coding binds these ports directly in `AgentSession`; no Coding interaction
-controller sits between the Product callback and the Harness runtime. Its
-`before_session_tree` hook remains Coding-owned; hook results are normalized to
-the standard `BranchSummaryOutput` before persistence.
+Coding 直接将这些端口绑在 `AgentSession` 中；无 Coding 交互控制器位于 Product 回调和 Harness 运行时之间。其 `before_session_tree` 钩子仍为 Coding 所有；钩子结果在持久化前与标准 `BranchSummaryOutput` 实现正常化。
 
-Coding keeps model/auth resolution, summary prompt/profile selection, code
-artifact decoration, extension semantics, diagnostics, and Product
-presentation. The standard branch-summary model invocation, message
-serialization, cancellation, and normalized output are Harness behavior.
+Coding 保留 model/auth 解析，摘要 prompt/profile 选择，代码交付物装饰，扩展语义，诊断信息和 Product 呈现。标准分支总结模型调用，消息序列化，取消以及正常化的输出是 Harness 行为。
 
-## Dependency Rule
+## 依赖规则
 
-`harness.transcript` may import stable Agent message type aliases,
-`loushang.ai.types`, and pure value objects in `loushang.ai.model`. Its
-dedicated `summarization` module may additionally call the public
-`loushang.ai` completion surface. It must not import Coding, model/provider
-registries, authentication resolution, provider implementations, or Product
-UI. `CancellationController` lives in neutral `harness.runtime` so branch
-navigation does not acquire a dependency on the Agent loop.
+`harness.transcript` 可以稳定导入的 Agent 消息型别名，`loushang.ai.types`，`loushang.ai.model` 中的纯值对象。它的专用 `summarization` 模块可能额外增加调用，公众 `loushang.ai` 完成接口。不得进行导入 Coding，model/provider 注册表，认证解析，提供商执行或 Product UI 执行。`CancellationController` 位于中性 `harness.runtime` 中，因此分支导航不能在 Agent 循环上获得依赖。

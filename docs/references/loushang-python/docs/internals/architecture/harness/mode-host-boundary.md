@@ -1,71 +1,43 @@
-# Mode Host Boundary
+# 运行模式与宿主的职责边界
 
-> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/mode-host-boundary.md)
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/mode-host-boundary.md) · [译前摘编](https://github.com/chesterlincoln/loushang/blob/56a962d392b1cec9377d11419e1b65ee030e8490/docs/references/loushang-python/docs/internals/architecture/harness/mode-host-boundary.md)（机器辅助翻译）
 
-## Ownership
+## 职责归属
 
-The former `coding.mode` implementation and compatibility package are removed.
-Coding's CLI/UI composition binds the shared hosts directly. The implementation
-is split by responsibility:
+原 `coding.mode` 实现型和兼容性软件包型被移除。Coding 的 CLI/UI 装配直接绑定共享的宿主。实现被职责拆分：
 
-| Capability | Canonical owner | Product binding |
+| 能力 | 规范负责方 | Product 绑定 |
 | --- | --- | --- |
-| mode lifecycle actions and state-reader contract | `harness.host.mode` | Product host factory |
-| JSONL input validation, routing, task draining and response lifecycle | `harness.host.rpc` + `harness.host.jsonl_command_host` | RPC event/diagnostic projection |
-| plain and JSON output loop, session state observation and tool-line rendering | `harnesstui.conversation.plain_mode` | Work execution binding and event projection |
-| operation grammar, prompt/queue/lifecycle/model/diagnostic handlers | `harness.session` and `harness.host.rpc` | Product ports and protocol profile |
-| Channel Work/runtime-view framing, correlation, cancellation and delivery | `loushang.channel` | Product operation port |
-| Work operation facts and Coding domain mapping | `loushang.harnesswork` / `loushang.coding` | Coding domain binding |
+| 模式生命周期动作和状态读取器契约 | `harness.host.mode` | Product 宿主工厂 |
+| JSONL 输入校验、路由、任务排水和响应生命周期 | `harness.host.rpc` + `harness.host.jsonl_command_host` | RPC 事件/诊断投影 |
+| 平原和 JSON 输出循环、会话状态观测结果和工具行渲染 | `harnesstui.conversation.plain_mode` | Work 执行绑定和事件投影 |
+| 操作语法，prompt/queue/lifecycle/model/diagnostic 处理器 | `harness.session` 与 `harness.host.rpc` | Product 端口与协议配置 |
+| Channel Work/runtime 视图分帧、关联、取消与交付 | `loushang.channel` | Product 操作端口 |
+| Work 操作事实和 Coding 领域映射 | `loushang.harnesswork` / `loushang.coding` | Coding 领域绑定 |
 
-The shared RPC host receives `RpcEventProjection` and
-`RpcDiagnosticsProjection` ports. It does not import Coding or decide a
-Product's event names, diagnostic wire fields, or Work domain. The shared
-plain host receives equivalent event and Work ports.
+共享的 RPC 宿主接收 `RpcEventProjection` 和 `RpcDiagnosticsProjection` 端口。它不导入 Coding 或决定一个 Product 的事件名称，诊断传输字段或 Work 领域。共享的平原宿主得到等效的事件和 Work 端口。
 
-There are two independent JSONL vocabularies. `harness.host.rpc` owns the
-Product command wire and its line-oriented host. `channel.rpc_jsonl` owns
-single-frame encoding for `ChannelEnvelope` values carrying Work operations,
-Work events, or runtime-event views. Channel does not parse or frame Product
-RPC commands.
+共有两个独立 JSONL 词汇。`harness.host.rpc` 拥有 Product 命令传输及其行面向宿主。`channel.rpc_jsonl` 拥有单帧编码，用于搭载 Work 操作，Work 事件或运行时事件视图的 `ChannelEnvelope` 值。Channel 不解析或帧 Product RPC 命令。
 
-`loushang.harness.host.rpc.testing` is the canonical test driver for this
-wire. `play_rpc_wire(...)` covers finite golden traces; `RpcWirePlayback`
-supports staged dispatch, snapshots, and final task settlement for concurrent
-prompt/abort/bash scenarios. `play_rpc_lines(...)` preserves raw stdin
-fragments for parser and framing regressions. Product-specific fake sessions
-and expected payloads remain in Product tests rather than entering the Harness
-package.
+`loushang.harness.host.rpc.testing` 是此传输的规范测试驱动程序。`play_rpc_wire(...)` 覆盖有限的金色痕迹；`RpcWirePlayback` 支持阶段分发，快照以及并发 prompt/abort/bash 场景的最终任务收尾。`play_rpc_lines(...)` 保存原始的 stdin 片段用于解析器和分帧回归。Product 特有的假会话和预期载荷仍留在 Product 测试中，而不是进入 Harness 软件包中。
 
-## Abort and settlement
+## 中止与收尾
 
-An RPC `abort` response acknowledges that the turn-abort request was accepted;
-it does not claim that the turn is already idle. The prompt task remains the
-single settlement owner and performs exactly one idle wait. RPC host shutdown
-drains tracked prompt/bash tasks before transport teardown.
+一项 RPC `abort` 响应确认接受轮次中止请求；轮次已经闲置了，这不是声明。提示词任务仍然是单收尾负责方，并完全执行一个闲置的等待。RPC 宿主关闭排水管在传输资源释放前跟踪 prompt/bash 任务。
 
-The screen TUI keeps its established composite intent: abort the active turn,
-clear queued input, and abort the active command. The presented action host
-then waits for idle exactly once. `SessionOperationRuntime.abort_turn()` itself
-does not clear queues, cancel commands, or wait, so other hosts can compose
-their own visible behavior without inheriting TUI policy.
+屏幕 TUI 保持其既定的复合意向：中止活动轮次清晰排队输入和中止活动命令。呈现的动作宿主则等待一次完全闲置。`SessionOperationRuntime.abort_turn()` 本身没有清除队列，取消命令或等待，因此其他宿主可以自己编造可见的行为而不继承 TUI 策略。
 
-## Coding surface after cutover
+## 切换之后的 Coding 接口
 
-Coding keeps only:
+Coding 仅保留：
 
-- the Coding Work profile and `domain="coding"` Method/Work binding;
-- Coding event-view and diagnostics JSON projections;
-- Product CLI/runtime factories and projection callbacks;
-- Product UI application, surfaces, renderer, and wording.
+- (a) Coding Work 配置和 `domain="coding"` Method/Work 绑定；
+- Coding 事件视图和诊断信息 JSON 投影；
+- Product CLI/runtime 工厂和投影回调；
+- Product UI 应用，接口，渲染器和措辞。
 
-There is no `RpcMode` or `PrintMode` Product adapter. Tests may use those names
-as local aliases for `harness.host.rpc.RpcHost` and
-`harnesstui.conversation.AgentPlainHost`; no production compatibility surface
-is implied.
+没有 `RpcMode` 或 `PrintMode` Product 适配器。测试可作为 `harness.host.rpc.RpcHost` 和 `harnesstui.conversation.AgentPlainHost` 的本地别名使用这些名称；没有暗示生产兼容性接口。
 
-## Protocol rule
+## 协议规则
 
-The shared contracts use the current snake_case session/runtime API. No Pi SDK
-aliases or Pi-specific command projection are part of this boundary. A
-Product may expose a separate versioned wire profile, but that profile must
-remain outside the shared host implementation.
+共享的契约使用当前的 snake_case session/runtime API。没有 Pi SDK 化名或 Pi 特异性命令投影是这个边界的一部分。Product 可能会暴露一个单独的版本的传输配置，但配置必须留在共享的宿主实现之外。

@@ -1,10 +1,10 @@
-# Conversation Persistence Refactor
+# 对话持久化设计
 
-> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/conversation-persistence-refactor.md)
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/conversation-persistence-refactor.md) · [译前摘编](https://github.com/chesterlincoln/loushang/blob/56a962d392b1cec9377d11419e1b65ee030e8490/docs/references/loushang-python/docs/internals/architecture/harness/conversation-persistence-refactor.md)（机器辅助翻译）
 
-## Decision Summary
+## 决策摘要
 
-The target is a dependency graph, not three interchangeable storage layers:
+目标为依赖图，而不是三个可互换的存储层：
 
 ```text
 harnesswork.event_log ─────────────────────> journal
@@ -15,10 +15,9 @@ harness.session / Product runtime ────────> transcript
 CLI / TUI ────────────────────────────────> Product operations
 ```
 
-`transcript` may also compose Native journal codecs and file-layout
-factories, but it must not bypass `ConversationStore` for authoritative writes.
+`transcript` 也可能构成原生日志编解码器和文件布局工厂，但不能绕过 `ConversationStore` 为权威写法。
 
-The shortest useful statement of ownership is:
+职责归属最短的有用语句是：
 
 ```text
 journal
@@ -41,147 +40,117 @@ CLI / TUI
   not load snapshots or choose storage providers directly.
 ```
 
-## Package Ownership
+## 软件包职责归属
 
 ### `loushang.harness.journal`
 
-`journal` owns only physical, schema-parameterized JSONL mechanics:
+`journal` 只拥有物理，模式参数化的 JSONL 机制：
 
-- append, load, and rewrite;
-- file locking, atomic replacement, flush, and `fsync`;
-- header and record codec protocols;
-- format, durability, and load policies;
-- physical diagnostics such as malformed lines and truncated tails.
+- 附加、装填和重写；
+- 文件加锁、原子替换、冲洗和 `fsync`；
+- 页眉和记录编解码器协议；
+- 格式、耐久性和负载策略；
+- 物理的诊断信息，如变形的行和截断的尾巴。
 
-It must not own:
+它不能拥有：
 
-- conversation records, parent links, branches, trees, or deltas;
-- conversation keys, snapshots, revisions, or compare-and-swap;
-- session discovery or product search fields;
-- Agent messages, replay, compaction, or resume behavior;
-- a generic JSON snapshot index merely because its implementation uses a file.
+- 会话记录，父级链接，分支，树或增量；
+- 会话键，快照，修订版本或比较和扫描；
+- 会话发现或产品搜索字段；
+- Agent 消息、回放、压缩或恢复行为；
+- 一个通用的 JSON 快照指数，仅仅因为其实现使用文件。
 
-`journal` remains independent because more than one domain adapter needs the
-same physical primitive. For example, Work owns its own `EventLogBackend`
-contract, and its JSONL adapter may use `journal` without sharing conversation
-schemas or storage contracts.
+`journal` 仍为独立，因为超过一个领域适配器需要同样的物理原始。例如，Work 拥有自己的 `EventLogBackend` 契约，其 JSONL 适配器可能使用 `journal` 而不共享会话模式或存储契约。
 
 ### `loushang.harness.conversation`
 
-`conversation` owns the neutral conversation domain:
+`conversation` 拥有中性会话领域：
 
-- `ConversationHeader`, `ConversationRecord`, opaque payloads, tree nodes, and
-  branch deltas;
-- branch validation, active paths, children, trees, lowest common ancestors,
-  forks, deltas, and folds;
-- Native conversation-envelope codecs and payload-codec routing;
-- a single in-memory `ConversationRepository`;
-- `ConversationStore`, its key/snapshot/receipt types, compare-and-swap
-  semantics, and storage errors;
-- file and memory store adapters;
-- backend-neutral enumeration and load descriptors;
-- rebuildable projection-index contracts and local reference adapters;
-- replay/folder and projector ports.
+- `ConversationHeader`，`ConversationRecord`，不透明载荷，树节点和分支增量；
+- 分支校验，活性路径，子项，树，最低常见的祖先，叉，增量和折叠；
+- 原生会话消息封装编解码器和载荷编解码器路由；
+- 单内存中 `ConversationRepository`；
+- `ConversationStore`，其 key/snapshot/receipt 类型，比较和扫描语义和存储错误；
+- 文件和内存存储适配器；
+- 后端 -- -- 中性计数和负载描述符；
+- 可重建的投影索引契约和本地引用适配器；
+- replay/folder 和投影器端口。
 
-It must not import Agent, AI, Coding, Work, Method, Product, or TUI types.
+不得使用导入 Agent，AI，Coding，Work，Method，Product 或 TUI 类型。
 
 ### `loushang.harness.transcript`
 
-`transcript` is an Agent-specific profile and application layer:
+`transcript` 是 Agent 特有的配置和应用程序层：
 
-- Agent transcript payload kinds and codecs;
-- mapping between conversation records and `AgentMessage`;
-- Agent replay and restoration of model/thinking state;
-- commit coordination over a repository plus `ConversationStore`;
-- Agent-specific `AgentTranscriptSummary` projection and search semantics;
-- Native file-layout and codec composition;
-- transcript import/export and migration where Agent meanings are required;
-- session factory, passive transcript-resource lifecycle, compaction
-  integration, and interaction helpers.
+- Agent 会话记录载荷型和编解码器型；
+- 映射介于会话记录和 `AgentMessage` 之间；
+- Agent 回放和 model/thinking 状态的恢复；
+- 提交协调乘以仓库 + `ConversationStore`；
+- Agent 特有的 `AgentTranscriptSummary` 投影和搜索语义；
+- 原生文件布局和编解码器装配；
+- 需要 Agent 含义的会话记录 import/export 和迁移；
+- 会话工厂，被动会话记录资源生命周期，压缩集成和交互辅助函数。
 
-It does not own a second persistence protocol or a second authoritative writer.
-Names such as `AgentTranscriptSessionStore` and
-`AgentTranscriptFileStore` currently blur that boundary and should be replaced
-with application- or composition-oriented names during the migration.
+它没有第二个持久化协议或第二个权威写入方。`AgentTranscriptSessionStore` 和 `AgentTranscriptFileStore` 等名称目前模糊了边界，应该在迁移期间以应用程序或装配导向名称替换。
 
-An Agent-specific catalog remains valid: `conversation` can enumerate
-conversation sources and host a generic projection index, but it cannot derive
-Agent titles, previews, message counts, model fields, or Agent search text.
-The Agent catalog therefore owns the projection and query vocabulary, not
-physical discovery, Product/project identity, or durable transcript storage.
+Agent 特有的目录仍然有效：`conversation` 可以列举会话来源和宿主一个通用的投影索引，但它不能得出 Agent 标题，预览，消息计数，模型字段或 Agent 搜索文本。Agent 目录因此拥有投影和查询词汇，而非物理发现，Product/project 标识或持久化会话记录存储。
 
-`transcript` must not import `harness.session`, CLI, TUI, or a concrete
-Product. Its commit layer returns a receipt plus neutral Agent transcript data;
-it does not publish Product events or replace the active Product session.
+`transcript` 不能是导入 `harness.session`，CLI，TUI 或者一个具体产品。它的提交层返回一个回执加中性 Agent 会话记录数据；它不发布 Product 事件或替换活动 Product 会话。
 
-### Harness Session and Product Runtime
+### Harness Session 与 Product Runtime
 
-The session/Product layer owns:
+session/Product 层拥有：
 
-- the selected and registered `ConversationStore` providers;
-- storage roots, project identity, worktree/repository identity, retention, and
-  final filename policy;
-- current-directory and cross-worktree resume scopes;
-- resource, policy, trust, extension, and runtime re-binding after resume;
-- active-session transition locking, quiescence, pointer swap, and disposal;
-- Product event projection and best-effort index-refresh scheduling;
-- the decision to continue in place, re-bootstrap, or relaunch for a session
-  belonging to another project context.
+- 选定和注册的 `ConversationStore` 提供方；
+- 存储根目录，项目标识，worktree/repository 标识，保留和最终文件名策略；
+- (a) 当前目录和交叉工作树恢复作用域；
+- 资源，策略，信任，扩展以及运行时在恢复之后的绑定重排；
+- 活性会话状态转换加锁、精液、指针交换和处置；
+- Product 事件投影和最佳指数刷新调度；
+- 决策将继续存在，重新启用初始化或为属于另一个上下文项目的会话重新启用。
 
-The Agent Native profile can provide a default filename convention and pure
-layout factory. The Product chooses the root and may override that convention.
+Agent 原生配置可以提供默认文件名常规和纯布局工厂。Product 选择了根目录，并可能推翻该约定。
 
-### CLI and TUI
+### CLI 与 TUI
 
-CLI and TUI own flags, `/resume`, picker interaction, diagnostics wording, and
-presentation. They construct `ResumeRequest` values and invoke Product
-operations. They do not hold a Store, load a snapshot, interpret Agent records,
-or perform the active-session swap.
+CLI 和 TUI 自有旗，`/resume`，选择器交互，诊断信息措辞和呈现。它们构造 `ResumeRequest` 值并引用 Product 操作。它们不持有存储，加载一个快照，解释 Agent 记录或执行活动会话互换。
 
-Resume is not a storage primitive. It is Product orchestration over the
-conversation and Agent transcript layers.
+恢复不是存储的原始词。它在会话和 Agent 会话记录层上方是 Product 编排。
 
-## Repository and Store Model
+## 仓库与存储模型
 
-### One repository, in memory
+### 单一内存仓库
 
-The target has one canonical `ConversationRepository`. The current
-`TranscriptRepository` implementation and delegating `ConversationRepository`
-are merged under that name.
+目标有一个规范 `ConversationRepository`。当前的 `TranscriptRepository` 实现和授权 `ConversationRepository` 被合并到这个名称下。
 
-Its target responsibilities are:
+其目标职责是：
 
-- construct state from a `ConversationSnapshot`;
-- validate and produce candidate appends;
-- expose header, revision, record, active-path, branch, tree, delta, and fold
-  operations;
-- create a forked in-memory state;
-- return a new repository state or candidate records without doing I/O.
+- 从 `ConversationSnapshot` 构造状态；
+- 验证和生产候选项附件；
+- 显示头部、修订版本、记录、活动路径、分支、树、增量和折叠操作；
+- 创建叉形内存中状态；
+- 返回新的仓库状态或候选项记录，而不做 I/O。
 
-Its target API should resemble:
+其目标 API 应类似于：
 
 ```python
 repository = ConversationRepository.from_snapshot(snapshot)
 candidate = repository.with_appended(records)
 ```
 
-The final repository must not:
+最终仓库不得：
 
-- accept a `JsonlJournal`;
-- expose `load(journal)`, `rewrite()`, or direct durable append methods;
-- own `path`, `source_path`, file locks, or codec factories;
-- expose an internal `.transcript` escape hatch;
-- mutate accepted state before the durable compare-and-swap succeeds.
+- 接受 `JsonlJournal`；
+- 曝光 `load(journal)`，`rewrite()` 或直接持久化附加方法；
+- 拥有 `path`、`source_path`、文件锁或编解码器工厂；
+- 暴露出一个 `.transcript` 内逃舱门；
+- 变更在持久化比较和泳成功前接受了状态。
 
-During the structural migration, the old persistence surface may temporarily
-remain behind a private compatibility adapter. It is removed when the
-authoritative write path is converged.
+在结构迁移期间，旧的持久化接口可能暂时停留在私有兼容性适配器之后。当权威写入路径被聚合时它会被移除。
 
-### One authoritative storage port
+### 一个权威存储端口
 
-`ConversationStore` owns durable snapshot and revision semantics. The target
-keeps the current single-record append model and makes load diagnostics part of
-the contract:
+`ConversationStore` 拥有持久化快照和修订版本语义。目标保留当前单记录附件模型，并使负载诊断信息部分契约：
 
 ```python
 @dataclass(frozen=True)
@@ -248,83 +217,44 @@ class ConversationStore(Protocol):
     ) -> ConversationPage: ...
 ```
 
-The contract owns:
+契约拥有：
 
-- `ConversationKey`;
-- `ConversationSnapshot`;
-- `ConversationLoadResult` and load policies;
-- `CommitReceipt`, `ConversationCommitResult`, and `DeletionReceipt`;
-- not-found, already-exists, conflict, corruption, and unsupported-operation
-  errors;
-- compare-and-swap behavior and the meaning of revision.
+- `ConversationKey`；
+- `ConversationSnapshot`；
+- `ConversationLoadResult` 和负载策略；
+- `CommitReceipt`、`ConversationCommitResult`和 `DeletionReceipt`；
+- 没有发现、已经存在、冲突、腐败和无支持的操作错误；
+- 比较和-wap 行为和修订版本的含义。
 
-Revision is the count of durable conversation records. An empty create has
-revision `0`; an atomic create with initial records has revision
-`len(initial_records)`; a successful single append increments it by one.
-`create` makes the header and every initial record visible atomically so fork
-and import cannot leave a partially created target.
+修订版本是持久化会话记录的计数。空创建有修订版本 `0`；具有初始记录的原子创建器为修订版本 `len(initial_records)`；一个成功的单附件递增一个。`create` 使头部和每个初始记录在原子上可见，因此叉和导入不能离开一个部分创建的目标。
 
-`ConversationHead.updated_at` is derived from authoritative conversation
-content: the last durable record's `created_at`, or the header's `created_at`
-for an empty conversation. It is not filesystem `mtime`, so copying a file
-does not change recent-session ordering.
+`ConversationHead.updated_at` 来源于权威会话内容：最后一个持久化记录's `created_at`或为空的会话的页眉的 `created_at`。这不是文件系统 `mtime`，所以复制一个文件不会是变更最关闭会话命令。
 
-`operation_id` is stable across retry and normally derives from the immutable
-record id. A provider either deduplicates it or raises
-`StoreCommitOutcomeUnknown` when it cannot tell whether the durable commit
-occurred. The caller then reloads and reconciles by operation/record id before
-retrying. It must not blindly repeat an append after a lost response. The
-Native adapter uses the existing record id and adds no JSONL field.
+`operation_id` 在重试之间是稳定的，通常来源于不可变记录 id。提供商或者在无法分辨持久化提交是否发生时，会使其变质或者提出 `StoreCommitOutcomeUnknown`。调用方在重试前由 operation/record id 重新装入并调节。它不能盲目重复丢失的响应后的一个附件。原生适配器使用现有的记录 id，并添加无 JSONL 字段。
 
-Create and delete are idempotent operations too. Repeating the same operation
-id with the same request returns the original outcome; reusing it for different
-content is an identity conflict. Delete is revision-conditional so a stale
-retention scan cannot delete a subsequently updated conversation. Its receipt
-records the deleted revision and operation id.
+创建和删除也是幂等的操作。重复相同的操作标识，相同的请求返回原始结果；为不同的内容重用它是一个标识冲突。删除是修订版本有条件的，所以过期保留扫描不能删除随后更新的会话。它的回执记录是被删除的修订版本和操作标识。
 
-`load` is always read-only. Policies distinguish inspection-compatible,
-resume-safe, and writable-intent validation, but no policy silently repairs or
-migrates a source. A file append may repair an explicitly recoverable partial
-tail only while holding the same exclusive lock used for load, CAS, append,
-and `fsync`; `ConversationCommitResult.diagnostics` reports that recovery. A
-complete malformed record remains corruption.
+`load` 总是只读。策略区分了检查兼容性，恢复安全性以及可写入提示性校验，但没有策略默修或迁移一个来源。文件附件只可修复明确可回收的部分尾翼，同时持有用于负载的同样独有的锁，CAS，附件和 `fsync`；`ConversationCommitResult.diagnostics` 报告恢复。完全不健全的记录仍然是腐败。
 
-`MemoryConversationStore` and `FileConversationStore` are reference adapters.
-SQLite, PostgreSQL, object-store, or remote-service providers can be added
-without changing repository or Agent transcript semantics.
+`MemoryConversationStore` 和 `FileConversationStore` 为引用适配器。SQLite，PostgreSQL，对象存储或远程服务提供方可以在不改变仓库或 Agent 会话记录语义的情况下添加。
 
-The store is authoritative. An index, cache, or picker entry is never evidence
-that a transcript commit succeeded.
+存储为权威。一个索引，缓存或选择器条目，从来不是证据，一个会话记录提交成功。
 
-### Maintenance and identity
+### 维护与标识
 
-- fork and import-to-a-new-key use atomic `ConversationStore.create(...,
-  initial_records=...)`;
-- retention uses `ConversationStore.delete`;
-- semantic in-place replacement is not supported because record-count revision
-  cannot distinguish equal-length snapshots;
-- a `ConversationKey` is never reused, including after deletion; providers
-  retain a tombstone or equivalent durable identity record;
-- legacy migration means read the legacy source, validate it, atomically create
-  a new Native key, then leave the source untouched;
-- physical maintenance may rewrite a Native file only when the decoded header
-  and record sequence are identical; it cannot change conversation meaning or
-  revision;
-- export writes a non-authoritative derived artifact and is outside the
-  authoritative Store invariant.
+- 叉和导入对新键使用原子 `ConversationStore.create(..., initial_records=...)`；
+- 保留使用 `ConversationStore.delete`；
+- 不支持语义在位替换，因为记录计数修订版本不能区分等长快照；
+- `ConversationKey` 从未再利用，包括删除后；提供方保留墓碑或等同的持久化标识记录；
+- 遗留迁移表示读取遗留来源，验证它，在原子上创建新的原生键，然后让来源不动；
+- 物理维护只有在解码头和记录序列完全相同时才能重写原生文件；它不能表示变更会话的含义或修订版本的含义；
+- 导出写了一个非权威衍生的交付物，在权威存储不变量之外。
 
-Direct Native writes are statically allowlisted to the file Store and its
-identity-preserving physical-maintenance helper. Agent layout, repository,
-catalog, Product, and ordinary migration helpers may not call journal
-append/rewrite directly. The current in-place `migrate_session_v3_file`
-behavior is retired and recorded as an intentional API behavior change.
+直接原生写入被静态地允许列表到文件存储及其标识保存物理维护辅助函数。Agent 布局，仓库，目录，Product 和普通的迁移辅助函数可能不能直接调用日志 append/rewrite。现位 `migrate_session_v3_file` 行为型机车退役后作为故意 API 行为变更型机车录制。
 
-### Commit sequence
+### 提交顺序
 
-The current `AgentTranscriptSessionStore` should become
-`AgentTranscriptUnitOfWork`; it owns the bound key, revision, repository, and
-single commit lock. The existing `AgentTranscriptSession` remains the
-Agent-semantic facade over that unit of work:
+当前的 `AgentTranscriptSessionStore` 应变为 `AgentTranscriptUnitOfWork`；它拥有绑定的键，修订版本，仓库和单曲的提交锁。现有的 `AgentTranscriptSession` 仍然是该工作单元的 Agent 语义外观接口：
 
 ```text
 AgentTranscriptUnitOfWork
@@ -338,13 +268,9 @@ harness.session / Product runtime
   6. schedules rebuildable catalog-index maintenance
 ```
 
-Everything after the receipt is a post-commit projection. An event or index
-failure is reported and scheduled for repair; it must not roll back, obscure,
-or turn an already successful transcript append into a failed append result.
-Products requiring reliable event publication use an outbox rather than a
-fallible synchronous callback.
+回执之后的每件事物都是提交投影后的东西。报告并计划修理事件或索引失败；它不能将一个已经成功的会话记录附加物卷回、模糊或轮次，并输入一个失败的附加物结果。产品需要可靠的事件发布使用一个发包箱而不是一个可谬误的同步回调。
 
-`FileConversationStore` is the only authoritative Native file writer:
+`FileConversationStore` 是唯一的权威原生文件写入方：(简体中文)：
 
 ```text
 ConversationStore.append
@@ -353,28 +279,19 @@ ConversationStore.append
   -> lock / CAS / append / fsync
 ```
 
-No migration helper, Agent file-layout helper, repository, catalog, or Product
-session may append the same Conversation JSONL transcript through a parallel path.
+任何迁移帮助器，Agent 文件放行帮助器，仓库，目录或 Product 会话都不得通过平行路径附加相同的对话 JSONL 会话记录。
 
-## Diagnostics
+## 诊断信息
 
-Diagnostics follow the layer that can interpret them:
+诊断信息跟随可以解释它们的层：
 
-- `JournalDiagnostic` describes physical JSONL load/recovery facts;
-- `ConversationDiagnostic` describes invalid parents, duplicate record ids,
-  cycles, missing branch leaves, and other conversation invariants;
-- Agent and Product diagnostics add decoding, replay, binding, and UX context.
+- `JournalDiagnostic` 描述物理 JSONL load/recovery 事实；
+- `ConversationDiagnostic` 描述了无效的父级，重复的记录 ids，周期，缺失的分支叶以及其他会话不变量；
+- Agent 和 Product 诊断信息增加解码，回放，绑定和 UX 上下文。
 
-`BranchGraph` must not return a `JournalDiagnostic` after it moves into
-`conversation`.
+`BranchGraph` 在移动到 `conversation` 后不得返回 `JournalDiagnostic`。
 
-A Store load always returns the `ConversationLoadResult` defined by the Store
-contract, never a bare snapshot. Physical diagnostics are translated into
-stable `ConversationLoadDiagnostic` variants at that boundary.
-`ConversationRepository.open(load_result)` then returns a
-`ConversationOpenResult` containing the repository plus any semantic
-diagnostics added by branch validation. Agent and Product layers may decorate
-that result, but they do not have to reopen the source to recover diagnostics.
+存储载荷总是返回存储契约定义的 `ConversationLoadResult`，从不空快照。物理诊断信息在那个边界被转换为稳定的 `ConversationLoadDiagnostic` 变体。`ConversationRepository.open(load_result)` 然后返回一个包含仓库的 `ConversationOpenResult` 加上分支校验添加的任何语义诊断信息。Agent 和 Product 层可能装饰该结果，但他们不必重新打开来源来回收诊断信息。
 
 ```python
 @dataclass(frozen=True)
@@ -386,25 +303,21 @@ class ConversationOpenResult:
     ]
 ```
 
-Strict corruption is an exception. Compatible recovery is a successful result
-with diagnostics. Preserve the code, severity, path, line, details and recovery mode for each diagnostic.
+严格的腐败是异常。兼容的恢复与诊断信息是成功的结果。保存代码，严重程度，路径，行，细节和恢复模式每个诊断。
 
-## Discovery, Catalog, and Index
+## 发现、目录、与索引
 
-These are three different concepts:
+这三个概念不同：
 
-| Concept | Authority | Responsibility |
+| 概念 | 权限 | 职责 |
 | --- | --- | --- |
-| Store provider | authoritative | Enumerate, create, load, append, delete, and compare revisions |
-| Federated catalog | authority-preserving read model | Project entries from one or more bound providers |
-| Projection index | rebuildable | Accelerate summary, filtering, ordering, and search |
+| 存储提供商 | 权威 | 假设、创建、装入、附加、删除和比较修订版本 |
+| 联邦目录 | 决定权保留读取模型 | 一个或多个绑定提供方的条目项目 |
+| 投影索引 | 可重建 | 加速摘要、过滤、排序和搜索 |
 
-### Provider-bound discovery
+### 绑定提供商的发现机制
 
-A catalog must not discover future database-backed sessions by recursively
-scanning `.jsonl` files. It consumes the `scan` and `load` capabilities of the
-same bound Store provider that will receive a later append. There is no second
-catalog `load` path.
+目录决不能通过递归扫描 `.jsonl` 文件来发现未来的数据库备份的会话。它消耗了同一绑定的 Sore 提供商的 `scan` 和 `load` 能力，它们将接收一个后继的附加。没有第二个目录 `load` 路径。
 
 ```python
 @dataclass(frozen=True)
@@ -433,37 +346,17 @@ class ProductConversationProviderRegistration:
     lifecycle: Literal["persistent", "process", "request"]
 ```
 
-`ConversationProviderBinding` is neutral and can be consumed by the Agent
-catalog without importing Product types.
-`ProductConversationProviderRegistration` is Product-owned and adds scope,
-trust, and provider-lifetime policy. The Product registry uses a provider id
-stable across processes; renames retain an alias until locators/index rows are
-migrated. A federated catalog wraps each Store result with that id; resume
-resolves the locator back to the exact Store and validates the Product
-registration. Two providers may contain the same `ConversationKey` without
-colliding because the locator includes provider identity.
+`ConversationProviderBinding` 是中性的，可以在不导入 Product 型的情况下被 Agent 目录消耗。`ProductConversationProviderRegistration` 为 Product 负责，并增加了作用域，信任和提供商生命周期策略。Product 注册表使用提供商 id 稳定在进程之间；重命名保留一个别名，直到 locators/index 行迁移为止。联邦目录将每个存储结果与该 ID 包裹在一起；恢复将定位器解回准确的存储，并验证 Product 注册。两个提供方可能包含相同的 `ConversationKey` 而不发生碰撞，因为定位器包括提供商标识。
 
-Provider-internal paths, database row ids, and service tokens stay inside the
-provider. An explicit external path is resolved by Product policy into a
-temporary/read-only file provider binding or an import operation before it
-becomes a locator. No physical locator lives on
-`ConversationRepository`.
+Provider 内部路径，数据库行代号，服务代号留在提供商内部。一个明确的外部路径在成为定位器之前，由 Product 策略解析为 temporary/read 专用文件提供商绑定或导入操作。没有物理定位器位于 `ConversationRepository` 上。
 
-`scan_page` is asynchronous and paginated at the provider boundary.
-Cancellation and partial-page failure must be observable. This deliberately
-avoids the ambiguous Protocol spelling `async def scan() -> AsyncIterator`;
-an implementation that later chooses streaming would instead declare
-`def scan(...) -> AsyncIterator[...]`.
+`scan_page` 是异步，在提供商边界上标注。取消和部分页失败必须可观察。这刻意避免了模棱两可的协议拼写 `async def scan() -> AsyncIterator`；以后选择流式输出的实现将转而声明 `def scan(...) -> AsyncIterator[...]`。
 
-File-provider locking, directory scans, whole-file reads, repair, append, and
-`fsync` are blocking work and must run in a dedicated worker/executor. Once a
-durable commit enters its non-cancellable critical section it is shielded and
-returns a receipt or `StoreCommitOutcomeUnknown`.
+文件提供商加锁，目录扫描，全文件读取，修复，附加和 `fsync` 正在阻断工作，必须在专用 worker/executor 中运行。持久化提交一旦进入其不可取消的关键区段，就会被屏蔽并返回一个回执或 `StoreCommitOutcomeUnknown`。
 
-### Rebuildable projection index
+### 可重建的投影索引
 
-Conversation owns neutral envelopes and projection CRUD; query syntax is
-generic so Agent search fields do not leak down:
+会话拥有中性信封和投影 CRUD；查询语法是通用的，所以 Agent 搜索字段不会漏出：
 
 ```python
 @dataclass(frozen=True)
@@ -490,103 +383,69 @@ class ConversationIndex(Protocol[ProjectionT, QueryT]):
     ) -> Sequence[IndexedProjection[ProjectionT]]: ...
 ```
 
-`upsert` rejects an older revision overwriting a newer one. Index deletion
-retains a tombstone through the deleted revision and rejects a late upsert at
-or below it; Store keys are not reused. A complete rebuild publishes a new
-generation atomically only after every required provider scan finishes; a
-partial scan preserves the previous good generation and reports
-per-descriptor diagnostics. Delete/reconcile removes ghost rows.
+`upsert` 拒绝一个较老的修订版本覆盖一个较新的。索引删除通过删除的修订版本保留墓碑，并拒绝延迟上升；存储键不重复使用。完整的重建只有在每次需要的提供商扫描完成后才能在解剖上发布新的代次；部分扫描保留了以前的好代次，并报告每描述符诊断信息。Delete/reconcile 移除鬼行。
 
-The Agent catalog supplies a serializable `AgentTranscriptQuery` and projector.
-The existing callable-based `ProjectionQuery` remains an in-process collection
-utility; it is not the Redis/SQL protocol. A picker selection always reloads
-through the authoritative Store and validates the returned revision.
+Agent 目录型机车提供可序列的 `AgentTranscriptQuery` 型和投影器型机车。现有的基于可调用对象的 `ProjectionQuery` 仍然是进程内的收集工具；这不是 Redis/SQL 协议。选择器选择总是通过权威存储重新装入并验证返回的修订版本。
 
-The current JSON projection index moves out of `journal`: it writes an ordinary
-JSON snapshot and implements discovery acceleration, not append-only journal
-semantics.
+当前的 JSON 投影指数从 `journal` 中移动出来：它会写一个普通的 JSON 快照并执行发现加速，而不是只执行附件的日志语义。
 
-### Redis policy
+### 重写策略
 
-Redis is suitable by default for a rebuildable session index or bounded cache,
-not for the only complete transcript.
+Redis 通过默认适用于可重建的会话指数或定界的缓存，而不是唯一完整的会话记录。
 
-Reasonable Redis projection fields include:
+合理 Redis 投影字段包括：
 
-- provider id, conversation key, and source revision;
-- Agent transcript title, preview, timestamps, message count, and model name;
-- labels, Agent status, durable head, and bounded search text;
-- TTL-based picker or search caches.
+- 提供商 id，会话键和来源修订版本；
+- Agent 会话记录标题、预览、时间戳、消息计数和模型名称；
+- 标签、Agent 状态、持久化头和边框搜索文本；
+- TTL-based 选择器或搜索缓存。
 
-The Product may decorate an `AgentTranscriptSummary` into a separate
-`ProductSessionSummary` with project, repository, worktree, trust, and resume
-scope. Those Product fields do not become Agent transcript semantics.
+Product 可以将一个 `AgentTranscriptSummary` 装饰成单独的 `ProductSessionSummary`，带有项目仓库，工作树，信任和恢复作用域。这些 Product 字段不会变成 Agent 会话记录语义。
 
-Full records, tool outputs, artifacts, large checkpoints, and the only copy of
-a transcript remain in an authoritative Store unless a separately designed
-Redis Store explicitly defines durability, capacity, persistence, backup,
-large-value, atomic-CAS, and recovery guarantees.
+全记录，工具输出，交付物，大检查点，会话记录的唯一副本仍留在权威存储中，除非单独设计的 Redis 存储明确定义耐久性，容量，持久化，备份，大值，原子 CAS 和恢复保证。
 
-Redis upserts use a transaction or Lua check so an old revision cannot replace
-a new one. Keys are tenant/Product/provider namespaced. ACL, transport
-encryption, retention, and deletion propagation are mandatory deployment
-concerns. Even bounded search text may contain sensitive prompts or code, so a
-shared Redis index is opt-in. TTL expiry means cache miss, never transcript
-deletion or authoritative non-existence.
+Redis upserts 使用事务或 Lua 检查，所以旧的修订版本不能替换新的。键是 tenant/Product/provider 命名空间。ACL，传输加密，保留和删除的传播是强制性的部署关切。即使是有边框的搜索文本也可能包含敏感的提示词或代码，因此共享的 Redis 索引是选入的。TTL 到期表示缓存失传，从不会话记录删除或权威不存在。
 
-## Agent Transcript File Composition
+## Agent Transcript 文件装配
 
-The current Agent transcript file module has valid Agent-specific work, but its
-name should describe composition rather than a second Store.
+当前的 Agent 会话记录文件模块有有效的 Agent——特定的工作，但其名称应该描述装配而不是第二个存储。
 
-The target `transcript.jsonl_file` may own:
+目标 `transcript.jsonl_file` 可能拥有：
 
-- Native header/record codec assembly;
-- payload codec registration;
-- a default filename convention and pure layout helpers shared by Agent
-  products;
-- creation of a configured `FileConversationStore`;
-- read-only import/export and format-recognition helpers;
-- Native migration decoding that requires Agent payload meaning and submits
-  the result through atomic Store create under a new key.
+- 原生 header/record 编解码器组装；
+- 载荷编解码器注册；
+- 默认文件名约定和 Agent 产品共用的纯布局辅助函数；
+- 创建已配置的 `FileConversationStore`；
+- 只读 import/export 和格式识别辅助函数；
+- 原生迁移解码需要 Agent 载荷意义，并在新的键下提交结果到原子存储创建。
 
-It must not own a direct durable append path beside
-`FileConversationStore.append`.
+它不能在 `FileConversationStore.append` 旁边拥有直接的持久化附件路径。
 
-Likewise, `transcript.session_catalog` may own:
+同样，`transcript.session_catalog` 可能拥有：
 
-- projection from a loaded Agent transcript to `AgentTranscriptSummary`;
-- title, preview, message-count, model, status, and search-field derivation;
-- Agent-specific filters, ranking, and tolerant projection policy.
+- 投影从装填的 Agent 会话记录到 `AgentTranscriptSummary`；
+- 标题、预览、消息计数、模型、状态和搜索域衍生；
+- Agent 特有的过滤器，排位以及宽容的投影策略。
 
-It must consume bound Store providers and `ConversationIndex`, not scan the
-filesystem directly in the final architecture. Tolerant listing records
-per-descriptor failures; it must not silently replace a good index generation
-with a partial result.
+它必须消耗绑定的存储提供方和 `ConversationIndex`，而不是在最后的架构中直接扫描文件系统。列出记录/描述符失败的容忍剂；它不能默默地将好的指数代次替换为部分结果。
 
-## Resume Flow
+## 恢复流程
 
-### Current baseline
+### Current 基线
 
-Resume is not starting from zero. The current Harness/Coding stack already
-provides:
+恢复不是从零开始。当前 Harness/Coding 堆栈已经提供了：
 
-- CLI parsing for `--continue`, `--resume`, and `--resume <reference>`;
-- direct restore through the shared session-resolution and lifecycle ports;
-- `/resume <session-id-or-path>` in the standard session command pack;
-- recent-session selection and Native restore in
-  `AgentTranscriptSessionFactory`;
-- a file-backed Agent session catalog and current-root/all-root queries.
+- CLI 解析 `--continue`，`--resume` 和 `--resume <reference>`；
+- 通过共享的会话解析和生命周期端口直接恢复；
+- 标准会话命令包中的 `/resume <session-id-or-path>`；
+- 最近的会话选择和原生在 `AgentTranscriptSessionFactory` 中恢复；
+- 文件后置 Agent 会话目录和当前 root/all 根目录查询。
 
-The missing target capability is principally interactive selection,
-project/worktree-aware grouping, and discovery that is not coupled to Native
-files. The migration must preserve direct restore while replacing its
-file-specific lookup inputs.
+缺失的目标能力主要是交互式选择，感知 project/worktree 分组以及不与原生文件结合的发现。迁移必须保留直接恢复，同时替换其文件特有的查找输入。
 
-### Boundary objects
+### 边界对象
 
-Binding cannot be resolved safely before the authoritative header is loaded.
-Resume therefore uses two Product-owned stages:
+绑定在装入权威头之前无法安全解决。恢复因此使用两个 Product 自主的阶段：
 
 ```python
 @dataclass(frozen=True)
@@ -604,12 +463,9 @@ class PreparedResumeCandidate:
     product_session: ProductTranscriptSession
 ```
 
-CLI text, a picker row, or an explicit path first resolves to
-`ResolvedResumeLocator`. A strict read-only load validates the header; only
-then may Product policy construct trusted `binding_input`, resolve resources,
-and prepare the candidate. Neither type is neutral persistence state.
+CLI 文本，一个选择器行或者一个明确的路径首先解决到 `ResolvedResumeLocator`。严格的只读载荷验证标题；只有这样，Product 策略才能构造信任的 `binding_input`，解析资源，并准备候选项。两种类型都不是中性持久化状态。
 
-### Runtime sequence
+### Runtime 顺序
 
 ```text
 /resume argument or picker selection
@@ -623,119 +479,70 @@ and prepare the candidate. Neither type is neutral persistence state.
   -> old session disposal, events, and index refresh run post-commit
 ```
 
-The active-session transition is explicitly two-phase:
+活性会话状态转换明确为2-阶段：
 
-1. prepare the locator, snapshot, repository, Agent replay, resources, binding,
-   and candidate session in isolation;
-2. acquire the transition lock, quiesce the old session, perform all remaining
-   fallible binding work, then execute one non-throwing active-pointer/UI-model
-   swap as the commit point.
+1. 准备隔离中的快照、仓库、Agent 回放、资源、绑定和候选项会话定位器；
+2. 获取状态转换锁，quiesce 旧的会话，执行所有剩余的可掉落的绑定工作，然后执行一个非抛射活动 - pointer/UI 模型互换作为提交点。
 
-The first implementation rejects `/resume` while a turn, approval, transcript
-commit, or queued mutation is active. A later implementation may offer
-wait/cancel, but it must drain commits before the swap. Prepare failure releases
-the candidate and leaves the current session active. Any failure after
-quiescence but before the swap must dispose the candidate, unquiesce the old
-session, and restore input/queue acceptance. The active pointer and UI model are
-one indivisible aggregate-state assignment, not two fallible writes. After the
-swap, old-session dispose, Product event, or index failure becomes a
-diagnostic; it does not make the caller believe resume failed.
+第一个实现拒绝 `/resume`，而一个轮次，审批，会话记录提交或队列变更活动。后期的实现可以提供 wait/cancel，但在互换前必须消耗提交。准备失败释放候选项，并离开当前的会话活动。任何在问答后但在互换前的失败必须处理候选项，解析旧的会话，并恢复 input/queue 验收。活性指针和 UI 模型是一个不可分割的集合——状态任务，而不是两个谬误的写法。互换后，旧会话处置，Product 事件或索引失败成为诊断；它不会使调用方相信恢复失败。
 
-Any binding that mutates non-rollbackable process-global state is not eligible
-for in-process switching. Cross-project resume uses a relaunch/copyable command
-until the Product can prove transactional preparation.
+任何将不可回滚的进程 - Global 状态变更的绑定都不具备进程内切换的资格。跨项目恢复使用一个 relaunch/copyable 命令，直到 Product 能够证明事务的准备。
 
-Resume should never be implemented as “read arbitrary JSONL and replace the
-message list.” It restores revision, the complete branch tree, the path to the
-durable head, profile/version, model and thinking state, Product state, and
-runtime bindings together.
+恢复绝不应作为“读取任意 JSONL 并替换消息列表”执行。它将修订版本、完整的分支树、路径到持久化头、profile/version、模型和思考状态、Product 状态和运行时绑定一起恢复。
 
-For this no-format-change migration, the durable head is the last successfully
-appended conversation record. Selecting an older branch without appending is
-ephemeral UI state and is not restored after process restart. Persisting that
-selection later requires a separate append-only selection record or
-revision-CAS metadata proposal; a rebuildable index is never authoritative for
-it.
+对于这个无格式的变更迁移，持久化头是最后一个成功附加的会话记录。选择一个没有附件的较老的分支是 ephemeral UI 状态，在进程重新启动后不恢复。坚持选择以后需要单独附加的选择记录或修订版本 CAS 元数据提案；可重建索引绝不是权威。
 
-### CLI and command behavior
+### CLI 与命令行为
 
-Recommended semantics:
+建议语义：
 
-- `--continue`: resume the newest compatible session in the default scope;
-- `--resume`: open the interactive picker when a TTY is available and fail
-  with guidance in non-interactive mode;
-- `--resume <id|name|path>`: resolve and resume directly;
-- `/resume`: open the picker inside an active interactive session;
-- `/resume <id|name|path>`: resolve and replace directly.
+- `--continue`：恢复是默认作用域中最新兼容的会话；
+- `--resume`：在 TTY 可用时打开交互选择器，并在非交互模式的引导下失效；
+- `--resume <id|name|path>`：决心和恢复直接；
+- `/resume`：在活动交互式会话内打开选择器；
+- `/resume <id|name|path>`：直接解决和替换。
 
-Changing non-interactive, argument-free `--resume` from its current
-latest-session alias is an intentional CLI compatibility change:
-`--continue` remains the unambiguous latest-session command.
+改变非交互性，参数自由 `--resume` 从其最新会话别名中是故意的 CLI 兼容性变更：`--continue` 仍然是毫不含糊的最新会话命令。
 
-Reference resolution is deterministic: an explicit path is recognized first;
-otherwise exact id, unique id prefix, and unique name are tried in that order.
-Ambiguous matches are errors. An already active locator is a no-op. An external
-or legacy-format path is offered as import and is never repaired, migrated, or
-rewritten by resume preparation.
+引用解析是确定性：先确认一个明确的路径；其它精确的 id，独有的 id 前缀和独有的名称按此顺序进行尝试。模糊的火柴为错误。已经激实时的定位器是无操作的。外部或遗留格式的路径作为导入提供，从未被恢复准备修复，迁移或重写。
 
-Unqualified id/prefix/name lookup is limited to the current project/worktree
-provider set. Cross-worktree/project selection uses the picker or an explicit
-stable `provider_id:reference` qualifier. Provider aliases make registry
-renames resolvable during a controlled migration; implicit global search is
-never used.
+不符合条件的 id/prefix/name 查找仅限于当前的 project/worktree 提供商集。Cross-worktree/project 选择使用选择器或明确稳定的 `provider_id:reference` 修饰剂。Provider 别名使注册表重命名在受控迁移期间可以重新溶解；从未使用隐含的全局搜索。
 
-Recommended picker scopes:
+推荐选手作用域：
 
-1. current project/worktree, selected by default;
-2. other worktrees of the same repository;
-3. all explicitly registered projects.
+1. 由默认选择的当前 project/worktree；
+2. (a) 同一仓库的其他工作树；
+3. 所有明确注册的项目。
 
-`ProjectIdentity` is a registered Product project id, falling back to a
-canonical project root for an unregistered project. `RepositoryIdentity` is
-derived from the Git common directory, not a worktree root.
-`WorktreeIdentity` combines repository identity with the worktree Git
-directory/root. Non-Git projects have no repository aggregation. Moved or
-deleted worktrees remain unavailable until their explicit registry entry is
-updated; duplicate registrations are rejected by canonical identity.
+`ProjectIdentity` 是一个已注册的 Product 项目 id，为未注册的项目回落到规范项目根目录。`RepositoryIdentity` 来源于 Git 常见的目录，而非工作树根目录。`WorktreeIdentity` 将仓库标识与工作树 Git directory/root 结合。非 Git 项目没有仓库汇总。移动或删除的工作树在明确注册表条目更新之前仍然无法使用；规范标识拒绝复制注册。
 
-`--continue` never crosses the current project/worktree scope. “Newest” is
-ordered by authoritative update time, then locator for a stable tie-break.
-Candidates are validated read-only; corrupt or incompatible entries are
-reported, not automatically repaired. A load race is reported instead of
-silently switching to a different session.
+`--continue` 从未跨越当前的 project/worktree 作用域. “ 最新” 由权威更新时间命令，然后定位为稳定断结。候选项经验证为只读；腐败或不相容的条目被报告，而不是自动修复。报告的是负载竞态，而不是默默地切换到不同的会话。
 
-Do not model “upper directory history” as an unbounded recursive parent scan.
-Repository/worktree identity is more stable and avoids surfacing unrelated or
-untrusted sessions. A path remains an explicit escape hatch.
+不要将模型“上目录历史”作为无约束的递归父级扫描。Repository/worktree 标识更稳定，避免了表面的不相关或不信任的会话。路径仍然是明确的逃生舱门。
 
-Resuming a session from another project cannot silently keep the current
-project's runtime binding. The Product must either:
+从另一个项目中恢复一个会话不能默默地保留当前项目的运行时绑定。Product 必须：
 
-- fully re-bootstrap the runtime in the target context; or
-- offer a relaunch/copyable command in the target directory.
+- 完全重置初始化目标上下文中的运行时；或
+- 提供目标目录中的 relaunch/copyable 命令。
 
-The latter is an acceptable first implementation if in-process re-binding is
-not yet transactional.
+如果进程内 re- 绑定尚未成交，则后者是可以接受的第一个实现。
 
-## Compatibility Strategy
+## 兼容策略
 
-Conversation types stay out of the lower-level journal package to prevent cyclic dependencies.
+会话型不要进入下层日志软件包，以防止循环依赖。
 
-Conversation JSONL uses one compatibility-oriented decoder:
+会话 JSONL 使用一个兼容性面向方向的解码器：
 
-- new sessions write `CURRENT_CONVERSATION_FORMAT_VERSION`;
-- the decoder accepts every released version from the minimum supported version
-  through the current version;
-- schema evolution is additive: new fields are optional, missing fields receive
-  defaults, and unknown optional fields are ignored;
-- existing field names, types, and meanings are not changed after 1.0;
-- breaking payload changes use `payloadVersion` or a new record `kind`;
-- external JSONL families are skipped during discovery and are never rewritten.
+- 新的会话写入 `CURRENT_CONVERSATION_FORMAT_VERSION`；
+- 解码器接受通过当前版本从最小支持的版本中释放的每个版本；
+- 模式演化是添加剂：新字段是可选的，缺失字段接收默认值，未知的可选字段被忽略；
+- 现有字段名称、类型和含义在 1.0 之后不更改；
+- 打破载荷变更使用 `payloadVersion` 或一个新的记录 `kind`；
+- 外部 JSONL 家族在发现期间被跳过，并且永远不会被重写。
 
-Session v3 is a separate pre-1.0 format family. It is not part of Resume
-discovery or the Conversation JSONL compatibility promise.
+Session v3 是一个单独的前 1.0 格式家族。它不是恢复发现或会话 JSONL 兼容性承诺的一部分。
 
-## Architecture Invariants
+## 架构不变量
 
 ```text
 journal             must not import conversation, transcript, or Product
@@ -746,16 +553,12 @@ Product runtime     may import transcript and owns active transitions
 CLI / TUI           invokes Product operations and owns presentation only
 ```
 
-And:
+与：
 
-1. every authoritative conversation write crosses `ConversationStore`; only
-   identity-preserving physical maintenance may rewrite the same logical
-   snapshot outside its mutation surface;
-2. every projection index is disposable and rebuildable;
-3. a repository contains conversation state, not a physical source locator;
-4. Agent catalog semantics do not leak into neutral conversation;
-5. Redis is not assumed to be the durable transcript source;
-6. resume restores a prepared, provider-bound Product session, not only decoded
-   messages;
-7. pure branch selection remains ephemeral until a separate persistence
-   proposal changes the Native format or Store metadata.
+1. 每个权威会话写十字 `ConversationStore`；只有标识保留物理维护才可以在其变更接口之外重写相同的逻辑快照；
+2. 每个投影指数都是可支配和可重建的；
+3. 仓库包含会话状态，而非物理来源定位器；
+4. Agent 目录语义不漏入中性会话；
+5. (a) 假定 Redis 不是持久化会话记录来源；
+6. 恢复还原一个已准备的，与提供商绑定的 Product 会话，而不仅仅是解码的消息；
+7. 纯分支选择保持麻黄，直到一个单独的持久化提案变更，原生格式或存储元数据。

@@ -1,45 +1,34 @@
-# Harness Extension Context Runtime Boundary
+# 扩展运行时的上下文
 
-> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/extension-context-runtime-boundary.md)
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/extension-context-runtime-boundary.md) · [译前摘编](https://github.com/chesterlincoln/loushang/blob/56a962d392b1cec9377d11419e1b65ee030e8490/docs/references/loushang-python/docs/internals/architecture/harness/extension-context-runtime-boundary.md)（机器辅助翻译）
 
-## Harness Ownership
+## Harness 的职责
 
-Harness owns:
+Harness 负责：
 
-- `ExtensionContext`, `ExtensionCommandContext`, and
-  `ReplacedSessionContext` capability protocols;
-- `ExtensionUiContext`, with portable snake_case notification, state, editor,
-  and dialog operations;
-- neutral extension session start, shutdown, refresh, switch, fork,
-  compaction, and tree event records plus generic decision records;
-- the opaque `ExtensionRuntimeBindings` capability record and the existing
-  Harness generation lease, bind, refresh, and invalidation mechanics;
-- safe unbound defaults and stale-context failures for bound contexts.
+- `ExtensionContext`、`ExtensionCommandContext`和 `ReplacedSessionContext` 能力协议；
+- `ExtensionUiContext`，与可移植 snake_case 通知，状态，编辑器和对话框操作；
+- 中性扩展会话起始，关闭，刷新，开关，叉，压缩，树事件记录 + 通用决策记录；
+- 不透明 `ExtensionRuntimeBindings` 能力记录和现有的 Harness 代次租约，绑定，刷新和失效机制；
+- 安全无约束默认值和过期上下文失败绑定上下文。
 
-The contracts carry opaque model, command, transcript, and context values.
-Harness does not select models, resolve credentials, interpret a Product's
-summary type, own UI rendering state, or call an AI provider.
+契约携带不透明模型，命令，会话记录和上下文值。Harness 不选择模型，解析凭据，解释一个 Product 的汇总类型，属于 UI 渲染状态或调用的 AI 提供商。
 
-## Coding Adapter
+## Coding 适配器
 
-Coding imports the common context contracts and session lifecycle events from
-`loushang.harness.extensions.context`. The legacy `coding.extensions.types`
-module is removed; Coding does not define a parallel context protocol,
-lifecycle record family, or runtime-binding subclass.
+Coding 导入常见的上下文契约和会话生命周期事件从 `loushang.harness.extensions.context`。旧版 `coding.extensions.types` 模块被删除；Coding 没有定义平行的上下文协议，生命周期记录家族或运行时绑定子类。
 
-Coding retains:
+Coding 保留：
 
-- `ExtensionAPI` additions for Coding messages, model/thinking policy, labels,
-  and provider registration;
-- model registry and authentication resolution;
-- Coding command descriptors, code-tool semantics, permission defaults, and
-  Agent tool-call result adaptation;
-- compaction and branch-summary content/prompt decisions;
-- RPC, terminal, HTML, and TUI presentation projection.
+- Coding 消息、model/thinking 策略、标签和提供商注册的 `ExtensionAPI` 加法；
+- 模型注册表和认证解析；
+- Coding 命令描述符，代码工具语义，权限默认值和 Agent 工具调用结果适应；
+- 压缩和分支 -- -- content/prompt 决策摘要；
+- RPC、终端、HTML 和 TUI 呈现投影。
 
-## UI Naming Contract
+## UI 命名契约
 
-The extension UI API is snake_case only:
+扩展 UI API 只为 snake_case：
 
 ```python
 context.ui.set_status("phase", "running")
@@ -48,17 +37,11 @@ context.ui.set_editor_text("next task")
 choice = await context.ui.select("Target", ["local", "remote"])
 ```
 
-Pi-style aliases such as `setStatus`, `setWidget`, `setTitle`,
-`setEditorText`, `getEditorText`, `onTerminalInput`, theme setters, working
-indicator setters, footer/header/component setters, and tool-expansion setters
-are removed from the protocol, Harness bound/unbound context, and Coding RPC
-wrapper. They are not compatibility APIs.
+Pi 型别名如 `setStatus`，`setWidget`，`setTitle`，`setEditorText`，`getEditorText`，`onTerminalInput`，主题设置器，工作指标设置器，footer/header/component 设置器以及工具扩展设置器从协议，Harness bound/unbound 上下文，Coding RPC 包装器中移除。他们不是兼容性 APIs。
 
-This does not change the JSONL wire schema. A channel may continue to emit
-wire fields such as `method: "setStatus"`; that is transport projection, not a
-Python extension method name.
+这不是变更的 JSONL 传输模式。通道可能继续排放 `method: "setStatus"` 等传输字段；那是传输投影，而不是一个 Python 扩展方法名称。
 
-## Dependency Direction
+## 依赖方向
 
 ```text
 Coding extension/session adapters
@@ -67,7 +50,4 @@ Coding extension/session adapters
   -> Harness resources, tools, and channel ports
 ```
 
-`harness.extensions.context` does not import Coding, an AI provider, Agent
-runtime, Channel implementation, or UI implementation. Products inject their
-capabilities through `ExtensionRuntimeBindings` and interpret opaque values at
-their own boundary.
+`harness.extensions.context` 不是导入 Coding，一个 AI 提供商，Agent 运行时，Channel 实现或 UI 实现。产品通过 `ExtensionRuntimeBindings` 注入他们的能力，并在自己的边界上解释不透明值。

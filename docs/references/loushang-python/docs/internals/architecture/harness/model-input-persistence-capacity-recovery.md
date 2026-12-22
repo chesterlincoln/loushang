@@ -1,10 +1,10 @@
-# Model Input Persistence And Capacity Recovery
+# 模型输入的持久化与容量恢复
 
-> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/model-input-persistence-capacity-recovery.md)
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/model-input-persistence-capacity-recovery.md) · [译前摘编](https://github.com/chesterlincoln/loushang/blob/56a962d392b1cec9377d11419e1b65ee030e8490/docs/references/loushang-python/docs/internals/architecture/harness/model-input-persistence-capacity-recovery.md)（机器辅助翻译）
 
-## Decision Summary
+## 决策摘要
 
-The persistence guarantee applies to all recorded inputs.
+持久化保证适用于所有已记录的投入。
 
 ```text
 freeze the exact logical and Provider-visible request
@@ -13,126 +13,90 @@ freeze the exact logical and Provider-visible request
   -> permit Provider transport
 ```
 
-It changes the physical representation and failure/control boundaries:
+变更是物理表现和 failure/control 边界：
 
-1. append-growing Model Input values use an incremental, content-addressed v2
-   representation instead of repeating one monolithic `messages` component;
-2. existing v1 facts remain readable and are never rewritten implicitly;
-3. every Provider attempt retains its pre-transport prepared snapshot, while
-   one separate terminal outcome describes the logical invocation after all
-   internal transport retries;
-4. model selection is serialized with Session activity and validates stable
-   context requirements before publishing a selection fact;
-5. Provider failures remain typed across AI, Agent, and Harness boundaries;
-6. exact or conservative request-capacity metrics are evaluated before durable
-   Model Input commit and transport; and
-7. overflow recovery uses bounded hierarchical compaction and at most one new
-   logical recovery invocation.
+1. 附加增长的 Model 输入值使用递增的，内容处理的 v2 表示法，而不是重复一个单一的 `messages` 组件；
+2. 现有的 v1 事实仍可读，从未隐含重写；
+3. 每个 Provider 尝试保留其预传输制备的快照，而一个单独的终态结果则描述所有内部传输重试后的逻辑调用；
+4. 模型选择与 Session 活性进行序列化，在发布一个选择事实之前验证稳定的上下文要求；
+5. Provider 失败在 AI、Agent 和 Harness 边界之间仍然是有类型的；
+6. 在持久化 Model 输入提交和传输之前对精确或保守的请求容量度量标准进行评估；与
+7. 溢出恢复使用限定等级的压缩，最多使用一个新的逻辑恢复调用。
 
-This boundary does not introduce a second transcript authority, silently drop
-model-visible content, rewrite historical record identities, or make UI text an
-input to retry policy.
+此边界不引入第二个会话记录决定权，默默地将对模型可见的内容，重写历史记录标识或将 UI 文本改为输入到重试策略。
 
-## Scope
+## 适用范围
 
-This boundary covers:
+本边界涵盖：
 
-- the physical representation and reconstruction of Model Input components;
-- Conversation JSONL append cost required by that representation;
-- Model Input payload version and downlevel-reader policy;
-- Session selection serialization and stable context requirements;
-- AI-to-Agent structured model-call failures;
-- logical invocation outcome facts;
-- adapter-owned request-capacity metrics;
-- bounded compaction and one-shot overflow recovery; and
-- restart, cancellation, retry, branch, fork, and orphan semantics.
+- Model 输入部分的实际代表和重建；
+- 会话 JSONL 代表要求的附加费用；
+- Model 输入载荷版本和下层的读取器策略；
+- Session 选择序列化和稳定上下文要求；
+- AI-to-Agent 结构的模型调用失败；
+- 逻辑调用结果事实；
+- 适配器 -- -- 拥有的请求 -- -- 能力衡量标准；
+- 界压缩和1发外溢恢复；与
+- 重启，取消，重试，分支，叉和孤立项语义。
 
-## Non-Goals
+## 范围之外
 
-The first delivery does not:
+第一个交付没有：
 
-- rewrite or delete v1 Model Input facts;
-- replace ConversationStore with a global Blob Store;
-- deduplicate immutable content across conversations or sibling branches;
-- claim that Provider request construction or hashing becomes sublinear;
-- persist arbitrary Provider response bodies;
-- infer account entitlements from an optimistic model-catalog context window;
-- make every Provider transport phase durable in the first outcome slice; or
-- silently summarize an image with a text-only model.
+- 重写或删除 v1 Model 输入事实；
+- 将 ConversationStore 改为全局 Blob 存储；
+- 跨越会话或同级模块分支的不可变内容复制；
+- 声明，即 Provider 请求构造或散列成为子线；
+- 持续任意 Provider 响应正文；
+- 推断账户应享待遇来自乐观的模型目录上下文窗口；
+- 在第一个结果片中制作每个 Provider 传输阶段持久化；或
+- 静静地总结一个只有文本的模型图像。
 
-## Required Invariants
+## 所需不变量
 
-The following invariants are non-negotiable:
+下列不变量是不可谈判的：
 
-1. **Commit before transport.** No Provider transport begins unless the exact
-   prepared attempt is durably reconstructable and hash-verifiable.
-2. **Same frozen payload.** Transport receives the payload whose hash was
-   committed; no model-visible mutation occurs after the barrier.
-3. **Append-only history.** Existing facts, record IDs, parents, revisions, and
-   snapshot IDs are not rewritten by ordinary load, resume, or migration.
-4. **Active-path reachability.** A snapshot references only facts reachable
-   through its ancestor path. A branch never references a sibling-only node.
-5. **Bounded records.** Every encoded Model Input record remains within the
-   Store ceiling; large leaves are split rather than truncated.
-6. **Fail closed.** Missing, wrong-kind, tampered, cyclic, too-deep, or
-   cross-sibling references prevent reconstruction and transport.
-7. **Typed policy.** Built-in retry and compaction policy consumes structured
-   categories, never public UI prose.
-8. **No diagnostic leakage.** Durable failures contain only allowlisted fields.
-9. **Serialized selection.** Model publication cannot interleave with a current
-   sampling commit sequence.
-10. **Bounded recovery.** Compaction batches, merge depth, and logical recovery
-    attempts all have explicit limits.
+1. **传输前的提交，** Provider 传输号开始，除非准确制备的尝试是可持久重建的，哈希值可核查的。
+2. **相同的冻结载荷.** 传输接收载荷，其哈希值被实施；无对模型可见变更发生于屏障之后。
+3. **仅限附录历史.** 现有事实，记录 IDs，父级，修订版本和快照 IDs 不由普通负载，恢复或迁移重写。
+4. **Active-路径可达性。** A 快照引用仅通过其祖先路径可达事实。分支从不引用同级模块专用节点。
+5. **记录.** 每一个编码的 Model 输入记录都留在存储上限内；大型叶片被分裂而不是截断。
+6. **失败时拒绝操作.** 缺少，错误的实物，篡改，循环，太深或交叉同级模块引用阻碍重建，传输。
+7. **有类型的策略.** 内建的重试和压缩策略消费结构化类别，从不公开的 UI 传言。
+8. **无诊断性渗漏。** 持久化失败只包含允许的列项。
+9. **序列化选择.** Model 发布不能与当前采样提交序列相交。
+10. **Brounded 恢复.** 压缩批次，合并深度，逻辑恢复尝试均有明确的限制。
 
-## Model Input Payload Version 2
+## Model 输入载荷版本 2
 
-### Record Versioning
+### 记录版本管理
 
-The existing record kinds remain stable:
+现有的记录类型保持稳定：
 
-- `model.input.component`; and
-- `model.input.prepared`.
+- `model.input.component`；与
+- `model.input.prepared`。
 
-Their v1 codecs and value types remain registered. V2 is represented by
-`ConversationRecord.payload_version == 2` with separate codecs and value types;
-the internal Model Input schema and projection versions are also explicit.
+它们的 v1 编解码器和价值类型仍在注册。V2 由 `ConversationRecord.payload_version == 2` 代表，具有单独的编解码器和值类型；内部的 Model 输入模式和投影版本也是明确的。
 
-Mixed v1/v2 records are valid for a v2-aware reader. New writes use v2 only
-after the downlevel-reader rollout gate is satisfied.
+混合 v1/v2 记录对一个 v2-aware 读取器有效。新写入只在下层读取器推出关卡满足后才使用 v2。
 
-### Downlevel Reader Policy
+### 旧版读取器策略
 
-The current generic decoder preserves an unknown kind or payload version as an
-opaque value. That behavior is appropriate for optional extension facts but is
-unsafe for required Model Input facts because an old reader could silently omit
-the durable sampling boundary.
+当前的通用解码器保留了未知的种类或载荷版本作为不透明值。行为适合可选的扩展事实，但对于需要的 Model 输入事实来说不安全，因为一个老的读取器可以默默地省略持久化采样边界。
 
-Before v2 writes are enabled:
+v2 写入启用前：
 
-1. a bridge release must fail closed when a required core Model Input kind uses
-   an unknown payload version;
-2. downgrade to binaries older than that bridge is declared unsupported for a
-   session containing v2 facts; and
-3. the rollout must choose either a minimum-reader feature in the Conversation
-   compatibility contract or an explicit fork into a newer Conversation format
-   when strict downlevel refusal is required.
+1. 当需要的核心 Model 输入型使用未知的载荷版本时，释放型桥必须失败时拒绝操作；
+2. 对含有 v2 事实的会话，宣布不支持将等级降为比该桥老的二进制；与
+3. 当需要严格的下级拒绝时，推出程序必须选择会话兼容性契约中最小的读取器功能或明确叉入较新的会话格式。
 
-Changing only the record kind is insufficient because unknown kinds are also
-opaque to the current generic decoder.
+只更改记录类型是不够的，因为未知类型也是不透明到当前通用的解码器。
 
-`ConversationPayloadCodecRegistry` now allows a
-profile to mark core payload kinds as requiring a known version. The standard
-Agent transcript profile marks both Model Input kinds required, so an unknown
-Model Input payload version fails with
-`unsupported_required_payload_version`; unknown extension kinds remain opaque.
-Sessions containing v2 facts must not be opened with binaries older than this
-bridge. Strict enforcement by an older binary would still require a future
-Conversation format/minimum-reader boundary or an explicit fork.
+`ConversationPayloadCodecRegistry` 现在允许一个配置将核心载荷类型标记为需要已知的版本。标准 Agent 会话记录配置标记需要的两种 Model 输入类型，所以一个未知的 Model 输入载荷版本与 `unsupported_required_payload_version` 失败；未知的扩展类型仍为不透明。含有 v2 事实的会话不得以比此桥更老的二进制打开。由较老的二进制文件严格强制执行仍需要未来的会话 format/minimum 读取器边界或明确的分叉。
 
-### Content-Addressed Value Shape
+### 按内容寻址的值结构
 
-V2 uses coarse, typed, domain-separated nodes. It does not create one record per
-JSON scalar. The illustrative values are:
+V2 使用粗体，有类型的，领域分离节点。它不每 JSON scalar 创建一个记录。说明性价值是：
 
 ```text
 ModelInputNodeRef
@@ -168,124 +132,69 @@ ModelInputSnapshotV2
   outcome = "prepared"
 ```
 
-Small mappings and scalar values remain inline inside a typed node. Append-
-growing sequences, Tool arrays that benefit from stable reuse, and large
-strings use references. A large leaf is divided by a deterministic,
-schema-versioned algorithm and reconstructed exactly before JSON decoding or
-transport verification.
+小的映射和 scalar 值仍存在于有类型的节点内。附加增长序列，从稳定的再利用中受益的工具阵列，大字符串使用引用。一个大叶子被一个确定性，模式转换算法分割，并在 JSON 解码或传输验证之前完全重建。
 
-Logical and prepared roots are independent because Provider adapters reshape
-messages. Identical typed large leaves may be shared when their canonical
-content and encoding match. Per-request fields remain outside reusable message
-tails so they do not invalidate stable sequence prefixes.
+逻辑和制备的根目录是独立，因为 Provider 适配器重塑消息。当它们的规范内容和编码匹配时，可以共享同樣的有类型的大叶。per-请求字段仍然位于可重复使用的消息尾部之外，这样它们不会使稳定的序列前缀失效。
 
-### Incremental Sequence Rule
+### 递增序列规则
 
-A sequence is incremental only when a previous active-path sequence is a
-verified prefix under the same algorithm and value schema. The new tail stores
-only appended or changed suffix references. A snapshot stores only the final
-root/tail, never the accumulated item or chunk-reference array.
+一个序列只有在前一个活动路径序列是同一算法和值模式下经过验证的前缀时，才具有递增性。新的尾巴存储只附加或更改后缀引用。一个快照存储仅仅是最后的 root/tail，从来不是累积项或块引用阵列。
 
-If an adapter rewrites an earlier item, the longest verified prefix may be
-reused and the changed suffix is materialized again. The expected physical
-growth is therefore:
+如果一个适配器重写一个更早的项目，最长的经验证的前缀可能会被重新使用，而更改后的后缀再次被实现。因此，预计实际增长是：
 
 ```text
 O(unique materialized content + prepared attempts)
 ```
 
-It is not an unconditional `O(turns)` claim.
+这不是一个无条件的 `O(turns)` 声明。
 
-### Bundling And Store Append Cost
+### 打包与存储追加成本
 
-V2 must not multiply single-record appends without a measured bound. Before its
-production gate, implementation must choose and benchmark at least one of:
+V2 决不能在没有测量约束的情况下乘以单记录附加物。在其生产前，关卡，实现必须至少选择并基准确定：
 
-- bounded node bundles, so a normal attempt adds a constant small number of
-  records; or
-- a ConversationStore batch append that performs one lock/load/fsync and one
-  repository rebuild for an ordered record batch.
+- 绑定的节点绑定，所以一个普通的尝试会增加一个恒小数的记录；或
+- 执行一个 lock/load/fsync 和一个仓库重建的 ConversationStore 批次附件，用于命令的记录批次。
 
-A generic batch API is not a correctness prerequisite if bounded bundles meet
-the latency gate. Large inputs may require multiple bundles, so batch append
-remains a candidate optimization. No implementation may use node-per-scalar
-materialization.
+如果绑定的绑定物符合暂时关卡的要求，通用批次 API 就不是一个正确性的先决条件。大型输入可能需要多个绑定，因此批次附件仍然是候选项优化。无实现可使用节点/每平面物化。
 
-### Reconstruction And Resource Bounds
+### 重建与资源边界
 
-V2 reconstruction:
+V2 重建：
 
-- resolves only snapshot ancestors;
-- validates record kind, ordinal, domain-separated hash, sequence count, root
-  hash, and final logical/prepared hash;
-- rejects cycles and duplicate/conflicting identities;
-- caps node count, reference depth, and decoded bytes;
-- may cache verified nodes by typed hash within one loaded Session; and
-- treats component bundles without a referencing prepared snapshot as orphan
-  facts, never as a model-visible invocation.
+- 仅解决快照祖先；
+- 验证记录类型、正则、领域分离的哈希值、序列计数、根目录哈希值和最后 logical/prepared 哈希值；
+- 拒绝循环和 duplicate/conflicting 标识；
+- 封顶节点计数，引用深度，并解码字节；
+- 可在装入的 Session 内以散列键缓存已核实的节点；与
+- 将没有参考准备的快照组件绑定作为孤立项事实处理，绝不作为对模型可见的调用。
 
-Model Input payload version 2 now uses
-typed value, sequence-tail, mapping-root, and canonical-JSON chunk nodes in
-bounded bundles. Normal writes use v2 while v1 remains readable. Large JSON
-string tokens are aligned independently before deterministic 48 KiB
-character chunking, allowing the same retained base64 image to be shared
-between differently shaped logical and prepared messages. Bundles target
-700 KiB and use the Store batch extension added by the preceding slice.
-Snapshots retain only three roots and are rebuilt and hash-verified before
-transport. Indexing and reuse are restricted to verified active-path
-ancestors, with node, depth, item-count, and decoded-byte limits. Cancellation
-may leave orphan bundles; a later attempt can reuse them only from its active
-path after validation.
+Model 输入载荷版本 2 现在使用有类型的值，序列尾，映射根目录和规范 JSON 块节点在绑定的绑定中。普通写法使用 v2，而 v1 仍可读。大型 JSON 字符串符号在确定性 48 KiB 字符块之前是独立对齐的，允许相同保留的 base64 图像在形状不同的逻辑和准备的消息之间共享。Bundles 目标 700 KiB，并使用前切片添加的存储批次扩展。快照只保留了3个根目录，并在传输之前重建与哈希值验证。索引和再利用仅限于已核实的活性路径祖先，有节点，深度，项目计数，解码字节限制。取消可留下孤立项捆；后期尝试只能在校验后从其活跃的路径中重新使用它们。
 
-## Attempt And Outcome Semantics
+## 尝试与结果语义
 
-### Prepared Attempt Facts
+### 已准备的调用尝试事实
 
-Existing per-attempt semantics remain. An AI internal transport retry keeps one
-`invocation_id`, increments `attempt`, prepares its exact payload, and commits a
-new `model.input.prepared` snapshot before transport. Identical values reuse
-v2 nodes; the prepared snapshot itself remains distinct.
+现存的每尝试语义。AI 内置传输重试保持一个 `invocation_id`，增量 `attempt`，准备准确的载荷，提交在传输前是新的 `model.input.prepared` 快照。重复使用 v2 节点的相同值；准备的快照本身仍然不同。
 
-`ModelInputSnapshotV2.outcome` remains `"prepared"`. A pre-transport fact cannot
-claim completion, failure, or Provider acceptance.
+`ModelInputSnapshotV2.outcome` 仍为 `"prepared"`。预传输事实无法完成声明，失败或 Provider 验收。
 
-### Logical Invocation Outcome
+### 逻辑调用结果
 
-The first outcome slice appends exactly one hidden `model.call.outcome` after
-all AI-internal retries for the logical invocation finish. It references:
+第一个结果切片附着在逻辑调用完成所有 AI-internal 重试之后的完全一个隐藏的 `model.call.outcome`。其引用：
 
-- the logical `invocation_id`;
-- every prepared snapshot ID created for its attempts;
-- `completed`, `failed`, or `cancelled` disposition;
-- safe typed error fields when failed;
-- final usage when available.
+- 逻辑 `invocation_id`；
+- 每为尝试准备的快照 ID；
+- (a) `completed`、`failed` 或 `cancelled` 处置；
+- 失败时安全有类型的错误字段；
+- 可供使用的最后用途。
 
-A crash may leave prepared snapshots without a terminal outcome. Replay
-classifies those invocations as `unknown`; it does not invent a terminal fact.
+坠机可能离开准备的快照而不用终态结果。回放将这些调用归类为 `unknown`；它不会发明终态事实。
 
-AI exposes a Harness-neutral terminal
-outcome recorder on the existing prepared-request committer. The Provider
-runtime invokes it once, after its internal retry loop reaches a terminal raw
-part. The Harness committer serializes the outcome through the same revision
-authority as its prepared snapshots and requires the outcome to reference the
-complete ordered attempt sequence on the active path. The hidden outcome fact
-contains no generated content or Provider response body. Failed outcomes retain
-only code, source, retryability, HTTP status, request ID, usage, and explicitly
-allowlisted scalar details. A structured Provider body may contribute bounded
-identifier-shaped `type` and `code` fields, but never its message or arbitrary
-response summary. Existing snapshots remain immutable. Retry and
-recovery parent links remain part of the later recovery slice. The selected-
-path projection groups all prepared attempts by invocation and reports a
-missing terminal fact as `unknown`; it never fabricates a failed or completed
-outcome. Forking an off-path summary lineage retains the unique associated
-terminal outcome when one exists.
+AI 曝光了现有制备的与 Harness 无关终态结果记录器请求提交器。Provider 运行时在内部的重试循环达到终端生部后，一次引用它。Harness 提交器通过与它所准备的快照相同的修订版本决定权将结果序列化，并要求结果到引用上，在活动路径上完全排序尝试序列。隐藏结果事实包含没有生成内容或 Provider 响应正文。失败的结果只保留代码，来源，可重试性，HTTP 状态，请求标识，使用，并明确允许列出的 scalar 细节。一个结构化的 Provider 正文可以贡献有边框的标识符形状的 `type` 和 `code` 字段，但绝不是它的消息或任意的响应摘要。现有快照仍为不可变。重试和恢复父级链接仍然是后期恢复切片的一部分。选定的路径投影组均按调用编制尝试，并将缺失的终态事实报告为 `unknown`；它从来没有编造一个失败或完成的结果。伪造一个 off - 路径汇总线程，当存在时保留唯一关联的终态结果。
 
-If later requirements demand a durable record for every transport phase, AI
-must expose a Harness-neutral lifecycle observer owned by the same per-sampling
-commit sequence. Session code must not append an attempt outcome between
-retries through a separate revision authority.
+如果以后的要求要求每个运输阶段都有持久化记录，AI 必须暴露出一个由相同的每样样本承诺序列拥有的哈尼斯中立生命周期观察者。Session 代码不得通过单独的修订版本决定权在重试之间附加尝试结果。
 
-### Provider Retry Versus Recovery
+### 提供商重试与恢复的区别
 
 ```text
 AI transport retry:
@@ -298,64 +207,52 @@ Compaction recovery:
   new logical invocation, recovery_of_invocation_id
 ```
 
-Recovery and retry do not masquerade as another AI transport attempt.
+恢复和重试没有伪装成另一个 AI 传输尝试。
 
-## Structured Failure Boundary
+## 结构化失败边界
 
 ### AI
 
-AI owns Provider-specific parsing and stable failure categories:
+AI 拥有 Provider 特有的解析和稳定的失败类别：
 
-- `context_overflow`;
-- `request_too_large`;
-- `unsupported_input`;
-- `invalid_tool_history`;
-- `request_validation`;
-- `safety_rejection`;
-- `authentication`;
-- `rate_limit`;
-- `timeout`;
-- `service_unavailable`; and
-- `unknown_provider_error`.
+- `context_overflow`；
+- `request_too_large`；
+- `unsupported_input`；
+- `invalid_tool_history`；
+- `request_validation`；
+- `safety_rejection`；
+- `authentication`；
+- `rate_limit`；
+- `timeout`；
+- `service_unavailable`；与
+- `unknown_provider_error`。
 
-HTTP status constrains the error family but does not erase a more specific
-validated Provider classification. Public error text is presentation, not
-policy input.
+HTTP 状态限制错误家族，但不会抹去一个更具体的经过验证的 Provider 分类。公用错误文本为呈现，而非策略输入。
 
-### Agent
+### 智能体（Agent）
 
-Agent preserves a typed model-call failure and emits a stable failure identity.
-An optional, additive, allowlisted `error_info` value may accompany an
-Assistant error for UI/replay compatibility, but infrastructure, transcript,
-listener, and extension failures are not synthesized as Provider messages.
+Agent 保留一个有类型的模型调用失败，并发出一个稳定的失败标识。可选的，允许添加的 `error_info` 值可能伴随 UI/replay 兼容性的助理错误，但基础设施，会话记录，监听器和扩展失败不合成为 Provider 消息。
 
-`error` and `aborted` remain distinct. Error assistants are not model-visible.
-The current aborted-boundary repair is explicitly reviewed because it turns an
-unsuccessful call into a later model-visible text turn.
+`error` 和 `aborted` 仍然不同。错误助手不是对模型可见。当前被中止的边界修复被明确审查，因为它是轮次不成功的调用进入后期的对模型可见文本轮次。
 
 ### Harness
 
-Harness persists the terminal logical outcome and uses typed categories for
-retry and compaction. Regex classification remains only as a compatibility
-fallback for custom adapters that cannot supply structured errors.
+Harness 坚持终端逻辑结果，对重试和压缩使用有类型的类。Regex 分类仍仅作为不能提供结构化错误的自定义适配器的兼容性回退。
 
-Durable error details use an allowlist:
+持久化错误细节使用允许列表：
 
-- status code;
-- request ID;
-- Provider error type and code;
-- local stable category;
-- numeric capacity fields; and
-- exception class.
+- 状态代码；
+- 请求标识；
+- Provider 错误类型和代码；
+- 本地稳定类别；
+- 数字容量字段；与
+- 异常级。
 
-Arbitrary Provider `message`, `detail`, response body, prompt echo, filesystem
-path, or model-visible content is not durable by default. Model-visible headers
-and prepared-payload projections continue to exclude credentials and receive a
-separate security review as exact request facts.
+任意 Provider `message`，`detail`，响应正文，提示词回声，文件系统路径或对模型可见内容不是默认的持久化。Model - 隐形头和准备的载荷投影继续排除凭据，并以准确的请求事实. 接收一个单独的安全评审。
 
-## Model Selection Boundary
+## Model 选择边界
 
-Model selection follows this order:
+Model 选择遵循此顺序：
 
 ```text
 serialize with Session activity / wait for idle
@@ -368,21 +265,15 @@ serialize with Session activity / wait for idle
   -> refresh settings/extensions and emit post-commit notifications
 ```
 
-The first slice covers stable requirements such as image, audio, document, and
-required Tool input. Per-call reasoning, structured output, temperature, Tool
-choice, and streaming remain final AI preflight concerns.
+第一个切片覆盖稳定的要求，例如图像，音频，文档以及需要的工具输入。Per-调用推理，结构输出，温度，工具选择和流式输出仍然是最后的 AI 预检关切。
 
-Validation failure changes no transcript fact, setting, live Model, extension
-state, or event. Post-commit refresh and observer failures report degraded
-diagnostics and cannot claim that the append-only selection was rolled back.
+校验失败变更没有会话记录事实，设置，实时 Model，扩展状态或事件。提交刷新和观察者失败后报告退化的诊断信息，不能声明表示仅附件的选择被回滚。
 
-AI preflight remains mandatory because context may change after selection and
-before the next sampling boundary. Queued model-selection and prompt ordering
-must be specified and tested rather than delegated to UI timing.
+AI 预检仍然是强制性的，因为上下文可能在选择之后和下一次采样边界之前的变更。排队模型选择和提示词定购必须进行指定和测试，而不是授权给 UI 计时。
 
-## Request Capacity Boundary
+## 请求容量边界
 
-The Provider adapter owns metrics derived from its frozen request:
+Provider 适配器拥有来自其冻结的请求的度量衡：
 
 ```text
 PreparedRequestMetrics
@@ -395,12 +286,9 @@ PreparedRequestMetrics
   estimated_input_tokens | null
 ```
 
-`canonical_bytes` describes the frozen audit representation. It is not named
-`wire_bytes` unless transport sends the exact same byte buffer. SDK adapters
-provide conservative wire estimates and safety margins where exact
-serialization is unavailable.
+`canonical_bytes` 描述了被冻结的审计代表。除非传输发出完全相同的字节缓冲区，否则它不会被命名为 `wire_bytes`。SDK 适配器提供了保守的传输估计值和安全性差值，而准确的序列化则无法提供。
 
-Budget facts resolve in this priority:
+预算事实决心在这一优先事项中：
 
 ```text
 account/endpoint runtime fact
@@ -409,82 +297,54 @@ account/endpoint runtime fact
   > unknown
 ```
 
-Unknown limits are observable but do not justify an invented hard rejection.
-After a typed Provider capacity failure, recovery may derive a smaller bounded
-target from known limits or from a conservative reduction of the failed
-request; it must never enter an unbounded retry loop.
+未知的限度是可以观察到的，但不能成为发明的硬拒绝的理由。有类型的 Provider 容量失败后，恢复可以从已知的限度或保守的减少失败的请求得到一个较小的边框目标；它绝不能进入一个无限制的重试循环。
 
-Capacity preflight occurs after Provider payload preparation and before Model
-Input commit. A rejected, unsent candidate records safe preflight diagnostics
-but is not a prepared transport snapshot. A committed prepared snapshot still
-exists for any request that reaches transport and is later rejected.
+容量预检发生在 Provider 载荷准备之后和 Model 输入提交之前。一个被拒绝的，未同意的候选项记录安全预检诊断信息，但不是准备好的传输快照。任何请求如达到传输，则仍然存在已承诺准备的快照，但后来被拒绝。
 
-## Bounded Compaction
+## 有界压缩
 
-Overflow recovery is not enabled until compaction itself obeys the selected
-Provider budget.
+在压缩本身服从选定的 Provider 预算之前，无法启用过量流量恢复。
 
-The compactor:
+压缩器：
 
-1. plans turn-safe batches under input and output-reserve budgets;
-2. prepares and preflights every summary batch;
-3. produces bounded partial summaries;
-4. merges partial summaries through a bounded fan-in and depth;
-5. commits one final checkpoint with lineage covering all summary Model Input
-   snapshots; and
-6. starts at most one new logical recovery invocation.
+1. 计划轮次输入和输出保留预算之下的安全批次；
+2. 准备和预先飞行每份摘要批次；
+3. 编制有限度的部分摘要；
+4. 通过有界扇形和深度合并部分摘要；
+5. 执行一个包含所有摘要 Model 输入快照的最后一段检查点；与
+6. 最多开始一个新逻辑恢复调用。
 
-Limits include maximum batches, merge depth, total summary calls, total source
-bytes, and recovery attempts. A batch with no legal cut fails explicitly.
+限制包括最大批量，合并深度，总摘要调用，总计来源字节以及恢复尝试。一个没有合法切割的批次明显失败。
 
-Image-bearing source context chooses one explicit policy:
+包含图像的来源上下文选择一个显式策略：
 
-- summarize through an image-capable model;
-- replace the image with a deterministic metadata placeholder and persist an
-  `image_omitted` degradation diagnostic; or
-- refuse automatic compaction.
+- 通过具有图像能力的模型进行总结；
+- 将图像替换为确定性元数据占位符，并持续 `image_omitted` 降解诊断；或
+- 拒绝自动压缩。
 
-No mode silently discards image semantics. A final checkpoint may continue to
-store one merged summary and the complete ordered snapshot lineage; durable
-partial plans/results are required only if mid-compaction crash-resume becomes
-an accepted requirement.
+没有模式默默丢弃图像语义。最终检查点可继续存储一个合并的汇总和完整的排序快照行；持久化部分 plans/results 只有在压缩中空空难恢复成为接受的要求时才需要。
 
-The implemented standard path uses the placeholder mode by default, records an
-`image_omitted` degradation count, and caps each summary request's canonical
-prepared envelope at 512 KiB (or a stricter caller limit). Conversation turns
-are packed without splitting into at most 16 history batches; partial summaries
-merge through at most four levels. Total source is capped at 8 MiB, total model
-calls at 32, and every call carries a bounded output-token reserve. A single
-turn with no legal cut fails before any model call. All successful history,
-merge, and split-prefix Model Input snapshots remain ordered in the final
-checkpoint lineage.
+已执行的标准路径使用默认的占位符模式，记录使用 `image_omitted` 的降解计数，并在 512 KiB 的请求's 规范每次汇总制备消息封装(或更严格的调用方限制)时封顶。会话轮次被打包，最多没有分拆成 16 历史批次；部分摘要在大多数四个层面合并。来源共计上限为 8 MiB，32 共计模型调用，每调用枚携带有界输出令牌储备。一个没有合法切口的轮次在任何模型调用之前失败。所有成功的历史，合并和分裂前缀 Model 输入快照仍然在最后的检查点行中排序。
 
-## Cancellation, Crash, And Orphan Semantics
+## 取消、崩溃与孤立项的处理语义
 
-| Last durable fact | Transport possible | Replay interpretation |
+| 最后一个持久化事实 | 传输可能选项 | 回放时的解释 |
 | --- | --- | --- |
-| v2 component/bundle only | no | orphan content; not an invocation |
-| prepared snapshot, cancelled before transport | no | prepared but not sent; terminal cancellation if recorded, otherwise unknown |
-| prepared snapshot, transport started, process crashed | yes/unknown | interrupted/unknown; never completed by inference |
-| prepared snapshot plus failed outcome | yes | terminal typed failure |
-| prepared snapshot plus completed outcome | yes | terminal completion |
+| 仅 v2 component/bundle | 无 | 孤立项内容; 不是一个调用 |
+| 已编写快照，在传输之前已取消 | 无 | 已准备但尚未发送；终端取消如果录入，否则未知 |
+| 准备快照，传输启动，进程崩溃 | yes/unknown | interrupted/unknown；从未通过推论完成 |
+| 已编制快照 + 失败结果 | 对 | 终端类型化失败 |
+| 编制快照加完成结果 | 对 | 终端补全 |
 
-Orphans are safe in an append-only Store and may be reused only when they are
-reachable through the current active path and verify exactly. Cancellation
-never rolls back an already durable record.
+孤儿在仅一个附件的存储中是安全的，只有在通过当前活动的路径可以到达并准确核实时才能再利用。取消从不回滚一个已经持久化记录。
 
-## Existing Session And Migration Policy
+## 现有 Session 与迁移策略
 
-An upgraded reader loads and reconstructs v1 snapshots and writes new attempts
-as v2 after the rollout gate. It does not convert prior facts during resume.
-The first v2 attempt may materialize the complete current effective input once;
-later attempts reuse v2 tails.
+升级后的读取器负载并重建 v1 快照，并在推出关卡后将新的尝试写为 v2。它不会在恢复期间转换以前的事实。第一个 v2 尝试可能实现完整的当前有效输入一次；后尝试再利用 v2 尾巴。
 
-Physical reclamation of old v1 duplication is deferred. An accepted future
-design may:
+推迟对旧的 v1 重复进行物理再生。接受的未来设计可以：
 
-- fork into a new conversation with explicit lineage; or
-- introduce sealed/compressed Store segments that preserve every record ID,
-  order, revision, and decoded fact.
+- 叉入新的会话，并有明确的分界线；或
+- 引入保存每个记录 ID，顺序，修订版本的 sealed/compressed 存储段，并解码事实。
 
-An in-place semantic rewrite of the authoritative JSONL is prohibited.
+禁止将权威 JSONL 重写在原位语义上。

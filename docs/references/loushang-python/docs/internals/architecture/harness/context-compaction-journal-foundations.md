@@ -1,38 +1,27 @@
-# Harness Context, Compaction, And Journal Foundations
+# 上下文、压缩与日志基础机制
 
-> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/context-compaction-journal-foundations.md)
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/context-compaction-journal-foundations.md) · [译前摘编](https://github.com/chesterlincoln/loushang/blob/56a962d392b1cec9377d11419e1b65ee030e8490/docs/references/loushang-python/docs/internals/architecture/harness/context-compaction-journal-foundations.md)（机器辅助翻译）
 
-## Decision Summary
+## 决策摘要
 
-Harness will own two related but distinct foundations:
+Harness 将拥有两个相关但截然不同的基础：
 
-1. `loushang.harness.context` owns opaque context items, grouping, packing,
-   compaction contracts, standard planners/strategies, coordination, and
-   compaction diagnostics.
-2. `loushang.harness.journal` owns generic append-only record storage, codec
-   protocols, JSONL framing, file locking, and parent-linked branch graphs.
+1. `loushang.harness.context` 拥有不透明上下文项，分组，包装，压缩契约，标准 planners/strategies，协调和压缩诊断信息。
+2. `loushang.harness.journal` 拥有仅通用的附加记录存储，编解码器协议，JSONL 分帧，文件加锁以及父级链接的分支关系图。
 
-Context compaction and journal maintenance must remain different operations:
+上下文压缩和日志的维护必须保持不同的操作：
 
-- context compaction changes the bounded projection sent to a model and never
-  deletes source journal records;
-- a successful context compaction returns an artifact to the Product, which
-  decides whether and how to append a domain record such as Coding's
-  `CompactionEntry`;
-- rebuildable projection indexes are supplied by the follow-on Runtime Data
-  Foundations wave; journal-offset checkpoints, destructive journal vacuum,
-  and retention remain deferred.
+- 上下文压缩变更绑定的投影发送到模型，绝不删除来源日志记录；
+- 一个成功的上下文压缩返回一个交付物到 Product，它决定是否和如何附加领域记录，如 Coding 的 `CompactionEntry`；
+- 可重建的投影指数由后续的 Runtime 数据基础波提供；日志抵消检查点，破坏性日志真空，保留仍被推迟。
 
-Products choose the compaction trigger, strategy, reducer, persistence
-policy, and domain projection. Harness provides usable default mechanisms and
-strategies, not only protocols.
+产品选择压缩扳机，策略，归约器，持久化策略和领域投影。Harness 提供了可用的默认机制和战略，而不仅仅是协议。
 
-## Neutral Context Model
+## 中立上下文模型
 
-### Context Items
+### 上下文项目
 
-Harness context items carry enough structure for deterministic packing without
-understanding their domain payload:
+Harness 上下文物品在不理解其领域载荷的情况下，为确定性包装携带足够的结构：
 
 ```python
 T = TypeVar("T")
@@ -55,57 +44,41 @@ class ContextBundle(Generic[T]):
     metadata: Mapping[str, object] = field(default_factory=dict)
 ```
 
-`kind`, `group_id`, and metadata values are opaque to Harness. A Coding adapter
-may use a group for a user/assistant turn or a tool-call/result pair. A Research
-adapter may group a claim with its evidence refs. A PPT adapter may group a
-slide revision with the artifact state it references.
+`kind`，`group_id` 和元数据的值为不透明到 Harness。Coding 适配器可以使用一个组来表示 user/assistant 轮次或一个工具 call/result 对。研究适配器可以将声明与它的证据 refs 组合在一起。PPT 适配器可以用交付物状态它引用组合一个幻灯片修订版本。
 
-Harness validates only structural invariants:
+Harness 只验证结构不变量：
 
-- ids are non-empty and unique within a bundle;
-- token estimates are normalized to non-negative integers;
-- items in one group are contiguous and selected or removed atomically;
-- group priority is the maximum priority of its items and any pinned item pins
-  the complete group;
-- priority or recency controls selection, but the final packed bundle is always
-  emitted in original source order;
-- pinned groups are never silently removed.
+- ID 是非空的，在一个绑定内是独一无二的；
+- 令牌估计数与非负数整数正常化；
+- 一组中的物项是毗连的，在解剖学上是选定的或移除的；
+- 组优先是其项目的最大优先级，任何被钉住的项目都会将整个组钉住；
+- 优先级或后置性控制选择，但最后包装的绑定总是按原来源顺序排放；
+- 被绑定的团体从未被悄悄地清除。
 
-Non-contiguous repeated group ids produce a diagnostic. The first Harness
-strategies do not split a group. Products that require split groups implement a
-custom planner over the same compaction contracts; Harness should not introduce
-a speculative generic split-policy language in this wave.
+非毗连的重复组 IDs 生成一个诊断。第一个 Harness 策略不分裂一个组。需要拆分组的产品在相同的压缩契约上执行自定义规划器；Harness 不应该在本波中引入一种投机性的通用分裂——策略语言。
 
-Harness does not inspect content or decide which product facts deserve
-pinning. The follow-on structural salience scorer applies only
-Product-supplied weights to neutral item fields and metadata; Products still
-own content signals and selection policy.
+Harness 不检查内容，也不决定哪些产品事实值得打针。后续结构突出分数器只对中性项目字段和元数据适用 Product 提供重量；产品仍然拥有内容信号和选择策略。
 
-### Packing
+### 上下文打包
 
-`ContextPacker` owns deterministic selection under a target token budget. Its
-input is a `PackingRequest`; its output records selected and omitted ids,
-accounted tokens, overflow, and diagnostics.
+`ContextPacker` 在目标令牌预算下拥有确定性选择。其输入为 `PackingRequest`；其输出记录选定和省略了编号、记账代号、溢额和诊断信息。
 
-The first implementation provides:
+第一个实现规定：
 
-- stable insertion-order packing;
-- priority-first packing with stable ties;
-- atomic-group packing;
-- mandatory pinned-item handling;
-- explicit overflow when pinned content alone exceeds the budget;
-- no implicit truncation of an opaque payload.
+- 稳定的插入顺序包装；
+- 具有稳定联系的优先第一包装；
+- 原子分组包装；
+- 强制固定物品处理；
+- 单靠内容超过预算时，明显溢出；
+- 不透明载荷没有隐含的截断。
 
-Payload truncation is performed only by an injected reducer or by a product
-adapter that knows the payload type.
+载荷的切变仅由注射的归约器或知道载荷模型的产品适配器进行。
 
-## Compaction Model
+## 压缩模型
 
-### Contracts
+### 契约
 
-Compaction is separated into planning, reduction, and packing. Trigger policy
-remains a Product decision in the first wave; the existing Harness budget and
-usage records provide neutral inputs:
+压缩分离为规划，还原，包装。触发策略在第一波中仍然是 Product 决策；现有的 Harness 预算和用法记录提供了中性输入：
 
 ```python
 class CompactionStrategy(Protocol, Generic[T]):
@@ -118,100 +91,59 @@ class ContextReducer(Protocol, Generic[T]):
     ) -> ContextItem[T]: ...
 ```
 
-The exact public names may be adjusted during implementation, but the
-separation of concerns is required. Harness must not call an AI model itself.
-The product supplies `ContextReducer`, which may use an AI model, a
-deterministic reducer, or a remote service.
+实现期间可以对确切的公用名称进行调整，但需要区分顾虑。Harness 绝不能用调用和 AI 模型本身。产品提供 `ContextReducer`，可能使用 AI 模型，确定性归约器或远程服务。
 
-`CompactionRequest` carries the target budget, a required
-`summary_reserve_tokens` for summary-producing strategies, a previous summary
-as an opaque context item, product instructions, overflow behavior, and a
-neutral cancellation signal passed unchanged to the reducer.
-`ReductionRequest` includes the selected item batch and `max_output_tokens`.
-The returned summary item reports its actual estimated tokens.
+`CompactionRequest` 搭载了目标预算，即简易制作战略所需的 `summary_reserve_tokens`，前一个摘要作为不透明上下文项，产品指令，溢出行为，中性取消信号传递给归约器，没有改变。`ReductionRequest` 包括选定的项目批次和 `max_output_tokens`。返回的概要项目报告了其实际估计值。
 
-After reduction the coordinator repacks the summary and retained groups. If the
-result still exceeds the target, the configured behavior is explicit:
-`report_overflow` or `raise`. The coordinator never silently drops pinned or
-newly summarized content to make the assertion pass.
+在减少协调器重新包装摘要和保留分组后。如果结果仍然超过目标，则配置的行为是明确的：`report_overflow` 或 `raise`。协调器从未默不作声地放下钉子或新总结的内容来让断言通过。
 
-### Standard Strategies
+### 标准策略
 
-The first wave provides two usable standard strategies plus the packer's
-priority selection mode:
+第一波提供两种可用标准战略加上打包机的选择模式优先级：
 
-1. `RecentWindowStrategy` retains the newest complete groups that fit after
-   pinned content. It performs no summarization.
-2. `RollingSummaryStrategy` marks one batch of older complete groups for an
-   injected reducer, reserves the configured summary budget, and retains the
-   returned summary plus recent groups. It may incorporate one previous summary
-   item.
+1. `RecentWindowStrategy` 保留了在钉住内容后适合的最新完整组。它不进行总结。
+2. `RollingSummaryStrategy` 标记一个批次旧的完整组，用于注入归约器，保留已配置的预算汇总，并保留返回的汇总加上最近组。报告可列入前一个摘要项目。
 
-Products opt out by not invoking compaction. Priority packing is an ordering
-mode of `ContextPacker`, not a second strategy class.
+产品不引用压缩选择退出。优先包装是 `ContextPacker` 的排序模式，而不是第二个策略类。
 
-Coding's existing planner is not equivalent to standard RollingSummary. It can
-split an oversized turn, separately summarize history and a turn prefix, avoid
-tool-result cut points, and rebuild from `first_kept_entry_id`. Coding therefore
-keeps a `CodingCompactionStrategy` and reducer adapter in the first wave while
-delegating coordinator state and neutral packing contracts to Harness. Standard
-RollingSummary is validated by product-neutral fixtures; Coding must not adopt
-it until parity is demonstrated.
+Coding 的现有规划器不等于标准 RollingSummary。它可以将一个超大小的轮次，分别总结历史和一个轮次前缀，避免工具结果切点，并从 `first_kept_entry_id` 重建。Coding 因此在第一波中保留了 `CodingCompactionStrategy` 和归约器适配器，同时将协调器状态和中性包装契约交给 Harness。标准 RollingSummary 由产品无关固定装置验证；Coding 在显示平等之前不得采用。
 
-`HierarchicalSummaryStrategy` is explicitly deferred. It should be added only
-after single-batch rolling summaries have production evidence. The first wave
-must not build a speculative multi-level memory system.
+`HierarchicalSummaryStrategy` 被明确推迟。只有在单批次滚动摘要产生证据之后，才应添加该摘要。第一波决不能建立投机性的多层次记忆系统。
 
-### Coordinator
+### 协调器
 
-The Harness coordinator owns:
+Harness 协调器拥有：
 
-- one-active-compaction enforcement;
-- caller-supplied reason strings;
-- cancellation and status snapshots;
-- planner and reducer invocation order;
-- diagnostic capture;
-- configurable failure behavior: `keep_original` or `raise`;
-- verification that the result satisfies the target budget or reports
-  explicit overflow.
+- 单活性压缩强制执行；
+- 调用方提供理性字符串；
+- 取消和状态快照；
+- 规划器和归约器调用顺序；
+- 诊断捕获；
+- 可配置的失败行为：`keep_original` 或 `raise`；
+- 核实结果是否满足目标预算或报告明显的溢出。
 
-Cancellation must be observable by both the coordinator and reducer. Before
-reduction it returns an aborted result with the original bundle. During reducer
-IO, the neutral signal is forwarded and task cancellation is propagated. An
-aborted or failed result is never persisted by Harness. Because persistence is
-Product-owned, there is no ambiguous "compaction succeeded but checkpoint
-failed" transaction inside the coordinator.
+取消必须被协调器和归约器同时观测到。在还原前，它会返回一个与原绑定在一起的已中止的结果。归约器 IO 期间，中性信号被转发，任务取消被传播。Harness 从未坚持过已中止或失败的结果。因为持久化是 Product 负责，所以协调器内部没有模棱两可的"压缩成功但检查点失败"的事务。
 
-It does not own model selection, retry classification, prompts, cost policy,
-or product UI status text.
+它不拥有模型选择，重试分类，提示词，成本策略或产品 UI 状态文本。
 
-### Compaction Records
+### 压缩记录
 
-Harness-owned records should generalize the reusable part of current Coding
-records:
+由 Harness 负责的记录应概括当前 Coding 记录中可重复使用的部分：
 
-- `CompactionRequest`, including summary reserve, overflow behavior, and a
-  cancellation signal;
-- `CompactionPlan` with kept, summarized, and omitted item/group ids;
-- `CompactionResult` containing the output bundle, token accounting,
-  diagnostics, overflow, and abort/error state;
-- `CompactionStatus`;
-- `ReductionRequest` and an optional `CompactionArtifact` returned to the
-  Product for domain projection;
-- compaction reasons as open strings or metadata rather than Coding-specific
-  enums.
+- `CompactionRequest`，包括简易储备、行为溢出和取消信号；
+- `CompactionPlan` 带有保留、摘要和省略 item/group 标识；
+- `CompactionResult` 包含输出绑定，令牌核算，诊断信息，溢出和 abort/error 状态；
+- `CompactionStatus`；
+- `ReductionRequest` 和一个可选的 `CompactionArtifact` 返回 Product 为领域投影；
+- 压缩原因作为打开字符串或元数据而非 Coding 特有的 enums。
 
-Coding compatibility aliases may preserve existing `CompactionStatus` and
-parts of `CompactionPlan` only when constructor fields and behavior can remain
-identical. Do not force a false identity alias when Coding's record embeds
-`AgentMessage` or transcript-specific fields; use a thin projection adapter.
+Coding 兼容性别名只有在构造器字段和行为可以保持相同时，才能保留现有的 `CompactionStatus` 和 `CompactionPlan` 的部分。当 Coding 的记录嵌入 `AgentMessage` 或会话记录特定字段时，不要强制使用虚假的标识别名；使用细投影适配器。
 
-## Journal Model
+## 日志模型
 
-### Generic Snapshot
+### 通用快照
 
-The JSONL engine is generic over product header and record types. It does not
-wrap every `SessionEntry` or `EventLogEntry` in a second durable envelope:
+JSONL 引擎型通用于产品头和记录。它不将每个 `SessionEntry` 或 `EventLogEntry` 包裹在第二个持久化消息封装中：
 
 ```python
 H = TypeVar("H")
@@ -224,16 +156,11 @@ class JsonlSnapshot(Generic[H, R]):
     diagnostics: tuple[JournalDiagnostic, ...] = ()
 ```
 
-The JSONL engine must support both header-first journals and headerless record
-logs. Coding session files keep their first-line session header. Existing Work
-event log files remain headerless. Initial adoption must not rewrite existing
-files merely to match a new Harness envelope.
+JSONL 引擎必须同时支持头号日志和无头号记录日志。Coding 会话文件保持他们的第一行会话头。现有的 Work 事件日志文件仍然无标题。最初的采用不得只为了匹配新的 Harness 消息封装而改写现有的文件。
 
-### Codec Boundary
+### 编解码器边界
 
-This generic journal package owns JSON framing and focused codec protocols, not
-concrete payload schemas. Headerless logs must not implement fake header
-methods, so header and record codecs remain separate:
+这个通用日志软件包拥有 JSON 分帧和焦化编解码器协议，而不是具体载荷模式。无头日志不能执行假头方法，所以头和记录编解码器保持分离：
 
 ```python
 class JournalRecordCodec(Protocol, Generic[R]):
@@ -245,208 +172,143 @@ class JournalHeaderCodec(Protocol, Generic[H]):
     def decode_header(self, value: Mapping[str, object]) -> H: ...
 ```
 
-The JSONL engine receives an optional `JournalHeaderCodec`; `None` means the log
-is headerless. The Harness JSON-value normalizer supports JSON scalars,
-mappings, and sequences. It must not silently serialize arbitrary objects with
-`repr()` in durable formats. Unsupported values produce a typed error or
-diagnostic chosen by the caller.
+JSONL 引擎收到一个可选的 `JournalHeaderCodec`；`None` 表示日志为无头。Harness JSON-value 正常化器支持 JSON scalars，映射和序列。它决不能默默地将带有持久化格式的 `repr()` 的任意对象序列化。不支持的值生成调用方所选择的有类型的错误或诊断。
 
-The [Agent Transcript Profile](agent-transcript-profile-boundary.md) composes the AI base codecs and the Agent extension registry for shared records. Products own domain-specific payloads and projections. HarnessWork owns the encoding of `WorkOperation`, `WorkEvent` and `EventLogEntry`. The generic journal remains independent of message and payload semantics.
+[Agent Transcript 配置](agent-transcript-profile-boundary.md) 由 AI 基编解码器和 Agent 扩展注册表组成，用于共享记录。产品拥有领域——特制载荷和投影。HarnessWork 拥有 `WorkOperation`，`WorkEvent` 和 `EventLogEntry` 的编码。通用日志仍为消息和载荷语义的独立。
 
-Harness may import stable `loushang.agent` value primitives elsewhere, but this
-journal design remains opaque and does not import `loushang.ai`.
+Harness 可能会在别处导入稳定 `loushang.agent` 值原始人，但这个日志设计仍然是不透明，而不是导入 `loushang.ai`。
 
-### JSONL Engine
+### JSONL 引擎
 
-The shared JSONL engine owns:
+共享的 JSONL 引擎拥有：
 
-- cross-platform shared/exclusive lock mechanics;
-- parent-directory creation;
-- configurable flush/fsync append;
-- atomic rewrite through a same-directory temporary file and replace;
-- optional header encode/decode;
-- record encode/decode;
-- line number and source-path diagnostics;
-- configurable invalid-record behavior;
-- optional tolerance for a partial trailing line after interruption;
-- preservation of original file format and field spelling through the codec.
+- 横平台 shared/exclusive 锁机制；
+- 父级目录创建；
+- 可配置的 flush/fsync 附件；
+- 原子通过同一目录临时文件重写并替换；
+- 可选标题 encode/decode；
+- 记录 encode/decode；
+- 行号码和来源路径诊断信息；
+- 可配置无效记录行为；
+- 中断后部分跟踪行的可选容忍度；
+- 通过编解码器保存原始的文件格式和字段拼写。
 
-Encoding, loading, and durability are configuration because the current
-consumers do not have identical behavior. A focused `JournalFormatProfile`
-controls UTF-8 encoding, newline, `ensure_ascii`, `sort_keys`, and separators.
-A `JournalDurabilityProfile` controls sidecar locking, lock modes, flush, and
-fsync. A `JournalLoadPolicy` controls header presence, invalid header, invalid
-middle records, and a partial trailing line. Coding selects its current required
-header + lock + fsync + default `json.dumps` profile. Work selects its current
-headerless + no-lock + no-fsync + `ensure_ascii=False, sort_keys=True` profile.
-Harness may offer named presets, but the product adapter makes the choice.
+编码、加载和耐久性是配置，因为当前的使用方没有相同的行为。一个聚焦的 `JournalFormatProfile` 控制 UTF-8 编码，新线，`ensure_ascii`，`sort_keys` 以及分离器。`JournalDurabilityProfile` 控制附属文件加锁，锁模式，冲和 fsync。`JournalLoadPolicy` 控制头存在，头部无效，中间记录无效，部分后端为行。Coding 选择其当前需要的标题+ 锁 + fsync + 默认 `json.dumps` 配置。Work 选择其当前无标题 + no- 锁 + no- fsync + `ensure_ascii=False, sort_keys=True` 配置。Harness 可以提供命名的预设，但产品适配器做出选择。
 
-Standard load policies are `strict` and `skip_invalid_records`. Coding adopts
-the policy that preserves its current behavior: an invalid or missing header is
-fatal/recoverable by the Coding facade, while invalid entry lines are skipped.
-Work preserves its accepted strict behavior. Work's compatibility codec may
-normalize unsupported payload objects with its current `repr()` fallback before
-calling the strict Harness JSON writer; Harness itself does not add that
-fallback.
+标准载荷策略为 `strict` 和 `skip_invalid_records`。Coding 采用保存其当前行为的策略：无效或缺失的页眉为 fatal/recoverable 由 Coding 外观接口表示，而无效的条目行则跳过。Work 保留了它公认的严格的行为。Work 的兼容性编解码器可以在调用严格的 Harness JSON 写入方之前，使其不支持的载荷对象与其当前的 `repr()` 回退正常化；Harness 本身没有添加回退。
 
-The engine must not implement product retention, file naming, session
-directories, user-visible recovery messages, or encryption policy.
+引擎不得执行产品保留，文件命名，会话目录，用户可见的恢复消息或加密策略。
 
-### Follow-On Index And Deferred Projection Checkpoints
+### 后续索引与延迟投影检查点
 
-Coding's session index remains a Coding summary/query projection, but the
-follow-on Runtime Data Foundations wave moves its versioned JSON persistence,
-stale detection, corrupt preservation, and rebuild callback into
-`JsonProjectionIndex`. Coding still owns the projection schema, directory
-scan, freshness predicate, query, ranking, and index location. Incremental
-journal-offset checkpoints and a `CheckpointStore` remain deferred.
+Coding 的会话指数仍然是 Coding summary/query 投影，但后续的 Runtime 数据基础波将其版本的 JSON 持久化，过期检测，腐败保存，重建的回调移动到 `JsonProjectionIndex`。Coding 仍然拥有投影模式，目录扫描，新鲜度谓词，查询排名以及索引位置。递增的日志抵消检查点和一个 `CheckpointStore` 仍然被推迟。
 
-A Product may append a domain compaction artifact to its source journal, as
-Coding does with `CompactionEntry`. That record remains source history, not a
-Harness recovery cache. A future `ProjectionCheckpoint` may cache an opaque
-projection at a covered record position, but it must be independently
-rebuildable and must not be coupled to the Context coordinator.
+Product 可以像 Coding 对 `CompactionEntry` 一样，将一个领域压缩交付物附加到它的来源日志上。这记录仍然是来源历史，而不是 Harness 恢复缓存历史。未来的 `ProjectionCheckpoint` 可以在覆盖的记录位置上进行缓存的不透明投影，但必须能够独立重建，并且不能与上下文协调器结合。
 
-## Branch And Fork Mechanics
+## 分支与分叉机制
 
-`BranchGraph` operates on record ids and parent ids. It owns:
+`BranchGraph` 在记录 ids 和父级 ids 上运行。它负责：
 
-- unique-id validation;
-- deterministic child indexes;
-- root and leaf enumeration;
-- path-to-root and ancestor queries;
-- lowest common ancestor;
-- path selection by any existing node;
-- dangling-parent, self-parent, duplicate-id, and cycle diagnostics;
-- a fork plan that copies the ancestry path visible from a selected node.
+- 唯一编号校验；
+- 确定性子项指数；
+- 根目录和叶片计数；
+- 路径对根目录和祖先查询；
+- 最低共同祖先；
+- 路径选择由任何现有节点进行；
+- 拖动父级，自我父级，重复- id，循环诊断信息；
+- 叉计划，从选定的节点复制可见的祖先路径。
 
-Graph corruption handling is explicit. A strict construction mode rejects
-duplicate ids, dangling/self parents, and cycles. A compatible mode emits
-diagnostics, uses last-record-wins lookup for duplicate ids, treats dangling or
-self parents as roots for tree projection, and cuts a cycle at the first
-revisited id during a parent walk. Root and child output preserve source
-insertion order. Coding selects compatible mode to preserve accepted behavior
-while gaining cycle termination. Harness must never enter an unbounded parent
-walk on malformed input.
+关系图腐败处理是明确的。严格的构造模式拒绝重复的 ID，dangling/self 父级和循环。兼容的模式释出诊断信息，使用最后记录 - wins 查找作为重复的 ID，将树投影的拖曳或自父级作为根目录处理，并在父级行走时第一次重审的 ID 时切割一个周期。根目录和子项输出保留了来源的插入顺序。Coding 在获得周期终止时选择兼容的模式来保留被接受的行为。Harness 决不能在不规范的输入上输入无约束的父级行走。
 
-The graph does not understand messages, claims, slides, artifacts, models, or
-work steps. Products decide:
+关系图不理解消息，声明，幻灯片，交付物，模型或工作步骤。产品决定：
 
-- which record kinds are visible in a product context;
-- whether a fork copies records or references an immutable source journal;
-- the target journal header and metadata;
-- which product state is reconstructed after selecting a branch;
-- branch naming, retention, approval, and UI.
+- 在产品上下文中可见哪些记录种；
+- 叉复制记录或引用复制不可变来源日志；
+- 目标日志头和元数据；
+- 选择分支后重建的产品状态；
+- 分支命名，保留，审批和 UI。
 
-Coding's `SessionManager` remains the public product facade. It delegates graph
-construction, branch paths, tree topology, and fork record selection to
-Harness, while retaining SessionHeader, SessionEntry, label events, context
-rebuild, cwd, model/thinking state, file naming, and session summaries.
+Coding 的 `SessionManager` 仍然为公众产品外观接口。它代表关系图架构，分支路径，树质地形以及叉记录选择到 Harness，同时保留 SessionHeader，SessionEntry，标签事件，上下文重建，cwd，model/thinking 状态，文件命名以及会话摘要。
 
-## Work Adoption
+## 工作日志接入
 
-`loushang.harnesswork` remains the owner of operations, events, run/plan/step
-projections, artifact refs, delivery hints, and Work event schemas. It may
-depend on the lower Harness journal engine; Harness must not import Work.
+`loushang.harnesswork` 仍然是操作，事件，run/plan/step 投影，交付物 refs，交付提示和 Work 事件模式的负责方。它可能依赖于下 Harness 日志引擎；Harness 绝不能是导入 Work。
 
-Work adoption should:
+Work 采用应：
 
-- preserve `EventLogBackend`, `InMemoryEventLogBackend`, and
-  `JsonlEventLogBackend` public imports;
-- route only matching JSONL encode/load/append mechanics through Harness;
-- preserve existing field names, ordering, query filters, positions, and file
-  format;
-- leave Work normalization, in-memory backend, positions, filtering, query,
-  replay, subscription, and projection semantics in Work.
+- 保护 `EventLogBackend`、`InMemoryEventLogBackend` 和 `JsonlEventLogBackend` 公共导入；
+- 路由只匹配 JSONL encode/load/append 机制到 Harness；
+- 保留现有的字段名称、顺序、查询过滤器、位置和文件格式；
+- 离开 Work 正常化，内存中后端位置，过滤，查询，回放，订阅和投影语义在 Work 中。
 
-The first wave intentionally does not add generic query or subscription APIs to
-Harness. Moving only JSONL mechanics is the supported scope, and no Work class
-is expected to become a Harness identity alias.
+第一波故意不将通用查询或订阅 APIs 添加到 Harness 中。仅移动 JSONL 机制就是所支持的作用域，预计不会有 Work 类成为 Harness 标识的别名。
 
-## Product Ownership Matrix
+## Product 职责归属矩阵
 
-| Concern | Harness | Product / subsystem |
+| 关切 | Harness | Product / 子系统 |
 | --- | --- | --- |
-| Context item identity and grouping | records and invariants | mapping domain facts/messages to items |
-| Token budget | normalization and accounting | model capability lookup and defaults |
-| Packing | group-aware deterministic engines and explainable structural salience | content weights, selection, priority, and pinned decisions |
-| Compaction trigger | existing budget/usage input records | enablement, trigger and retry policy |
-| Compaction planning | standard recent/single-batch rolling strategies | strategy selection and compatibility/custom planner |
-| Summary reduction | async reducer protocol, coordination, profile composition, and structural validation | exact prompt text, model, temperature, content rules |
-| Compaction persistence | no implicit write | domain artifact projection and journal append |
-| JSONL | locking, framing, append/load/recovery | schema, naming, location, retention |
-| Branch graph | topology, ancestry, fork selection | state rebuild and product-visible semantics |
-| Index/checkpoint | rebuildable JSON projection-index mechanics | projection schema/query/cache policy; journal-offset checkpoints deferred |
-| Diagnostics | structural codes and provenance | remediation and user-facing grouping |
+| 上下文项目标识和分组 | 记录与不变量 | 映射领域 facts/messages 改为项目 |
+| 令牌预算 | 正常化和核算 | 模型能力查找与默认值 |
+| 上下文打包 | 群感确定性引擎和可解释的结构显著性 | 内容重量，选择，优先级和固定值决策 |
+| 压缩触发条件 | 现有预算/使用输入记录 | 启用、触发和重试策略 |
+| 压缩规划 | 标准 recent/single 批次滚动战略 | 策略选择和 compatibility/custom 规划器 |
+| 简数减少 | 异步归约器协议，协调，配置装配和结构校验 | 准确的提示词文本，模型，温度，内容规则 |
+| 压缩持久化 | 无暗写 | 领域交付物投影和日志附录 |
+| JSONL | 加锁、分帧、append/load/recovery | 模式，命名、位置、保留 |
+| 分支关系图 | 地形学、祖籍、叉选择 | 状态重建与对产品可见语义 |
+| 索引/检查点 | 可重建的 JSON 投影索引机制 | 投影模式/查询/缓存策略; 日志抵销的检查点推迟 |
+| 诊断信息 | 结构代码和来源信息 | 补救和与用户联系的分组 |
 
-Examples of product-specific policy that remains outside Harness:
+产品特有策略的例子仍在 Harness 之外：
 
-- Coding preserves tool-call/result pairs, file changes, current model,
-  thinking level, and its exact summary prompts;
-- Research preserves claims, citations, evidence, source reliability, and
-  report revision state;
-- PPT preserves the current deck/artifact projection and slide dependencies;
-- Cowork preserves unresolved decisions, assigned tasks, and collaboration
-  state;
-- Work preserves audit events even when a bounded model context uses a compact
-  projection.
+- Coding 保留了工具 call/result 对，文件变更，当前模型思维水平，及其准确的总结提示词；
+- 研究保留声明、引文、证据、来源可靠性和报告修订版本状态；
+- PPT 保留当前 deck/artifact 投影和幻灯片依赖；
+- 合作保存未解决的决策、指定任务和协作状态；
+- Work 保留审计事件，即使一个受约束的模型上下文使用紧凑的投影。
 
-## OEM And Extension Integration
+## OEM 与 Extension 集成
 
-Compaction is a replacement-style capability at product assembly time. Harness
-accepts an injected strategy and reducer. A product or OEM may choose a
-standard Harness strategy or supply a custom implementation.
+压缩是产品组装时间的替换型能力。Harness 接受一个注入的策略和归约器。产品或 OEM 可以选择标准 Harness 策略或提供自定义实现。
 
-Do not add a `compaction` extension surface in this wave unless the Extension
-Runtime has a concrete replacement-slot processing path and policy gate. Direct
-protocol injection is sufficient for the initial migration. Extension
-packaging can be added later without changing the compaction contracts.
+除非 Extension Runtime 有具体替换槽位处理路径和策略关卡，否则不要在此波中添加一个 `compaction` 扩展接口。直接协议注入就足够初始迁移了。Extension 包装可以在以后添加，而不改变压缩契约。
 
-Journal codecs and storage locations are also product-assembly dependencies,
-not dynamically replaceable extension hooks by default. A storage replacement
-must be selected before a journal is opened.
+日志编解码器和存储位置也是产品组装依赖，不是动态可替换的扩展钩子被默认取代。在打开日志之前必须选择存储替换。
 
-## Compatibility Requirements
+## 兼容性要求
 
-### Coding File Compatibility
+### Coding 文件兼容性
 
-The initial migration must preserve:
+初始迁移必须保留：
 
-- Coding session JSONL first-line header;
-- all existing camelCase field names and optional-field omission behavior;
-- invalid header errors and recovery codes;
-- invalid entry-line skip behavior;
-- append fsync and atomic rewrite behavior;
-- session id, cwd, parent session, leaf selection, labels, and fork outputs;
-- the public `loushang.coding.SessionManager` import; the retired
-  `coding.store` package is not preserved;
-- current compaction triggers, cut points, retained messages, summary payloads,
-  and public result behavior when Coding selects its compatibility strategy.
+- Coding 会话 JSONL 第一行头；
+- 所有现有的 camelCase 字段名称和可选字段省略行为；
+- 错误和恢复代码无效；
+- 无效条目行跳过行为；
+- 附加 fsync 和原子重写行为；
+- 会话 id，cwd，父会话，叶选择，标签和叉输出；
+- 公众 `loushang.coding.SessionManager` 导入；退役的 `coding.store` 软件包没有保存；
+- 当前压缩触发，切点，保留消息，摘要载荷，当 Coding 选择其兼容性策略时公开结果行为。
 
-Existing files must open without migration. New files produced through the
-adapter must remain readable by the pre-migration Coding codec for the current
-format version.
+现有的文件必须在没有迁移的情况下打开。通过适配器生产的新文件必须保持前迁移 Coding 编解码器对当前格式版本的可读性。
 
-### Work File Compatibility
+### Work 文件兼容性
 
-The initial migration must preserve:
+初始迁移必须保留：
 
-- Work EventLog JSON field names and ISO timestamps;
-- append/query/subscribe ordering and position behavior;
-- run/session filters and limits;
-- existing in-memory and JSONL public constructors;
-- additive unknown payload fields.
+- Work EventLog JSON 字段名称和 ISO 印记；
+- append/query/subscribe 排序和位置行为；
+- run/session 过滤器和限制；
+- 现有的内存中和 JSONL 公共架构；
+- 添加器未知的载荷字段。
 
-### API Compatibility
+### API 兼容性
 
-Accepted Coding and Work public paths remain available through thin adapters or
-aliases. Internal consumers should import Harness owners directly only for
-genuinely Harness-owned records and mechanisms. Compatibility must not preserve
-a second implementation.
+接受 Coding 和 Work 公共路径仍可通过轻量适配器或别名提供。内部使用方应直接导入 Harness 负责方只针对真实的由 Harness 负责的记录和机制。兼容性不能保留第二个实现。
 
-## Dependency Direction
+## 依赖方向
 
-The target direction is:
+目标方向是：
 
 ```text
 Coding compaction/session/store adapters -----> loushang.harness.context
@@ -457,7 +319,7 @@ loushang.harnesswork event-log adapter --------------> loushang.harness.journal
 future product adapters ----------------------> both Harness packages
 ```
 
-Forbidden directions:
+禁止方向：
 
 ```text
 loushang.harness.context -> coding / work / method / TUI / AI / products
@@ -465,26 +327,20 @@ loushang.harness.journal -> coding / work / method / TUI / AI / products
 loushang.harness         -> product codecs or product storage policy
 ```
 
-Harness context and journal packages may depend on Python standard-library
-types and existing Harness diagnostics. Context may use existing Harness budget
-records. The journal package must not depend on context; compaction artifacts
-are Product-owned values so the two mechanisms remain independently reusable.
+Harness 上下文和日志软件包可能依赖于 Python 标准库类型和现有的 Harness 诊断信息。上下文可能使用已有的 Harness 预算记录。日志软件包不能依赖上下文；压缩交付物是由 Product 负责的值，因此两个机制仍然独立地重复使用。
 
-## Non-Goals
+## 范围之外
 
-This wave does not:
+这波不：
 
-- move product summarization prompts or model calls into Harness;
-- define one universal transcript payload schema;
-- move WorkEvent, MethodPlan, ArtifactRef, or product domain records;
-- persist or delete model context implicitly;
-- introduce a journal-offset projection checkpoint store;
-- define a generic compaction-trigger protocol before another trigger shape is
-  understood;
-- implement destructive journal vacuum, retention, encryption, remote storage,
-  replication, or a database;
-- implement hierarchical memory, vector search, long-term user profiles, or a
-  memory product;
-- move Coding UI, commands, export formats, session naming, or query relevance;
-- move Agent/AI message serialization without an accepted AI-layer owner;
-- add extension surface types without a working injection path.
+- 将产品总和提示词或模型调用移动到 Harness；
+- 定义一个通用的会话记录载荷模式；
+- 移动 WorkEvent、MethodPlan、ArtifactRef 或产品领域记录；
+- (a) 含蓄地坚持或删除模型上下文；
+- 采用日志抵消的投影检查点存储；
+- 在理解另一个触发形状之前定义一个通用压缩触发协议；
+- 执行破坏性日志真空、保留、加密、远程存储、复制或数据库；
+- 执行分级内存，向量搜索，长期用户配置或内存产品；
+- 移动 Coding UI，命令，导出格式，会话命名或查询相关性；
+- 移动 Agent/AI 消息序列化而未加接受的 AI-layer 负责方；
+- 添加无工作注入路径的扩展接口类型。

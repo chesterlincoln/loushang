@@ -1,27 +1,23 @@
-# Capability Dependency And Mount Lifecycle
+# 能力依赖和挂载生命周期
 
-> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/capability-dependency-and-mount-lifecycle.md)
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/capability-dependency-and-mount-lifecycle.md) · [译前摘编](https://github.com/chesterlincoln/loushang/blob/56a962d392b1cec9377d11419e1b65ee030e8490/docs/references/loushang-python/docs/internals/architecture/harness/capability-dependency-and-mount-lifecycle.md)（机器辅助翻译）
 
-## Decision
+## 设计决策
 
-Loushang separates four concepts that must not be collapsed into one registry
-or graph node:
+Loushang 分离了4个不能崩溃为一个注册表或关系图节点的概念：
 
-| Concept | Meaning |
+| 概念 | 含义 |
 | --- | --- |
-| Capability ID | Stable owner-qualified identity such as `harness.workspace` or `coding.lsp`. |
-| Capability Bundle | The owner-composed runtime, tool-support interfaces, resources, and private binding facets that implement one Capability. Independently selected model-visible Tool definitions remain Tool-owner contributions. |
-| Mount Policy | Product policy such as `disabled`, `on_demand`, or `always` that decides when a Capability is requested. |
-| Mounted Capability | One admitted Capability Bundle bound to a concrete process, tenant, workspace, Session, turn, or Channel scope. |
+| 能力标识 | 稳定带负责方限定标识如 `harness.workspace` 或 `coding.lsp`。|
+| 能力套装 | 负责方组成运行时，工具支持接口，资源以及执行一个能力的私有绑定方面。独立选择的对模型可见的工具定义仍然是工具负责方的贡献。|
+| 挂载策略 | Product 策略，例如决定何时请求能力的 `disabled`，`on_demand` 或 `always`。|
+| 挂载的能力 | 其中一人承认能力绑定在具体进程，承租人，工作区，Session，轮次或 Channel 作用域上。|
 
-`coding.lsp` is therefore a Capability ID, not a Mount instance. A live node may
-be identified as `coding.lsp@workspace:<workspace-id>`. Architecture documents
-may call a Capability ID *mountable* when a Product exposes Mount Policy for it,
-but must not call the ID itself a "Mount identity".
+`coding.lsp` 因此是一个能力标识，而不是挂载实例。一个实时的节点可以识别为 `coding.lsp@workspace:<workspace-id>`。架构文档在 Product 为它暴露了策略山时，可能称能力 ID *可挂 *，但不得将 ID 本身称为"Mount 身份"。
 
-## Two Graph Views
+## 两个关系图视图
 
-The static plan and the live runtime have related but different nodes:
+静态计划和活运行时有关联但不同的节点：
 
 ```text
 Capability Plan DAG                 Live Mount Graph
@@ -30,72 +26,38 @@ coding.lsp                          coding.lsp@session:session-42
   -> harness.workspace                -> harness.workspace@workspace:repo-123
 ```
 
-- A **Capability Plan DAG** node is a Capability ID plus its owner, declared
-  scope, versioned dependency requirements, activation policy, and allowed
-  variation.
-- A **Live Mount Graph** node is a Mounted Capability plus its selected Bundle,
-  scope instance, generation, lifecycle state, and binding signature.
-- `A -> B` always means **A depends on B**. Binding proceeds against the arrow;
-  disposal proceeds with the arrow.
+- 一个 **能力计划 DAG** 节点是能力标识+它的负责方，已申报的作用域，版本为依赖要求，激活策略，并允许变更。
+- 一个 **Live 挂载关系图** 节点是一个挂载的能力加上它所选择的 Bundle，作用域实例，代次，生命周期状态和绑定签名。
+- `A -> B` 总是表示**A 取决于 B**。绑定向箭头前进；处置随箭头而进行。
 
-Product, OEM, Plugin, Package, and Extension identities are not graph nodes.
-They remain graph ownership, selection-source, provenance, delivery, and
-admission facts. Losing or rejected provider candidates belong in a resolution
-trace, not in the final dependency graph.
+Product，OEM，Plugin，软件包和 Extension 标识不是关系图节点。它们仍然是关系图职责归属、选择来源、来源信息、交付和准入事实。失去或拒绝提供商候选项属于解析追踪，而不是最终依赖图。
 
-## Node Granularity
+## 节点粒度
 
-The top-level graph records owner-level runtime capabilities, not every method,
-tool, provider, or internal service. A Capability is suitable for a top-level
-node when it has a stable contract, an independent activation or binding
-lifecycle, an owner that can explain its state, and meaningful dependency or
-variation semantics.
+顶级的关系图记录负责方级运行时能力，不是每个方法，工具，提供商或者内部的服务。能力在拥有稳定契约，独立激活或绑定生命周期，负责方能够解释其状态以及有意义的依赖或变体语义时，适合顶级节点。
 
-The accepted target top-level Harness Capability IDs are:
+公认的目标顶级 Harness 能力 IDs 是：
 
-| Capability ID | Bundle boundary | Representative internal facets |
+| 能力标识 | 套装边界 | 具有代表性的内部方面 |
 | --- | --- | --- |
-| `harness.workspace` | Product-neutral workspace access and authorized execution | read, list, search, write, edit, authorized process launch |
-| `harness.resources` | Resource discovery, activation, and capability-item composition | resource runtime, prompt sections, skill activation, source-item lookup, admitted Tool/Command pack snapshot references |
-| `harness.session` | Product-neutral Session, transcript, context, interaction, and continuity mechanics | conversation store, transcript profile, compaction, side question, continuity providers |
+| `harness.workspace` | 与 Product 无关工作区访问和授权执行 | 读取、列表、搜索、写入、编辑、授权的进程启动 |
+| `harness.resources` | 资源发现、激活和能力项目装配 | 资源运行时，提示词节，技能激活，来源项目查找，收录 Tool/Command 包快照引用 |
+| `harness.session` | 与 Product 无关 Session，会话记录，上下文，相互作用和连续性机制 | 会话存储，会话记录配置，压缩，侧问，连续性提供方 |
 
-This is the accepted top-level Capability budget, not a claim that every row is
-already source-backed and not a prohibition on focused Harness modules. The
-generated Capability catalog records current role-complete seams. A fourth
-top-level Harness Capability requires an independently owned lifecycle and a
-demonstrated need that cannot be expressed as a facet or contribution of an
-existing Capability.
+这是公认的顶级能力预算，而不是声明，每行已经来源备份，而不是禁止聚焦 Harness 模块。生成的能力目录记录当前角色完成扩展接口。第四层顶层 Harness 能力需要独立拥有的生命周期和无法表示为现有能力的面值或贡献的已显示的需要。
 
-The accepted target Coding-specific mountable Capability IDs, already
-represented by current Coding constants, are:
+已被接受的目标 Coding 特有的可挂载能力 IDs，已经以当前 Coding 常数为代表，是：
 
-| Capability ID | Bundle boundary |
+| 能力标识 | 套装边界 |
 | --- | --- |
-| `coding.lsp` | Language-server declaration admission, selection, document synchronization, lifecycle, semantic queries, diagnostics, and typed tool-runtime support |
-| `coding.arch` | Repository architecture analyzers, import-graph facts, architecture queries, diagnostics, and typed tool-runtime support |
+| `coding.lsp` | 语言服务端声明准入，选择，文件同步，生命周期，语义查询，诊断信息和有类型的工具运行时支持 |
+| `coding.arch` | 仓库架构分析器，导入关系图事实，架构查询，诊断信息和有类型的工具运行时支持 |
 
-LSP supervisors, documents, diagnostic inboxes, individual analyzers,
-`interaction.side_question`, and `prompt.sections` do not become top-level
-nodes merely because they have focused implementation owners. They remain
-Bundle internals or Runtime Profile binding facets unless a later decision
-proves an independent public lifecycle. A Capability Bundle may expose a typed
-tool-runtime support facet, but a separately selected model-visible
-`ToolDefinition`, schema, and registration belong to the Tool
-definition/contribution owner. Such a sibling `tool_pack` consumes the mounted
-Capability facet and becomes visible only with the usable Product Session; it
-does not become a Graph node or a Capability-generation registration.
-The `harness.resources` Tool/Command pack facets are read-only composition
-references to exact owner-admitted snapshots. The Resource owner resolves
-Resource identities and bytes only; it does not admit Tool schemas, create Tool
-generations, or register model-visible Tools. The Tool owner exclusively owns
-`tool_pack` admission, `ToolDefinition`, schema, generation, registration and
-retirement; the Command/Presentation owner has the analogous Command boundary.
+LSP 主管，文档，诊断收件箱，个人分析器，`interaction.side_question`和 `prompt.sections` 不能仅仅因为集中了实现负责方而成为顶级节点。除非后期的决策证明是独立公用生命周期，否则它们仍为 Bundle 内侧或 Runtime 配置绑定面。能力 Bundle 可能暴露一个有类型的工具运行时支持面，但一个单独选择的对模型可见的 `ToolDefinition`，模式和注册属于工具定义/贡献负责方。这种同级模块 `tool_pack` 会消耗挂载的能力侧面，并且只在可用 Product Session 的情况下才能可见；它不会成为关系图节点或能力代次注册。`harness.resources` Tool/Command 包的侧面为只读装配引用，以精确负责方接收快照。资源负责方只解决资源标识和字节；它不承认工具模式，创建工具代次或者注册对模型可见的工具。工具负责方型独资拥有 `tool_pack` 准入型，`ToolDefinition` 型，模式型，代次型，注册型和停用型；Command/Presentation 负责方有类似的命令边界。
 
-## Dependencies And Facet Views
+## 依赖与分面视图
 
-Dependencies use stable Capability IDs. Terms such as `port`, `adapter`,
-`provider`, and `factory` describe implementation wiring and must not appear as
-public dependency identities.
+依赖使用稳态能力 IDs。`port`，`adapter`，`provider`，`factory` 等术语描述实现线条，不得作为公用依赖标识出现。
 
 ```text
                                      # accepted target Harness composition
@@ -108,26 +70,12 @@ coding.arch -> harness.workspace
 coding.arch -. optional .-> coding.lsp
 ```
 
-`harness.model_input -> harness.session` is already implemented because durable
-Model Input consumes the adopted transcript trio through a declared dependency.
-`harness.session -> harness.resources` is implemented by the version 4 Session
-Provider and its focused Resource Consumer. Resources is therefore in the
-Model Input dependency closure rather than a peer root. The same Provider now
-declares one optional aggregate Workspace requirement and exposes separate Tool
-and process Consumers. Coding realizes this edge from its admitted Workspace
-Provider; generic Products omit the optional node. Both plans therefore have
-only `harness.model_input` as a root.
+`harness.model_input -> harness.session` 已经执行，因为持久化 Model 输入通过一个声明的依赖消耗了被采纳的会话记录三元。
+`harness.session -> harness.resources` 由版本 4 Session Provider 及其焦点资源使用方执行。因此，资源位于 Model 输入依赖闭合中，而不是对等根目录中。同一 Provider 现在宣布一个可选的集合 Workspace 要求，并曝光单独的工具和进程使用方。Coding 从被获准的 Workspace Provider 中意识到这个边缘；通用产品省略可选节点。因此，计划两个只有 `harness.model_input` 作为根目录。
 
-The displayed optional `coding.arch -> coding.lsp` semantic edge is accepted
-target architecture, not Current PLC7 wiring. The current LSP facets do not
-constitute a neutral semantic-fact protocol, so Arch declares only its Workspace
-requirement. A later change must first introduce the narrow consumer-owned fact
-port and LSP adapter, then add a typed optional requirement. Arch already
-remains independently usable; no ambient lookup or fallback construction
-exists.
+所显示的可选 `coding.arch -> coding.lsp` 语义边缘被接受的目标架构，而不是 Current PLC7 线程。当前的 LSP 方面不构成中性语义事实协议，因此 Arch 只声明它的 Workspace 要求。后期的变更必须首先引入狭义的使用方负责的事实端口和 LSP 适配器，然后添加一个有类型的可选的要求。Arch 已经能够独立使用；不存在环境查找或回退构造。
 
-Coarse graph identity does not grant coarse authority. A consumer declares a
-narrow facet view separately:
+粗关系图标识不给粗决定权。使用方分别声明一个窄面视图：
 
 ```text
 CapabilityRequirement(
@@ -137,33 +85,23 @@ CapabilityRequirement(
 )
 ```
 
-Every Capability and exported facet view has an owner-versioned contract. A
-dependency requirement declares a compatible contract version or range; the
-planner rejects an incompatible requirement before construction. An
-implementation version identifies a selected provider and does not substitute
-for the dependency contract version.
+每个能力和导出面视图都有负责方版本的契约。依赖要求宣布一个兼容的契约版本或范围；规划器在构建前拒绝一个不兼容的要求。实现版本识别一个选定的提供商，不取代依赖契约版本。
 
-Facets constrain admission and typed injection but do not create more DAG
-nodes. The same distinction applies to requirements:
+Facets 限制准入和有类型的注入，但不创建更多的 DAG 节点。同样的区别适用于要求：
 
-| Requirement kind | DAG edge? | Example |
+| 要求类别 | DAG 边缘？| 示例 |
 | --- | --- | --- |
-| Managed Capability dependency | Yes | `coding.lsp -> harness.workspace` |
-| Narrow injected interface | No | workspace reader or authorized launcher Protocol |
-| Permission or authority | No | `filesystem`, `model`, `network` |
-| Configuration or scope value | No | cwd, Session id, model selection |
-| Aggregate contribution | No | Tool, Command, analyzer, Server definition |
+| 受管能力依赖 | 是 | `coding.lsp -> harness.workspace` |
+| 注射的窄接口 | 否 | 工作区读取器或核定启动器协议 |
+| 权限或权限 | 否 | `filesystem`、 `model`、 `network` |
+| 配置或范围值 | 否 | cwd，Session id，模型选择 |
+| 贡献项 | 否 | 工具，命令，分析器，服务端定义 |
 
-Harness authorization, approval coordination, Sandbox enforcement, limits,
-audit, and cleanup remain non-bypassable internals of the applicable Harness
-Capability. They are not externally replaceable graph nodes merely to make the
-graph visually complete.
+Harness 授权，审批协调，Sandbox 强制执行，限量，审计和清理仍然是适用的 Harness 能力不可通行的内部。它们不能仅仅为了使关系图在视觉上完整而外部可替换的关系图节点。
 
-## Internal Binding Facets
+## 内部绑定分面
 
-A Capability Bundle may own private binding facets with more detailed shape,
-scope, and refresh semantics. The current `RuntimeCapabilitySlot` inventory is
-such a binding mechanism. For example:
+能力 Bundle 可能拥有更为详细的形状的私有绑定面，作用域和刷新语义。当前的 `RuntimeCapabilitySlot` 库存是绑定机制。例如
 
 ```text
 harness.resources
@@ -184,30 +122,15 @@ harness.session
   continuity.provider_packs
 ```
 
-These facets may retain Runtime Profile snapshots and focused diagnostics. They
-do not expand the accepted target Capability DAG, and an Extension that
-contributes a side-question provider does not become a node. The owning Bundle
-admits and resolves that candidate, then projects one aggregate node state
-upward.
+这些方面可能保留 Runtime 配置快照和重点诊断信息。它们不会扩展公认的目标能力 DAG，而一个贡献侧问提供商的 Extension 不会成为节点。拥有的 Bundle 承认并解决了候选项，然后向上投射一个总节点状态。
 
-The top-level Mount scope and generation describe the owner-visible Bundle
-binding, not a forced common lifecycle for every private facet. A Session-
-scoped `harness.resources` Bundle may hold a lease to its workspace-scoped,
-sealed `resource.runtime` facet while its prompt, skill, Tool-pack, and
-Command-pack facets remain Session-scoped and turn-refreshable. Likewise,
-`harness.session` may consume process-scoped continuity packs through stable
-references or leases. The Bundle must not capture a shorter-lived concrete
-facet value across its safe boundary.
+顶级的挂载作用域和代次描述的是对负责方可见的 Bundle 绑定，而不是每个私有面的强制常见的生命周期。Session 作用域内的 `harness.resources` 套装可能持有租约到其工作区瞄准镜，密封 `resource.runtime` 面，而其提示词，技能，工具软件包和命令软件包的侧面仍然保持 Session 作用域内的和轮次可更新。同样，`harness.session` 也可以通过稳定的引用或租约消耗进程作用域连续性包。Bundle 号安全边界号机上不得捕捉寿命较短的具体面值。
 
-Facet snapshots and generations remain authoritative for their focused
-selection and refresh state. The aggregate Mount generation changes only when
-the public Bundle binding signature changes; an internal turn refresh is
-projected as facet state and does not invent another top-level node or silently
-replace the Mounted Capability.
+Facet 快照和代次因其聚焦的选择和刷新状态而仍然是权威。只有当公共 Bundle 绑定签名变更时，总和挂载代次变更；一个内部的轮次刷新被预测为面值状态，不会发明另一个顶级节点或者默默取代挂载的能力。
 
-## Planning And Binding Lifecycle
+## 规划与绑定生命周期
 
-The target composition lifecycle is:
+目标装配生命周期是：
 
 ```text
 declare Capability Plan
@@ -220,107 +143,56 @@ declare Capability Plan
   -> commit and seal the live Mount Graph
 ```
 
-Bootstrap roots bind their transitive dependency closure rather than a
-hand-maintained list. Finalization reuses an existing node only when Capability
-ID, scope instance, selected implementation/configuration, dependency
-requirements, compatible contract versions, selected factory identity/version,
-relevant provenance, and an owner-supplied binding-input fingerprint form the
-same binding signature.
+初始化根目录绑定其过渡的依赖闭合而不是手持的列表。最终化只有在能力标识，作用域实例，选择 implementation/configuration，依赖要求，兼容契约版本，选择工厂 identity/version，相关来源信息以及一个负责方提供绑定输入指纹形成相同的绑定签名时，才会重新使用现有的节点。
 
-The binding-input fingerprint is strict deterministic data covering every
-factory input that can alter the live value, such as persistence mode, Session
-directory identity, workspace identity, or a stable referenced-runtime
-generation. It excludes credentials and arbitrary live objects. A Capability
-whose owner cannot provide a complete stable fingerprint is not eligible for
-signature reuse.
+绑定输入指纹是严格的确定性数据，涵盖每个工厂输入，可以改变活值，如持久化模式，Session 目录标识，工作区标识或稳定的引用运行时代次。它排除了凭据和任意的活物。其负责方不能提供完整稳定的指纹的能力不符合签字再利用条件。
 
-An unchanged Capability must not be constructed twice merely because Extension
-discovery occurs between bootstrap and Session creation. A final-only
-Capability is not constructed until final resolution. If an Extension attempts
-to replace a Capability already required to discover that Extension, the owner
-must either use declaration-only discovery before binding, classify that
-Capability as non-Extension-replaceable bootstrap infrastructure, or define a
-separate explicit hot-replacement contract. Incidental double construction is
-not a valid resolution policy.
+一个不变的能力不能仅仅因为 Extension 发现发生在初始化和 Session 创建之间而两次构造。最终的能力在最终解析之前不构建。如果一个 Extension 尝试要替换一个已经需要发现 Extension 的能力，负责方必须要么在绑定之前使用声明仅使用发现，将能力归类为非 Extension - 可替换的初始化基础设施，要么定义单独的明确热置换契约。偶然的双重构造不是有效的解析策略。
 
-Finalization is a construction transaction, not a turn-boundary rebind. It
-creates the delta before publishing the new graph, rolls back newly created
-nodes on failure or cancellation, and seals Session-scoped nodes only after
-commit. Cancellation before commit is a transactional abort: the previously
-published generation remains authoritative and the newly created delta is
-reverse-disposed. Once rollback begins, cleanup runs to completion under a
-cleanup shield; another cancellation request is recorded but cannot skip owned
-cleanup. Cancellation after atomic publication follows the normal scope-owner
-cancellation and disposal contract rather than retroactively rolling back the
-committed generation. Runtime hot replacement remains unsupported unless the
-owning Capability explicitly declares a stable reference or dependent-closure
-rebind contract.
+最终化是构造事务，而不是轮次边界重置。它在发布新关系图之前创建增量，在失败或取消上滚动回新创建的节点，并在提交之后才封存 Session - 扫描节点。提交之前的取消是一个事务的中止：以前发布的代次仍然为权威，新创建的增量是逆向处理的。回滚开始后，清理运行到清理屏蔽下完成；其它取消请求被记录，但不能跳过自有的清理。原子发布之后的取消遵循正常的作用域负责方取消和处置契约，而不是追溯回滚承诺的代次。Runtime 热置换仍然不支持，除非拥有的能力明确宣布一个稳定的引用或依赖的闭合重置契约。
 
-## Dependency And Lifecycle Validation
+## 依赖与生命周期校验
 
-If `A -> B`, B must be available before A and must outlive or share A's managed
-lifetime. A process-scoped node cannot capture a Session-scoped dependency. A
-sealed node cannot capture a turn-refreshable concrete object unless it uses an
-explicit stable reference or participates in the same dependent-closure
-refresh transaction.
+如果 `A -> B`，B 必须在 A 之前可用，并且必须超过或共享 A 管理的生命周期。进程扫描节点无法捕捉 Session - 扫描依赖。一个密封的节点不能捕捉轮次可更新的具体对象，除非它使用一个明确的稳定引用或者参与同一个依赖闭合刷新事务。
 
-Planning must reject at least:
+规划至少必须拒绝：
 
-- unknown Capability IDs or facets;
-- dependency cycles, with the complete cycle path;
-- scope, refresh-boundary, or bootstrap/final phase inversions;
-- missing required dependencies;
-- implementation requirements outside the owner-declared facet ceiling;
-- undeclared cross-Product runtime dependencies.
+- 未知的能力 IDs 或方位；
+- 依赖周期，全周期为路径；
+- 作用域，刷新边界或 bootstrap/final 阶段反转；
+- 缺少所需的依赖；
+- 实现要求在负责方 -- -- 申报的正面上限之外；
+- 未申报的跨产品运行时依赖。
 
-Cross-Product Work or Artifact transfer remains a Product Handoff. A
-higher-level application composition root may coordinate multiple Product
-graphs through Harness contracts, but one Product graph does not turn another
-Product identity into an internal node.
+跨产品 Work 或交付物的转移仍然是 Product 移交。一个更高层次的应用程序装配根可以协调多个 Product 关系图到 Harness 契约，但一个 Product 关系图不会轮次另一个 Product 标识进入一个内部节点。
 
-The initial target does not share a live Mounted Capability object between
-Product graphs merely because their scope labels match. Each graph owns its
-bindings and releases independently. Cross-graph pooling would require a
-separate accepted scope-owned pool, lease, reference-counting, and final-
-disposal contract; the read-only graph catalog is not that lifecycle owner.
+初始目标在 Product 图之间并不共享一个实时的挂载的能力对象，仅仅因为其作用域标签匹配。每个关系图拥有其绑定并独立发行。Cross-关系图集合需要单独的公认作用域拥有的集合，租约，引用计算以及最后处置契约；只读关系图目录不是那个生命周期负责方。
 
-## Management Ownership
+## 管理职责归属
 
-There is no global mutable DAG manager or service locator. Responsibilities are
-split as follows:
+没有全球可变的 DAG 管理器或服务定位器。职责的划分如下：
 
-| Owner | Responsibility |
+| 负责方 | 职责 |
 | --- | --- |
-| `RuntimeCapabilityGraphPlanner` | Pure plan construction, dependency closure, topological order, and validation diagnostics |
-| `RuntimeCapabilityGraphBinder` | Transactional bind, signature reuse, failure/cancellation rollback, reverse disposal, and generation invalidation |
-| `RuntimeCapabilityGraphRuntime` | Live Mounted Capability state and scope-owned leases |
-| `RuntimeCapabilityGraphProjector` | Read-only snapshots, explanations, impact paths, and redacted lifecycle facts |
-| optional graph catalog | Read-only aggregation of graph snapshots from multiple Product/runtime instances |
+| `RuntimeCapabilityGraphPlanner` | 纯计划构造，依赖闭合，地形顺序和校验诊断信息 |
+| `RuntimeCapabilityGraphBinder` | 事务绑定、签名再利用、failure/cancellation 回滚、逆向处置和代次无效 |
+| `RuntimeCapabilityGraphRuntime` | 实时挂载的能力状态和作用域负责的租约 |
+| `RuntimeCapabilityGraphProjector` | 只读快照，解释，撞击路径，并编辑生命周期事实 |
+| 可选关系图目录 | 只读多个 Product/runtime 实例的关系图快照集合 |
 
-Products own their Capability IDs, Mount Policy, Product-specific dependency
-edges, admission, and presentation. Harness owns only Product-neutral graph
-mechanics and Harness Capability Bundles. Harness must not import a Product
-package or interpret a Product-only facet to plan the graph.
+产品拥有他们的能力 IDs，挂载策略，Product——特定的依赖边缘，准入和呈现。Harness 只拥有与 Product 无关关系图机制和 Harness 能力 Bundles。Harness 不能使用导入 Product 软件包，也不能将一个 Product 仅对计划解释为关系图。
 
-## Diagnostics And Observation
+## 诊断信息与观测结果
 
-Selection diagnostics and graph diagnostics remain separate:
+选择诊断信息和关系图诊断信息仍分开：
 
-- a **resolution trace** explains admitted, rejected, losing, and selected
-  candidates by source, permission, compatibility, and deterministic policy;
-- a **graph plan diagnostic** explains unknown dependencies, cycles, scope or
-  phase inversions, and missing facets;
-- a **binding fact** reports `planned`, `waiting`, `creating`, `bound`,
-  `blocked`, `failed`, `disposing`, or `disposed`, together with its dependency
-  path and rollback result.
+- **解析追踪** 解释来源、权限、兼容性和确定性策略接纳、拒绝、输掉和选择候选项；
+- **关系图计划诊断** 解释未知的依赖、周期、作用域或阶段倒置以及缺失的方面；
+- **绑定事实** 报告 `planned`、`waiting`、`creating`、`bound`、`blocked`、`failed`、`disposing` 或 `disposed`，连同其依赖路径和回滚结果。
 
-At minimum, a projected live node records Product id, Capability ID, scope and
-scope-instance identity, generation, selected implementation/version and
-provenance, requested facet view, lifecycle state, and redacted failure code.
-Raw credentials, commands, environment values, provider objects, and arbitrary
-configuration are not observation payloads.
+至少，一个预测的实时节点记录 Product id，能力标识，作用域和作用域实例标识，代次，选择了 implementation/version 和来源信息，请求面视图，生命周期状态，并编辑了失败代码。Raw 凭据，命令，环境值，提供商对象和任意配置不是观测结果载荷。
 
-Useful read-only operations are:
+有用的只读操作是：
 
 ```text
 snapshot(graph_id)
@@ -330,19 +202,12 @@ dependents(capability_id)
 impact(capability_id)
 ```
 
-Multiple Products publish separate graph snapshots. Aggregation keys by
-Product id, runtime/scope instance, generation, and Capability ID; it does not
-merge multiple Product profiles into one authoritative profile.
+多个产品发布单独关系图快照。由 Product id、runtime/scope 实例、代次和能力标识汇总键；它不会将多个 Product 配置合并成一个权威配置。
 
-## Consequences
+## 影响与取舍
 
-- Product graphs remain small enough to explain while focused owners retain
-  internal lifecycle precision.
-- Capability IDs remain stable when a provider, adapter, or private module is
-  replaced.
-- Narrow facet injection preserves least authority without exploding the DAG.
-- Extension discovery and final provider selection no longer require rebinding
-  every unchanged Capability.
-- The finer Runtime Profile slot inventory remains useful as an internal
-  selection and snapshot mechanism rather than becoming the public Product
-  architecture graph.
+- Product 关系图仍然小到足以解释，而焦负责方则保留内部的生命周期精度。
+- 能力 IDs 在替换一个提供商，适配器或私有模块时保持稳定。
+- 窄面注入保存最少决定权而不爆炸 DAG。
+- Extension 发现和最后的提供商选择不再需要每一个不变的能力重新绑定。
+- 更精细的 Runtime 配置槽位目录作为内部选择和快照机制仍然有用，而不是成为公开的 Product 架构关系图。

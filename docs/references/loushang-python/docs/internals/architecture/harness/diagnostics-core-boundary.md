@@ -1,98 +1,71 @@
-# Harness Diagnostics Core Boundary
+# 诊断核心的职责边界
 
-> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/diagnostics-core-boundary.md)
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/diagnostics-core-boundary.md) · [译前摘编](https://github.com/chesterlincoln/loushang/blob/56a962d392b1cec9377d11419e1b65ee030e8490/docs/references/loushang-python/docs/internals/architecture/harness/diagnostics-core-boundary.md)（机器辅助翻译）
 
-## Record Decision
+## 记录决策
 
-`loushang.harness.diagnostics.types` owns:
+`loushang.harness.diagnostics.types` 负责：
 
-- `DiagnosticDraft`;
-- `DiagnosticLevel`;
-- `DiagnosticPhase`;
-- `DiagnosticSource`;
-- `DiagnosticRecord`;
-- `ErrorReport`;
-- `DiagnosticSummary`;
-- `DiagnosticsQuery`;
-- `StartupCheckResult`;
-- `StartupCheck`.
+- `DiagnosticDraft`；
+- `DiagnosticLevel`；
+- `DiagnosticPhase`；
+- `DiagnosticSource`；
+- `DiagnosticRecord`；
+- `ErrorReport`；
+- `DiagnosticSummary`；
+- `DiagnosticsQuery`；
+- `StartupCheckResult`；
+- `StartupCheck`。
 
-The current level, phase, and source vocabulary moves unchanged. It describes
-cross-product diagnostic locations such as startup, resource loading, runtime,
-loader, session, policy, tool, provider, model, and agent. Harness carries this
-vocabulary but does not decide which product condition should emit a record.
+当前的关卡，阶段和来源词汇移动不变。它描述了启动，资源加载，运行时，加载器，会话，策略，工具，提供商，模型，Agent 等跨产品诊断位置。Harness 带有这个词汇，但没有决定哪个产品条件应该发出一个记录。
 
-Session, entry, tool-call, source-path, and details fields are opaque
-correlation values. Harness stores and filters them without loading a session,
-tool, resource, provider, or model implementation.
+Session，条目，工具调用，来源路径以及细节字段为不透明关联值。Harness 存储并过滤它们而不装入会话，工具，资源，提供商或模型实现。
 
-`DiagnosticDraft` is the immutable, unstamped input to the diagnostic engine.
-It carries only a code, message, optional source path, and opaque details.
-Phase, source, severity, timestamp, and correlation are supplied when the
-engine normalizes the draft into a `DiagnosticRecord`.
+`DiagnosticDraft` 是不可变型，无印输入型至诊断引擎。它只携带一个代码，消息，可选来源路径和不透明细节。阶段，来源，重度，时间戳和关联在引擎将草稿正常化为 `DiagnosticRecord` 时提供。
 
-## Engine Decision
+## 引擎决策
 
-`loushang.harness.diagnostics.service` owns `DiagnosticsService` and its
-mechanisms:
+`loushang.harness.diagnostics.service` 拥有 `DiagnosticsService` 及其机制：
 
-- bounded in-memory record retention;
-- stable fingerprint generation;
-- duplicate occurrence aggregation;
-- record and structured-query filtering;
-- last-error report construction;
-- diagnostic summary aggregation;
-- generic draft normalization and scoped batch recording;
-- exception normalization and failure capture;
-- caller-supplied startup-check execution and normalization;
-- runtime-record clearing.
+- 限定值的内存中记录保留；
+- 稳定指纹代次；
+- 重复发生汇总；
+- 记录和结构化的查询过滤；
+- 错误报告的最后构建情况；
+- 诊断汇总；
+- 一般性正常化草案和范围批次记录；
+- 异常正常化和失败捕获；
+- 调用方 -- -- 供应启动 -- -- 检查执行和正常化；
+- 运行时记录清除。
 
-The engine preserves existing ordering, duplicate identity, timestamp,
-capacity, query precedence, summary counting, default startup-check code and
-message, and JSON-safe fingerprint behavior. It does not discover or register
-checks by itself.
+引擎保留了现有的排序，复制标识，时间戳，容量，查询优先，汇总计数，默认启动检查代码和消息以及 JSON-safe 指纹行为。它不自行发现或注册支票。
 
-The core engine does not import a producer domain. Resource producers use the
-`loushang.harness.resources.diagnostics.resource_diagnostic` factory to place
-resource identity and provenance inside a `DiagnosticDraft.details` mapping.
-Extension, session, and runtime producers that do not report a resource create
-`DiagnosticDraft` directly.
+核心引擎不是导入的制作人领域。资源生产商使用 `loushang.harness.resources.diagnostics.resource_diagnostic` 工厂将资源标识和来源信息放置在 `DiagnosticDraft.details` 映射内。Extension，会话以及不报告一个资源的运行时生产商直接创建 `DiagnosticDraft`。
 
-## Coding Adapters
+## Coding 适配器
 
-The generic Coding diagnostic facade is removed. Product and extension code
-imports records, query values, and `DiagnosticsService` from the canonical
-owners in `loushang.harness.diagnostics`; Coding retains only
-`harness.diagnostics.serialization` and an observability source-classification
-resolver as its product projections. Coding's source-classification resolver
-remains Product-owned.
+通用 Coding 诊断外观接口被删除。Product 和扩展代码为导入记录，查询值，`loushang.harness.diagnostics` 中的规范负责方的 `DiagnosticsService` 值；Coding 仅保留 `harness.diagnostics.serialization` 和可观测性来源分类解析器作为其产品投影。Coding 的来源分类解析器仍然是 Product 负责。
 
-Harness diagnostic symbols are public from the focused
-`loushang.harness.diagnostics` subpackage, but are not promoted to top-level
-`loushang.harness.__all__`. Coding internal consumers import the focused owner
-directly.
+Harness 诊断符号从焦点 `loushang.harness.diagnostics` 子包中公开，但不晋升为顶级 `loushang.harness.__all__` 级。Coding 内部使用方导入焦点负责方直接。
 
-## Coding-Owned Behavior
+## Coding 负责的行为
 
-This migration does not move or redesign:
+迁移不移动或重新设计：
 
-- `harness.diagnostics.serialization` and its existing camelCase RPC/SDK payload shape;
-- Coding's observability-source classification, including its `config` to
-  `model` policy;
-- bootstrap, resource, provider, model, extension, session, policy, exec, or
-  tool checks;
-- diagnostic emission timing or product severity choices;
-- remediation messages supplied by concrete checks;
-- session diagnostic filtering/projection bridges;
-- CLI, print, RPC, TUI, export, or status-line presentation;
-- persisted diagnostic configuration or product defaults.
+- `harness.diagnostics.serialization` 及其现有的 camelCase RPC/SDK 载荷形状；
+- Coding 的可观测性来源分类法，包括其 `config` 至 `model` 策略；
+- 初始化，资源，提供商，模型，扩展，会话，策略，执行或工具检查；
+- 诊断排放时间或产品严重程度选择；
+- 通过具体检查提供的消息补救；
+- 会话诊断 filtering/projection 桥；
+- CLI，打印，RPC，TUI，导出或状态行呈现；
+- 持续诊断配置或产品默认值。
 
-Products remain responsible for constructing checks, choosing source and phase
-values, deciding whether a problem is recoverable, and presenting remediation.
+产品仍然负责构建检查，选择来源和阶段值，决定一个问题是否可以收回，并提出补救。
 
-## Dependency Direction
+## 依赖方向
 
-The target direction is:
+目标方向是：
 
 ```text
 coding checks / sessions / tools / runtime -> loushang.harness.diagnostics.service
@@ -102,10 +75,4 @@ loushang.harness.diagnostics.observability_bridge -> loushang.foundation.observa
 loushang.harness.resources.diagnostics     -> loushang.harness.diagnostics.types
 ```
 
-The diagnostics core (`types` and `service`) must not import coding, method,
-work, TUI, AI, agent runtime, provider, observability, or product packages. It
-also must not import `loushang.harness.resources`.
-`loushang.harness.diagnostics.observability_bridge` is an optional adapter:
-it may import observability but must not import a Product. No diagnostic
-symbols are added to top-level `loushang.harness.__all__`; the focused
-diagnostics subpackage is the canonical public owner.
+诊断信息核心(`types` 和 `service`)不得使用导入 Coding，方法，工作，TUI，AI，Agent 运行时，提供商，可观测性或产品软件包。也绝不能是导入 `loushang.harness.resources`。`loushang.harness.diagnostics.observability_bridge` 是可选的适配器：它可能为导入可观测性，但不能为导入 Product。在顶层 `loushang.harness.__all__` 中不添加诊断符号；焦点诊断信息子包是规范公共负责方。

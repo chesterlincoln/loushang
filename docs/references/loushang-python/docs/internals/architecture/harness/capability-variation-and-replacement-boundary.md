@@ -1,110 +1,72 @@
-# Harness Capability Variation And Replacement Boundary
+# 能力的变体选择与替换
 
-> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/capability-variation-and-replacement-boundary.md)
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/capability-variation-and-replacement-boundary.md) · [译前摘编](https://github.com/chesterlincoln/loushang/blob/56a962d392b1cec9377d11419e1b65ee030e8490/docs/references/loushang-python/docs/internals/architecture/harness/capability-variation-and-replacement-boundary.md)（机器辅助翻译）
 
-## Decision
+## 设计决策
 
-Loushang separates runtime-profile binding shape from behavioral variation
-semantics. They are orthogonal contracts and must not be collapsed into one
-enum or resolution rule.
+Loushang 将运行时配置绑定形状与行为变体语义。这些契约彼此正交，不得合并为一个枚举或一条解析规则。
 
-Every `RuntimeCapabilitySlot` declares one binding shape, allowed contribution
-sources, lifecycle scope, refresh boundary, and selection-conflict behavior:
+每个 `RuntimeCapabilitySlot` 宣布一个绑定形状，允许贡献来源，生命周期作用域，刷新边界和选择冲突行为：
 
-| Binding shape | Selection rule |
+| 绑定结构 | 选择规则 |
 | --- | --- |
-| `single` | retain at most one final admitted selection; refresh follows the slot's declared boundary |
-| `exclusive` | retain at most one final admitted selection and require a sealed refresh boundary |
-| `ordered` | retain distinct implementation/version identities in deterministic order, replacing an earlier selection of the same identity |
-| `append_only` | retain every admitted selection, including repeated identities, in deterministic order |
+| `single` | 最多保留一个最后被接纳的选择；刷新遵循槽位的申报边界 |
+| `exclusive` | 最多保留一个最后被接纳的选择，并需要密封的刷新边界 |
+| `ordered` | 在确定性顺序中保留单独的 implementation/version 标识，替换同一标识中较早的选择 |
+| `append_only` | 按确定性顺序保留每个被接纳的选择，包括重复的标识 |
 
-An executable variation surface separately declares how its resolved values
-interact. A Product-only sealed slot need not expose an external variation
-surface. `Override` is only an umbrella term; it is never a sufficient
-resolution rule.
+可执行文件变体接口单独声明其解析值的相互作用。Product 专用密封的槽位不需要暴露外部变体接口。`Override` 只是一个总括术语；它从来不是一个足够的解析规则。
 
-The three executable composition semantics are:
+三个可执行文件装配语义是：
 
-| Semantic | Cardinality | Resolution rule | Typical use |
+| 语义 | 基数 | 解析规则 | 典型用途 |
 | --- | --- | --- | --- |
-| Aggregate Contribution | zero or more | admit every compatible entry and combine deterministically | tools, commands, server definitions, independent hooks |
-| Ordered Interception | zero or more around one operation or provider | build an explicit ordered chain with a declared error policy | policy interceptors, tracing, metrics, caching |
-| Exclusive Replacement | zero or one active provider per slot | apply the owning surface's explicit deterministic selection rule; reject only unresolved ambiguity | approval resolver, model provider, storage or channel adapter |
+| 聚合贡献 | 零或以上 | 承认每个兼容的条目并决定性地结合 | 工具，命令，服务端定义，独立钩子 |
+| 有序拦截 | 在一个操作或提供商左右为零或以上 | 使用已声明的错误策略构建一条明确的顺序链 | 策略拦截器、追踪、度量衡、缓存 |
+| 完全替换 | 0 或每槽位有一个活动提供商 | 应用自有接口的显式确定性选择规则；只拒绝未解决的模糊性 | 审批解析器、模型提供商、存储或通道适配器 |
 
-Decoration is the restricted case of Ordered Interception that wraps an
-already resolved capability without acquiring its selection, authority, or
-lifecycle ownership. Resource Overlay is a separate data-merge semantic: it
-may shadow a same-identity resource according to a documented precedence
-order, but it is not executable provider replacement.
+装饰(英語：Decoration)是受限的"有序拦截"案例，它包着一个已经解决的能力，而不获得它的选择，决定权或生命周期职责归属。资源 Overlay 是一个单独的数据合并语义：它可能按照有文件记载的优先级顺序影子一个相同的标识资源，但它不是可执行文件提供商的替换。
 
-There is no one-to-one mapping between the two axes. An `ordered` slot may bind
-an Aggregate Contribution composer or an Ordered Interception pipeline. A
-`single` or `exclusive` slot may bind one provider, but admission and the
-surface contract decide whether Product, OEM, Extension, or session sources
-may replace it. An Extension may be carried by a Plugin, but Plugin identity is
-not a runtime-profile source. `append_only` is a selection-retention rule, not
-permission to execute every retained contribution.
+两轴之间没有一对一的映射。`ordered` 槽位可绑定总贡献输入编辑器或有序拦截处理流程。`single` 或 `exclusive` 槽位可以绑定一个提供商，但准入和接口契约可以决定 Product，OEM，Extension 或会话来源是否可以替换它。Extension 可以由 Plugin 携带，但 Plugin 标识不是运行时配置来源。`append_only` 是一种选择保留规则，而不是权限来执行每个保留贡献项。
 
-There is also no one-to-one mapping between a Runtime Capability Slot and a
-top-level Capability ID. A slot may be an owner-private Binding Facet within a
-coarser Capability Bundle. Variation semantics still govern that facet, while
-the top-level Capability dependency graph records only the stable owner-level
-Capability ID and its aggregate Mounted Capability state.
+Runtime 能力槽位与顶级能力标识之间也不存在一对一的映射。槽位可能是一个在宽轴能力套装内的负责方私有绑定 Facet。变位语义仍然统治着这个面，而顶级的能力依赖图记录则只有稳定的负责方级能力标识及其聚合的挂载能力状态。
 
-## Contract Ownership And Dependency Direction
+## 契约职责归属与依赖方向
 
-The layer that can state a contract without importing upstream domain
-vocabulary owns that contract:
+状态契约可以不导入上游领域词汇的层拥有契约：
 
-- Product-semantic ports remain Product-owned. For example, Coding owns a
-  future `LanguageServiceProvider` because language-server behavior, document
-  synchronization, and semantic operations are Coding concerns.
-- Product-neutral mechanism ports remain Harness-owned. For example,
-  `AuthorizedProcessLauncher` is a Harness capability that a Product may
-  consume.
-- The outer Product or Platform composition root selects concrete providers
-  and injects the narrow capabilities required to bind them.
+- Product 语义端口仍然是 Product 负责。例如，Coding 拥有一个未来的 `LanguageServiceProvider`，因为语言服务端行为，文档同步，语义操作是 Coding 关注。
+- 与 Product 无关机制端口仍为 Harness 负责。例如，`AuthorizedProcessLauncher` 是一个 Product 可能消耗的 Harness 能力。
+- 外侧的 Product 或平台装配根选择具体提供方，并注入绑定它们所需的窄能力。
 
-The resulting source dependency remains one-way:
+由此产生的来源依赖仍然是单向的：
 
 ```text
 Product provider -> Product port and Harness public capabilities
 Harness          -X-> Product package or Product vocabulary
 ```
 
-Harness may invoke an injected object at runtime without creating a reverse
-source dependency. It must not discover a Product implementation by deriving
-an import path, inspect Product-only types, branch on Product identity, or
-require a Product registry to interpret the injected contract.
+Harness 可以在运行时上引用一个被注入的对象，而不会产生反向的来源依赖。它不得通过生成导入路径而发现 Product 实现，检查 Product - 只检查类型，Product 标识上的分支或要求 Product 注册表解释注入的契约。
 
-## Composition Lifecycle
+## 装配生命周期
 
-Replaceable capabilities follow a staged lifecycle:
+可替换能力遵循一个阶段生命周期：
 
 ```text
 discover -> admit -> resolve -> bind -> dispose
 ```
 
-- **Discover** reads descriptors and compatibility metadata without creating
-  live services or acquiring execution authority.
-- **Admit** applies Product, OEM, trust, version, and execution policy.
-- **Resolve** produces one deterministic and explainable selection or ordered
-  composition. Continuity-critical choices belong in the Resolved Runtime
-  Profile or its durable snapshot.
-- **Bind** constructs scoped live objects from a narrow immutable context. It
-  must not hand a Plugin the complete runtime as a service locator.
-- **Dispose** releases providers in the reverse of successful binding order.
-  Process-, Product-, Session-, workspace-, and document-scoped ownership must
-  be explicit.
+- **Discover**读作描述符和兼容性元数据，不创建实时服务或获取执行权限。
+- **附录**适用 Product、OEM、信任、版本和执行策略。
+- **溶解** 产生一个确定性和可解释的选择或有序的装配。连续性关键选择属于解析的 Runtime 配置或其持久化快照中。
+- **Bind**从狭义的不可变上下文构造了有瞄准镜的活体。它不能将完整的运行时作为服务定位器交给一个 Plugin。
+- **处理** 以绑定顺序倒置的方式释放提供方。进程 -，Product -，Session -，工作区和文档范围职责归属必须明确。
 
-Discovery order is not selection policy. Priority may order admitted aggregate
-or interceptor entries where a boundary defines that behavior, but priority
-must not silently choose between ambiguous exclusive providers.
+发现顺序不是选择策略。在边界定义行为时，优先权可以命令被获准的集合或拦截器条目，但优先权不得默默地在模棱两可的排他性提供方之间作出选择。
 
-## Safe Replacement Sandwich
+## 安全替换前后的保护措施
 
-Product variation and Plugin-carried contributions are composed outside
-non-bypassable Harness invariants:
+Product 变更和 Plugin 携带的会费由不可通行的 Harness 不变量以外组成：
 
 ```text
 Product-selected provider
@@ -113,161 +75,91 @@ Product-selected provider
         -> private mechanism
 ```
 
-An allowed replacement may change Product behavior or policy within the
-declared execution-profile ceiling. It may add stricter checks. It cannot
-remove authorization, bypass approval coordination, disable required
-containment, enlarge Host-owned limits, or take cleanup ownership away from
-the Harness lifecycle.
+允许替换者可在宣布的执行配置上限内替换变更 Product 行为或策略。这可能会增加更严格的检查。它不能移除授权，绕行审批协调，禁用必需的封装，扩大由宿主负责的限制或将清理职责归属从 Harness 生命周期中带走。
 
-An approval resolver can therefore be an admitted Exclusive Replacement while
-the authorization gateway, immutable execution scope, revalidation, and
-cleanup invariants remain non-replaceable. Similarly, a trusted Platform may
-substitute a backend only where the owning boundary explicitly exposes that
-trusted seam. Backend substitution is not an ordinary Plugin right.
+因此，审批解析器可以是被获准的独家替换，而授权网关，不可变执行范围，重新验证和清理不变量仍然不可替换。同样，只有在拥有的边界明确暴露了信任的扩展接口时，信任的平台才能替换后端。后端的替换不是普通的 Plugin 的对称。
 
-## Registration And Conflict Rules
+## 注册和冲突规则
 
-Every replaceable or composable surface declares:
+每个可替换或可堆叠的接口声明：
 
-- a stable capability or slot identifier;
-- its Runtime Capability Shape when it is profile-bound;
-- its behavioral composition semantic when variation is exposed;
-- compatible contract version;
-- allowed Product, OEM, Platform, Extension, or session sources and any
-  required Plugin provenance;
-- lifecycle scope and refresh boundary;
-- deterministic ordering where ordering is meaningful;
-- duplicate, ambiguity, failure, and fallback behavior.
+- 稳定能力或槽位标识符；
+- 其 Runtime 能力形状为配置约束时；
+- 变更暴露时其行为装配语义；
+- 兼容契约版本；
+- 允许 Product、OEM、平台、Extension 或会话来源以及任何需要的 Plugin 来源信息；
+- 生命周期作用域和刷新边界；
+- 确定性命令有意义时的命令；
+- 重复、模糊、失败和回退行为。
 
-Registries must reject duplicate identities that the owning semantic cannot
-combine. Exclusive replacements require an explicit Product, OEM, or Platform
-selection rule. A runtime-profile `single` slot may use its declared
-source/layer/selection precedence; another surface may require a named provider
-or reject competing candidates. These policies do not use incidental import or
-discovery order. Fallback providers are selected by the slot owner and are
-visible in the resolved profile and diagnostics.
+注册表必须拒绝自有语义不能结合的重复标识。独家替换需要明确 Product，OEM 或平台选择规则。运行时配置 `single` 槽位可以使用其宣布的 source/layer/selection 优先；另一种接口可能要求一个命名为提供商或拒绝相竞的候选项。这些策略不使用附带导入或发现顺序。回退提供方由槽位负责方选择，在已解析的配置和诊断信息中可见。
 
-## Top-Level Capabilities And Internal Facets
+## 顶层能力与内部分面
 
-The accepted target top-level Harness Capability IDs are `harness.workspace`,
-`harness.resources`, and `harness.session`. The accepted target Coding-specific
-mountable Capability IDs are `coding.lsp` and `coding.arch`; matching Coding
-constants already exist. The generic Planner, Binder, live Mount Runtime, and
-Projector are implemented, while the generated
-[Harness Capability Catalog](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/capability-catalog.md) records which target Bundles
-currently have complete source-backed Definition / Provider / Consumer seams.
+公认的目标顶级 Harness 能力 IDs 是 `harness.workspace`，`harness.resources` 和 `harness.session`。公认的 Coding 目标 -- -- 具体的可挂载能力 IDs 是 `coding.lsp` 和 `coding.arch`；匹配 Coding 常数已存在。通用的规划器，绑定器，sive 挂载 Runtime 和投影器被执行，而生成的 [Harness 能力目录](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/capability-catalog.md) 记录目标套装目前则有完整的来源备份定义 / Provider / 使用方扩展接口。
 
-The accepted target Capability dependency graph intentionally stays coarser
-than the current Runtime Profile inventory:
+被接受的目标能力依赖图有意保持比当前 Runtime 配置库存更紧的状态：
 
-| Top-level Capability | Representative internal Runtime Profile facets |
+| 顶级能力 | 具有代表性的内部 Runtime 配置方面 |
 | --- | --- |
-| `harness.resources` | `resource.runtime`, `prompt.sections`, `skill.activation`, `tool.packs`, `command.packs` |
-| `harness.session` | `conversation.store`, `agent.transcript_profile`, `context.compaction`, `interaction.side_question`, `continuity.provider_packs` |
-| `harness.workspace` | workspace access and authorized-execution facets; non-bypassable authorization, Sandbox, audit, limits, and cleanup remain internal invariants |
-| `coding.lsp` | Product-owned LSP catalog, selection, supervisor, document, diagnostic, query, and tool facets |
-| `coding.arch` | Product-owned analyzer, import-graph, diagnostic, query, and tool facets |
+| `harness.resources` | `resource.runtime`、 `prompt.sections`、 `skill.activation`、 `tool.packs`、 `command.packs` |
+| `harness.session` | `conversation.store`、 `agent.transcript_profile`、 `context.compaction`、 `interaction.side_question`、 `continuity.provider_packs` |
+| `harness.workspace` | 工作区访问和授权的执行方面；授权，Sandbox，审计，限值，清理仍为内部不变量 |
+| `coding.lsp` | 由 Product 负责的 LSP 目录、选择、主管、文件、诊断、查询和工具方面 |
+| `coding.arch` | Product 自有分析器，导入关系图，诊断，查询和工具方面 |
 
-An Extension may contribute to a declared facet such as an LSP Server
-definition, architecture analyzer, Tool pack, or side-question provider. The
-Extension and contribution are not graph nodes. A full Bundle replacement is a
-separate, higher-authority surface and must be explicitly admitted by the
-Capability owner.
+Extension 可以促进一个被宣布的面，如 LSP 服务端定义，架构分析器，工具包或侧式问题提供商。Extension 和贡献不是关系图节点。一个完整的包厢替换是一个单独的，更高的决定权接口，必须被能力负责方明确承认。
 
-Coarse Capability identity does not widen authority. A dependency such as
-`coding.lsp -> harness.workspace` may request only a narrow read/process-launch
-facet view; the requested facets remain admission and typed-injection metadata,
-not additional nodes.
+粗能力标识不拓宽决定权。依赖类
+`coding.lsp -> harness.workspace` 只能请求受限的读取或进程启动分面视图。要求的方块仍然是准入和有类型的注入元数据，而不是额外的节点。
 
-## Standard Runtime Capability Semantic Inventory
+## 标准运行时能力语义目录
 
-This internal-facet inventory applies the canonical glossary terms to the
-standard Harness runtime slots. It is not the top-level Capability dependency
-graph and not a second glossary: term definitions remain in the
-[Product And OEM Glossary](../../glossary/loushang-product.md), while
-`src/loushang/harness/runtime/_profile_standard.py` remains the code authority
-for current slot keys, shapes, scopes, refresh boundaries, and source ceilings.
+这种内侧盘点将规范词汇术语应用于标准 Harness 运行时槽位。它不是顶级的能力依赖图，也不是第二个词汇：术语定义留在 [Product 和 OEM 词汇表](../../glossary/loushang-product.md)，而 `src/loushang/harness/runtime/_profile_standard.py` 仍然是当前槽位键，形状，作用域，刷新边界和来源上限的代码决定权。
 
-The **slot semantic** describes how alternative bound implementations interact.
-The **nested semantic** describes values subsequently consumed by the selected
-implementation. Keeping these columns separate prevents an ordered collection
-of prompt sections or capability packs from being mistaken for permission to
-bind multiple composer implementations.
+**槽位语义** 描述了替代约束执行如何相互作用。**记名语义** 描述选定实现随后消耗的数值。保持这些列的分离可以防止有序的提示词路段或能力包的集合被误认为权限绑定多个输入编辑器执行。
 
-| Standard slot | Owner boundary | Current profile contract | Slot semantic | Nested semantic | Alignment status |
+| 标准槽位 | 职责边界 | Current 配置契约 | 槽位语义 | 嵌入语义 | 对齐状态 |
 | --- | --- | --- | --- | --- | --- |
-| `conversation.store` | Harness Conversation and transcript runtime | `single`; Session; sealed; Product/OEM | Exclusive Replacement | None | Executable: profile precedence selects one store implementation. |
-| `agent.transcript_profile` | Harness transcript runtime | `single`; Session; sealed; Product/OEM | Exclusive Replacement | None | Executable: profile precedence selects one transcript profile. |
-| `context.compaction` | Harness Context and transcript runtime | `single`; Session; turn; Product/OEM/Extension/session | Exclusive Replacement | None | Executable: profile precedence selects one turn-refreshable implementation. |
-| `resource.runtime` | Harness Resources | `single`; workspace; sealed; Product/OEM | Exclusive Replacement of the activation runtime | Resource Overlay inside the admitted `ResourceBundle` | Executable; the provider and data-overlay axes remain separate. |
-| `prompt.sections` | Product prompt policy with Harness composition mechanics | `single`; Session; turn; Product/OEM/Extension/session | Exclusive Replacement of the composer | Aggregate Contribution of admitted `PromptSection` values | Aligned: exactly one composer binds, while its input sections remain an ordered aggregate. |
-| `skill.activation` | Product activation policy with Harness resource mechanics | `single`; Session; turn; Product/OEM/Extension/session | Exclusive Replacement | One selected policy transforms the admitted resource bundle | Executable: exactly one activation runtime binds. |
-| `tool.packs` | Product tool policy with Harness pack composition | `single`; Session; turn; Product/OEM/Extension | Exclusive Replacement of the composer | Aggregate Contribution of admitted `CapabilityPack` values | Aligned: exactly one composer binds, while admitted packs remain an ordered aggregate. |
-| `command.packs` | Product command policy with Harness pack composition | `single`; Session; turn; Product/OEM/Extension | Exclusive Replacement of the composer | Aggregate Contribution of admitted `CapabilityPack` values | Aligned: exactly one composer binds, while admitted packs remain an ordered aggregate. |
-| `interaction.side_question` | Product interaction port with Harness Session binding | optional `single`; Session; sealed; Product/OEM/Extension | Exclusive Replacement | None | Executable: Coding admits active Extension declarations after discovery, profile precedence selects one factory, and Session owns its cancellation/disposal. |
-| `continuity.provider_packs` | Harness Continuity composition | optional `ordered`; Process; sealed; Product/OEM | Aggregate Contribution | Each pack contributes one or more continuity providers | Executable: all resolved packs compose in profile order and duplicate provider identities are rejected. Phase 5B adds portable import contracts without opening the slot to Extension input. |
+| `conversation.store` | Harness 会话与会话记录运行时 | `single`; Session; 密封；Product/OEM | 完全替换 | 无 | 可执行文件：配置优先选择一个存储实现。|
+| `agent.transcript_profile` | Harness 会话记录运行时 | `single`; Session; 密封；Product/OEM | 完全替换 | 无 | 可执行文件：配置优先选择一个会话记录配置。|
+| `context.compaction` | Harness 上下文与会话记录运行时 | `single`; Session; 轮次; Product/OEM/Extension/会话 | 完全替换 | 无 | 可执行文件：配置优先选择一个轮次可更新的实现。|
+| `resource.runtime` | Harness 资源 | `single`; 工作区; 密封；Product/OEM | 完全替换激活运行时 | 资源被接纳的 `ResourceBundle` 内重叠 | 可执行文件; 提供商和数据覆盖轴仍然分开。|
+| `prompt.sections` | 带有 Harness 装配机制的 Product 提示词策略 | `single`; Session; 轮次; Product/OEM/Extension/会话 | 完全替换输入编辑器 | 接受的 `PromptSection` 值的贡献 | 连接：完全一个输入编辑器绑定，而其输入区段仍为定序集合。|
+| `skill.activation` | 带有 Harness 资源机制的 Product 激活策略 | `single`; Session; 轮次; Product/OEM/Extension/会话 | 完全替换 | 一个选中的策略转换已接受的资源绑定 | 可执行文件：完全一个激活运行时绑定。|
+| `tool.packs` | Product 工具策略与 Harness 包装配 | `single`; Session; 轮次; Product/OEM/Extension | 完全替换输入编辑器 | 接受的 `CapabilityPack` 值的贡献 | 对应：完全一个输入编辑器绑定，而被允许的软件包仍然是定购的聚合物。|
+| `command.packs` | Product 命令策略与 Harness 包装配 | `single`; Session; 轮次; Product/OEM/Extension | 完全替换输入编辑器 | 接受的 `CapabilityPack` 值的贡献 | 对应：完全一个输入编辑器绑定，而被允许的软件包仍然是定购的聚合物。|
+| `interaction.side_question` | Product 交互端口和 Harness Session 绑定 | 可选 `single`; Session; 密封；Product/OEM/Extension | 完全替换 | 无 | 可执行文件：Coding 在发现，配置优先选择一个工厂后承认活跃的 Extension 声明，Session 拥有它的 cancellation/disposal。|
+| `continuity.provider_packs` | Harness 连续性装配 | 可选 `ordered`; 进程; 密封；Product/OEM | 聚合贡献 | 每包贡献一个或一个以上的连续性提供方 | 可执行文件：所有按配置顺序组成的解包和重复的提供商标识均被拒绝。5B 阶段在不打开槽位的情况下添加便携式导入契约，输入 Extension。|
 
-No current standard runtime slot is classified as Ordered Interception.
-Extension-routing interceptor chains are a separate executable surface and must
-retain their own ordering, error, and delegation contract rather than borrowing
-the semantics of an `ordered` runtime slot.
+目前没有标准运行时槽位被归类为有序拦截。Extension 路由拦截器链是一个单独的可执行文件接口，必须保留自己的订单，错误和委派契约，而不是借用 `ordered` 运行时槽位的语义。
 
-`RuntimeCapabilitySlot.variation_semantic` is the executable code authority for
-this classification. Slots that admit non-Product sources or retain multiple
-values must declare it. Shape/semantic compatibility is validated when the
-slot is constructed, and the semantic is retained in new runtime-profile
-snapshots. Legacy schema-v1 snapshots without the additive field remain
-readable and are normalized against the current Product contract during
-resume validation.
+`RuntimeCapabilitySlot.variation_semantic` 是本分类的可执行文件代码决定权。槽位，承认非 Product 来源或保留多个值必须声明。Shape/semantic 兼容性在槽位构造时被验证，语义保留在新的运行时配置快照中。没有添加字段的遗留模式 v1 快照仍然可以读取，并在恢复校验期间与当前的 Product 契约实现正常化。
 
-No standard slot declares automatic provider fallback. A Product default is
-the baseline selection; a higher-precedence admitted Exclusive Replacement may
-replace it, but a binding failure does not silently retry the baseline.
-Introducing such fallback requires a separately declared failure policy,
-durable provenance, and lifecycle tests.
+没有标准槽位宣布自动提供商回退。Product 默认是基线选择；被获准的较高优先级的独占替代物可以替换，但绑定失败并非沉默的重试基线。采用这种回退需要单独申报失败策略、持久化来源信息和生命周期测试。
 
-Live Extension refresh does not hot-replace a graph-owned Provider. The Product
-projects the candidate declaration snapshot through the same pure admission
-and resolution rules used initially. A changed effective graph Provider input
-fails before candidate discovery or activation with a typed restart-required
-diagnostic; an unchanged projection continues through the existing
-Extension/Resource generation transaction without changing Mount generation.
-Dependent-closure rebind remains a separate, unimplemented contract.
-Coding therefore rejects an initially mounted Extension-owned resource
-Provider rather than pretending a later deletion can be validated without the
-initial Product resolver inputs.
+Live Extension 刷新没有热置换一个关系图负责的 Provider。Product 通过最初使用的相同的纯准入和解析规则对候选项声明快照进行预测。候选项发现或激活之前，使用有类型的重启需要的诊断的更改有效的关系图 Provider 输入失败；不变的投影继续通过现有的 Extension/Resource 代次事务而不改变挂载代次。附属闭合重置仍然是单独的，未执行的契约。Coding 因此拒绝一个最初挂载的由 Extension 负责的资源 Provider，而不是假装一个后来的删除，可以在没有初始的 Product 解析器输入的情况下被验证。
 
-## Application To Coding Language Services
+## 在 Coding 语言服务中的应用
 
-A future Coding H3 language-service design should apply the decision as
-follows; this is an ownership example, not a claim that H3 is implemented:
+未来的 Coding H3 语言服务设计应采用决策如下；这是一个职责归属实例，而不是 H3 被执行的声明：
 
-| Surface | Contract owner | Admitted sources | Semantic |
+| 接口 | 契约负责方 | 已获准来源 | 语义 |
 | --- | --- | --- | --- |
-| `LanguageServiceProvider` | Coding | Product, plus explicitly admitted OEM or Extension layers if opened later | Exclusive Replacement when alternative complete providers are supported |
-| language-server definitions | Coding | Product and Extensions carried by admitted Coding Plugins | Aggregate Contribution with duplicate server identities rejected |
-| tracing, metrics, or cache wrappers | owning Coding/Harness integration boundary | Product/OEM/Extension as declared, with Plugin provenance where applicable | Decoration without authority widening |
-| `AuthorizedProcessLauncher` | Harness | execution-scope binding from Harness | injected public capability, not a Coding replacement slot |
-| authorization, required sandbox, limits, and process cleanup | Harness | Harness only | invariant enforcement, not replaceable by a Coding Plugin |
+| `LanguageServiceProvider` | Coding | Product，如果稍后打开，加上明确获准的 OEM 或 Extension 层 | 支持选项完成提供方时的独置替换 |
+| 语言服务端定义 | Coding | Product 和扩展由被接纳的 Coding 插件携带 | 拒绝重复服务端标识的缴款总额 |
+| 追踪、衡量标准或缓存包装 | 拥有 Coding/Harness 集成边界 | Product/OEM/Extension 已宣布，适用时为 Plugin 来源信息 | 不拓宽决定权的装饰 |
+| `AuthorizedProcessLauncher` | Harness | 执行作用域绑定从 Harness | 注入公共能力，而非 Coding 替换槽位 |
+| 授权，要求的沙箱，限制和进程清理 | Harness | Harness 仅 | 不变量强制执行，不可替换为 Coding Plugin |
 
-The Coding composition root binds the chosen language provider with an
-execution-scope-bound `AuthorizedProcessLauncher`. Harness never imports the
-provider or interprets LSP methods.
+Coding 装配根将所选语言提供商绑定为执行作用域绑定的 `AuthorizedProcessLauncher`。Harness 从不导入的提供商或解释 LSP 方法。
 
-The current Process Hosting boundary deliberately exposes no public
-`ProcessBackend`, transport API, or concrete Host. This decision must not be
-used to infer such an extension point. A later backend seam requires its own
-boundary decision and trust model.
+当前的进程 Hosting 边界型机车故意不公开 `ProcessBackend` 型，传输 API 型或具体宿主。此决策绝不能用来推断这样的扩展点。后期的后端扩展接口则需要自己的边界决策和信任模型。
 
-## Consequences And Non-Goals
+## 后果和不在范围内的事项
 
-- Products can replace semantic providers without forking Harness mechanisms.
-- Plugin-carried contributions can participate or decorate only through
-  Product/OEM-admitted surfaces.
-- Resolution is diagnosable because the semantic, owner, selected source, and
-  fallback are explicit.
-- Security-sensitive mechanisms stay centrally enforced even when policy or
-  provider implementations vary.
-- This decision does not create a universal Plugin base class, global service
-  locator, public process backend, cross-Session provider pool, or implicit
-  dynamic-import convention.
+- 产品可以不用叉 Harness 机制来替换语义提供方。
+- Plugin - 携带的贡献项只能通过 Product/OEM - 接收的接口参与或装饰。
+- 解析是可以诊断的，因为语义，负责方，所选的来源和回退是明确的。
+- 安全敏感的机制即使在策略或提供商执行方式各异时仍保持集中执行。
+- 这款决策不创建通用的 Plugin 基级，全球服务定位器，公用进程后端，跨 Session 提供商集合或隐含的动态导入常规。

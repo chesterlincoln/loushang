@@ -1,66 +1,36 @@
-# Machine-Local Runtime Storage
+# 本机运行时存储
 
-> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/machine-local-runtime-storage.md)
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/machine-local-runtime-storage.md) · [译前摘编](https://github.com/chesterlincoln/loushang/blob/56a962d392b1cec9377d11419e1b65ee030e8490/docs/references/loushang-python/docs/internals/architecture/harness/machine-local-runtime-storage.md)（机器辅助翻译）
 
-## Decision
+## 设计决策
 
-Loushang classifies machine-local resources by lifetime before choosing a
-path. A path is an output of that classification, not the storage model.
+Loushang 在选择一个路径之前，将机器局部资源以生命周期进行分类。路径是该分类的输出，而不是存储模型。
 
-| Lifetime | Canonical root | Examples | Ownership rule |
+| 生命周期 | 规范根目录 | 示例 | 职责规则 |
 | --- | --- | --- | --- |
-| durable user data | `$LOUSHANG_HOME/data` | sessions, user indexes | explicit authority; compatibility roots are read-only discovery |
-| durable machine state | `$LOUSHANG_HOME/state` | debug logs, traces, diagnostics inputs | append/private-file policy owned by the producing service |
-| reproducible cache | `$LOUSHANG_HOME/cache` | downloads, derived metadata | safe to evict and rebuild |
-| live process resources | `$LOUSHANG_RUNTIME_DIR/runs/<run_id>` | leases, drafts, artifact snapshots | one `RuntimeScope` and one exclusive `RunLease` per application run |
-| disposable scratch | `$LOUSHANG_TMPDIR` | atomic-write intermediates | never used as a durable reference |
+| 持久化用户数据 | `$LOUSHANG_HOME/data` | 会话用户索引 | 显式权限; 兼容性根目录为只读发现 |
+| 持久化型机车状态 | `$LOUSHANG_HOME/state` | 调试日志、痕迹、诊断信息输入 | 生产服务的 append/private 文件策略拥有 |
+| 可再生产缓存 | `$LOUSHANG_HOME/cache` | 下载，生成元数据 | 安全驱逐和重建 |
+| 实时进程资源 | `$LOUSHANG_RUNTIME_DIR/runs/<run_id>` | 租约，草稿，交付物快照 | 每个应用程序运行一个 `RuntimeScope` 和一个独家 `RunLease` |
+| 一次性刮伤 | `$LOUSHANG_TMPDIR` | 原子写入中间体 | 从未用作持久化引用 |
 
-`LOUSHANG_HOME` defaults to `~/.loushang`. The runtime root prefers
-`LOUSHANG_RUNTIME_DIR`, then `XDG_RUNTIME_DIR/loushang`, then a user-specific
-directory below the operating-system temporary root. Path resolution is pure
-and performs no filesystem I/O.
+`LOUSHANG_HOME` 默认值对 `~/.loushang`。运行时根目录更喜欢 `LOUSHANG_RUNTIME_DIR`，然后 `XDG_RUNTIME_DIR/loushang`，然后在操作系统临时根目录下方使用用户特有的目录。路径解析是纯的，执行的不是文件系统 I/O。
 
-## Composition rule
+## 装配规则
 
-### Accepted lmux managed-profile layout exception
+### 已接受的 lmux 受管配置布局例外
 
-The [lmux M0 contract](../apphost/lmux-contract-m0.md) accepts one explicitly
-composed Linux deployment layout under `$LOUSHANG_HOME/lmux/machines/<machine>`.
-Its registry, application/control state, logs, cache and disposable instance
-scratch remain separately owned and bounded by lifetime. AppHost receives the
-layout once from trusted Product composition; leaf consumers do not resolve
-home/environment themselves. Explicit temporary overrides still win. Live
-connection credentials remain under the platform runtime namespace; canonical
-Sessions and attachments stay under their existing authority, not lmux.
+[lmux M0 契约函数](../apphost/lmux-contract-m0.md) 在 `$LOUSHANG_HOME/lmux/machines/<machine>` 下接受一个明确构成的 Linux 部署布局。它的注册表，application/control 状态，日志，缓存和可支配的实例抓痕仍然单独拥有，并以生命周期为界。AppHost 从信任的 Product 装配接收布局一次；叶使用方不解 home/environment 本身。明确的临时控制仍然获胜。凭据号实况转播机仍然在平台运行时命名空间号机下；规范会话和附着留在现有的决定权下，而不是 lmux。
 
-This is an optional-profile Target, not a change to `PlatformPaths` defaults,
-the ordinary embedded CLI/TUI or existing Hosting consumers. Native private
-directory admission, stable lifecycle fences, quotas and the shared Session
-writer contract must be implemented and verified before activation.
+这是一个可选的配置 Target，而不是变更到 `PlatformPaths` 默认值，普通的嵌入式 CLI/TUI 或现有的 Hosting 使用方。原生私有目录准入，稳定生命周期隔离标记，配额和共享 Session 写入方契约必须在激活前执行和核实。
 
-### Shared composition rule
+### 共享装配规则
 
-The composition edge resolves `PlatformPaths` and `RuntimeScope` once and
-injects the immutable result. Leaf storage consumers do not reread process
-environment variables and do not infer cwd or user-home policy. This makes a
-scope deterministic in tests and prevents behavior from changing midway
-through a run.
+装配边缘一次解决 `PlatformPaths` 和 `RuntimeScope`，并注入不可变结果。叶存储使用方不重读进程环境变量，也不推断 cwd 或用户-home 策略。这使得测试中的一个作用域确定性，并阻止行为在中途通过一个运行改变。
 
-`RuntimeScope` exposes only run-local namespaces. `RuntimeResourceOwner` is the
-application-level effectful owner: it acquires one `RunLease`, constructs one
-ArtifactStore, retains both for the complete run, and closes them as one
-transaction. The screen composition root retains that owner and releases it
-after the runner exits. Leaf services such as the input router dispose only the
-resources they own.
+`RuntimeScope` 只曝光运行本地命名空间。`RuntimeResourceOwner` 是应用程序级效果的负责方：它获得一个 `RunLease`，构造一个 ArtifactStore，为完整的运行保留两个功能，并以一个事务关闭。屏幕装配根保留了负责方，并在跑者退出后发布。叶输入路由器等服务只处置它们拥有的资源。
 
-The package boundary follows the same ownership split. Foundation supplies
-only the mechanism-level, product-agnostic path and lease primitives:
-`loushang.foundation.platform_paths` and
-`loushang.foundation.runtime_scope`. Harness owns artifact semantics and the
-application composition lifetime in `loushang.harness.artifacts` and
-`loushang.harness.runtime.resources`. Foundation must not import Harness, and
-the former `loushang.foundation.artifact_store` and
-`loushang.foundation.runtime_resources` modules are intentionally removed.
+软件包边界跟随相同的职责归属拆分。基金会只供应机制级，产品级，不可知路径级和租约级原始人：`loushang.foundation.platform_paths` 级和 `loushang.foundation.runtime_scope` 级。Harness 拥有交付物语义和 `loushang.harness.artifacts` 和 `loushang.harness.runtime.resources` 中的应用程序装配生命周期。基金会不得导入 Harness，并故意删除原 `loushang.foundation.artifact_store` 和 `loushang.foundation.runtime_resources` 模块。
 
 ```text
 PlatformPaths (pure configuration)
@@ -79,109 +49,43 @@ RuntimeScope
         `--> input-router lifetime --> DraftStore --> bounded clipboard drafts
 ```
 
-The concrete store does not cross the composition edge. Producers receive an
-`ArtifactWriter`; verified consumers receive an `ArtifactReader`; snapshotting
-exporters receive an `ArtifactSnapshotStore`. These are separate runtime
-proxies, not type-only views of one broad object. Snapshot source roots are
-bound when the composition root creates that projection; a leaf cannot widen
-them per call. The projections are revocable: closing first rejects new
-operations, waits for already admitted operations to finish, and only then
-releases the Lease. No leaf receives the Lease, concrete backend, or authority
-to delete the run tree.
+具体存储不跨越装配边缘。生产者得到 `ArtifactWriter`；经核实的使用方收到 `ArtifactReader`；示意图导出商收到 `ArtifactSnapshotStore`。这些是单独的运行时代位，不只类型一个广义对象的视图。快照来源根目录在装配根生成投影时受约束；叶片不能每调用加宽。投影是可撤销的：关闭后先拒绝新的操作，等待已经录取的操作完成，然后才释放租约。没有叶子接收租约，具体后端或决定权来删除运行树。
 
-Construction is transactional. If a run-local service cannot be created after
-the Lease is acquired, `RuntimeResourceOwner.acquire` closes the Lease and
-removes the incomplete run before returning the failure. Both the interactive
-screen host and the diagnostics CLI operation use this same owner instead of
-assembling peer lifetimes independently.
+架构是事务性的。如果在获得租约后无法创建一个运行本地服务，则 `RuntimeResourceOwner.acquire` 关闭租约，在返回失败前删除不完整的运行。交互屏幕宿主和诊断信息 CLI 操作都使用相同的负责方而不是独立组装对等寿命。
 
-## Crash recovery and safety
+## 崩溃恢复和安全性
 
-A startup sweep considers a valid lease active when its lock cannot be
-acquired. Active runs are never removed. Inactive, validly leased runs are
-atomically renamed to a `.gc-*` quarantine entry while the lease remains
-locked, then removed. Interrupted quarantine entries are reclaimed by a later
-sweep. This prevents another process from acquiring an unlocked candidate
-between liveness validation and deletion. A
-directory without a valid lease may belong to an older running version, so it
-is never automatically removed; this conservative compatibility residue can be
-handled by an explicit maintenance operation later.
+启动扫瞄在其锁无法获取时，则视为有效的租约活动。活动运行从未被移除。不活动，有效租约的运行在解剖上被重新命名为 `.gc-*` 隔离条目，而租约仍然被锁定，然后被移除。中断的条目隔离被后期的扫荡回收。这阻止了另一个进程在 liverness 校验和删除之间获得一个解锁的候选项。没有有效租约的目录可能属于较老的运行版本，因此它永远不会自动被移除；这个保守的兼容性残留物可以在以后通过明确的维护操作处理。
 
-The sweeper accepts only 32-character hexadecimal run ids, rejects non-owned
-directories, does not follow symbolic links, and verifies the lease file's
-device/inode identity before unlinking it. Cleanup failure leaves reclaimable
-residue and must not replace the application's real shutdown result.
+扫瞄器只接受 32 - 特征十六进制运行 ids，拒绝非拥有的目录，不遵循符号链接，并在解锁前验证租约文件的 device/inode 标识。清理失败叶可回收残留物，不得取代应用的真关闭结果。
 
-## Clipboard images as drafts
+## 剪贴板图像作为草稿
 
-Clipboard bytes are transient prompt-draft resources, not workspace files and
-not session transcripts. The standard profile stages them below
-`<run>/drafts/clipboard`, while markers stay relative to `<run>/drafts` so the
-user sees `@clipboard/...` rather than a machine-specific absolute path.
+剪贴板字节为瞬态提示词草稿资源，不是工作区文件，也不是会话会话记录。标准配置将其分级于 `<run>/drafts/clipboard` 以下，而标记则相对 `<run>/drafts` 而保留，因此用户可以看到 `@clipboard/...` 而不是机器专用的绝对路径。
 
-`DraftStore` owns both the in-memory bytes and the private file until submit,
-cancel, EOF, exceptional paste, or router disposal. It enforces per-image,
-attachment-count, and total-draft byte limits. Oversized images are rejected
-before disk persistence. It belongs to the nested input-router/draft lifetime,
-not to `RuntimeResourceOwner`; the shared `RuntimeScope` supplies its location
-without transferring cleanup authority for the whole run. On submit, bytes
-transfer to the model-facing boundary and the path/cleanup identity are
-deliberately dropped.
+`DraftStore` 同时拥有内存中字节和私有文件，直到提交，取消，EOF，例外的粘贴或路由器处置。它执行每个图像，附着计数和总草稿字节限制。超大小的图像在磁盘持久化之前被拒绝。它属于巢的输入 router/draft 生命周期，而不是 `RuntimeResourceOwner`；共享的 `RuntimeScope` 提供了它的位置，但没有为整个运行传输清理决定权。提交时，会刻意将字节转移至模型 - facing 边界和 path/cleanup 标识。
 
-## Session and observability separation
+## Session 与可观测性分离
 
-Sessions are durable user data and therefore never live under a cwd-relative
-runtime directory. The user-global session authority is
-`$LOUSHANG_HOME/data/sessions`; cwd is a query/filter and the current
-`.loushang/sessions` path is compatibility discovery only. Logs and traces are
-machine state under `$LOUSHANG_HOME/state`, not session content. Diagnostic
-exports may snapshot selected observability files but must not silently include
-the transcript.
+会话是持久化用户数据，因此从不位于 cwd-relative 运行时目录下。用户全球会话决定权为 `$LOUSHANG_HOME/data/sessions`；cwd 是一个 query/filter，而当前的 `.loushang/sessions` 路径只有兼容性发现。日志和痕迹是 `$LOUSHANG_HOME/state` 下的状态机器，而不是会话内容。诊断导出可以选择快照的可观测性文件，但不得默默包含会话记录。
 
-## Run artifacts and explicit export
+## 运行交付物与显式导出
 
-`ArtifactStore` owns immutable objects below `<run>/artifacts`, plus a portable
-manifest containing logical name, kind, media type, disclosure policy, byte
-size, digest, timestamp, and semantic source. Physical machine paths are not
-written into the manifest or exposed by the public `ArtifactRef`; physical
-paths and file identities remain private backend records. The store enforces
-per-object, count, and total-byte bounds before publication. It requires an
-already-live run directory and never creates, closes, or recursively removes a
-shared `RunLease` tree.
+`ArtifactStore` 拥有 `<run>/artifacts` 以下的不可变对象，外加一个可移植清单，包含逻辑名称，类型，介质类型，披露策略，字节大小，摘要，时间戳和语义来源。物理机路径不写入清单，也不被公众 `ArtifactRef` 曝光；物理路径和文件标识仍为私有后端记录。存储在发布之前执行每个对象，计数和总字节边界。它需要一个已经存在的运行目录，并且从不创建，关闭或递归删除一个共享的 `RunLease` 树。
 
-Snapshot sources require explicit allowed roots. The composition root binds
-those roots into a snapshot capability before injection. The backend resolves
-the source, rejects non-regular or non-owned files and reparse points, uses
-no-follow opens where available, verifies path/file identity, bounds reads, and
-rejects a file that changes during capture. The store never infers authority
-from the source path, and a leaf exporter cannot supply or widen roots. Every
-artifact declares one of
-three disclosure levels:
+快照来源要求明确允许根目录。装配根在注入前将这些根目录绑在快照能力中。后端解决了来源，拒绝非常规或非拥有的文件并重新解析点，在有可用的情况下使用无后续打开，验证 path/file 标识，边框读取，并拒绝一个变更在捕获时的文件。存储从不推断来源路径的决定权，叶导出国不能供应或拓宽根目录。每个交付物宣布三个披露级别之一：
 
-- `private`: never implicitly share;
-- `redact`: eligible only through a mandatory redacting exporter;
-- `shareable`: caller has explicitly declared the content safe to publish.
+- `private`：绝不隐含分享；
+- `redact`：只能通过强制性的修改导出者获得资格；
+- `shareable`：调用方明确宣布内容安全发布。
 
-The first production consumer is diagnostics export. The CLI composition root
-creates a short-lived `RuntimeScope`, `RunLease`, and `ArtifactStore`; debug and
-trace `latest` inputs are copied into `redact` snapshots, and only those stable
-snapshots enter the ZIP. Export reads those objects back through the store's
-identity and digest check rather than reopening their physical paths. The ZIP
-is fsynced and atomically published without
-replacing an existing file. Default machine-managed archives remain under
-`$LOUSHANG_HOME/state/diagnostics` and are bounded by age, count, and total
-bytes. Explicit user output paths are not garbage-collected.
+首款生产使用方为诊断信息导出。CLI 装配根创造了短寿命的 `RuntimeScope`，`RunLease` 和 `ArtifactStore`；调试和追踪 `latest` 输入被复制到 `redact` 快照，只有稳定快照输入 ZIP。导出通过存储的标识和摘要检查来读取这些对象，而不是重新打开其物理路径。ZIP 是 fsynced 的，在解剖上发布，但没有取代现有的文件。默认机器管理的档案仍保留在 `$LOUSHANG_HOME/state/diagnostics` 之下，并以年龄，计数，总字节为界。明确用户输出路径没有收集垃圾。
 
-Debug and trace producers remain rotating machine state under
-`$LOUSHANG_HOME/state`; moving active sinks under a transient run would lose
-the evidence needed after a crash. Sessions likewise remain durable user data.
-ArtifactStore therefore unifies capture, provenance, quota, disclosure, and
-export without collapsing distinct lifetimes into one directory.
+调试和追踪生产商在 `$LOUSHANG_HOME/state` 下仍为旋转机状态；在瞬态运行下移动活性汇将失去坠机后所需的证据。会话同样仍然是持久化用户数据。ArtifactStore 因此统一了捕获，来源信息，配额，披露和导出，没有将不同的寿命折叠成一个目录。
 
-## Durable resource transitions
+## 持久化资源状态转换
 
-Runtime artifacts, user exports, and Session blobs are deliberately different
-authorities rather than three paths into one store:
+Runtime 交付物，用户导出和 Session 数据块是故意不同的权限，而不是三个路径变为一个存储：
 
 ```text
 RunArtifactRef
@@ -189,23 +93,11 @@ RunArtifactRef
     `-- verified promotion ---> SessionBlobRef
 ```
 
-`RunArtifactRef` is valid only while its `RunLease` is live and must never be
-serialized into a durable transcript. `UserExportRef` is a receipt for an
-explicit user-selected destination; the receipt itself contains no destination
-path because the user owns that file after publication. `SessionBlobRef` is a
-portable, digest-bearing reference whose bytes are owned by exactly one durable
-session. All three carry logical name, kind, media type, disclosure, size, and
-digest; none carries a machine path.
+`RunArtifactRef` 只有在它的 `RunLease` 是实时的时才有效，决不能被序列化成持久化会话记录。`UserExportRef` 是明确用户选择的目的地的回执；回执本身没有包含目的地路径，因为用户在发布之后拥有该文件。`SessionBlobRef` 是一个可移植，摘要含引用的字节完全由一个持久化会话拥有。所有三个都带有逻辑名称、类型、媒体类型、披露、大小和摘要；无人携带路径机。
 
-Promotion rereads bytes through the source `ArtifactReader`, verifies size and
-digest, applies disclosure policy, writes a private same-directory temporary,
-fsyncs it, and publishes without overwrite. `private` user export needs an
-additional opt-in, while `redact` export requires an actual redaction transform.
-A Session promotion publishes the immutable object and manifest before its
-reference may enter the transcript.
+提升通过来源 `ArtifactReader` 重读字节，校验大小和摘要，应用披露策略，写一个私有的同目录临时，fsyncs 它，出版时不覆盖。`private` 用户导出需要额外的选入，而 `redact` 导出则需要实际的编辑转换。Session 提升发布不可变对象和清单在其引用可能进入会话记录之前。
 
-The first durable layout is intentionally session-local rather than a global
-content-addressed store:
+第一个持久化布局是故意会话本地而不是全球按内容寻址存储：
 
 ```text
 $LOUSHANG_HOME/data/session-assets/<session-id>/
@@ -213,113 +105,36 @@ $LOUSHANG_HOME/data/session-assets/<session-id>/
     objects/<sha256>
 ```
 
-Objects are content-addressed only inside their owning session. This avoids a
-global reference-count database and makes delete, backup, restore, and failure
-recovery local transactions. A resumed transcript reports missing or corrupt
-blobs but remains readable. A fork copies only references reachable from its
-selected branch, verifies the source bytes, and rewrites them to the new
-session identity. Transcript deletion commits first; asset cleanup failure
-leaves conservative residue instead of resurrecting or partially deleting the
-transcript.
+对象为内容仅位于其拥有的会话内部。这样可以避免一个全局的引用计数数据库，并让删除，备份，恢复以及失败恢复本地的事务。恢复的会话记录报告丢失或腐败数据块，但仍可读。一个叉复制件只能从它所选的分支中到达引用，验证来源字节，并将其重写为新的会话标识。Transcript 删去提交；资产清理失败留下保守的残留物，而不是复活或部分删除会话记录。
 
-Portable backup uses a single `.loushang.zip` bundle containing the linearized
-Conversation JSONL branch, a strict portable blob manifest, and verified
-objects. Import bounds member count and bytes, rejects undeclared, duplicate,
-or traversal-shaped members, verifies every digest before publication, creates
-the target blob authority before the transcript, and removes it if transcript
-creation fails. Plain JSONL remains a transcript-only interchange format and
-never claims to carry external bytes.
+可移植备份使用一个包含线化会话 JSONL 分支的单 `.loushang.zip` 绑定，严格可移植数据块清单，并验证对象。导入约束成员计数和字节，拒绝未申报，重复或转录成形的成员，在发布之前验证每个摘要，在会话记录之前创建目标数据块决定权，如果会话记录创建失败，则删除它。Plain JSONL 仍然是会话记录只交换格式，从不声明来携带外部字节。
 
-The durable transcript encoder accepts the old `fullOutputPath` field for
-compatibility reads but never emits it again. New records persist
-`fullOutputBlob`; presentation renders its logical name, not its physical
-location. Therefore a durable transcript can never reference
-`<runtime>/runs/<run-id>`.
+持久化会话记录编码器接受兼容性读取的旧 `fullOutputPath` 字段，但再也不会发出。新的记录持续 `fullOutputBlob`；呈现使其名称合乎逻辑，而不是其物理位置。因此，持久化会话记录永远不能引用 `<runtime>/runs/<run-id>`。
 
-## Durable command output and images
+## 持久化命令输出和图像
 
-Command streams and images share the same Session Blob authority without
-sharing their ingestion adapters. The common invariant is that a durable fact
-contains a typed, digest-bearing reference and never contains a physical path
-or an unbounded binary payload.
+命令流和图像在不分享摄入适配器的情况下共享相同的 Session Blob 决定权。常见的不变量是，一个持久化事实包含一个有类型的，摘要含引用，并且从未包含一个物理的路径或者一个没有绑定的二进制文件载荷。
 
-The Session composition edge wraps the selected `ExecService` with a private
-scratch owner below `$LOUSHANG_TMPDIR`. It forces full-output capture into that
-scratch root, performs a stable no-follow read, atomically publishes stdout and
-stderr as separate `SessionBlobRef` objects, and clears both temporary paths
-before returning. This applies equally to successful, failed, timed-out, and
-cancelled commands. Failure remains an exception, but its pathless tool-result
-details carry the retained stream references so both Agent tool results and
-interactive command records remain recoverable. Failure to retain output never
-changes a successful process result or masks the original process failure.
+Session 装配边缘用 `$LOUSHANG_TMPDIR` 以下的私刮负责方将选定的 `ExecService` 包裹起来。它迫使全输出捕获到那个抓痕根目录，执行稳定的无尾读法，在原子上将 stdout 和 stderr 作为单独的 `SessionBlobRef` 对象发布，并在返回前清除两个暂时的路径。这同样适用于成功，失败，超时以及取消的命令。失败仍为异常，但其无路径的工具结果细节带有保留的流引用，因此 Agent 工具结果和交互式命令记录都仍然可以回收。失败保留输出永远不要变更一个成功的进程结果或者遮掩原来的进程失败。
 
-Clipboard, user, screenshot/tool-result, and assistant/generated images enter
-through one transcript image boundary. Before a durable message commit, inline
-base64 is validated and bounded, published as a private image Blob, and
-replaced with the Harness-only `SessionImagePart`. It deliberately does not
-subclass the AI `ImagePart`; only successful hydration constructs an AI wire
-image, so an unhydrated durable placeholder fails closed at the provider edge.
-If transcript commit fails, only that
-unchanged publication is rolled back. Model context hydration rereads and
-verifies the Blob; a missing or corrupt image becomes a portable text marker so
-ordinary resume remains usable.
+剪贴板，用户，screenshot/tool 结果和 assistant/generated 图像通过一个会话记录图像边界输入。在持久化消息提交之前，内置的 base64 被验证和定界，作为私有图像 Blob 发布，并替换为 Harness 专用 `SessionImagePart`。它故意不分级 AI `ImagePart`；只有成功的还原构造一个 AI 传输图像，所以提供商边缘有一个无水化的持久化占位符失败时拒绝操作。如果会话记录提交失败，则只将未改变的发布滚回。Model 上下文还原重读并验证 Blob；一个缺失或损坏的图像成为可移植文本标记，所以普通恢复仍然可以使用。
 
-Model Input snapshots are a second durability boundary and must not re-inline
-hydrated images. The Product transcript edge therefore projects exact known
-base64 strings and provider data URLs into content-addressed Session markers
-before Model Input v2 materialization. Provider adapters project encoded image
-locations once into the stable `PreparedRequestBinaryField` contract; Harness
-never guesses provider wire keys while traversing arbitrary JSON. The marker contains only Blob ID,
-encoding form, and a non-binary prefix. The snapshot records the projection
-version; reconstruction requires the owning Session Blob reader, verifies the
-object, restores the provider's exact original JSON shape, and validates the
-original logical and prepared-request hashes. AI types and provider adapters
-remain storage-unaware.
+Model 输入快照是第二个耐久性的边界，不得重新内置水合图像。Product 会话记录边缘因此将精确已知的 base64 字符串和提供商数据 URLs 投射到按内容寻址 Session 标记在 Model 输入 v2 物化之前。Provider 适配器工程将图像位置编码一次进入稳定 `PreparedRequestBinaryField` 契约；Harness 在绕过任意 JSON 时从不猜测提供商传输键。标记只包含 Blob ID，编码形式以及一个非二进制文件的前缀。快照记录和投影版本号；重建需要自有的 Session Blob 读取器，验证对象，恢复提供商准确的原 JSON 形状，验证原逻辑和准备的请求哈希值。AI 类型和提供商适配器仍为存储-unaware。
 
-Blob IDs are content digests, so Model Input markers survive fork and bundle
-import without reference rewriting. The authoritative `SessionImagePart` is
-still traversed and rewritten to the target Session identity, which makes the
-same digest available in the new authority. Bundle export includes only
-reachable Blob objects, and delete removes the complete per-Session authority.
+Blob IDs 是内容摘要，因此 Model 输入标记幸存的分叉和绑定的导入没有引用重写。权威 `SessionImagePart` 仍然经过曲折并重写到目标 Session 标识上，这使得新的决定权中可以提供相同的摘要。Bundle 导出只包含可到达的 Blob 对象，并删除每个 - Session 决定权的完整对象。
 
-## Unified machine-resource control plane
+## 统一机器资源控制面
 
-`loushang.harness.machine_resources` exposes one operational view over these
-different lifetimes without
-pretending they share one deletion policy. `loushang storage paths` is pure
-path projection; `storage status` performs a bounded, read-only, no-follow
-inventory. Both show canonical user-global paths and the cwd/user-home
-compatibility session roots, so `cwd` remains a discovery filter rather than a
-hidden storage authority. JSON output is versioned with `schemaVersion: 1`.
+`loushang.harness.machine_resources` 在这些不同的一生中暴露了一个可操作的视图，而没有假装他们共享一个删除策略。`loushang storage paths` 为纯路径投影；`storage status` 执行有界限的、只读的、不遵循的库存。既显示规范用户全球路径，又显示 cwd/user-home 兼容性会话根目录，因此 `cwd` 仍然是发现过滤器，而不是隐藏的存储决定权。JSON 输出的版本为 `schemaVersion: 1`。
 
-`storage clean` is a preview unless `--apply` is explicit. Its initial mutation
-surface is intentionally narrow:
+`storage clean` 是预览，除非 `--apply` 是明确的。其初始变更接口有意缩小：
 
-- runtime runs are removed only through `RunLease` liveness proof;
-- diagnostics cleanup targets only the managed `loushang-diag*.zip` family;
-- Session Blob authorities are removed only when a valid canonical Conversation
-  deletion tombstone positively authorizes reclamation and a complete bounded
-  transcript scan finds no live claim. Missing, corrupt, linked, unreadable, or
-  truncated authority state refuses cleanup.
+- 运行时运行仅通过 `RunLease` 活性证明而去除；
+- 诊断信息清理只针对管理好的 `loushang-diag*.zip` 家庭；
+- Session Blob 权限只有在有效的规范会话删除墓碑正面授权开垦，完整限定的会话记录扫描找不到活声明时才会被移除。缺少，腐败，链接，无法读取或截断的决定权状态拒绝清理。
 
-The command does not recursively delete sessions, arbitrary logs, cache roots,
-or the shared temporary root. Those resources either have a stronger owner or
-cannot be proven inactive from a pathname alone.
+命令不递归删除会话，任意日志，缓存根目录或共享的临时根目录。这些资源或有更强的负责方或不能被证明仅从路径名中不活动。
 
-`storage migrate` is likewise a preview by default. Apply mode accepts strict
-Conversation JSONL files from cwd, legacy user-home, and explicitly supplied
-compatibility session roots. Apply revalidates that a caller-supplied plan stays
-inside those roots and the canonical destination, parses the exact stable-read
-bytes, and applies independent transcript and aggregate Blob budgets. It verifies every Blob,
-copies Blob authority first, commits the canonical transcript second, and rolls
-the copied authority back only when the commit is proven not to have landed.
-Cancellation waits for the shielded commit result; an unknown receipt is
-reconciled against the canonical transcript before assets can be reclaimed.
-Sources are retained. Existing
-destinations are never overwritten, and a changed source invalidates its plan.
-This gives migration recovery the same copy-first transaction used by bundle
-import instead of treating a directory move as an identity change.
+`storage migrate` 同样是默认的预览。应用模式接受严格会话 JSONL 文件从 cwd，遗留的用户家庭，并明确提供兼容性会话根目录。应用重新验证由调用方提供的计划停留在这些根目录和规范目的地之内，解析精确的稳定读字节，并应用独立会话记录和聚合 Blob 预算。它验证每架 Blob，先复制 Blob 决定权，提交的规范会话记录次，并在提交被证明没有着陆时才将复制的决定权卷回。取消等待被屏蔽的提交结果；未知的回执在资产可收回之前与规范会话记录进行调节。来源保留。现有的目的地从未被覆盖过，而改变的来源会使其计划失效。这让迁移恢复拥有了绑定导入所使用的相同的复制第一事务，而不是将目录的移动作为标识变更处理。
 
-The Product-facing discovery, provenance, conflict, Continuity, and selected
-asset-health projection built on this control plane is specified in
-[Session Discovery and Continuity](session-discovery-continuity.md).
+Product - 显示发现，来源信息，冲突，连续性以及基于此控制面的选定资产健康投影，在 [会话发现与延续](session-discovery-continuity.md) 中指定。
