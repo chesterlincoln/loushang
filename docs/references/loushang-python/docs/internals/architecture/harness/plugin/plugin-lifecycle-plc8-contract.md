@@ -1,284 +1,72 @@
-# PLC8 Public Plugin SDK And Managed Skill Action Contract
+# PLC8 · 公共插件 SDK 与受管技能操作
 
-> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/plugin/plugin-lifecycle-plc8-contract.md)
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/plugin/plugin-lifecycle-plc8-contract.md) · [译前摘编](https://github.com/chesterlincoln/loushang/blob/56a962d392b1cec9377d11419e1b65ee030e8490/docs/references/loushang-python/docs/internals/architecture/harness/plugin/plugin-lifecycle-plc8-contract.md)（机器辅助翻译）
 
-## Stable Author Surface
+## 稳定开发者接口
 
-`loushang.plugin` is the public author namespace. Its stable v1 surface is
-data-only:
+`loushang.plugin` 是公众作者命名空间。它的稳定 v1 接口仅是数据：
 
-- `plugin_definition`, `PluginDefinitionBuilder`;
-- `capability_requirement`, `capability_provider`;
-- `resource.skill`, `skill_action`, `skill_action_effect`;
-- `package`, `PluginPackageSpec`, `PluginPackageArtifact`; and
-- `validate_package` plus immutable validation result/diagnostic records.
+- `plugin_definition`、 `PluginDefinitionBuilder`；
+- `capability_requirement`、 `capability_provider`；
+- `resource.skill`、 `skill_action`、 `skill_action_effect`；
+- `package`、 `PluginPackageSpec`、 `PluginPackageArtifact`；与
+- `validate_package` 以及不可变校验 result/diagnostic 记录。
 
-The surface contains no Graph, registry, registration scope, Approval store,
-Sandbox, mutable `PluginContext`, Session, secrets, credentials, Product
-service bag, or owner authority object. Provider requirements use the existing
-canonical immutable `CapabilityRequirement`; public specs compile through the
-existing private builder and declaration owners.
+接口包含无关系图，注册表，注册作用域，审批存储，Sandbox，可变 `PluginContext`，Session，敏感信息，凭据，Product 服务袋或负责方决定权对象。Provider 要求使用现有的规范不可变 `CapabilityRequirement`；通过现有的私有构建器和声明负责方编译的 public specs。
 
-Executable provider symbols use a separate least-authority direct-import ABI,
-`loushang.plugin.provider_runtime`. The Component Host admits that exact module,
-not the `loushang.plugin` package prefix or a broad Harness Capability prefix.
-It exposes only provider context, bundle/facet/dependency values, and factory /
-disposer typing aliases. Definition authoring and provider execution therefore
-remain distinct import surfaces. Exact-ABI imports must use an explicit,
-non-wildcard `from loushang.plugin.provider_runtime import ...` list whose names
-are all in the Host-owned export allowlist. A dotted plain import is rejected
-because Python would otherwise bind the broad parent package into provider
-globals and make sibling runtime modules reachable by attribute traversal.
-This is a direct-import and API-compatibility boundary for trusted,
-host-equivalent in-process code, not a Python object-capability sandbox.
-Reflection through admitted Python class objects, their function globals, or
-other language introspection remains ambient same-process authority; Plugins
-that require isolation belong in a future contained execution model.
+可执行文件提供商符号使用单独的最小决定权直接导入 ABI，`loushang.plugin.provider_runtime`。组件宿主承认准确的模块，而不是 `loushang.plugin` 软件包前缀或宽的 Harness 能力前缀。它只暴露提供商上下文，bundle/facet/dependency 值和工厂/处置者输入别名。因此，定义作者和提供商执行仍然是不同的导入接口。ABI 导入必须使用一个明确、非模糊的 `from loushang.plugin.provider_runtime import ...` 列表，其名称全部在由宿主负责的导出允许列表中。点化平原导入被拒绝，因为 Python 否则会将宽父级软件包绑定在提供商环球中，并通过属性转录使同级模块运行时模块可以到达。这是一个直接的导入和 API-compatibility 边界，用于信任的，宿主等同的进程内代码，而不是 Python 对象能力沙箱。通过被接纳的 Python 类对象进行反射，其函数全局或者其他语言的内观仍然处于环境进程决定权状态；需要隔离的插件将来属于包含执行模型的范畴。
 
-The supported stable package matrix is exact:
+所支持的稳定软件包矩阵是准确的：
 
-| Contract | Stable value |
+| 契约 | 稳定值 |
 | --- | --- |
 | `manifestVersion` | `1` |
 | `engine.apiVersion` | `1` |
 | `engine.declarationIrVersion` | `2` |
-| declaration document | `1` |
-| managed Skill action document/declaration | `1` / `1` |
+| 声明文档 | `1` |
+| 受管 Skill 动作文档/声明 | `1` / `1` |
 
-`engine.requiredFeatures` is a sorted exact set selected from the Host-known
-feature catalog. The checked-in `sdk_v1_ir2` fixture is accepted. The
-`sdk_v0_ir1` fixture is retained as an explicit incompatible-version fixture
-and fails with manifest, engine API, and declaration IR diagnostics. Runtime
-and public validation call the same engine negotiator: a manifest that claims
-`manifestVersion` or `engine` fails closed on unknown versions, fields,
-features, missing required features, or extra stable declarations. Legacy
-internal manifests that claim neither field remain migration substrate, not
-part of this stable author contract.
+`engine.requiredFeatures` 是从宿主已知的功能目录中选择的排序精确的集。验收的 `sdk_v1_ir2` 固定器被接受。`sdk_v0_ir1` 固定装置被保留为明显的不兼容装置版本固定装置，与清单，引擎 API 和声明 IR 诊断信息失效。Runtime 和公用校验调用是同一个引擎谈判者：一个清单，在未知的版本上是声明 `manifestVersion` 或 `engine` 失败时拒绝操作，字段，功能缺失需要功能或额外稳定的声明。清单内部的旧版，声明两个字段都没有保持迁移基底，不是这个稳定的作者契约的一部分。
 
-`managed-skill-action-v1` is closed over the Contribution Index rather than
-inferred later from a mutable sidecar. A Skill reservation with actions carries
-the exact `configuration.managedSkillActions: true` marker, so the shared
-negotiator rejects both missing and extra known features in runtime parsing and
-public validation. Admitted package input retains that marker. A stable package
-whose sidecar and marker disagree, and a legacy package that attempts to
-publish an action sidecar, both fail before Catalog publication.
+`managed-skill-action-v1` 在贡献指数上被关闭，而不是后来从可变附属文件中推断出来。动作的 Skill 保留带有准确的 `configuration.managedSkillActions: true` 标记，因此共享的谈判者拒绝运行时解析和公用校验中缺失和额外已知的功能。获准的软件包输入保留了这个标记。一个稳定的软件包，其附属文件和标记不同意以及尝试发布动作附属文件的旧版软件包，两者在目录发布之前都失败了。
 
-## One Compiler And Inert Validation
+## 一个编译器和惰性校验
 
-`package(...)` emits the same canonical `plugin.json`, Contribution Index v2,
-declaration IR v2, strict JSON bytes, and owner payloads used by production
-synthetic, `coding.base`, `coding.lsp.default`, and `coding.arch.default`
-packages. It does not create a parallel manifest or semantic IR.
+`package(...)` 发出相同的规范 `plugin.json`，贡献指数 v2，声明 IR v2，严格 JSON 字节以及生产合成使用的负责方载荷，`coding.base`，`coding.lsp.default` 和 `coding.arch.default` 软件包。它不创建并行的清单或语义 IR。
 
-`loushang-plugin validate PATH` is inert. It reads regular contained files,
-negotiates exact engine features, decodes the existing Index and document IR,
-checks exact reservation/document closure, Resource locators, `SKILL.md`,
-`actions.json`, script locators, and script digests, and returns attributed
-diagnostics. Every inspected file is captured through a bounded, regular-file,
-no-follow reader; manifest bytes captured for validation are reused by the
-runtime parser. It never imports a Definition or executes package code.
+`loushang-plugin validate PATH` 是惰性的。它读作含有文件的正则，谈判精确的引擎功能，解码现有的索引和 IR 号文件，检查精确的 reservation/document 闭合，资源定位器，`SKILL.md`，`actions.json`，脚本定位器和脚本摘要，并返回归属的诊断信息。每个检查的文件都通过一个有界线的、正规的文件，无跟踪读取器被捕获；校验捕获的清单字节被运行时 parser 重用。它从来不是导入的定义或执行软件包代码。
 
-`loushang-plugin conformance PATH --approve-execution` is a separate,
-developer-only, same-trust command. It first requires inert validation, then
-requires the explicit flag before evaluating exact Definition source files and
-checking entrypoint callability. It is not runtime admission, Plugin execution
-Approval, isolation, or a security boundary; package activation continues to
-use the existing durable decision/evaluator path.
+`loushang-plugin conformance PATH --approve-execution` 是一个单独的，只开发者，相同的信任命令。它首先要求惰性校验，然后要求明确旗帜后才能评价准确的定义来源文件和检查入口的可调用性。这不是运行时准入，Plugin 执行审批，隔离，也不是安全边界；软件包激活继续使用现有的持久化 decision/evaluator 路径。
 
-## Skill Is One Catalog Resource
+## Skill 为 One 目录资源
 
-Every `SKILL.md` remains one `resource_item` with a directory locator.
-`actions.json` is a versioned sidecar inside that same Skill directory; it does
-not create a Plugin Instance, Capability, Tool registry, or second Resource
-identity.
+每个 `SKILL.md` 都保持一个 `resource_item`，并有一个目录定位器。`actions.json` 是同一 Skill 目录内装的附属文件版本；它不创建 Plugin 实例，能力，工具注册表或第二资源标识。
 
-List, enable/status, lazy load, and refresh remain projections over the single
-Resource Catalog. An exact `SkillCatalogSummary` carries Catalog generation,
-snapshot fingerprint, candidate fingerprint, source revision reference, and
-expected body digest. A lazy load returns a receipt for that same generation
-and digest, and model-visible content retains the summary plus receipt.
+List，enable/status，懒惰负载和刷新仍然是投影超越单资源目录。精确的 `SkillCatalogSummary` 搭载目录代次，快照指纹，候选项指纹，来源修订版本引用以及预期的正文摘要。懒惰的负载会为同样的代次和摘要返回一个回执，对模型可见的内容会保留摘要加回执。
 
-During Resource source generation, native and admitted-package sources capture
-the exact canonical action document and every digest-matching script. That
-capture fingerprint enters the Resource candidate discovery fingerprint. The
-effective `SkillCatalogConsumer` can then mint an opaque
-`CatalogManagedSkillAction` for each captured action. Its private selection
-binds generation, snapshot, candidate, Skill digest, action-document digest,
-source kind, source revision, declaration, and copied script bytes. Public
-constructors cannot mint either the selection or the action evidence. The Tool
-layer consumes only that opaque record; it cannot supply a declaration or
-source, import the private Catalog projection, list or enable a Skill, refresh
-the Catalog, or mint replacement Catalog facts.
-Each action additionally carries a Resource-owner identity and an
-identity-bound seal over that exact evidence object. Every verification checks
-the seal and a separate live Resource-owner registration against an
-authority-owned primitive snapshot of the exact Catalog generation, snapshot,
-candidate, source capture fingerprint, declaration, script bytes, and
-Skill-root identity. The graph-owned `PreparedResourceOwnerGeneration`
-atomically derives those facts, constructs the canonical consumer itself,
-prepares a single-use binding in the action authority's external owner registry,
-and consumes it for that exact projection before returning the consumer. Owner
-provenance begins only when an exact factory-recorded Resource generation is
-attached to an exact staging-factory `StagedResourceCompositionCandidate`.
-Construction and subclassing remain ordinary Python compatibility surfaces,
-but they do not mint authority: only the canonical staging functions record an
-exact candidate, and only the exact prepared-generation factory records an
-owner after deriving its binding fingerprint. The record also pins runtime id,
-Catalog generation, binding fingerprint, the exact unpublished shadow, and its
-snapshot, projection, source, runtime, binder, and lease facts. Sensitive owner
-operations revalidate those facts, so field copying, later scalar mutation,
-in-place action/capture mutation, or shadow replacement cannot turn a directly
-constructed or retargeted object into owner evidence. The original frozen
-action facts are carried into attachment enrollment and every later consumer
-construction must match them exactly. The structural owner Protocol remains a
-typing seam only and is never an admission check.
+在资源来源代次，原生和 Academy-软件包来源中捕捉到准确的规范动作文档和每个摘要的配对脚本。那个捕捉指纹进入资源候选项发现指纹。有效的 `SkillCatalogConsumer` 然后可以对每个俘获的动作薄荷一个不透明 `CatalogManagedSkillAction`。它的私有选择绑定了代次，快照，候选项，Skill 摘要，动作文件摘要，来源类型，来源修订版本，声明，并复制了脚本字节。公共构造器不能薄荷选择或动作证据两种。工具层只消耗不透明记录；它不能提供声明或来源，导入私有目录投影列表或允许 Skill，刷新的目录或薄荷替换目录事实。每个动作还额外携带一个资源负责方标识和一个标识绑定的封印，上面印有确切的证据对象。每一次核查都会检查封印和一个单独的实时资源负责方注册对决定权——拥有的原始快照的准确目录代次，快照，候选项，来源捕获指纹，声明，脚本字节和 Skill 根目录标识。关系图负责的 `PreparedResourceOwnerGeneration` 在解剖学上来源于这些事实，构筑规范使用方本身，在动作决定权的外部负责方注册表中准备单用途绑定，并在返回使用方之前为这个准确的投影消耗。负责方来源信息只有在精确的工厂记录的资源代次附着在准确的中转工厂 `StagedResourceCompositionCandidate` 时才开始。架构和子分类仍然是普通的 Python 兼容性接口，但是它们并不薄荷决定权：只有规范的装配功能记录是精确的候选项，只有准确的制备的代次工厂记录负责方在衍生出它的绑定指纹后。记录还将运行时 id，目录代次，绑定指纹，准确的未公布的影子以及它的快照，投影，来源，运行时，绑定器和租约事实钉上。敏感负责方操作重新验证了这些事实，因此场复制，后来的 scalar 变更，放置 action/capture 变更或者影子替换不能轮次直接构造或重新瞄准对象进入负责方证据。原冻结的动作事实被运入附着的招生，每后使用方的建造必须准确匹配。结构的负责方协议仅是类型化的扩展接口，从来不是准入的检查。
 
-The exact attachment is recorded by a product-neutral Harness authority ledger
-and produces an opaque, single-use receipt. This root ledger records only exact
-candidate / generation object identity and receipt custody; it knows no Resource
-Catalog snapshot, projection, status, action, or shadow field. Resource Catalog's
-private authority separately pins its owner scalars, original cleanup shadow,
-logical snapshot/projection/status copies, and immutable action facts. The
-Capability composition core does not import or mutate Skill-action authority.
-Resource Catalog generation, as the downstream owner of both concerns, consumes
-the neutral receipt and its private frozen action facts into an unpublished
-Skill-action `attachment_pending` enrollment; only successful
-completion commits it as the root-owned lifecycle, while an exception cancels
-the pending enrollment. The attachment transaction retains its separate,
-single-use rollback receipt until enrollment commits; only the controlled
-failure path may consume it to detach after cleanup succeeds. Cleanup remains cancellation
-atomic and retains the exact candidate-to-owner custody until disposal succeeds;
-retryable retirement debt therefore keeps a reachable cleanup handle instead
-of detaching it. Cleanup uses the factory-recorded original shadow even if a
-caller has attempted to retarget the owner. There is no owner registrar to
-claim during module import and no function that accepts an arbitrary owner as
-a new provenance root. The registries record owner provenance and
-graph-owned/retired lifecycle state; no mutable registration dictionary lives
-on the owner instance. No transferable grant, caller-provided snapshot, or
-caller-provided consumer crosses that construction boundary. A structural
-lookalike therefore cannot ask the authority to bootstrap a new owner
-registration, even if it copies every projection/source field from a genuine
-consumer. Direct consumer
-construction remains available only for read-only projections with no managed
-actions. The action authority does not import or callback the concrete Catalog
-consumer. It retains only the primitive snapshot, opaque identity/capability,
-and a semantically neutral liveness anchor; its snapshot is not a shallow
-reference into mutable consumer state. Copying fields, recomputing fingerprints, using
-`object.__new__`, self-signing a fresh seal, or copying another action's seal
-cannot create acceptable evidence, and there is no module-level action mint
-helper callable by an ordinary consumer. The unpublished shadow runner is
-discovery/validation substrate only and exposes no parallel action authority.
-The historical explicit eager-body compatibility path is not an action source
-and is not a peer path for package/native managed actions; its final unrelated
-adapter cleanup remains PLC9 work.
+准确的附着由一个产品无关 Harness 决定权台账记录，生成一个不透明，单用途回执。此根目录台账记录仅精确候选项 / 代次对象标识和回执保管；它不会知道资源目录快照，投影，状态，动作或者影子场。资源目录的私家决定权分别将它的负责方缩写，原清理影子，逻辑 snapshot/projection/status 拷贝和不可变动作事实。能力装配核心没有导入或变更 Skill 动作决定权。资源目录代次作为这两个关切的下游负责方，将中性回执及其私有冻结的动作事实消耗为未公布的 Skill 动作 `attachment_pending` 招生；仅作为根由目录负责的生命周期成功完成提交，而异常则取消待定入学。附着事务保留其单独的单用途回滚回执，直到招生提交；只有受控的失败路径在清理成功后才能消耗它来拆卸。清理仍为取消原子，在处置成功前保留候选项至负责方的准确保管权；因此，可重试的停用债务保留了可达的清理句柄，而不是解开。清理使用工厂记录的原始影子，即使一个调用方试图重新瞄准负责方。模块导入期间没有负责方注册员到声明，也没有接受任意负责方作为新来源信息根目录的功能。注册表记录负责方来源信息和关系图 owned/retired 生命周期状态号；没有可变的注册字典位于负责方实例上。不得将可转让授权项、提供快照或提供客户的可调用授权项跨越构建边界。因此，结构外观类似者不能向决定权到初始化请求新的负责方注册，即使它从真使用方复制每个 projection/source 字段。直接使用方的架构仅供只读投影使用，没有管理动作。动作决定权型没有导入型或回调型具体目录使用方。它只保留了原始的快照，不透明 identity/capability 以及精密中性活性锚；它的快照不是浅引用变成可变使用方状态。复制字段，重制指纹，使用 `object.__new__`，自签新封或者复制另一个动作的封，不能产生可以接受的证据，没有模块级动作薄荷辅助函数可调用对象的普通使用方。未公布的影子运行器仅为 discovery/validation 底座，不暴露平行动作决定权。历史明确渴望的正文兼容性路径不是动作来源，也不是 package/native 管理的动作的对等路径；其最后的不相关的适配器清理仍然是 PLC9 工作。
 
-The Capability layer applies the same split to staged Resource candidates. The
-neutral ledger records opaque exact identity, while a Capability-private ledger
-pins the exact candidate state, binding, binder, selected profile, binding
-context facts, implementation callbacks, binding lifecycle inputs, and
-canonical Resource profiles. Attachment, graph claim, refresh, and
-replacement revalidate those facts. A controlled final-profile selection updates
-the private record only after proving identical Resource mechanisms. Copies and
-mutated candidates therefore cannot launder a fresh authorized successor.
-Cleanup repairs and uses the original externally recorded state, binder, binding,
-registry, callbacks, and Resource shadow dependencies instead of trusting a
-caller-reachable facade after provenance has failed. The private custody also
-records whether binding cleanup has started, so a partial synchronous disposal
-keeps its failed-entry retry queue and never re-disposes entries that already
-succeeded. Candidate authority identities are minted and published only inline
-in the two canonical staging paths; their shared record builder freezes facts
-but cannot register an arbitrary caller-provided candidate. If post-bind sealing
-fails, the unpublished binding is disposed and all partial ledger entries are
-removed. If that disposal itself leaves retryable debt,
-`ResourceCandidateSealingCleanupError` retains the exact binder/binding pair and
-an idempotent `retry_cleanup()` handle until cleanup succeeds.
-Replacement is an external-ledger, single-use transaction keyed by an opaque
-token; copying its facade cannot replay commit or rollback after the original
-facade resolves it. Token claim is lock-serialized before state mutation, so
-copied facades cannot resolve the same transaction concurrently. Reservation
-rechecks the exact current owner generation under that same lock; a concurrent
-begin that captured a stale generation therefore cannot skip the generation
-installed by the winning transaction.
+能力层对舞台资源候选项采用相同的拆分法。中性台账记录不透明精确的标识，而一个能力私有的台账则将精确的候选项状态，绑定，绑定器，选中的配置，绑定上下文事实，实现回调，绑定生命周期输入以及规范资源配置。附着，关系图声明，刷新和替换重新验证这些事实。一个可控最终配置选择仅在证明资源机制完全相同后更新了私有记录。因此，候选项号的复制件和变更件不能对新的授权继承人进行洗钱。清理修复并使用外部原始记录的状态，绑定器，绑定，注册表，回调和资源影子依赖，而不是在来源信息失败后信任一个调用方可到达的外观接口。私有保管也记录是否已经开始绑定清理，因此部分同步处置会保持它的失败条目重试队列，并且永远不会重新处理已经成功的条目。候选项决定权标识只装在两个规范装配路径的内衬内；它们的共享记录构建器冻结事实，但不能注册任意的由调用方提供的候选项。如果封存后失败，未公布的绑定会被处置，所有部分台账条目被移除。如果处置本身留下了可重试的债务，则 `ResourceCandidateSealingCleanupError` 保留了确切的 binder/binding 对和一个幂等的 `retry_cleanup()` 句柄，直到清理成功。替换是外台账，由不透明令牌键的单用途事务；复制其外观接口在原外观接口解决后不能进行回放提交或回滚。令牌声明是状态变更前的锁序列化，因此复制的外观无法同时解决相同的事务。在同一锁下重新检查确切的负责方代次；并发开始于捕获的过期代次，因此不能跳过胜者事务安装的代次。
 
-## Managed Action Declaration And Execution
+## 受管 Action 声明与执行
 
-Action documents are canonical strict JSON with exact fields. Each action binds
-an id, contained script locator and SHA-256, runtime family (`python` or
-`posix`), fixed argv, cwd policy (`skill` or `workspace`), sorted non-secret
-environment literals, sorted declared effects, and `containment: required`.
-Environment values are an author-declared, non-secret precondition rather than
-a content-classification promise: validation cannot infer whether an arbitrary
-literal is a credential. Secret lookup, reference resolution, and credential
-injection are not PLC8 author SDK features.
+Action 文档为规范严格 JSON，带有精确的字段。每个动作绑定一个 id，包含脚本定位符和 SHA-256，运行时家族(`python` 或 `posix`)，固定的 argv，cwd 策略(`skill` 或 `workspace`)，排序的非敏感信息环境升，排序宣布的效果以及 `containment: required`。环境值是作者宣布的，非敏感信息的先决条件，而不是内容分类承诺：校验不能推断任意的字元是否为凭据。敏感信息查找，引用解析和凭据注入不是 PLC8 作者 SDK 功能。
 
-Native sources copy exact script bytes at Catalog capture. Package sources read
-them only through a live verified revision handle during source generation,
-then retain copied bytes plus the package content digest; Tool binding never
-reopens an author-selected path. Binding verifies the opaque Resource-owner
-record and fingerprints all action, Catalog, source, and content facts.
+原生来源在目录捕获时复制精确的脚本字节。软件包来源只在来源代次期间通过一个经实时验证的修订版本句柄读取它们，然后保留复制字节加上软件包内容摘要；工具绑定从未重新打开一个作者所选择的路径。绑定验证不透明资源负责方记录和指纹全部动作，目录，来源和内容事实。
 
-The Host chooses and fingerprints the exact runtime executable through the
-Process substrate's single bounded, no-follow, stat-before/after streaming
-digest primitive. Verification and immutable capture use that same primitive;
-no Tool-layer `read_bytes()` path can allocate the complete runtime. Before
-Approval, Process copies those revalidated bytes into a bounded anonymous Linux
-file, applies kernel write/grow/shrink seals, and retains its descriptor through
-spawn. The admitted Bubblewrap backend mounts that exact descriptor read-only
-over the approved executable path. The child therefore
-executes the digest-bound immutable image even if the original path changes
-after Approval or queues a replacement immediately before spawn. Hosts without
-an accepted immutable executable mechanism fail closed. Script bytes cross
-stdin (`python -` or `sh -s --`) so mutable script paths are never re-opened by
-the child. The immutable executable's exact logical path, digest, size, and
-owner-sealed descriptor identity enter the Process authorization fingerprint
-alongside cwd, environment, argv, effects, source facts, and binding digest.
-The Catalog action and Skill-root identity are revalidated after Approval at
-the final Process-owner start boundary. For `cwdPolicy: skill`, Process also
-retains an open directory descriptor and Bubblewrap mounts that exact directory
-read-only with `--ro-bind-fd` before `chdir`; a late path replacement therefore
-cannot redirect the child between validation and spawn.
+宿主通过进程基础层的单边，无跟随，STAT-before/after 流式输出摘要原始选择和指纹精确的运行时可执行文件。核查和不可变捕获使用同样的原始；无工具层 `read_bytes()` 路径能够分配完整的运行时。在审批之前，进程复制了那些重新验证过的字节变成一个有界限的匿名 Linux 文件，应用内核 write/grow/shrink 封印，并保留其描述符到创建子进程。获准的 Bubblerap 后端挂载准确的描述符只读超过批准的可执行文件路径。因此，子项执行摘要绑定的不可变图像，即使审批或队列之后的原路径变更是紧接创建子进程之前的替换。宿主没有被接受的不可变可执行文件机制失败时拒绝操作。脚本字节横跨 stdin(`python -` 或 `sh -s --`)，因此可变的脚本路径从未被子项重新打开。不可变可执行文件的精确逻辑路径，摘要，大小以及负责方封存的描述符标识与 cwd，环境，argv，效果，来源事实和绑定摘要一起进入进程授权指纹。目录动作和 Skill 根目录标识在进程负责方最终开局边界时在审批后重新验证。`cwdPolicy: skill`、进程也保留一个开口的目录描述符和 Bubblewrap 挂载，在 `chdir` 之前将目录只读与 `--ro-bind-fd` 精确；因此，路径后期替换不能将子项重定向到校验和创建子进程之间。
 
-Managed actions require both:
+管理的动作既要求：
 
-1. the exact Process-owner `ScopeBoundProcessLauncher` private managed-start
-   path configured for mandatory Approval; and
-2. a containment planner whose requirement is exactly `required`.
+1. 为强制审批配置的进程负责方 `ScopeBoundProcessLauncher` 私有管理启动路径准确；与
+2. 封装规划器，其要求正好是 `required`。
 
-Managed-start authority additionally requires an active required Sandbox
-binding whose selected backend was admitted by the Harness-owned backend
-registry and whose independent feature probe confirms both `--ro-bind-data`
-and `--ro-bind-fd`. Missing managed-bind features remove only managed-start
-authority; the backend remains available for ordinary Sandbox execution after
-its namespace probe succeeds. A public custom registry cannot self-declare
-managed-process trust.
-Each plan is sealed to its planner and checked before Process Host receives it;
-a structural object that merely reports `requirement = "required"` or returns
-a raw no-op plan cannot acquire managed authority. The Sandbox composition
-seam passes a private token and plan verifier into the Process Tool, which
-depends only on its neutral containment port and never imports a Sandbox
-concrete. Disabled, best-effort, and untrusted-custom Sandbox runtimes retain
-their ordinary process launcher, but it carries no managed-start capability.
+管理启动决定权还需要一个活动需要的 Sandbox 绑定其选定的后端被 Harness 拥有的后端注册表所接受，其独立功能探测器同时确认 `--ro-bind-data` 和 `--ro-bind-fd`。缺少管理- bind 功能只删除管理启动决定权；后端在它的命名空间探测器成功后仍然可供普通的 Sandbox 执行使用。公共定制注册表无法自行解密管理进程信任。每一计划被密封到其规划器，并在进程宿主收到前检查；仅报告 `requirement = "required"` 或返回原始 no- op 计划的结构对象不能获取管理的决定权。Sandbox 装配扩展接口通过一个私有的令牌和计划验证器进入进程工具，这只取决于它的中性封装端口，而从来没有导入的 Sandbox 具体。已禁用、最有效、无信任的 Sandbox 运行时保留其普通的进程启动器，但它没有管理启动能力。
 
-An ordinary allow or absent policy becomes an explicit Approval request; deny
-and ask remain deny and ask. Weak/best-effort containment fails before process
-start. The public four-field `ProcessLaunchRequest` remains unchanged; managed
-effects and authorization metadata live only in a private Process-tool
-envelope. Process Host, Approval, Policy, effects, execution profile, and
-Sandbox remain their existing exact owners.
+普通允许或不允许策略成为明确的审批请求；否认和要求，继续否认和要求。Weak/best - 在进程启动前有效封装失败。公共四战区 `ProcessLaunchRequest` 保持不变；授权元数据只位于一个私有的进程工具消息封装中。进程宿主，审批，策略，效果，执行配置和 Sandbox 仍然是他们现有的准确负责方。
 
-Stdin writing, stdout draining, streamed-stderr draining, and process waiting
-begin concurrently. Both output streams use ProcessHost-compatible 64 KiB
-reads through EOF. Each stream has a 1 MiB accumulated limit; overflow,
-cancellation, or any pipe failure cancels sibling tasks, terminates the child,
-and closes the owned process. This prevents a POSIX shell that emits early
-output while a near-limit script is still entering stdin from deadlocking the
-parent. Non-zero process exits are returned as action results, not confused
-with hosting failure.
+stdin 写法，stdout 排水，流水-stderr 排水，进程等待同时开始。输出流都使用 ProcessHost 兼容的 64 KiB 读取通过 EOF。每个流都有 1 MiB 累积限值；溢出，取消或任何管道失败取消同级模块任务，终止子项，并关闭拥有的进程。这可避免接近大小上限的脚本尚在写入 stdin 时，POSIX Shell 就开始输出内容，导致父进程死锁。非零进程导出作为动作结果返回，不与托管失败混淆。
 
-Native source capture uses the same bounded descriptor-relative no-follow
-reader as stable package validation. Every ancestor directory and the final
-regular file are opened relative to the trusted root descriptor; post-read
-identity, size, mtime, and ctime are rechecked. Replacing an ancestor with a
-symlink during capture cannot redirect action or script bytes outside the
-Resource root. The portable fallback repeats link/reparse and identity checks
-before and after the read.
+原生来源捕捉使用相同的定界描述符相对的不跟读取器作为稳定软件包校验。每个祖先目录和最后的正规文件都是相对于信任的根目录描述符打开的；后读标识，大小，mtime 和 ctime 会被重新检查。在捕捉时用同义链接取代祖先，不能将动作或脚本字节重定向到资源根目录之外。可移植回退在读取前后重复 link/reparse 和标识检查。
