@@ -1,23 +1,6 @@
 # Plugin Lifecycle PLC9A2 Product Routing Contract
 
-## Status
-
-- Contract version: PLC9A2.
-- Delivery status: implemented as PLC9A2.0 through PLC9A2.3; the
-  unified PLC9A2 gate is executable.
-- Scope: internal Product composition, recovery/epoch activation, and the
-  existing operations, Session, CLI, RPC, and startup Package entrypoints.
-- Public author SDK effect: none. Later PLC9 slices added a local Coding
-  management SDK and UI for bounded Desired State commands and exact Package
-  repair actions. General Package artifact management through those surfaces
-  and the remaining A2 repair policy are separate rollout gates.
-- Deletion effect: none. PLC9D remains the only future authority for physical
-  artifact GC and Plugin-private data deletion.
-
-PLC9A2 activates the PLC9B route only when a Product explicitly injects one
-activated composition. It does not make the composition a Harness singleton
-and does not give a transport a Package owner, ledger, Store, path, or live
-handle.
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/plugin/plugin-lifecycle-plc9a2-contract.md)
 
 ## First Principles
 
@@ -206,31 +189,3 @@ PLC9B transaction, ingress policy, epoch lease/admission request, and the
 transaction guard paired with its offline-cutover coordination authority.
 A2.3 makes that complete composition reachable and activated in production
 bootstrap; it does not synthesize those security inputs inside Harness.
-
-## Unified Acceptance Gate
-
-The PLC9A2 gate combines:
-
-- architecture tests for import direction, author-SDK exclusion, inventory,
-  typed entrypoint provenance, and absence of concrete materializer/settings
-  authority in Product activation;
-- route conformance for all five entrypoints with one durable operation;
-- negative tests proving activation-before-route, indeterminate fail-closed,
-  explicit-non-Plugin-only fallback, no path/secret projection, and no legacy
-  materializer/settings/delete effect for handled Plugin input;
-- CLI and RPC correlation/provenance tests; and
-- recovery, replay, desired-CAS, retention settlement, and epoch-admission
-  tests together with the existing PLC9B acceptance suite;
-- cross-epoch active-operation replay refusal and mutable transaction-owner
-  refusal; and
-- partial bulk crash/restart, owner-bound manifest receipts, unsafe-storage
-  refusal, and Product-owned update-check tests that prove correlation reaches
-  the real inventory while legacy materializer paths stay untouched; and
-- aggregate runtime factory tests proving create-once, activation-before-
-  bootstrap, exact Product/owner binding, Coding entrypoint propagation, and
-  omission-as-legacy rollback.
-
-The rollback switch is omission of the Product lifecycle binding. That keeps
-non-Plugin Package behavior intact but disables Plugin artifact activation; it
-does not restore a Plugin-bound peer publisher. Roll forward uses only durable
-PLC9B, handoff, retention, and epoch evidence.

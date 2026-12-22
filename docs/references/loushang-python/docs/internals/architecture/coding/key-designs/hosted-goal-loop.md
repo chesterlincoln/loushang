@@ -1,9 +1,6 @@
 # COD-KD-HG-001：托管 Goal 最小业务闭环
 
-- Authority: normative — accepted target；Design status: accepted — R2；Implementation status: implemented。
-- Owner: Coding；协同 AppService/AppHost/HarnessWork。#824 第二切片。
-- 方法：本地 archmethod master `0f9bd3ff51afabeaaf76cc38dff1ceb279b7d37e`，干净；采用 key-design/review 方法。
-- 本轮授权：用户要求完成交付收尾、专项设计及三视角评审、实现纵向闭环。用户于 2026-11-02 明确回复“接受R2”，随后要求推进第3项；本轮落实已接受方案。
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/coding/key-designs/hosted-goal-loop.md)
 
 ## 1. 问题、事实与范围
 
@@ -68,24 +65,3 @@ flowchart LR
 - 最终关闭：guard收敛→借用CodingGoal关闭controller/work/reader/journal→AppHost真实Session/lease关闭→断开记录图。任何步骤失败保留下一次close凭据。borrowed Goal不自行dispose Session。
 - 日志/记录确认不可用：保留查询/清理，停止后续推进；不重提原operation。Goal和Work持久记录虽存在，本切片不允许重开推进；冷读不等于恢复承诺。
 - 旧prompt、steer/follow-up和单turninterrupt在AppService入口及Product拒绝；不向模型注入控制文本。默认普通配置/Method配置不受影响。
-
-## 5. 固定试验与预算
-
-复用 `examples/coding/goal_calculator` 原要求/测试/Method/验证driver。初始失败→模型提出check/repair/verify行动→Method修复→独立验证完成。不得修改测试、Method或目标判据；只改calculator.py，原policy验证文件集合。
-
-托管额外限制：最多8次advance，8次逻辑模型调用；每次输出最多1024 tokens，provider单次尝试；推进业务期限120秒（从guard.run开始用单调时钟计时，包含初始化；到期设置停机latch并取消原推进task，然后脱离业务deadline完整join/settle，不能声称120秒内物理释放）。总8次调用在同一个原PlanningCallAllowance中作为可选owner总限额叠加；在首次await前消耗，planning+repair共计，失败或取消不返还，cleanup retry不重置。默认不启用额外限制；原Goal.limit=20、metadata.planning_limits和全局LIMITS不变。provider单次尝试与output上限在原stream准入前构造CallOptions，保留prepared committer/cancellation等原字段。达到上限暂停/失败并保持事实，不能自动增加预算。原profile更严的限制仍生效。这不是输入token或金额硬限。
-
-先跑确定性合成transport，实际AppHost/Session/Work/验证器全部真实，不使用付费模型；因此只证明托管集成，不重复宣称模型自主能力已新增验证。真实Kimi额外试验不在本次必须重跑范围。
-
-## 6. 验证与演进
-
-| 场景 | 可观察断言 |
-| --- | --- |
-| H1闭环 | 原Goal completed且validity current；有失败检查、模型计划、Method修复和成功独立验证；全部Work只有同一canonical Session |
-| H2去重 | 同submission重复返回原execution，不重复advance；其它submission在单Goal入口拒绝 |
-| H3权限寿命 | 失效scope/错误owner拒绝；detach后重连查询原任务；第二profile拒绝不损伤原owner |
-| H4预算/拒绝 | 无效计划、调用/advance耗尽、期限停止，不伪成功、不放宽工具 |
-| H5中断/清理 | 当前Work取消后无下一批；cleanup失败保留依赖，retry不增加模型调用；真正close释放图 |
-| H6兼容 | 原CodingGoal自有Session路径、Method切片与普通hosted执行聚焦回归 |
-
-三视角：职责与复用；运行与失败；数据/权限/兼容。R2技术阻断均已关闭，用户于2026-11-02接受R2并授权实施第3项。实施完成后进行三视角代码复核，不重复请求同一设计的接受。

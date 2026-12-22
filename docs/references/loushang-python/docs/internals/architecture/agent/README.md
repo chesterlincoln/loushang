@@ -1,32 +1,6 @@
 # Loushang Agent Runtime
 
-> Rust 版参考摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/agent/README.md)
-
-`loushang.agent` 是一个有状态的 agent runtime，负责：
-
-- 维护对话状态
-- 驱动模型流式响应
-- 执行工具调用
-- 派发生命周期事件
-- 支持 steering / follow-up 队列
-- 支持代理流适配
-
-## Quick Start
-
-```python
-from loushang.agent import Agent
-
-agent = Agent()
-
-def on_event(event, signal) -> None:
-    if event["type"] == "message_update":
-        delta = event["assistant_message_event"]
-        if delta["type"] == "text_delta":
-            print(delta["delta"], end="")
-
-agent.subscribe(on_event)
-await agent.prompt("Hello")
-```
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/agent/README.md)
 
 ## Core Objects
 
@@ -196,9 +170,3 @@ Use `stream_proxy()` when the model stream comes from a remote proxy instead of 
 - reconstructs standard assistant message events from proxy events
 - rebuilds partial assistant messages on the client side
 - maps proxy errors and aborts into standard assistant error events
-
-## Command execution target
-
-[ARD-022](../decisions/accepted/ARD-022-command-execution-lifetime.md) · [Delivery goal](../harness/command-execution-goal.md)
-
-Own batch pairing, wake-up and sampling order. Design accepted. See [implementation evidence and gaps](../harness/command-execution-progress.md).

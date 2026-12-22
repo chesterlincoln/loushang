@@ -1,5 +1,7 @@
 # Workspace And Terminal Platform Capabilities Boundary
 
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/workspace-platform-capabilities-boundary.md)
+
 ## Decision
 
 Repository metadata discovery and terminal clipboard access are shared

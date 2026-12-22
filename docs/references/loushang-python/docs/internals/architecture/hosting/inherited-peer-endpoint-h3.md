@@ -1,16 +1,6 @@
 # Hosting H3 Inherited Peer Endpoint
 
-## Status
-
-- ID: `HOST-H3`
-- Scope: `hosting`
-- Parent: `loushang`
-- Authority: normative — accepted H3 endpoint specification
-- Design status: accepted
-- Implementation status: implemented
-- Delivery status: platform-neutral and local POSIX evidence complete; native Windows evidence awaits the combined CI gate
-- Owner: Loushang Hosting architecture
-- Public contract version: `loushang.hosting/v1`
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/hosting/inherited-peer-endpoint-h3.md)
 
 ## Purpose And Boundary
 
@@ -136,34 +126,3 @@ creation failures map to `endpoint_unavailable`; target mismatch, invalid stream
 topology, reuse, or parent-copy transfer failure maps to
 `endpoint_transfer_failed`. Neither category asserts Worker health or protocol
 meaning.
-
-## Conformance Inventory
-
-| ID | Platform | Evidence |
-| --- | --- | --- |
-| `H3-OWNER-CAPACITY` | platform-neutral | pending plus live capacity, close fencing, and release after cleanup |
-| `H3-OWNER-BOUNDS` | platform-neutral | fixed read/write bounds and backend-result validation |
-| `H3-OWNER-CANCEL` | platform-neutral | cancellation after attachment, cancelled close waiters, and host-close cancellation reclaim the pair exactly once |
-| `H3-TRANSFER-ONCE` | platform-neutral | backend-bound claim, exactly-once transfer, retry-closeable failure path |
-| `H3-POSIX-PAIR` | POSIX | real socketpair byte round trip through child stdin/stdout |
-| `H3-POSIX-FD` | POSIX | host descriptor and unrelated ambient descriptors are absent in child |
-| `H3-WIN-PAIR` | Windows | two anonymous pipes with exact direction and peer-close behavior |
-| `H3-WIN-HANDLE` | Windows | endpoint handles appear only in the intended spawn allowlist and parent copies close after success |
-| `H3-WIN-CANCEL` | Windows | cancelled blocking operation remains owned and is unblocked during pair close; partial-acquisition handle debt is retained and retried |
-| `H3-SELECT` | all CI platforms | exact endpoint backend is selected; no weaker fallback exists |
-
-The deterministic owner and fake-Windows cases run everywhere. Real POSIX
-evidence runs on Linux and macOS. Real Windows endpoint/process round-trip and
-the non-skipped backend sentinel run on Windows CI. A local checkout proves
-only its current platform; the three-platform workflow is the authoritative
-combined report.
-
-## H4 Entry Boundary
-
-H4 composes this private endpoint owner with the H2 Process Lifetime Host.
-The orchestration order is process-capacity reservation, caller preparation,
-endpoint acquisition, final preparation verification, atomic process spawn and
-endpoint transfer, then aggregate publication. Failure or cancellation must
-publish neither resource and unwind process, endpoint, and preparation owners
-without skipping later cleanup. H4 adds no public raw endpoint factory or
-inheritance material.

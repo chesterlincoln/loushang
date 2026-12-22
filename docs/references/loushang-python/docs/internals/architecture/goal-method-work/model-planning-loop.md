@@ -1,44 +1,6 @@
 # GMW-KD-PLAN-01：模型自主规划闭环专项 R2.1
 
-- Authority: accepted — 已有 Goal 架构上的已接受增量。
-- Design status: accepted；Implementation status: in-progress。
-- 阶段交付：2026-10-27 用户接受先交付当前逐批规划切片，GP-03 后续用真实开发任务验证；详见[交付决定与证据](model-planning-implementation.md)。本专项完整验收仍未完成。
-- 用户接受：2026-10-26，在核心观点说明后用户明确“同意，请继续goal”，接受 R2.1 及配套 R1.1 场景范围并授权实施；不代表实现或真实验收已完成。
-- Owner：Loushang 协作架构；Coding 负责规划与领域适配，HarnessWork 保持通用控制与记录。
-- 需求：[G-GOAL-PLAN-01 / GP-01…10](../../plans/2026-10-26-goal-model-planning-loop.md)。
-- 源码基线：`f3ee31319`，承接已接受的[最小闭环](minimum-loop-architecture.md)及[子系统结构](../harnesswork/goal/README.md)。
-- 方法：本地干净 archmethod master `0f9bd3ff51afabeaaf76cc38dff1ceb279b7d37e`。
-- 变更裁剪：跨 Coding/HarnessWork 的执行和事实交接；本专项集中记录选项、机制、场景与验证，父级只链接候选增量，不改写已接受首版。
-
-## 1. 决策摘要与 Current
-
-候选选择是：**规划本身也作为一批原 Work；下一次 advance 再消费提案，受理一批实施工作。**
-模型在授权动作集合中选下一动作、目标范围及后续路线。系统只规定规划与实施的准入顺序，
-不按测试失败类型硬编码完整修复路线。完成判断继续归原领域验收。
-
-| 当前事实 | 可核查源码 | 对本专项的影响 |
-| --- | --- | --- |
-| 一次 advance 至多受理一个 Work；prepare 前后核 basis，intent 后再次确认 | `harnesswork/goal/controller.py:advance` | 不在 prepare 中偷偷执行模型；规划必须在受理之后发生 |
-| 所有 batch_intent 已计入 goal.limit；not_submitted 仍计数 | 同上及 `goal/records.py:replay` | 规划、实施和未知意图都占总额度，不能把规划重试藏在调用内部 |
-| 原策略按最近验证结果在修复/验证之间选择 | `coding/adapters/_goal_calculator.py:CalculatorPolicy.prepare` | 这是固定领域策略，不是 Current 自主规划 |
-| SessionTurnExecutor 复用 prompt、投影 runtime facts，并支持 abort/wait_for_idle | `harnesswork/integrations/session.py:SessionTurnExecutor` | 规划/修复均可复用执行与取消；before/after hook 没有 finally 恢复保证，不能只靠 after_turn 释放临时权限配置 |
-| GoalBatch.source 冻结 JSON，header 绑定 policy_id；未知 record kind 拒绝 | `goal/contracts.py:WorkCandidate`、`goal/records.py`、`coding/adapters/_goal_store.py` | 优先使用现有 source 与领域证据；不新增共享 Goal record kind |
-| 原 Work 终态/取消、Blob 报告和领域 reader 已存在 | `harnesswork/runtime.py`、`coding/adapters/_work_evidence.py` | 提案报告走同一证据通道；报告可读不等于可派发或可完成 |
-| Session 有提交事件、活动记录和原用量记录 | `harness/events/types.py`、`harness/transcript/session.py`、`model_usage_types.py` | 关联实际提交记录和调用身份；不能从 Work 完成或最后一条消息猜提案来源 |
-| Work JSONL 为 process-local，Goal 记录更耐久 | `harnesswork/event_log.py`、`coding/adapters/_goal_store.py` | 冷读缺 Work/提案时保守 unknown，不自动重新规划或重执行 |
-
-## 2. 比较与决定（候选）
-
-| 选择 | 收益 | 代价 / 结论 |
-| --- | --- | --- |
-| 在 NextWorkPolicy.prepare 内调用模型 | 表面上一次 advance 就能规划和实施 | 规划发生在 batch_intent 前，取消、用量归属和预算需要旁路；不采用 |
-| 规划与实施打包一个 Work | 推进调用少 | Work 已受理后才知道实施内容，模型结果到工具副作用间另需动态准入；首版不采用 |
-| 规划 Work → 下次受理实施 Work | 复用受理、取消、计数和持久意图；迟到提案可拒绝 | 增加一次显式推进，原 Work 数上升；首版采用 |
-| 新 Planner 服务/队列/日志 | 可独立调度 | 单本地场景无部署依据，会复制执行和状态管理；不采用 |
-
-保持 GoalController、记录组件和三个协作合同。新策略及执行适配属于 Coding Product；
-共享包不导入模型、Method、Coding 或文件路径。新增 policy_id 作为模式边界，原显式
-Method profile 的默认行为不变，不把旧 Goal 隐式升级为模型规划模式。
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/goal-method-work/model-planning-loop.md)
 
 ## 3. 系统环境与部署
 
@@ -286,52 +248,3 @@ revision/epoch 核验覆盖 prompt 返回后到 Work 终结/下次派发之间�
 计数从持久 Goal batch_intent 及可核验 Work/报告派生，无第二份计数日志；丢失事实时
 保守停止，不能当零次重新开始。断电耐久不超过原各存储承诺。查询区分“规划 Work
 完成”“候选可检查”“实施已受理”“Goal 完成”，不把它们合并成一个成功标记。
-
-## 9. 首个业务 profile 与真实验收
-
-候选先复用 calculator 两个逻辑目标与固定 23 项用例，提供可信有限动作：
-`inspect(target)` 获取当前源码/测试材料、`check(target)` 完整检查并标注关注目标、
-`repair` 采用原显式修复 Method、`verify_all` 执行原完整验收、`stop(reason)`
-请求停止。inspect/check 的 targets 只能是 subtraction/clamp；repair 的范围固定为整个
-calculator.py，不允许模型声称只授权修改其中一个函数。inspect/check 的结果也由原 Work 与 Blob
-记录，不能直接由模型描述替代。stop 提案经核验转 PolicyStop，不生成实施 Work。
-完整 Goal 只由 verify_all 的固定全部测试与原项目约束满足后完成，子集检查不替代它。
-
-初始规划只携带明确要求、可用动作和当前已知事实；模型可提出带假设的剩余路线，
-通过自己选的检查获得真实材料，再决定下一步读取、检查、整文件修复或完整验证。
-运行代码只能检查动作合法性与
-前提，不能替模型依据失败内容选择这些行动。
-
-实质修订判据：比较两份已留存的路线建议，扣除实际执行的共同前缀后，出现
-实际行动语义/读取范围/顺序的变化，并能引用其间新增的真实检查或执行事实解释；其中
-至少一个变化必须进入后续 admitted 行动并有实际执行结果，不能只比较未来建议。
-比较实际效果身份：所有 check(targets) 归一为 check_all；同输入的 check 与 verify_all
-仅报告角色不同也不能单独证明实质调整。不同 inspect 读取范围、读取与实际检查切换、
-或整文件修复在路线中的实际插入/顺序变化，才进一步核对新增事实和已执行证据。
-仅消耗原计划一步、换措辞、重复检查、改了尾部又撤销或更新状态不算 GP-03。验收记录保存原响应、
-规范化路线差异和支撑事实，独立复核，不只采用模型自己的 change_reason。
-若真实轨迹只一次修好、没有实质调整，只能证明执行成功，不能关闭 GP-03；此时
-补选有真实信息增量的小场景并在执行前固定验收条件，不篡改运行中测试或诱导错误补丁。
-
-动作前提、Method 映射、输入输出、原始材料与判据见[场景合同](model-planning-scenario.md)。
-实际 provider 配置和模型版本由实现前的真实运行清单固定，不把设计走查当模型执行。
-Skill 可作为用户指定的指导输入，无需为展示概念强行添加 Skill 选择机制。
-
-## 10. 验证、演进与待关闭项
-
-| 需求 | 计划验证 |
-| --- | --- |
-| GP-01/03/08 | 真实 SDK 模型规划→行动选择→新事实→实质修订→实际修改→固定验收通过；保存可冷读轨迹 |
-| GP-02/04 | 确定性无效 JSON、重复键、越界动作/路径、虚构引用、Method 被改、旧 revision/epoch 均无实施；原 Method profile 回归 |
-| GP-05/09 | 提案仅来自本规划 Work 已提交响应；多响应/插入输入/缺报告/错 authority 拒绝；普通 Session 与 Goal 冷读路径分别验证 |
-| GP-06 | 无效候选/模型失败/重复无进展达到固定次数即停；重开或 resume 不清零；规划均占原批次 |
-| GP-07 | 控制发生于等待、输出提交、最终准入的切点；迟到提案不派发；配置恢复失败 fence，取消未知不继续 |
-| GP-10 | 原接口/记录 schema 不变；新 profile 显式启用，旧 writer 拒绝不认识的 policy；静态边界和相关既有合同验证 |
-
-新模式使用不同 policy_id/version，私有候选和报告 version 明确校验；旧模式记录不改写。
-旧只读工具只能展示其能解释的原 Goal/Work 事实，不能宣称理解新规划证据或新领域验收。
-不扩 CI gate、平台或测试矩阵。没有运行本专项的测试或真实模型，以上均为计划验证。
-
-R1 的来源、调用上限、输入窗口和消费语义缺口已给出候选合同，最终固定修订的
-三视角关闭证据见[评审记录](model-planning-review.md)。尚待实施证明：真实模型能产生合格调整，委托器保持 prepared
-协议与取消，原事件/提交交接在故障切点符合规定；这些是计划验证，不冒称已执行。

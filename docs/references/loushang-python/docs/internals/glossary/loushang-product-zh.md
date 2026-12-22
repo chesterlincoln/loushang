@@ -1,5 +1,7 @@
 # Loushang Product 与 OEM 中文术语对照表
 
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/glossary/loushang-product-zh.md)
+
 本文档是 [Loushang Product And OEM Glossary](./loushang-product.md) 的中文
 对照表，用于团队讨论、架构评审和实现计划编写。英文术语及完整边界定义以
 `loushang-product.md` 为规范源。

@@ -1,7 +1,6 @@
 # Multi-Agent Run Handle Boundary
 
-> Status: **implemented**（已实现，与 `SubagentRunHandle` 代码一致）。本文定义
-> `loushang.harness.multiagent` 的子 agent 运行载体边界。
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/multiagent/run-handle-boundary.md)
 
 ## Scope
 

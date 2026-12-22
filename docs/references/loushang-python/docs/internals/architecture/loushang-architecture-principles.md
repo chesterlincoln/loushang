@@ -1,11 +1,6 @@
 # Loushang Architecture Principles
 
-## Status
-
-- Authority: normative cross-scope principles
-- Design status: accepted
-- Implementation status: not-applicable
-- Owner: Loushang architecture
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/loushang-architecture-principles.md)
 
 ## Scope
 
@@ -24,33 +19,6 @@
 - 某个模块的类图或目录结构
 - 某个 provider / UI / transport 的具体实现
 - 单次重构任务的实现步骤
-
----
-
-## Relationship To Other Docs
-
-本文档位于 `architecture-overview` 与各子系统设计文档之间。
-
-关系如下：
-
-- [Architecture Overview](./architecture-overview.md)
-  - 定义整体分层与子系统地图
-- [Loushang Architecture Governance Profile](governance-profile.md)
-  - 定义 Loushang 的 truth plane、递归 Architecture Scope 与治理规则
-- [Product And OEM Glossary](../glossary/loushang-product.md)
-  - 定义 Product、OEM、Capability、Package、Plugin 与 Extension 等跨层术语
-- [Capability Variation And Replacement Boundary](./harness/capability-variation-and-replacement-boundary.md)
-  - 定义 Runtime Capability Shape、贡献、拦截、替换与 overlay 语义
-- 本文
-  - 定义跨层通用的架构判断准则
-- 子系统文档
-  - 在各自边界内落实这些准则
-
-因此：
-
-- `overview` 回答“系统由哪些层构成”
-- 本文回答“设计这些层时优先坚持什么”
-- 子系统文档回答“这些准则如何落到具体结构上”
 
 ---
 
@@ -95,38 +63,6 @@
 - 更符合本文准则的一侧
 - 对未来模型与运行环境变化更稳的一侧
 - 对恢复、审计与验证更友好的一侧
-
----
-
-## Documentation And Difference Analysis
-
-`loushang` 的架构文档与实现文档应保持不同口径。
-
-优先约束如下：
-
-1. normative architecture 主要表达 should-be 的目标边界、结构约束与已接受设计。
-2. descriptive Current 文档必须链接代码、测试或 generated facts，不得冒充 Target。
-3. specification 精确定义长期 observable contract；plan 只表达本次迭代的临时步骤。
-4. 具体实现状态以代码、测试与 generated facts 为准，而不是以 Target 文档为准。
-
-在分析设计与实现关系时，统一使用：
-
-- `设计-实现差异`
-
-并进一步区分：
-
-- `缺失`：设计有，代码无
-- `偏离`：设计有，代码也有，但实现方式与设计不一致
-- `部分落地`：设计有，代码有，但只实现了部分边界或能力
-- `未建模实现`：代码有，设计无
-- `文档过时`：当前接受的设计已变化，但文档仍停留在旧口径
-- `漂移`：差异长期累积后，事实架构逐渐脱离目标架构
-
-判断顺序应为：
-
-1. 先确认当前接受的设计口径是什么
-2. 再确认代码与测试中的事实行为是什么
-3. 最后再判断差异类型
 
 ---
 

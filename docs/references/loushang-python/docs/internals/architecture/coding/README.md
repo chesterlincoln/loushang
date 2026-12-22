@@ -1,30 +1,19 @@
 # Loushang Coding Architecture
 
-> Rust 版参考摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/coding/README.md)
-
-## Status
-
-- Scope: `coding`
-- Parent: Loushang
-- Authority: normative — Product boundary with evidence-linked Current summary
-- Design status: accepted
-- Implementation status: implemented
-- Owner: Coding Product
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/coding/README.md)
 
 ## Accepted Resume Contract
 
 Coding owns historical intent, Product compatibility, current execution admission, and same-ID continuation. Binding and resource evidence use the original Transcript commit owner.
 
-The project owner accepted the cross-scope #696 boundaries on 2026-10-12:
+The cross-scope Resume contracts are defined in
 [ARD-004](../decisions/accepted/ARD-004-resume-history-and-current-authority.md),
 [ARD-005](../decisions/accepted/ARD-005-resume-continuation-commit.md), and
 [ARD-006](../decisions/accepted/ARD-006-hosted-resume-readiness-and-admission.md).
-The [Delta ledger](../current-target-gap-ledger.md) records remaining work;
-acceptance does not establish writable release or performance readiness.
+Acceptance does not establish writable release or performance readiness.
 
 ## Scope
 
-Implemented and offline-verified local SDK integration (same-Session slice):
 [Goal execution context and Work source recording](../goal-method-work/session-execution-recording.md).
 It reuses the existing Session, Work and Multiagent boundaries; its first slice
 only connects the local Coding Goal to shared recording and Transcript sources.
@@ -44,24 +33,6 @@ copy of reusable Harness mechanisms, the Agent loop, provider protocols, Work
 truth, or terminal primitives.
 
 ## Current
-
-The internal [package component migration](reports/package-component-migration.md)
-records the complete 187-file mapping, preserved import/pickle identities,
-compatibility costs and PR #913 delivery evidence. It reorganizes Coding
-internally; Harness extraction remains a separate decision after internal convergence.
-
-The [Plugin Manager component migration](reports/plugin-manager-component-migration.md)
-records the next fourteen-file batch, its state/lifecycle owner and current
-validation status. It was delivered through PR #914. The subsequent
-[root component convergence](reports/root-component-convergence.md) moves the
-remaining 97 root implementations into focused Coding components, with two
-management bindings assigned to transport-neutral owners. The root retains four
-Python entries (399 lines) and seven type declarations (137 lines). The report
-records complete local checks, compatibility retention and native-platform limits.
-
-The current console entrypoints resolve to Coding CLI/UI implementations; see
-the generated
-[Current Package Dependencies](../generated/current-package-dependencies.md).
 
 Screen-first native-terminal startup delegates loading input/render ownership
 to HarnessTUI on every platform. Coding prepares the Product on main and waits
@@ -97,14 +68,7 @@ mandatory UI dependencies.
 
 ## Target
 
-Accepted #824 first slice: [hosted Method execution and Work queries](key-designs/hosted-method-work.md).
-Accepted #824 second slice: [hosted Goal minimum loop](key-designs/hosted-goal-loop.md),
-with [three-view review](key-designs/hosted-goal-loop-review.md); the user accepted
-R2 on 2026-11-02. Implementation reuses the canonical Session and Goal/Work authorities.
-See the [Goal delivery evidence](../../plans/2026-11-02-hosted-goal-loop.md).
-The user accepted Method R2 after three-view review on 2026-11-01. That implementation
-connects one authorized application-local SDK entry to the original AppHost
-Session and HarnessWork execution; see the [delivery evidence](../../plans/2026-11-01-hosted-method-work.md).
+[Hosted Method execution and Work queries](key-designs/hosted-method-work.md) and the [hosted Goal loop](key-designs/hosted-goal-loop.md) use the authorized application-local SDK, the original AppHost Session and HarnessWork execution.
 
 Coding remains a thin but real Product, not an empty facade. It retains domain
 policy, Product resources and final composition while shared mechanisms move
@@ -117,36 +81,6 @@ owns the implemented Capability Planner/Binder/Runtime/Projector substrate;
 `coding.lsp.default` and `coding.arch.default` now share one Product Plugin
 composition and one Session graph. Arch remains independently mountable when
 LSP is disabled.
-
-## Hosted Repository Goal Slice
-
-The [hosted repository Goal design](key-designs/hosted-repository-goal.md) specifies
-reusing the existing bounded repository task, Method, verification and trusted
-review through the application-local hosted Goal entry. Its R2.1
-[three-view technical review](key-designs/hosted-repository-goal-review.md)
-closed its findings; the user accepted R2.1 on 2026-11-02. The local slice is implemented and
-[verified offline](key-designs/hosted-repository-goal-implementation.md): 35 new
-checks and 126 compatibility checks passed. The pre-existing G16 line-budget
-failure was closed after responsibility review; its architecture/scope regression
-passed 35 checks. Earlier broad runs remain partial. Calculator and local
-repository contracts remain effective.
-
-The accepted [hosted Goal budget and observation design](key-designs/hosted-goal-budget-observation.md)
-and [ARD-020](../decisions/accepted/ARD-020-hosted-goal-budget-and-observation.md)
-address effective model budgets and an optional lightweight progress view.
-The user accepted R1 on 2026-11-02. [Local implementation and validation](key-designs/hosted-goal-budget-observation-implementation.md)
-retain full query/wait and completion validation; no online trial is implied.
-
-## Direct Architecture Children
-
-| Child scope | Placement | Current | Target / gap |
-| --- | --- | --- | --- |
-| [Coding LSP](lsp/README.md) | Coding-owned Product Capability | active implementation slices and tests exist | complete the accepted/proposed lifecycle, passive diagnostics and traceability without moving protocol semantics to Harness |
-| [Coding Arch](arch/README.md) | Coding-owned Product Capability | deterministic import graph, cache, providers, CLI and tool pack exist | finish requirements/component/traceability governance and keep LSP consumption optional |
-
-These children are not top-level Loushang subsystems. Coding owns their
-placement, activation policy and sibling dependency graph; each child owns its
-black-box contract and internal component model.
 
 ## Parent-Child And Sibling Rules
 
@@ -201,63 +135,3 @@ This is a composition view, not a Python import graph.
    state.
 7. Final Product UI remains separate from terminal primitives and
    Product-neutral HarnessTUI interaction.
-
-## Architecture Documents
-
-Read in this order:
-
-1. this Product overview;
-2. [Coding System Context](loushang-coding-system-context.md);
-3. [Harness Mode/Host Boundary](../harness/mode-host-boundary.md) for command routing;
-4. [Harness Current Owner Map](../harness/current-owner-map.md) for shared
-   mechanism ownership;
-5. the relevant nested scope README;
-6. feature specifications, accepted ARDs and executable tests.
-
-### Tool failures and package operations
-
-The Agent loop records tool failures as `ToolResultMessage.is_error=True` for
-the model. Ordinary tool failures do not produce duplicate Session diagnostics.
-
-[Package and Plugin](../../glossary/loushang-product.md) remain distinct.
-Removing a materialized package and removing a registered Plugin source are
-separate CLI/RPC operations. [Harness resources](../harness/platform-resource-layout-boundary.md)
-own their shared mechanics. Coding selects Product defaults.
-
-## Low-Token Closeout Slice
-
-The [low-token Goal closeout design](key-designs/goal-low-token-closeout.md)
-was accepted by the user on 2026-11-01: a trusted host requests existing full verification without another
-model planning call, followed by the original independent review. The bounded
-validation target is zero new model calls and at most two Work executions.
-It does not reinterpret the prior paused run as completed.
-The [three-view design review](key-designs/goal-low-token-closeout-review.md)
-closed its design findings. The local implementation passed the repository Goal
-regression and a real frozen-candidate closeout: 21 contract and 318 regression
-checks, independent approval, then completed/current cold read, with zero new
-model calls and two Work executions. The prior paused Goal remains unchanged.
-
-## Current-To-Target Gaps
-
-The [repository Goal review-feedback design](key-designs/goal-review-feedback.md)
-is an accepted local SDK slice (user confirmation, 2026-10-28), with focused offline
-implementation checks passing. Coding interprets trusted
-review findings through existing Goal-linked Work and Blob evidence; it does not
-add a shared execution loop or establish generic repository Goal availability.
-
-- `coding.lsp` and `coding.arch` are production-mounted live Graph nodes when
-  their selected composition and mount policy enable them;
-- LSP has an initial evidence matrix, while external-mutation and broader
-  passive-delivery behavior remain partial and its architecture remains proposed;
-- Coding Arch has a checked-in Provider Plugin, typed Tool consumer, private
-  source-backed index and optional LSP semantic edge; another language
-  analyzer remains demand-gated;
-- several older Coding documents still require incremental classification as
-  superseded or historical;
-- Coding is still the only installed Product validating the shared substrate.
-
-## Command execution target
-
-[ARD-022](../decisions/accepted/ARD-022-command-execution-lifetime.md) · [Delivery goal](../harness/command-execution-goal.md)
-
-Select workspace and execution policy within existing admission. Design accepted. See [implementation evidence and gaps](../harness/command-execution-progress.md).

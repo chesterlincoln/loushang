@@ -1,13 +1,6 @@
 # Harness Workspace Path And Mutation Boundary
 
-## Status
-
-Status: accepted for `lane/harness`.
-
-This document defines product-neutral workspace path resolution, canonical path
-identity, optional user-input compatibility helpers, and per-path mutation
-coordination as `loushang.harness.workspace` responsibilities. Coding keeps its
-tool input syntax and default correction policy.
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/workspace-path-mutation-boundary.md)
 
 ## Path Engine Decision
 
@@ -81,16 +74,3 @@ This migration does not:
 - make Unicode or platform correction helpers mandatory;
 - move Pi-style aliases into harness or Coding;
 - change coding path resolution order, queue concurrency, or cleanup behavior.
-
-## Validation
-
-The migration must prove:
-
-- current-user expansion and caller-supplied `cwd` resolution;
-- configurable normalizer and variant-provider ordering;
-- stable absolute canonical identity and relative-path rejection;
-- direct Harness callers preserve configured path behavior;
-- same-path serialization, different-path concurrency, and failure cleanup;
-- direct Harness queue imports preserve function and registry identity;
-- write/edit monkeypatch behavior remains unchanged;
-- harness import boundaries and top-level export discipline still pass.

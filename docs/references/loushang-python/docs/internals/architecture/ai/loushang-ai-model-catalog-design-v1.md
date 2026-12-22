@@ -1,6 +1,6 @@
 # Loushang-AI Model Design Note
 
-本文档已从旧模型中间层方案收敛为当前实现说明。
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/ai/loushang-ai-model-catalog-design-v1.md)
 
 ## 当前结论
 
@@ -24,16 +24,6 @@
 - compat
 - defaults
 - pricing
-
-## 已废弃的旧方案
-
-以下概念不再是当前结构的一部分：
-
-- 旧模型中间层
-- 旧 loader 命名
-- capability resolver
-
-如果旧文档或旧代码里还出现这些名字，应视为待清理残留，而不是当前架构。
 
 ## 当前职责分工
 

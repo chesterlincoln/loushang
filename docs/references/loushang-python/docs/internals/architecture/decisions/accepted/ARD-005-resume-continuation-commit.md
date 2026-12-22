@@ -1,43 +1,6 @@
 # ARD-005: Commit Resume Binding With The First User Message
 
-## Status
-
-- ID: `ARD-005`
-- Scope: Loushang cross-scope Coding and Harness transcript/session owners
-- Parent: Loushang architecture
-- Authority: normative — accepted Resume continuation and commit boundary
-- Design status: accepted
-- Implementation status: partial — the original AgentEventRouter can merge
-  optional Product message metadata with resource evidence before one append.
-  The existing TranscriptCommitter can commit a prebuilt durable UserMessage
-  with a fixed record ID, reject conflicting identity or branch, and reconcile
-  a lost acknowledgement after an authoritative MemoryStore reload; a JSONL
-  partial tail leaves absence unproven. Coding has a bounded internal
-  RuntimeBinding v1 metadata codec and pure single-record builder. Selected
-  ancestry projection preserves an epoch through compaction, excludes bindings
-  copied from a source Session fork, and treats unknown later schema as
-  unavailable. Coding also has an internal bounded activation-attempt v1 record
-  builder and selected-path validator. The Transcript owner can commit a
-  fixed-ID extension fact and reconcile it after an authoritative reload; a
-  Coding test helper uses that path for the candidate intent. Selected-path
-  projection now marks an unbound intent pending or an unknown version
-  unavailable while keeping history viewable. Ordinary Coding bootstrap,
-  Product factory selection, model preparation, and message writes reject an
-  unresolved current-Session intent before preparing further runtime effects.
-  The original Transcript committer now exposes a read-only exact-record
-  lookup through the Product operation fence. It reloads the authority store
-  and compares frozen payload, complete metadata, and selected branch, with
-  committed, not_committed_verified, unknown, and conflict results. Complete
-  evidence and an unchanged target are required to prove absence; this is
-  not yet the full Hosted logical-ID/model-outcome flow. SessionManager now has
-  an internal initial-intent commit route that validates selected Session/leaf/
-  ancestry, detaches the canonical record, and closes the local Runtime gate
-  before awaiting the original commit owner. Failure, lost acknowledgement and
-  cancellation keep the gate closed. This route requires live owner admission
-  and is not yet called by ordinary Product bootstrap. Current activation admission,
-  complete recovery, and runtime wiring are not implemented
-- Owner: Loushang architecture, Coding continuity, and Harness transcript
-- Tracking: [Issue #696](https://github.com/zhnt/loushang/issues/696)
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/decisions/accepted/ARD-005-resume-continuation-commit.md)
 
 ## Decision Question And Drivers
 
@@ -45,7 +8,7 @@ How can a resumed Session record the environment used for its first new user
 input without allowing a crash, lost acknowledgement, retry, or old reader to
 create an unbound or duplicate input?
 
-The [R2.1 design](../../../plans/2026-10-12-resume-compatibility-and-activation-design.md)
+The Resume contract
 requires the first writable current path to preserve `agent.message` and
 `UserMessage`, co-commit RuntimeBinding and resource evidence metadata, and
 reconcile an unknown result using durable facts. RES-NFR-03 requires at most
@@ -59,14 +22,6 @@ uses the record ID as the Store operation ID and can report unknown commit
 outcomes. Its batch fallback commits records one by one. These facts establish
 useful owners but do not prove atomic visibility of a new multi-record
 transaction or durable retry across every backend.
-
-## Options And Comparison
-
-| Option | Fit against drivers | Costs and risks |
-| --- | --- | --- |
-| Append a Binding record before or after the normal message | Separates schemas | A crash can expose only one fact, and the normal message path can append a second input. |
-| Add a new message envelope or rely on batch append | Could package more fields | Old readers may lose message semantics; per-record fallback does not supply group atomicity. |
-| Keep the existing message kind and co-commit bounded metadata | Preserves the ordinary message path and one-record visibility | Requires stable identity, metadata merge, partial-tail and old-version tests, plus a separate effect settlement protocol. |
 
 ## Decision And Exact Scope
 
@@ -185,39 +140,6 @@ Recovered FAILED uses, lost journals and retirement debts are not completion
 proof. Durable external effect settlement, cross-attempt recovery correlation
 and the default coordinator remain required.
 
-### Candidate v1 attempt contract for owner review
-
-The proposed `coding.activation-attempt/v1` intent uses one `extension.data`
-record. Its fixed record ID equals `attemptId`; its parent is the selected
-`originalLeafId`. The exact, bounded data object contains `version: 1`,
-`attemptId`, `requestId`, `sessionId`, `originalLeafId`, `ancestryDigest`,
-`planFingerprint`, `epochFingerprint`, `subjectDigest`, and sorted redacted
-`effectClasses`. The proposed byte ceiling is 4096 bytes. An unknown version
-is inert for historical reading and unavailable for writable continuation.
-
-`requestId` is the stable logical input ID. Before the first input is staged,
-the continuation owner checks the intent against the selected ancestry and
-current Session. The Binding on the single user record must then match the
-intent's attempt, request, Plan, epoch, subject, original leaf, and ancestry.
-Its actual record parent is the intent record ID. The record contains no
-approval grant, mutable lease, resource secret, or assertion that effects
-settled. The Transcript owner has a fixed-ID extension commit and same-record
-reload reconciliation path. Coding still lacks the admitted activation owner
-that would call it and correlate it with effect settlement.
-
-The selected-path read projection reports an unbound current-Session intent as
-pending. A matching first UserMessage clears that pending input fact only when
-its Binding and parent record agree with the intent. Unknown attempt versions
-or malformed known facts keep historical viewing available but make the pure
-Plan unavailable. Clearing the pending input fact does not settle plugin,
-Worker, Tool, or model effects.
-
-The minimum writer protocol capability is `coding.resume-continuation/v1`.
-Its first shipping build remains a release deliverable. A build advertising
-this capability must implement this schema, unknown-version behavior, record
-identity, commit owner, recovery states, and continuation gate together.
-Historical reader/export support does not imply this writer capability.
-
 ## Version And Rollback Boundary
 
 The first release must identify a concrete minimum writer build or protocol
@@ -247,30 +169,3 @@ may ignore it; therefore this proposal does not claim safe downgrade writing.
 The product must document unsupported rollback write recovery unless a tested
 old-binary-readable fence is separately accepted. A reader/export claim is
 not a writer claim.
-
-## Consequences, Validation, And Acceptance
-
-Coding owns the Binding schema and continuation decision. The existing
-Harness transcript message owner owns record creation, commit outcome, Blob
-reference safety, selected ancestry, and export. Effect owners retain their
-own durable effect/settlement journals. AppService consumes only a narrow
-stable-ID lookup and admission result; it does not become a transcript writer.
-
-Required evidence includes deterministic failure injection at intent,
-effect, Blob, commit, publish, and model-start boundaries; JSONL partial-tail
-and fsync/ack loss; fixed-ID restart reconciliation; two Writers; selected
-ancestry and compaction; fork origin; old reader/export; and explicit old
-writer behavior. The [R2.1 review](../../../plans/2026-10-12-resume-compatibility-and-activation-review.md)
-identifies message/Blob/restart proof as open investigation. No implementation
-or version compatibility is claimed yet.
-
-On 2026-10-12, the project owner explicitly accepted ARD-004, ARD-005, and
-ARD-006 in the #696 implementation session with “接受，继续”. This records
-the common-parent acceptance for Coding and Harness transcript of the bounded
-v1 schema, original Transcript commit owner, fixed-ID recovery states, and
-`coding.resume-continuation/v1` minimum writer capability specified here.
-The independent R2.1 review remains supporting evidence.
-
-Implementation may proceed under this contract. Release still requires the
-fault, reader/export, old-writer, and N/N+1 evidence listed above and a concrete
-first shipping build; acceptance does not assert that those gates have passed.

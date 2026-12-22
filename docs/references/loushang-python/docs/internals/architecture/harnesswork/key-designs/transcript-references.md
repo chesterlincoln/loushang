@@ -1,9 +1,6 @@
 # HW-KD-004：Work → Transcript 稳定引用与重开读取
 
-- Authority: accepted；Design status: accepted；Implementation status: implemented (incremental reference slice)。
-- Revision: R2.2，2026-10-29。Owner：HarnessWork 集成；参与：Harness Transcript、Coding/Product。共同父级：Loushang architecture。
-- 已接受边界：ARD-019 / HW-KD-003 R3.1；第一切片 ea4a4ad56 及 RF-01 收尾修复。方法：本地干净 archmethod master 0f9bd3ff51afabeaaf76cc38dff1ceb279b7d37e。
-- 用户授权：先收尾第一切片，再实现 Transcript 引用闭环。本文细化该已接受范围，不改变 Goal/Work/Method 归属。已由三视角独立评审关闭，实施 agent 按该授权记录接受；若需越出原边界再提交用户。
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harnesswork/key-designs/transcript-references.md)
 
 ## 1. 结果与范围
 
@@ -12,15 +9,6 @@
 本切片先增量记录引用，保留全部旧正文、流式事实、query/subscribe；不替换/裁剪任何已发布内容。因此沿用 recording v1 published_facts，不暗改 v1 默认。新增来源事实是共享 Session 集成自己的版本化事实，底座不识别领域 kind 全集。消除正文重复是后续迁移，不以本切片声称写放大已经解决。
 
 不做：跨用户/机器共享、自动新建 Session、绕过 admission、跨库事务、全局引用计数/GC、自动重新执行、完整模型用量归属、附件字节验证器、AppHost、默认 Channel/TUI 切换、缓存或新持久索引。
-
-## 2. Current 事实
-
-- AgentEventRouter.handle 在 message_end 时 await append_message 后把 source_record_id 交给 dispatch；RuntimeEvent 已有 session_id/source_record_id。运行 event_id 是诊断身份，不能作为记录 ID。
-- SessionTurnExecutor 在原 prompt 执行范围订阅运行事件，finally 退订。SessionWorkRuntime 拥有单 Session 的 Work 并发闸门；通用 bridge 在 HarnessWork。
-- 现有桥接保存 ContentDelta / TaskCompleted / AgentInvocationCompleted 等内联正文；没有稳定 Transcript 来源合同。
-- TranscriptStoreAdmission.inspect 只检查已知库，不初始化；返回物理 binding，持有 owner 后可 check/close。原写入 owner 在短 admission 后释放锁，Session 生命周期继续持有自身 writer lease。
-- Transcript 现有 RootedFileIO 支持已持有根 fd 下的稳定只读；ConversationJsonlRecordCodec、AgentTranscriptProfile、ConversationRepository 已提供解码与严格父链验证。来源读取必须使用这些原机制，不从 Work 正文重建 Transcript。
-- 原只读 decoder 可跳过未完成尾部；因此调用方仍须核实所有引用目标及其祖先存在，不能把可读前缀当作完整交付。
 
 ## 3. 组件与系统环境
 
@@ -146,32 +134,3 @@ sequenceDiagram
 这同时收敛原共享 executor 的 follow-up 缺口：即使未启用来源，取消后也不得再启动后续 prompt；不改变 kernel 的取消结果优先级。原取消超时仍可结束等待或取消任务，但不构成提前释放尚未 settled 的 native 资源的许可。需要分别注入 prompt 中、两 prompt 间、读取中、读取后发布前以及清理失败的取消；明确覆盖 executor 已就绪但 cancellation driver 尚未运行的窗口和受理后立即取消。
 
 不添加固定 30 秒等待或新队列。原 prompt/取消策略仍有效；来源读取一次失败即返回本次错误。若需要可取消后台读取、跨进程恢复或重试策略，另据真实场景比较，不在此补造承诺。
-
-## 7. 兼容与验证
-
-旧调用无新来源字段/事实；启用引用的调用仍保留全部原事实，所以旧 reader 可继续投影，但不能声称理解来源保证。引用 codec 严格拒绝 bool 版本/未知字段/未知版本；补充合同未知版本按对应请求失败，生命周期读不变。未来正文裁剪另定 capture/版本和消费者迁移。
-
-验证：
-1. 真实 Coding SDK Session（离线受控模型流）提交消息→标准桥接→Work JSONL→关闭→新进程只读同一引用；不是只拼装 JSON 的 mock。
-2. 两步骤、末步两次 prompt，删除最后整组仍保留 completed 时报告缺项；重复/未知组拒绝、失败/取消剩余组未交付。同 Session 多批 Work、一次多个引用只读一份来源；固定旧分支在新 head 追加后仍可读取；同源引用不重复计证据。
-3. 错库、复制/替换库、错会话、运行 event_id 冒充记录 ID、缺祖先/摘要不符/未知版本/部分尾部/权限失败分别拒绝。
-4. 来源取消、引用 append 写前/写后异常、部分引用与缺失 handoff；不产生终态后发布，原取消测试不回退。
-5. 留存截止前缺失、到期、配置缩短旧期限、提前清理不受支持；API 不提供对受保护来源的普通删除动作。
-6. Reader 不创建 Session、锁文件或 admission；与原 writer 并存读取，第二 writer 原拒绝行为保持；清理失败可重试且依赖保留。
-7. 文本消费闭环完成；附件只验证引用归属边界，完整附件验收仍使用原 Blob 能力。
-8. 固定基线 reader 冷读 legacy→来源v1→回退混合历史，比较全部事件及Run/Plan/取消投影；未知来源版本拒绝对应解析。固定摘要测试向量覆盖未知envelope/payload、CRLF/空白及拒绝 bare-CR、共享祖先、部分尾部，算法不依赖当前codec规范化。
-
-未声称性能已达标：记录同源读取次数、读取字节、不同祖先的遍历及哈希次数，冷热成本分别列出；无吞吐门槛、无新增 PR gate。实现后同步 KD-003 gap ledger，只关闭已验证的引用切片，不宣称流式裁剪/完整审计全部完成。
-
-
-R2 修订关闭方向：逐prompt预期集合（OW2-01/DR-01/TRF-02）；明确取消协作（TRF-01）；原字节摘要算法（DR-02）；同库相同字节替换允许（DR-03）；reader返回边界（OW2-02）；新增来源事实兼容与遍历成本（DR-04）。以上为 R2 历史修订方向；R2.1 已经原三位 reviewer 固定版本复核关闭，实施时的 R2.2 协同变更与代码亦已三视角复核，见 §8 和交付记录。
-
-R2.1：TRF-01 的阶段检查同步读取原取消受理状态，关闭 driver 调度窗口；补充 LF/CRLF 来源格式范围，bare-CR 明确拒绝。
-
-## 8. 接受记录
-
-2026-10-29，实施 agent 按用户“先收尾第一切片，再实现 Transcript 引用闭环”的授权接受本专项范围。三名独立 xhigh reviewer（职责与复用、运行与失败、数据与兼容）复核固定 R2.1 SHA-256 `cba9b3a644f3a4b9c3733a111ce098bdc6887282280d92c3d989f148b808c2b7`，所有设计阻断关闭。此为 agent 内部接受，不冒称用户逐项评审；实现验证仍待完成。
-
-R2.2 实施协同：真实 SDK 证实原 Session 延迟首消息创建 JSONL，绑定改为独立 TranscriptSourceIdentity（原库身份＋预期会话），记录验证仍只发生于实际 read；取消协作按 run_id 隔离以兼容公共 executor 复用。原三视角实施复核包含此调整。
-
-实现、独立评审关闭及可复现命令见 [Transcript 引用切片交付记录](../../../plans/2026-10-29-work-transcript-references.md)。

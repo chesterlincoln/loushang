@@ -1,10 +1,6 @@
 # GMW-KD-SESSION-01：Goal 执行上下文与 Work 来源记录接入
 
-- Authority: normative；Design status: accepted；Implementation status: implemented — same-Session slice。
-- Revision: R2.1，2026-10-30。Owner：Coding 装配；共同父级：Loushang architecture；协作方：HarnessWork Session 集成、Harness Session/Transcript/Multiagent。
-- 源码基线：`2d6ed6d64`；方法：本地干净 archmethod master `0f9bd3ff51afabeaaf76cc38dff1ceb279b7d37e`。
-- 用户已同意三种执行需求、区分执行者与上下文、优先复用原 Session，再扩展子 agent；明确要求尽可能复用已有能力。本稿已按[本包评审约定](README.md#用户评审检查点)完成用户接受，范围仅限 §7 记载的同 Session 第一切片。
-- 继承 [Goal 最小闭环](minimum-loop-architecture.md)、[Goal 组件边界](../harnesswork/goal/README.md)、[HW-KD-003](../harnesswork/key-designs/fact-retention-replay.md)、[HW-KD-004](../harnesswork/key-designs/transcript-references.md) 及 [Multiagent 边界](../harness/multiagent/README.md)。不改变这些组件的状态权威。
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/goal-method-work/session-execution-recording.md)
 
 ## 1. 结果与范围
 
@@ -13,25 +9,6 @@
 三种需求不是三套 Goal 引擎，也不要求先建设通用执行模式注册表。先交付同一执行者、同一 Session；新鲜上下文和继承上下文的子 agent 依靠已有 Multiagent 能力，后续单独验证 Goal 接入及持久证据边界。本轮不启用 CodingGoal 的 multiagent，不改变“模型规划仅新建 Session、不得自动续跑”的现有限定。
 
 本轮不裁剪 Work 正文，不迁移 TUI/AppHost 默认入口，不改完整审计、GC、跨用户共享和在线模型预算；不把计算器 profile 扩成任意仓库任务适配器。真实仓库适配后续使用同一共享接缝，不复制本稿的记录实现。
-
-## 2. Current：复用依据与真实缺口
-
-源码事实均指向上面的固定基线；静态核查不等于已执行集成验证。
-
-| 能力 | 已有事实与证据 | 本轮处理 |
-| --- | --- | --- |
-| Goal 控制与批次关联 | [controller.py](../../../../src/loushang/harnesswork/goal/controller.py)：先冻结意图，再经原 Work accept/wait/cancel；GoalHeader 绑定 Session | 保留；不另建调度器、队列或 operation→run 表 |
-| Coding Goal 装配 | [goal.py](../../../../src/loushang/coding/adapters/goal.py)：自有 SDK Session，禁用 multiagent，直接创建 WorkRuntime，未启用 recording v1 | 启用原记录机制；来源装配由 Product 持有 |
-| 共享记录确认 | [recording.py](../../../../src/loushang/harnesswork/recording.py)：ACK/loaded、legacy、未知合同及不可确认状态 | 直接复用；不以旧 get_run 充当日志确认 |
-| Session 消息交接 | [session.py](../../../../src/loushang/harnesswork/integrations/session.py)：SessionTurnExecutor 已实现逐 prompt 收集、读取、引用、交接完成及取消；SessionWorkRuntime.accept_operation 私有代码负责合同冻结 | 执行逻辑不复制；将受理前准备提取为同模块的窄共享函数，以适配直接 WorkRuntime 调用方 |
-| 来源读取与投影 | [transcript.py](../../../../src/loushang/harnesswork/integrations/transcript.py)、[source_reader.py](../../../../src/loushang/harness/transcript/source_reader.py)：原库授权、期限、固定记录/父链与批量读取 | 保留格式和 reader，Coding 不另写 codec、摘要、引用索引 |
-| Method 修复 | [_goal_calculator.py](../../../../src/loushang/coding/adapters/_goal_calculator.py)：准备原 Method 后创建 SessionTurnExecutor | 在包装 executor 之前绑定来源，不绕过 Method 与工具策略 |
-| 模型规划 | [_goal_planning.py](../../../../src/loushang/coding/adapters/_goal_planning.py)、[HarnessWork planning](../../../../src/loushang/harnesswork/integrations/planning.py)：标准 executor 外包 ScopedSessionWork / PlanningWork；规划报告另含响应及模型输入证明 | 给内部标准 executor 绑定来源；保留外层报告和权限恢复职责。普通消息引用不能代替模型输入证明 |
-| 确定性检查与验证 | InspectionWork、[CodingVerificationExecutor](../../../../src/loushang/coding/adapters/_verification_work.py)：静态检查或 execute_bash，已有 WorkEvidenceReported / Blob | 无模型 prompt 时不伪造 Transcript 消息交接；使用原证据合同 |
-| 新鲜 / 继承上下文 | [context.py](../../../../src/loushang/harness/multiagent/context.py)：ForkTier none/all/last、TranscriptWatermark、过滤和模型继承约束 | 直接作为后续子执行的上下文机制，不新建 Goal fork |
-| 子执行创建、权限及清理 | [coding/multiagent.py](../../../../src/loushang/coding/session/multiagent.py)：CodingSubagentFactory 创建独立 runtime/session、委派权限、workspace lease、驱动与关闭；目前 persist=False | 复用控制树与生命周期；不声称已经具有可重开的子 Transcript 或独立子 Work |
-
-**关键缺口不是执行机制不足，而是装配接缝不通。** `SessionWorkRuntime.accept_operation` 能冻结来源合同，但 CodingGoal 为支持验证、规划包装和原 Goal 意图顺序直接用 WorkRuntime。把它改成第二个 SessionWorkRuntime 或在 Goal 中复制交接算法，都会产生多余权威或重复逻辑。
 
 ## 3. 三种需求及正交边界
 
@@ -142,30 +119,3 @@ sequenceDiagram
   W-->>G: 原执行结果
   Note over P,S: 关闭所有执行 owner 后，新进程按原授权只读；不重发 prompt
 ```
-
-## 6. 取舍、风险与验收
-
-选择提取现有准备逻辑，而非改造 GoalController 为 Session 调度器，也不新增用于所有执行者的通用桥。代价是 Product 仍需在其标准 executor 装配点调用函数，并负责原有包装与资源寿命；收益是普通 Work 和 Goal 使用同一组冻结与验证规则。
-
-高优先风险是包装前后的执行一致性、来源交接取消时的资源寿命和历史未声明合同。多 agent 持久记录、跨工作区产物合并和跨进程自动执行不在本轮承诺内，因此本轮不修改其状态机或部署方式。需求变为独立子 Work / 持久子历史时必须重新评审，不能只切换 persist 参数。
-
-| 验收 ID | 场景与断言 | 复用位置 / 验证方式 |
-| --- | --- | --- |
-| GS-01 | 同一真实 SDK Session，多批规划/Method/验证 Work；不同 operation/run、相同会话，记录确认可读 | 现有 Coding Goal 与 Work 测试；真实离线 SDK 纵向场景 |
-| GS-02 | 普通 SessionWorkRuntime 与直接 WorkRuntime 使用同一准备规则；错 Session、保留键和缺步骤受理前拒绝 | 现有 HarnessWork Session 集成测试 |
-| GS-03 | 规划使用单元素 turns 保持 planning step 和 `0:0` 交接；Method 包装保留权限、取消、回复证明及全部预期组；原验证不生成伪消息 | 现有 Goal planning/Method/verification 回归，不改变允许工具 |
-| GS-04 | 写入成功后追加失败、取消发生于交接、部分引用、少最后一组：不得返回完整；关闭重试保留依赖。分别覆盖准备时、准备后intent前、intent追加期间、确认后/下一prompt前和prompt内到期 | 原注入故障与取消测试加装配回归；按§5.1分别断言 PolicyStop、candidate_outdated、not_submitted、已受理failed及未重复执行；无来源静态/验证工作不被期限拦截 |
-| GS-05 | 停 writer 后，新进程通过原授权读取全部有合同批次；错库/缺失/损坏/过期拒绝且没有模型或工具执行 | 原共享 reader 与 SDK 进程测试；不新增独立 decoder |
-| GS-06 | legacy / 无绑定 / 绑定 v1 混合历史；新 Work 不修改旧合同或 Goal 业务完成记录；旧读者仍可读原事实 | 已有兼容 probe 与定向 Goal 检查 |
-| GS-07 | 无 prompt 的验证保持原证据；来源可读与目标 current 独立，代码变化仍使业务验收过期 | 原 Goal 当前性/证据回归 |
-| GS-08 | 首版不启用 child；设计明确 none/all/last、临时子 Session、权限和 workspace 的复用边界 | 源码及三视角设计评审；不宣称已完成 Goal 子执行集成 |
-| GS-09 | 冷读成功/失败/取消后 aclose 失败，调用方仍持有同一 reader 可重试；原读取异常不丢失、依赖不先释放 | 原 reader 清理故障注入与 Product 装配检查 |
-| GS-10 | repair 中 prompt 内消费输入、handoff 中新输入、残留 pending input；不生成额外虚构交接组，不宣称动态输入完整审计 | 原 steer/follow 与 Goal 受控输入回归，加来源观察断言 |
-
-设计阶段只进行了静态取证。用户接受后的同 Session 第一切片已实现并验证上述边界；运行计数、真实 SDK 与新进程证据、使用方式见[交付记录](../../plans/2026-10-30-goal-session-recording.md)。验证使用已有离线传输接缝，未放宽模型规划 profile，未调用在线模型或新增 PR gate；两种子 agent 执行仍为后续范围。
-
-## 7. 评审与接受
-
-三视角独立核查：职责与复用、运行与失败、数据与兼容；包含 Coding、HarnessWork、Harness 协作及共同父级视角。R1 的期限判定、冷读 owner 交付及规划 step/turn 装配问题已在 R2 明确机制；R2.1 进一步明确仅有来源合同的候选检查期限，并补全到期结果断言。固定修订的评审结果见[评审记录](session-execution-recording-review.md)。
-
-2026-10-30 用户在收到固定 R2.1、系统环境图、接口边界和三视角结论后回复“同意，请继续”，接受并授权实施本稿同 Session 第一切片。接受不扩大为子 agent Goal 接入、持久子会话或其它入口默认迁移；实现与实际验证另行记录。

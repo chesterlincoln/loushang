@@ -1,11 +1,6 @@
 # Session RPC Operation Boundary
 
-## Status
-
-Status: implemented on `main`. The Coding RPC implementation and its former
-`coding.mode` compatibility package are removed. Harness Host owns the Product
-command wire, Harness Session owns standard session-operation semantics, and
-Coding supplies Product runtime and projection bindings.
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/session-rpc-operation-boundary.md)
 
 ## Current Ownership
 
@@ -111,13 +106,3 @@ This boundary does not:
   into the RPC host;
 - introduce AppService, a daemon, replay, or a second event bus; or
 - extract a public protocol merely because the command table is large.
-
-## Verification
-
-- `harness.host.rpc.testing` provides structured, staged, and raw-line playback.
-- Golden and concurrent Product tests preserve acknowledgement, abort,
-  replacement/rebinding, package, Bash, extension UI, and projection behavior.
-- The RPC package passes its focused type check.
-- Architecture tests enforce that Harness imports neither Channel nor Work,
-  Work does not import Channel, the retired Coding mode sources remain absent,
-  and Product RPC framing is not delegated to Channel.

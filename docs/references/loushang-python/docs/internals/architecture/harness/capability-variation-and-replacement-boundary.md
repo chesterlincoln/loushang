@@ -1,18 +1,6 @@
 # Harness Capability Variation And Replacement Boundary
 
-## Status
-
-Accepted architecture decision. Implementation remains boundary-specific: this
-decision does not make every described provider, backend, or lifecycle seam a
-public API.
-
-Canonical terms are defined in the
-[Product And OEM Glossary](../../glossary/loushang-product.md). This document
-defines when those variation semantics apply and how they preserve dependency,
-authority, and lifecycle boundaries.
-Top-level Capability IDs, dependency direction, Mounted Capability identity,
-graph lifecycle, and graph diagnostics are defined by
-[Capability Dependency And Mount Lifecycle](capability-dependency-and-mount-lifecycle.md).
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/capability-variation-and-replacement-boundary.md)
 
 ## Decision
 
@@ -166,7 +154,7 @@ The accepted target top-level Harness Capability IDs are `harness.workspace`,
 mountable Capability IDs are `coding.lsp` and `coding.arch`; matching Coding
 constants already exist. The generic Planner, Binder, live Mount Runtime, and
 Projector are implemented, while the generated
-[Harness Capability Catalog](capability-catalog.md) records which target Bundles
+[Harness Capability Catalog](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/capability-catalog.md) records which target Bundles
 currently have complete source-backed Definition / Provider / Consumer seams.
 
 The accepted target Capability dependency graph intentionally stays coarser
@@ -270,24 +258,6 @@ The current Process Hosting boundary deliberately exposes no public
 `ProcessBackend`, transport API, or concrete Host. This decision must not be
 used to infer such an extension point. A later backend seam requires its own
 boundary decision and trust model.
-
-## Validation
-
-Each implemented variation point requires focused contract tests that prove:
-
-- deterministic aggregate order or exclusive selection;
-- duplicate and ambiguous-provider rejection;
-- admission before construction and no discovery side effects;
-- narrow scope binding and reverse-order disposal;
-- failure and cancellation do not skip owned cleanup;
-- decorators preserve authority and lifecycle contracts;
-- Product adapters consume only Harness public APIs;
-- Harness tests use Product-neutral fixtures and Harness does not import a
-  Product package.
-
-Import-boundary gates enforce source dependency direction. Runtime tests prove
-that injected providers can be replaced without weakening the invariant
-enforcement layer.
 
 ## Consequences And Non-Goals
 

@@ -1,15 +1,6 @@
 # ARD-002: Hosting Top-Level Placement And Scope
 
-## Status
-
-- Scope: `hosting`
-- Parent: `loushang`
-- Authority: normative — accepted cross-scope Hosting placement decision
-- Design status: accepted
-- Implementation status: partial
-- Owner: Loushang architecture and Hosting architecture
-- Date: 2026-09-04
-- Accepted: 2026-09-04 after five-view baseline review and H0 entry review
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/decisions/ARD-002-hosting-top-level-placement.md)
 
 ## Context
 
@@ -92,38 +83,6 @@ mechanics move by dependency-safe slices. A native Worker activation is a
 later, separate change; extraction alone cannot remove PLC9C default-dark
 guards.
 
-## Alternatives Considered
-
-### Keep all mechanics inside Harness
-
-Rejected as the target placement because it obscures the mechanism/meaning
-boundary and forces future trusted hosts through Harness. It remains the
-Current implementation until migration evidence exists.
-
-### Move mechanics into Foundation
-
-Rejected. Process creation, handle inheritance, cancellation, and cleanup own
-mutable OS lifecycle and platform failures; they are not a small pure value or
-cross-system utility foundation.
-
-### Put the mechanism in `loushang.plugin`
-
-Rejected. The current package is an author/inspection surface over Plugin
-semantics. Giving it process/IPC ownership would blur declaration, authority,
-hosting, and publication, and could imply that author code receives a launcher.
-
-### Adopt a generic go-plugin-style client as the boundary
-
-Rejected as the scope definition. The useful lesson is one owner for process,
-connection, and cleanup. Stdout address discovery, TCP-first transport,
-protocol handshake, magic-cookie checks, and reattach semantics are not
-Hosting invariants and do not replace Loushang Policy/Sandbox/domain owners.
-
-### Publish a separate distribution immediately
-
-Rejected until independent demand proves that release cadence, dependency
-budget, compatibility surface, and packaging cost are justified.
-
 ## Consequences
 
 ### Positive
@@ -146,31 +105,3 @@ budget, compatibility surface, and packaging cost are justified.
   speculative reuse.
 - Hosting cannot enforce Harness policy by itself. Security claims remain valid
   only at the Harness composition boundary and must have their own gates.
-
-## Acceptance And Supersession
-
-This decision is accepted for phased implementation. The architecture baseline
-received independent architecture/ownership, security/lifecycle,
-resources/sessions, process-lifecycle, and documentation/test review before H0.
-H0 updates the Loushang AOD, subsystem map, governance scope tree, dependency
-gates, and gap ledger while implementing only the standard-library contract
-model.
-
-Acceptance does not claim that Process Lifetime Host, Inherited Peer Endpoint
-Host, Child Session Host, platform adapters, AppHost, or AppServer are
-implemented. Those remain explicit later slices.
-
-No existing accepted Harness decision is superseded by this proposal. The
-Harness Process Hosting and PLC9C documents continue to govern Current behavior
-until a migration decision explicitly revises them.
-
-## References
-
-- [Hosting Scope](../hosting/README.md)
-- [Requirements](../hosting/requirements.md)
-- [System Context](../hosting/system-context.md)
-- [Component Model](../hosting/component-model.md)
-- [Harness Process Hosting Boundary](../harness/process-hosting-boundary.md)
-- [PLC9C Local Worker Boundary](../harness/plugin/plugin-lifecycle-plc9c0-baseline.md)
-- [HashiCorp go-plugin](https://github.com/hashicorp/go-plugin)
-- [Nomad Plugin Authoring](https://developer.hashicorp.com/nomad/plugins/author)

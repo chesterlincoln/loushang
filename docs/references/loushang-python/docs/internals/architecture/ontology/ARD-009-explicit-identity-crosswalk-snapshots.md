@@ -1,6 +1,6 @@
 # ARD-009: Explicit Identity Crosswalk Snapshots
 
-Status: Accepted, 2026-08-10.
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/ontology/ARD-009-explicit-identity-crosswalk-snapshots.md)
 
 ## Context
 
@@ -146,21 +146,6 @@ ontology.identity           -X-------> Product, database, matcher, review UI
   provider implementation; the in-memory snapshot is a contract and reference
   slice, not a claim of production-scale storage.
 
-## Acceptance Gates
-
-- all identity values have strict deterministic JSON round trips;
-- crosswalk digests are independent of input entry ordering;
-- source identities differ when any scope dimension differs;
-- only a confirmed result yields a canonical UUID;
-- missing, unresolved, conflicting, and mismatched results expose stable
-  failures without candidate selection;
-- the Product-side SQLite ERP Adapter consumes an injected resolver instead of
-  generating UUIDs internally;
-- architecture gates keep identity a leaf and prevent Ontology runtime packages
-  from importing it;
-- no identity matcher, mutable registry, persistence adapter, review workflow,
-  confidence score, or automatic merge policy is introduced.
-
 ## Relationship To Earlier Decisions
 
 - ARD-003's requirement to preserve uncertain identities as separate records
@@ -173,16 +158,3 @@ ontology.identity           -X-------> Product, database, matcher, review UI
 - ARD-008 was the exact Deployment Profile v1 contract when this decision was
   accepted. ARD-010 now supersedes that shape with Profile v2 and an explicit
   Crosswalk lock.
-
-## Deferred
-
-- a mutable identity-provider service and persistent indexed resolver;
-- alternate keys, probabilistic matching, confidence, merge/split history, and
-  human review workflow;
-- cross-source precedence and automated entity-resolution policy;
-- identity-provider service references and Product retention/activation beyond
-  the immutable Crosswalk lock now defined by ARD-010;
-- incremental crosswalk changes and activation consistency with source reads;
-- authorization and tenant isolation for identity decisions;
-- exposing identity-decision provenance directly in `MaterializationCut` or
-  projected `ValueOrigin`.

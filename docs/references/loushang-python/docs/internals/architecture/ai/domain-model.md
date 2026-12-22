@@ -1,5 +1,7 @@
 # `loushang.ai` 领域模型
 
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/ai/domain-model.md)
+
 本文以当前 `src/loushang/ai/model/` 实现和 `models.json` 为准，描述模型接入领域语义。
 
 ## 核心结构

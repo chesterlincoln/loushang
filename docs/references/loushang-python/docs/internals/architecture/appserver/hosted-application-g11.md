@@ -1,21 +1,6 @@
 # Hosted Application G11 In-Process Vertical Slice
 
-[Architecture](../README.md) · [AppServer](README.md) ·
-[AppHost](../apphost/README.md) ·
-[Embedded And Hosted Boundary](../drafts/appservice-embedded-tui-hosted-boundary-plan.md) ·
-[Named Mux Design](../drafts/harnesstui-named-mux-daemon-attach-design.md)
-
-## Status
-
-- ID: `HOSTED-APPLICATION-G11-IN-PROCESS`
-- Kind: accepted delivery design
-- Scope: AppServer protocol / AppService / Product hosted adapter / Harnesstui
-- Parent: Loushang application architecture
-- Authority: normative accepted design
-- Design status: accepted
-- Implementation status: implemented — G11.0--G11.4 complete
-- Activation status: explicit in-process Hosted Mux Profile only
-- Owner: Loushang application architecture with sibling-scope review
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/appserver/hosted-application-g11.md)
 
 ## Outcome And Boundary
 
@@ -46,15 +31,6 @@ G11 does not activate the G10 Hosting canary for normal Sessions and does not
 supersede the G9.3 `RETAIN` decision.  It establishes application semantics
 that a separately reviewed G12 foreground AppHost and local IPC adapter may
 transport later.
-
-## Current, Target, And Delta
-
-| Plane | Statement |
-| --- | --- |
-| Facts | G11 implements the AppServer protocol/client contract, AppService, one Coding hosted adapter and one explicit Harnesstui Hosted Mux Profile. Normal CLI/TUI/SDK paths remain Current. |
-| Current | The explicit process-local Hosted Mux Profile consumes a typed AppClient; AppService owns MuxSpace and logical attachment semantics over injected Product Session ports. Harnesstui's installed path still binds an embedded Product conversation directly. |
-| Target | A separately accepted successor may compose these semantics into a foreground AppHost and then add a local transport without moving Product, process or presentation authority. |
-| Delta | Foreground AppHost composition, authentication, IPC framing/listener, durable daemon continuity and installed activation remain absent and separately gated. |
 
 ## Requirements
 
@@ -166,105 +142,3 @@ is hidden by a best-effort partial attachment.
 | cancellation leaks Session/presenter authority | adopted owner, shielded compensation, dependency-ordered close |
 | transport or daemon authority appears accidentally | import/AST guards reject socket, subprocess, Hosting and listener owners |
 | hosted work changes local TUI | installed-entrypoint and Embedded Profile omission tests |
-
-## Delivery Slices
-
-| Slice | Deliverable | Exit evidence |
-| --- | --- | --- |
-| G11.0 | accepted boundary, requirements, inventory contract, threat model, parent adoption, architecture guards | three-view design review has no unresolved high/medium finding; no production source change |
-| G11.1 | protocol values/errors/codec/schema and AppClient contract | strict round trips and rejection matrix; no runtime/listener imports |
-| G11.2 | AppService registry, per-mux coordination, Session owner, attach barrier, bounded mailbox, and AppService-owned InProcessAppClient | multi-space/session concurrency, overflow, detach, cancellation, cleanup and ordering tests |
-| G11.3 | Coding hosted Session adapter and identity/scope compatibility fixtures | public Harness/AppHost-contract-only adapter, create/resume/cwd/user-home evidence, bounded projection |
-| G11.4 | explicit Harnesstui Hosted Mux Profile, reducer/controller/playback, inventory v4 and promotion evidence | Embedded omission, hosted behavior, dependency graph, cross-platform-safe tests and three-view implementation review |
-
-## Evidence Contract
-
-| ID | Proof |
-| --- | --- |
-| `G11-CONTRACT-STRICT` | protocol types and codec reject unknown or unbounded input |
-| `G11-MUX-IDENTITY` | names, IDs, member cardinality and Product admission are enforced |
-| `G11-ATTACH-BARRIER` | snapshots and later events cannot mix membership revisions or cursor order |
-| `G11-MAILBOX-BOUND` | a lagged attachment cannot block another attachment or Session source |
-| `G11-AGGREGATE-CONCURRENCY` | one blocked MuxSpace does not serialize an independent MuxSpace |
-| `G11-CLOSE-ORDER` | detach, member close, mux close, cancellation and failure settle exact owners |
-| `G11-PRODUCT-ADAPTER` | Coding uses public Harness Session controls and redacted projection only |
-| `G11-SCOPE-COMPAT` | cwd and user-home candidate identity/envelope facts survive create/resume |
-| `G11-HOSTED-PROFILE` | explicit Harnesstui mux reducer/controller consumes only AppClient values |
-| `G11-EMBEDDED-OMISSION` | normal Coding CLI/TUI/SDK and Embedded Profile remain Current and AppService-free |
-| `G11-INVENTORY-V4` | source-backed inventory records every new library surface and no installed hosted entrypoint |
-| `G11-DEPENDENCY-GRAPH` | AST graph contains only accepted one-way dependencies and no process/transport owner |
-
-## Three-View Review Contract
-
-The G11.0 design and G11.4 implementation are each reviewed from three
-independent views:
-
-1. **Architecture and authority:** scope placement, dependency direction,
-   Product neutrality, explicit activation, and unchanged Current ownership.
-2. **Lifecycle, concurrency, and safety:** attach barrier, mailbox bounds,
-   aggregate isolation, stale-generation fencing, cancellation, compensation,
-   and close order.
-3. **Contract, presentation, and evidence:** strict codec, identity/envelope
-   compatibility, AppClient parity, reducer behavior, inventory, and affected
-   quality gates.
-
-High or medium findings block the next slice or final completion.  Fixes are
-re-run against the same review view and recorded in this document.
-
-## G11.0 Design Review
-
-The three views accepted this baseline with these binding clarifications:
-
-- architecture: `AppService` is a separate top-level semantic package; only
-  the protocol and client abstractions remain in AppServer;
-- lifecycle: product callbacks never run under service locks, and attachment
-  overflow isolates exactly one attachment; and
-- contract/presentation: G11 ends at an explicit in-process profile and cannot
-  acquire an installed command by implication.
-
-No unresolved high or medium finding remains.  Production implementation may
-start only within the dependency and non-goal boundaries above.
-
-## G11.4 Implementation Review
-
-The final three-view review found and closed the following issues:
-
-- **Architecture and authority:** the in-process client implementation was
-  moved to AppService, while AppServer retains only the protocol and client
-  interface. The exact hosted Session input port remains AppService-owned;
-  A0.4 `appserver.ports` is not overloaded with runtime semantics. Generated
-  dependencies and inventory v4 record the resulting one-way edges.
-- **Lifecycle, concurrency, and safety:** registry, MuxSpace membership and
-  attachment settlement now share one atomic commit and one lock order.
-  Adopted Session cleanup survives caller cancellation, close has a bounded
-  retryable debt path, lagged attachments remain detachable, and only the
-  latest controller generation can mutate a Session.
-- **Contract, presentation, and evidence:** failure responses and attachment
-  events gained strict codecs; the schema freezes the version and operation
-  vocabulary; Coding identity derives from the canonical path-free AppHost
-  envelope; and the Hosted profile retains interaction identity plus detach
-  authority when close fails.
-
-The same views were re-run after these changes. No unresolved high or medium
-finding remains. The profile remains an explicit library construction and no
-installed entrypoint, AppHost composition, listener, IPC or daemon authority
-was added.
-
-## Exit Gate
-
-G11 is complete only when G11.0--G11.4 are implemented, all twelve evidence
-cases pass, inventory v4 matches the source tree and installed entrypoints,
-the three-view implementation review has no unresolved high/medium finding,
-and the same immutable head passes:
-
-- the focused AppServer/AppService contract and architecture suite;
-- `make check-apphost`;
-- `make check-harnesstui`;
-- `make check-harness`;
-- `make check-architecture-docs`; and
-- the repository's affected Linux/Windows-safe static and behavioral tests.
-
-Passing G11 grants only an explicit in-process Hosted Mux Profile.  The exact
-deferred set is: AppServer listeners; local IPC; daemon continuity; Hosting
-service control; default profile/owner changes; and Current deletion.  Each
-requires a separate successor goal.

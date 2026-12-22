@@ -1,5 +1,7 @@
 # Harness Workspace Tool Pack Boundary
 
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/workspace-tool-pack-boundary.md)
+
 ## Decision
 
 `loushang.harness.tools.workspace` owns the reusable concrete workspace tool
@@ -60,13 +62,3 @@ and `LOUSHANG_CODING_AGENT_DIR` environment aliases and reuses an existing
 `loushang.coding.tools` is not an accepted compatibility path. Generic callers
 must import their concrete Harness owner, and Pi-style aliases are not carried
 forward.
-
-## Evidence
-
-- Harness tests construct and execute workspace tools without importing Coding.
-- Coding tests verify its selected metadata and activation without recreating a
-  generic tool owner.
-- Architecture tests reject product imports from Harness and pin the product
-  factory/builtin ownership split.
-- Focused Coding tool tests prove existing execution, renderer, policy,
-  external-tool, path, truncation, and Pi-compatible behavior.

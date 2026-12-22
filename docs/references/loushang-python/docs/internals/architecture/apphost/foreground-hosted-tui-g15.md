@@ -1,25 +1,6 @@
 # Foreground Hosted TUI G15
 
-[Architecture](../README.md) · [AppHost](README.md) ·
-[G14](../appserver/foreground-stdio-hosted-app-g14.md) ·
-[Named Mux proposal](../drafts/harnesstui-named-mux-daemon-attach-design.md)
-
-## Status
-
-- ID: `FOREGROUND-HOSTED-TUI-G15`
-- Kind: cross-scope boundary and delivery design
-- Scope: AppHost optional launcher / Harnesstui hosted shell / Product composition
-- Parent: Loushang application architecture
-- Authority: normative accepted boundary design
-- Design status: accepted following the three-perspective review below
-- Implementation status: partial — G16 supplies the shared shell; G17 supplies
-  discovery, the launch owner and explicit Product client. Entry re-review
-  passed; native acceptance remains pending.
-- Activation status: existing defaults and G14 foreground semantics unchanged
-- Tracking: [Hosted Workspace V1 #566](https://github.com/zhnt/loushang/issues/566)
-- Inherits: [architecture principles](../loushang-architecture-principles.md),
-  [governance profile](../governance-profile.md),
-  [ARD-003](../decisions/ARD-003-apphost-top-level-placement.md)
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/apphost/foreground-hosted-tui-g15.md)
 
 ## Outcome And Scope
 
@@ -37,34 +18,6 @@ Non-goals: daemon/service installation, background discovery, network listeners,
 automatic restart/replay, live-runtime transfer from Embedded TUI, multiple
 writers to one mux, default activation, new top-level packages, and feature
 parity with every Coding Embedded command or attachment type.
-
-## Current Facts And Delta
-
-The [source-backed inventory](foreground-hosted-tui-g15-inventory.json) records
-the baseline separately from planned files:
-
-- Hosting provides shell-free Process Host and atomic Child Session Host,
-  explicit launch preparation, bounded byte IO and process-tree cleanup.
-- G14 provides framed stdio, AppClient, real Coding Sessions and an installed
-  `loushang-hosted` executable. G13 owns durable application coordination and
-  canonical Session recovery. G17 adds the separate `loushang-hosted-tui` client.
-- `harnesstui.mux` now includes G16's interactive shell and native terminal
-  loop alongside the state, reducer, controller and shared conversation view.
-  Its installed `loushang-mux attach` borrows an independently connected client;
-  this is not a G15 launch owner.
-- G17 composes AppHost A0.5's optional launch owner into the foreground client.
-  A180 places its complete client control and Runner recovery in an optional
-  AppHost integration; Code keeps admission and thin Product/UI bindings.
-  Existing `loushang` and `loushang-tui` remain Embedded routes.
-- AppClient's legacy required surface has no resumable-Session listing operation.
-  G17 adds the separate optional discovery contract, codec and profile checks,
-  Product catalog reads, AppService discovery views and the client picker.
-  Historical installed/native acceptance is recorded in the
-  [G17 acceptance record](hosted-session-workflow-g17-acceptance-record.md);
-  A180's local refactor checks do not renew that platform evidence.
-
-The older named-mux proposal informs UI behavior, not current implementation
-status. In particular its detachable lifetime cannot be applied to G14 pipes.
 
 ## Requirements
 
@@ -106,27 +59,6 @@ No Python factory, Session, AppService or TUI object crosses the process edge.
 The target validates its own admitted configuration once. cwd and home are
 scope selectors, not two competing registries or permission to scan arbitrary
 client paths.
-
-## Candidate Discovery And Refinement
-
-Candidate functions come from startup/exit, cold recovery, protocol failure,
-window switching, approvals, scopes and the existing Hosting/G14 contracts.
-
-| Candidate | Decision / primary owner | Collaborators | Explicit non-owners |
-| --- | --- | --- | --- |
-| executable/settings selection | keep in Product outer composition | admitted configuration and Product catalog | UI, AppServer, Hosting |
-| launch and child ownership | keep as optional AppHost launcher | Hosting public process contract | UI, AppServer, AppService |
-| process-IO to protocol-IO adaptation | merge into that outer launcher boundary | AppServer byte port and Hosting lease | AppServer must not import Hosting |
-| framing, hello and RPC correlation | keep in AppServer | injected byte IO | launcher does not copy the protocol |
-| window/input/view lifecycle | keep in Harnesstui hosted shell | existing mux controller and shared view | Session factory, process owner |
-| layout, key decoding and terminal restoration | keep in TUI | presentation-ready values | mux identity and Product policy |
-| Session recovery and durable assets | keep existing Product/Harness authority | G13 coordination | launcher, UI, transport |
-| resumable Session listing | extend App Contract and the injected Product discovery port | AppService coordinates opaque results | UI and AppServer must not scan directories |
-
-The component model therefore adds two responsibility units: the optional
-launcher and the hosted shell. Existing Product composition and protocol
-components absorb their own extensions; no generic manager or new package is
-introduced. Byte bridging is an adapter within a boundary, not a sixth owner.
 
 ## Ports And Dependency Contract
 
@@ -264,62 +196,3 @@ reading or persisting image content. A later image capability needs pathless
 validated transfer and Session Blob promotion; neither AppServer nor the UI
 becomes a durable image store. Do not pass a parent-local filename to a child
 as an apparent supported attachment.
-
-## Design Review And Acceptance Gate
-
-The following is a three-perspective review by one reviewer, not an
-independent-agent claim. Findings were resolved before accepting this design:
-
-1. Architecture / authority (`G15-R1`): the proposed scope picker implied a
-   Session-list API absent from AppClient. Resolved with an explicitly missing,
-   bounded pathless discovery extension owned by Product/AppService, with
-   generation-bound cursors and no UI directory access. G15 cannot claim that
-   UI capability from the existing remote controller tests.
-2. Lifecycle / concurrency (`G15-R2`): waiting for long requests before EOF can
-   prevent shutdown; independently reset phase timeouts can exceed the exit
-   budget. Resolved with local waiter cancellation, bounded optional detach,
-   EOF regardless of detach failure, single-reader drain transfer and one
-   absolute close deadline with retained cleanup debt. Native process tests
-   must prove these orderings, not count parent kill as graceful exit.
-3. Contract / user evidence (`G15-R3`): a maximum protocol payload plus header
-   exceeds the default Hosting write bound, and vaguely bounded UI state is
-   not an acceptance contract. Resolved with explicit frame-overhead adaptation,
-   per-member/aggregate draft and queue limits, unsupported-image rejection,
-   and separate installed/terminal/three-platform requirements. Existing
-   Embedded behavior and G14 EOF semantics are retained.
-
-Re-review: ownership is single-valued; no reverse package imports, implicit
-daemon, persistence duplication, connection-driven Product discovery, or
-unimplemented feature claim remains in the design. Acceptance approves this
-Target only; the implementation gaps remain explicit in the inventory.
-
-Design-only verification: the unchanged G11--G14 baseline passed 211 tests,
-Ruff and mypy (39 files). The G15/G14 design and G9 closure selection passed
-16 tests; `make check-architecture-docs` passed its five cases. These results
-verify this design delivery and retained baseline, not future G15 runtime.
-
-The design/inventory test proves only Current/Target separation, declared
-ownership, source paths and unchanged script routing. It does not prove a
-launcher or terminal shell works. Runtime acceptance additionally requires:
-
-- startup failure before/after child publication, cancellation during recovery,
-  repeated close, unresponsive child and terminal restoration;
-- concurrent submit/approval/interrupt, attention markers, drafts across
-  window switches and membership refresh, contextual keys and narrow widths;
-- installed help/start, normal exit and recovery for cwd and home; and
-- native Linux/macOS/Windows evidence with no skipped required platform cases.
-
-## Handoff To G16
-
-G16 may reuse the UI and AppClient boundary but cannot reuse the rule that
-connection EOF closes the application. Its design must specify authenticated
-local admission, a separate connection generation, connection-bound attachment
-authority, execution owned independently of a client await, approval loss,
-reconnect snapshot barriers and bounded aggregate shutdown. A live detached
-turn is not a persisted turn; G13 process recovery still restores durable
-state without replaying active execution.
-
-An independently running foreground server or external supervisor can own that
-lifetime. G15's attached process lease is not a daemon owner, and G16 must not
-introduce `hosting.service` merely by renaming the launcher. The two profiles
-remain explicit, distinguishable and independently tested.

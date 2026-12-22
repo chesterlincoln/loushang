@@ -1,13 +1,6 @@
 # HarnessWork Goal：环境与子组件 R1
 
-- Authority: normative — 用户认可并授权实施的最小业务闭环 R3.2 子系统视图。
-- Design status: accepted for reviewed local SDK scope；Implementation status: implemented and verified locally for the stated profile。
-- Owner: HarnessWork；Product 拥有领域策略、验收和物理装配。
-- 依据：[最小业务闭环架构](../../goal-method-work/minimum-loop-architecture.md)；需求 GM-01…08 不变。
-- 愿景参考：[Loushang Goal 目标架构愿景](../../goal-method-work/goal-architecture-vision.md)（draft，不改变本文已接受范围）。
-- 方法：本地干净 archmethod master `0f9bd3ff51afabeaaf76cc38dff1ceb279b7d37e`。
-- 设计父提交：`93c8b9e45671682fad1ccc72645520e1624faf92`；源码基线 `d1f418de53c58040a590683a0c499ff3de50e50d`。
-- 用户已同意 Codec 属于记录组件内部、按真实适配职责决定桥接；环境/白盒专项评审已完成，用户随后要求开始开发；实现及复核结果见[实施记录](implementation.md)。
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harnesswork/goal/README.md)
 
 ## 1. 研究对象及范围
 
@@ -19,9 +12,6 @@
 首版是 Linux 本地 SDK、显式 Method、每次 advance 最多一批；组件同处已有 SDK
 进程。图中按逻辑责任划界，不表示独立部署、线程、安全隔离或已有产品实现。
 模型服务和工具进程通过原执行域参与，Goal 没有直接模型/工具调用边。
-
-下图及内部模块说明保留设计时的“拟新增”标签；本地首版的实际 API、执行及
-用户手工验证状态以[实施记录](implementation.md)为准，未实施范围不因此升级。
 
 ## 2. Goal 系统环境图
 
@@ -151,21 +141,3 @@ Product 适配各有现存的领域/存储差异，不合并为一个笼统“�
 5. **关闭**：沿用 R3.1 fence → 自有命令/回调/reader/finally 静止 → 原 Work
    收束 → Product dispose Session → retire Controller → writer-last。纯记录模块
    没有需要关闭的执行任务、独立 writer 或资源 owner；失败保留原 cleanup owner。
-
-## 7. 追溯与评审边界
-
-| 关注点 | 父级依据 | 本视图应检查的证据 |
-| --- | --- | --- |
-| GM-01/06 记录与重开 | 架构 §5/8/9 | Codec/Reducer 内聚于记录组件；唯一格式与状态语义；物理适配/持久 ACK 不混同 |
-| GM-02/03/07 复用执行 | 架构 §4/6 | 环境边映射到原 Work 或三个真实 Product 合同；没有因画图新建执行端口/队列 |
-| GM-04/05 完成与控制 | 架构 §7/9 | Controller/记录组件/领域验收各守责任，版本、receipt、unknown 及关闭静止点未削弱 |
-
-本视图连同父级协同修订作为固定工作件独立评审；旧 R3.1 报告仅覆盖其固定版本，
-不能自动当作本图已审。三视角关注职责/粒度与复用、运行/失败交接、数据/演进。
-不重开用户已接受的业务与首例领域范围，不声称实施、真实模型或故障验证通过。
-固定对象及实际结论见[评审记录](../../goal-method-work/minimum-loop-review.md)。
-
-
-实现补充：NextWorkPolicy 的同步只读 confirm_resume 落实父级已接受的恢复前
-方法/项目/材料复核；不增加运行组件或新端口。原 Work 运行事实、纯记录语义与
-Product 物理/业务责任保持，具体源码和证据见实施记录，main 状态另行说明。

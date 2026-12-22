@@ -1,8 +1,6 @@
 # Session Product Runtime Composition Boundary
 
-## Status
-
-Implementation complete for integration into `lane/harness`.
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/session-product-runtime-composition-boundary.md)
 
 ## Purpose
 
@@ -78,16 +76,6 @@ session, transcript, and fork payload types.
 Products may depend on this adapter and on lower-level Harness contracts. They
 must not retain a parallel lifecycle or transcript-directory engine once the
 adapter is adopted.
-
-## Verification
-
-`tests/harness/session/test_product_runtime.py` composes the adapter with
-opaque fake Product types and verifies create, fork, current-session, and
-dispose behavior. Coding characterization tests cover the existing manager,
-cwd, fork, diagnostics, extension, import, and index behavior after binding
-the adapter. Architecture tests require Coding to import
-`ProductSessionRuntime`/`ProductSessionRuntimePorts` and prohibit the old
-direct-base ownership assertion.
 
 ## Bound Application Shutdown (A174)
 

@@ -1,42 +1,6 @@
 # Runtime Profile Resolution And Binding
 
-## Status
-
-Implemented and first adopted by Coding. `loushang.harness.runtime.profile`
-provides the product-neutral profile contract, resolver, snapshot, registry,
-and binding lifecycle. The optional
-`loushang.harness.transcript.runtime_profile` composes those primitives
-with existing transcript/store/compaction owners. `loushang.coding.composition.plan`
-now only declares Coding's current selections.
-
-## Purpose And Requirement Traceability
-
-This component turns an explicitly declared Product runtime plan into a
-deterministic, inspectable, session-scoped set of live bindings. It satisfies
-the common mechanics in PDRI-001 through PDRI-012, with capability-specific
-policy remaining in each Product and its later component document.
-PDRI-013 through PDRI-015 are implemented by the adjacent top-level Capability
-graph Planner, Binder, Runtime, and Projector under
-`loushang.harness.capabilities`; they are intentionally not folded into the
-finer-grained `loushang.harness.runtime.profile` resolver.
-
-Harness owns resolution, strict data validation, lifecycle sequencing, stale
-lease invalidation, and diagnostics. A Product owns its slots, baseline
-selections, configuration defaults, source authorization, and policy that
-accepts or rejects OEM and extension declarations. Harness never discovers a
-plugin, grants authority, or infers a Product default here.
-
-This is not a dependency-injection container or a global service locator. An
-implementation can only be retrieved through the exact slot/key/version
-selection in a resolved profile and the explicit `RuntimeProfileBinding`
-returned by its binder.
-
-The Runtime Profile and top-level Capability graph are related but distinct.
-The profile resolves fine-grained Binding Facets and exact provider factories.
-The Capability Plan DAG uses coarse owner-qualified Capability IDs, and the live
-graph records Mounted Capability instances. The canonical distinction and
-arrow convention are defined by
-[Capability Dependency And Mount Lifecycle](../../capability-dependency-and-mount-lifecycle.md).
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/product-runtime-injection/components/runtime-profile-resolution.md)
 
 ## Internal Module Ownership
 
@@ -226,74 +190,6 @@ begins, another cancellation request cannot skip owned cleanup.
 Selection diagnostics, graph-plan diagnostics, and binding lifecycle facts are
 separate projections. A global mutable DAG manager or a graph-wide arbitrary
 object lookup remains prohibited.
-
-## Coding Adoption
-
-`loushang.harness.transcript.AgentTranscriptProfileRuntime` is the
-reusable optional Agent-profile adapter. A Product supplies stable identities
-and defaults through `AgentTranscriptRuntimeSpec`; the shared runtime declares
-the `ProductRuntimePlan` and registers exact factories for:
-
-1. the Product's file or memory conversation store identity, selected by the
-   caller's existing `persist` decision;
-2. the Product's current Agent transcript profile identity; and
-3. `agent_transcript.turn_aware_summary/v1`, the existing Harness-owned
-   transcript compaction mechanism.
-
-`loushang.coding.composition.plan` instantiates that adapter with the established
-Coding identities and declares its standard capability-composition plan.
-`SessionManager` creates, loads, and forks the resulting bindings. New session
-headers persist the pure JSON `runtimeProfile` snapshot. Persistent resume
-validates the snapshot and rejects an unsupported profile instead of silently
-choosing a different durable-store or transcript schema. A non-persistent open
-may use a memory runtime binding while preserving the source file's durable
-snapshot. `AgentSession` supplies the selected Harness capability and Coding
-executor to its Product controller, and disposes the binding with the session.
-
-This adoption does not move `coding.settings_manager`, `coding.bootstrap`,
-extension discovery, model registry, auth resolution, Coding file naming, or
-compaction prompts into Harness. Coding admits trusted OEM selection of
-registered compaction mechanisms; extension hooks remain Product adapters and
-cannot register arbitrary planners or transcript writers.
-
-No channel is involved in resolution. TUI, Web, RPC, and future channel
-adapters consume the same resolved profile or its diagnostics and may bind
-channel-local presentation slots only in their own component design
-(PDRI-012).
-
-## Contract Tests
-
-`tests/harness/runtime/test_profile.py` covers deterministic precedence,
-source rejection diagnostics, ordered versus append-only semantics, strict
-snapshot round-trip, turn-boundary rebind lease invalidation, sealed store
-rejection, and factory rollback. Existing runtime binding tests retain the
-generation-lease contract. Neutral Harness core has no imports from Coding,
-Agent, AI, extensions, or concrete store implementations.
-
-`tests/harness/transcript/test_runtime_profile.py` binds a fake Research
-Product through the optional Agent/AI-aware profile, validates its snapshot,
-and proves that cross-Product resume is rejected. This optional integration
-package may depend on stable Agent/AI value and codec contracts; it does not
-own providers, credentials, model preference, or Product policy.
-
-`tests/coding/test_runtime_profile.py` verifies the first Product adoption:
-new memory/file sessions select the correct factory, headers retain the
-snapshot, persistent resume validates it, transient open does not rewrite the
-durable file choice, and `AgentSession` consumes then disposes the selected
-compaction behavior.
-
-`tests/coding/test_capability_profile.py` verifies the first real external
-replacement path: an Agent Extension registers a side-question Provider
-factory, Coding derives an explicit grant from its effective policy, the
-runtime profile selects one deterministic winner, only that factory binds, and
-Session shutdown cancels the active Provider before disposing the factory.
-
-The PDRI-013 through PDRI-015 graph evidence now lives in
-`tests/harness/capabilities/test_graph_planning.py`,
-`test_graph_binding.py`, and `test_graph_projection.py`, with owner and import
-gates under `tests/architecture/`. The separate `stable_reference` refresh
-binding still fails closed and is not implied by the implemented direct-
-dependency Mount runtime.
 
 ## Non-Goals
 

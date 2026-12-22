@@ -1,13 +1,6 @@
 # ARD-021: Bounded Skill Discovery And Safe Selection
 
-## Status
-
-- Authority: normative — Coding and Harness Resource boundary
-- Design status: accepted
-- Implementation status: implemented and locally verified; native Linux/Windows validation remains platform-owned
-- Owner: Loushang architecture; Harness Resource owner and Coding composition adapter
-- Accepted: 2026-11-30 by the implementation agent within the user's authorized task
-- Tracking: [#956](https://github.com/zhnt/loushang/issues/956)
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/decisions/accepted/ARD-021-bounded-skill-discovery.md)
 
 ## Decision
 
@@ -73,13 +66,3 @@ combined work can reach both limits. Conservative rank barriers can suppress
 Skills in complete lower roots. Reports expose why. No platform execution
 claim follows from path-only tests; native platform verification is recorded
 separately.
-
-## Review And Evidence
-
-The frozen [SD-R2 plan](../../../plans/2026-11-30-skills-discovery-improvement.md)
-and [three-perspective design review](../../../plans/2026-11-30-skills-discovery-reviews.md)
-define the accepted requirements and verification matrix. Implementation review
-and test results are recorded in the
-[execution record](../../../plans/2026-11-30-skills-discovery-execution.md).
-The locally adopted architecture method revision is
-`0f9bd3ff51afabeaaf76cc38dff1ceb279b7d37e`.

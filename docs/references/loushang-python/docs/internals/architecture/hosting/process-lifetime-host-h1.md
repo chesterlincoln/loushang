@@ -1,15 +1,6 @@
 # Hosting H1 Process Lifetime Host
 
-## Status
-
-- ID: `HOST-H1`
-- Scope: `hosting`
-- Parent: `loushang`
-- Authority: normative — implemented H1 internal runtime specification
-- Design status: accepted
-- Implementation status: implemented
-- Owner: Loushang Hosting architecture
-- Public contract version: unchanged at `loushang.hosting/v1`
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/hosting/process-lifetime-host-h1.md)
 
 ## Purpose And Delivery Boundary
 
@@ -97,35 +88,3 @@ opaque owner IDs, the selected bounded backend ID, lifecycle transition, and
 an optional stable failure category. Sink exceptions are isolated from the
 state machine. H1 records no argv, cwd, environment, byte content, PID, handle,
 security claim, Worker health, or Product meaning.
-
-## Executable Evidence
-
-- `tests/hosting/test_process_host.py` supplies fake preparation, process,
-  backend, timeout, and observation seams. It covers natural exit, capacity,
-  early exit, preparation/spawn failure, termination escalation, fault
-  aggregation, start/close cancellation, concurrent close, stream bounds,
-  stderr-tail truncation, adversarial backend reads, and sink isolation.
-- `tests/architecture/test_hosting_h1_process_lifetime.py` proves the backend
-  and owner remain private, no real spawn primitive or upward dependency is
-  introduced, Current Harness ownership is unchanged, and this delivery
-  boundary stays explicit.
-- `make check-hosting` and the Hosting Quality workflow run H0 and H1 lint,
-  type, contract, runtime, and architecture evidence independently of Harness
-  migration.
-
-## H2 entry criteria
-
-H2 may start only when this fake lifecycle matrix remains green and its design
-names separate POSIX and Windows evidence. H2 should be sliced in this order:
-
-1. specify exact process-group/job-object creation, handle inheritance,
-   terminate/kill/reap, stream closure, and unsupported-platform behavior;
-2. implement private POSIX and Windows adapters with real conformance tests;
-3. compare the Hosting lifecycle against the Current Harness matrix; and
-4. add a narrow Harness compatibility adapter only after behavioral parity,
-   leaving activation and old-owner removal to a later reviewed change.
-
-H3 endpoint feasibility could be investigated alongside H2 documentation, but
-could not share a platform capability claim until allowlist and peer-closure
-tests existed. H4 was required to wait for H3 and prove atomic rollback at
-every process/endpoint/preparation acquisition and publication boundary.

@@ -1,14 +1,6 @@
 # COD-KD-HG-003：托管 Goal 的有效预算与进度观察
 
-## 状态与范围
-
-- Authority: normative — accepted R1 amendment；Design status: accepted；Implementation status: implemented — offline verified and independently reviewed; integration follows actual Git/PR state。
-- Revision: R1，2026-11-02；Owner: Coding Product；协同责任：AppService/AppServer、HarnessWork、Harness Session/Agent/AI。
-- 基线：`497e386a3bbb8fd40810dd7d1be0db9f21e616eb`。方法：本地干净archmethod master `0f9bd3ff51afabeaaf76cc38dff1ceb279b7d37e`。
-- 关联决定：[ARD-020](../../decisions/accepted/ARD-020-hosted-goal-budget-and-observation.md)。本稿增量修订[HG-001](hosted-goal-loop.md)、[HG-002 R2.1](hosted-repository-goal.md)的预算与观察合同，其余合同及[Work/Transcript责任](../../decisions/accepted/ARD-019-work-facts-and-transcript-sharing.md)保持有效。
-- 用户接受：2026-11-02，呈交R1及三项核心决定后，用户回复“同意，继续”，接受本专项并开始实现；本地实现后，用户再次同意“独立代码评审后收尾交付”。三视角独立代码评审与修订现已完成，见[评审记录](hosted-goal-budget-observation-review.md)。在线试验不在本次授权范围。
-
-本文“候选”标题保留R1提交时的结构；以下合同已获上述接受。Current表仍对应设计基线，新增实现及验证另见[实施记录](hosted-goal-budget-observation-implementation.md)。
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/coding/key-designs/hosted-goal-budget-observation.md)
 
 ## 1. 问题、需求与裁剪
 
@@ -26,7 +18,7 @@
 | BO-04 | 保留完整query/wait、完成依据、撤权检查、原recording/cancellation权威及原Session收尾 | 高 / 中：组合走查 |
 | BO-05 | 旧calculator、本地SDK、旧任务/记录继续按原合同工作；新功能显式协商，无存储迁移 | 高 / 中：增量接口 |
 
-按“能力合同变化”裁剪：更新Coding专项、共同父级ARD和参与方阅读入口；展示环境关系与关键交互。物理部署仍为同进程SDK、Linux/POSIX仓库任务，不设计远程wire、跨进程恢复、多writer或长任务调度。三视角覆盖职责/复用、运行/失败、数据/兼容；没有新增部署机制需要部署图。
+适用范围为同进程 SDK 和 Linux/POSIX 仓库任务，不涉及远程 wire、跨进程恢复、多 writer 或长任务调度。
 
 ## 2. Current：源码事实与约束
 
@@ -175,19 +167,3 @@ progress复用`GoalQueryV1/GoalObservationV1`，不是第二个Goal记录模型�
 新增预算元数据的版本未知时，新写/执行入口拒绝而非忽略；历史只读可保留原事实，不借此宣称新预算已经落实。当前hosted仍不支持跨进程执行恢复，故不设计旧进程以新deadline续跑。回滚代码后保留新原始记录，不删除Session或Blob；再次执行应走已支持的新运行入口，不能重放旧外部动作。
 
 本轮**保留全部ContentDelta与持久事实、原完整query/业务重复复核**。先把进度轮询从重路径移走；不会声称这已消除规划→实施的15秒间隔。记录粒度、历史复制优化留待实际消费者与不可变边界另行决策；共享primitive的正确性保护不可为“快”而删除。
-
-## 7. 验证计划与评审事项
-
-| ID | 离线验证与关闭条件 | 追溯 |
-| --- | --- | --- |
-| BV-01 | 严格T/R/C/O边界；calculator仍拒绝>120，repository显式允许有限T；R=0旧行为、R≥T与非有限值拒绝 | BO-02/05 |
-| BV-02 | 规划与实施捕获同一owner有效预算；profile 12/3在hosted投影成更严值；快照后预算下降仍由原受理拒绝；失败/取消不返还 | BO-01 |
-| BV-03 | M前完成转收尾；M前已受理但M后返回停止；D到期迟到评审不进入新Work；清理重试不重置计数或时钟 | BO-02/04 |
-| BV-04 | progress不调用inventory、policy.assess、event_log.query、Blob/Transcript或步骤projector；小/大历史相同run数走同一路径 | BO-03 |
-| BV-05 | 工作区在完成记录后被修改：progress仍not_checked，完整query撤销current；旧wait仍完整query；记录未知不伪绿 | BO-03/04 |
-| BV-06 | 撤权、旧handle、关闭竞争拒绝交付；旧port supports_progress=false时unsupported；run尚未关联不触发历史回退 | BO-04/05 |
-| BV-07 | 旧calculator、本地repository、Method、Transcript来源及DTO材料边界保持；不将metadata增量误算成旧记录迁移 | BO-05 |
-
-这些是计划，不是已通过测试；仅使用既有离线路由，若新增/扩大PR门禁另按工作区审批规则处理。本轮只运行文档检查。性能报告保留相同样本/设备信息、调用次数和局限，不把一次基准变成平台保证。
-
-用户已接受的关键选择：A）repository的显式T/R与旧缺省兼容；B）预算作为本批快照而非每工具轮次动态重写；C）新增progress且永不返回current，原query/wait不降级。接受不等于独立三视角评审通过；具体技术核对及实现证据分开记录。

@@ -1,7 +1,6 @@
 # ARD-012: Authority-Aware Action Planning And Product-Hosted Write-Back
 
-Status: Accepted, 2026-08-11. The ontology-owned Phase 2 slice is implemented;
-source-backed write-back remains unimplemented.
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/ontology/ARD-012-authority-aware-action-planning-and-product-hosted-write-back.md)
 
 ## Context
 
@@ -300,34 +299,6 @@ below it. Product remains the composition root.
 - the first implementation can be tested without a workflow engine, policy
   engine, environmental package, or external vendor connector.
 
-## Implementation Boundary And Acceptance Gates
-
-Phase 2 implements only ontology-owned `SetProperty` and proves:
-
-- deterministic Action definition/request/plan serialization and digests;
-- compile-time target and value-type validation;
-- exact Projection guard validation;
-- deterministic FactBatch planning;
-- atomic watermark-guarded commit and idempotent replay in both Memory and
-  SQLite conformance suites;
-- accepted Fact state remains separate from later Projection refresh;
-- architecture gates preserve the dependency direction above.
-
-The fixed Product-boundary integration slice uses a source-backed Project with
-an ontology-owned review note. It proves plan, guarded commit, stale old
-Projection, rematerialization, and typed query without adding a connector or
-execution runtime.
-
-The later source-backed slice must additionally prove:
-
-- exactly one selected source-instance/binding route;
-- one exact write capability declared by the Profile-locked Adapter manifest;
-- a detached requirement and Product-hosted structural write-adapter boundary;
-- conditional source revision enforcement;
-- stable `accepted` / `rejected` / `unknown` receipts;
-- no Projection change before adapter reread and materialization;
-- restart-safe request idempotency in the Product-owned execution ledger.
-
 ## Relationship To Earlier Decisions
 
 - ARD-001 remains authoritative for FactStore semantic records. Ontology-owned
@@ -347,20 +318,3 @@ The later source-backed slice must additionally prove:
 - ARD-011 remains authoritative for package artifacts. Schema v4 Action
   definitions now enter the existing package digest without changing the
   package envelope format.
-
-## Non-Goals And Deferred Decisions
-
-- no source-backed Action planning or execution in Phase 2;
-- no mutable edit overlay or optimistic local claim for source-backed state;
-- no object creation/deletion, property clear, link mutation, bulk mutation,
-  or multi-effect Action;
-- no cross-authority Action, saga, compensation, distributed transaction, or
-  automatic retry engine;
-- no policy engine, identity system, approval queue, credentials, endpoint,
-  connector registry, or vendor adapter implementation;
-- no arbitrary action DSL, embedded code, HTTP template, SQL, or shell;
-- no Decision, Scenario, Outcome, Method, Agent, or HarnessWork integration;
-- no Action-run persistence inside FactStore or ProjectionStore;
-- no project-management or environmental domain Action;
-- no generated SDK, REST, GraphQL, RPC, or MCP Action surface;
-- no general external-effect reconciliation scheduler.

@@ -1,25 +1,6 @@
 # Loushang Harness TUI
 
-`loushang.harnesstui` is the product-neutral composition layer between Harness
-conversation contracts and the generic terminal UI framework. Its dependency
-direction is:
-
-```text
-`loushang.coding.ui` -> `loushang.harnesstui` -> `loushang.tui`
-`loushang.coding.interaction.*` -> `loushang.harnesstui`
-`loushang.coding.presentation.tui.*` -> `loushang.harnesstui`
-`loushang.harnesstui` -> `loushang.harness`
-
-`tests/coding/tui_support` -> `loushang.harnesstui.testing`
-                           -> `loushang.harnesstui`
-                           -> `loushang.tui`
-```
-
-The reverse dependencies are forbidden. In particular, `loushang.harnesstui`
-must not import `loushang.coding`, `loushang.agent`, AI message/model/provider
-Python packages, or product-specific policy. `loushang.harness` and `loushang.tui` are
-independent peers: Harnesstui may depend on both, but neither peer may depend on
-Harnesstui or on the other peer.
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harnesstui/README.md)
 
 ## Accepted Resume Contract
 
@@ -29,24 +10,19 @@ The project owner accepted the cross-scope #696 boundaries on 2026-10-12:
 [ARD-004](../decisions/accepted/ARD-004-resume-history-and-current-authority.md),
 [ARD-005](../decisions/accepted/ARD-005-resume-continuation-commit.md), and
 [ARD-006](../decisions/accepted/ARD-006-hosted-resume-readiness-and-admission.md).
-The [Delta ledger](../current-target-gap-ledger.md) records remaining work;
-acceptance does not establish writable release or performance readiness.
+Acceptance does not establish writable release or performance readiness.
 
 ## Responsibilities
 
 The [G15 design](../apphost/foreground-hosted-tui-g15.md) specifies an explicit
 Hosted Mux terminal shell over the existing controller and shared presentation.
-The [G16 delivery](../appserver/detachable-local-workspace-g16.md#final-delivery-acceptance)
-now consumes that shared shell through a separately connected local client.
+The [G16 client](../appserver/detachable-local-workspace-g16.md) uses this shared shell through a separate local connection.
 Its installed attach route reuses the conversation screen and editor, with
 per-window drafts and bounded asynchronous controls. Harnesstui binds read-only
 help/approval details to the current attachment/question; the generic TUI
 `TextPager` owns only text layout and navigation. Process launch, native local
-connections and application lifetime stay outside Harnesstui. The G15 launcher
-and global Session-discovery picker remain design-only. G16's native and
-isolated-wheel terminal evidence passed on Linux/macOS/Windows before main
-promotion. G17.0 separately tracks the subsequent Hosting baseline regression;
-it does not change terminal or process ownership.
+connections and application lifetime stay outside Harnesstui.
+
 
 This layer owns reusable Harness-oriented terminal interaction, including:
 
@@ -440,88 +416,6 @@ on structural Agent session and screen-surface ports, so every Agent Product
 uses the same binding and cleanup mechanics. Products continue to own approval
 policy, surface presentation, and fallback copy supplied to the binding.
 
-## Conversation Playback Testing
-
-`loushang.harnesstui.testing` is opt-in test support for exercising the
-product-neutral interaction ports above. Its dependency direction is
-`tests/coding/tui_support` -> `loushang.harnesstui.testing` ->
-`loushang.harnesstui` / `loushang.tui`. The reverse direction is forbidden:
-production Harnesstui must never import its testing Python package, and the
-generic TUI remains independent of both Harnesstui layers.
-
-Playback is an architectural boundary test, not only UI snapshot convenience.
-It proves that a Product can bind neutral Harness conversation facts into the
-shared TUI without creating Product-specific input, routing, rendering, or
-screen-loop semantics. The production dependency remains one-way even though
-the testing layer can drive the same public ports with deterministic fixtures.
-
-Three playback forms cover different failure classes:
-
-| Playback form | Real boundaries exercised | Evidence captured |
-|---|---|---|
-| Direct render scenario | prepared app state -> render planning -> fake terminal | logical/visible frames, terminal operations, repaint diagnostics |
-| Decoded-input playback | raw chunks -> `InputReader` -> keybindings -> conversation router -> render loop | routed actions, per-step state, frames and terminal trace |
-| Screen-loop playback | timed TTY-like chunks -> reusable async screen runner -> Product callbacks | raw terminal output, normalized text, exit/result facts and final state |
-
-This layering detects sequence bugs that isolated widget tests and final-screen
-goldens cannot: an intermediate wrong focus owner, duplicate optimistic user
-echo, stale pending queue, abort/steer/follow-up misrouting, transient cursor
-movement, unnecessary repaint, accidental clear-screen, or state that looks
-correct only after a later frame repairs it.
-
-The testing contracts are intentionally Product-neutral. Coding supplies its
-app factory, scenario catalog, policy, copy, and Product-only assertions, while
-future Research, PPT, or Cowork products can reuse the same input, render, and
-screen-loop drivers. This makes playback evidence useful when extracting shared
-behavior: reuse is demonstrated through explicit ports rather than inferred by
-copying Coding fixtures into HarnessTUI.
-
-Playback artifacts also separate semantic and physical evidence. Neutral action
-results and conversation state explain what the router decided; logical frames
-explain what the renderer intended; serialized terminal output explains what
-the host would receive. Keeping all three prevents a passing high-level state
-assertion from hiding a terminal regression, and prevents a visual golden from
-hiding incorrect conversation control flow.
-
-The shared testing Python package must not import Coding, AI, Agent, or Harness
-runtime Python packages. It owns only reusable terminal test mechanics over
-neutral ports:
-
-- `loushang.harnesstui.testing.ports` defines the application, router,
-  snapshot, result, and factory protocols used by playback drivers;
-- `loushang.harnesstui.testing.input_playback` owns decoded-input playback,
-  neutral routed results, state snapshots, artifacts, and the fluent input
-  scenario;
-- `loushang.harnesstui.testing.render_scenario` owns deterministic direct
-  rendering against a fake terminal and controllable clock;
-- `loushang.harnesstui.testing.screen_loop_playback` owns scripted TTY chunks,
-  real screen-loop playback, captured output and state artifacts, and the
-  fluent loop scenario;
-- `loushang.harnesstui.testing.performance` owns neutral long-transcript
-  fixtures, visible/full-plan timing, render-loop operation metrics, and
-  optional plan commits over a narrow render app port;
-- `loushang.harnesstui.testing.scenarios.factory` binds those drivers to a
-  product-supplied app, router, screen runner, artifact adapters, and frame
-  contracts;
-- the `composer`, `lifecycle`, `terminal`, `transcript`, and `surface` modules
-  under `loushang.harnesstui.testing.scenarios` provide reusable recipe
-  builders. They do not construct a product catalog at import time.
-
-These explicit modules are the stable testing entrypoints. The testing Python
-package initializer intentionally does not re-export them.
-`ConversationRenderScenario`, the input and screen-loop drivers, and the
-scenario factory own the reusable fixture mechanics;
-`loushang.tui.playback_suite.run_playback_cli` owns catalog selection and
-reporting. Repository-local support in `tests/coding/tui_support` only binds
-those facilities into a concrete Coding catalog and retains product-only
-scenarios, fakes, copy, fixture volumes, and render-performance budgets. The
-repository manual runner is `scripts/run_tui_playback.py`; none of this product
-test support is part of the installed Coding Python package. The temporary
-`loushang.coding.ui.playback*` and `loushang.coding.ui.perf_probe` compatibility
-paths were retired after their consumers moved to the canonical testing Python
-packages. The performance example passes Coding’s `SessionManager.load` directly to
-`loushang.harnesstui.conversation.agent_binding`.
-
 ## Prepared Conversation Application Hosts
 
 The reusable application shell is split into narrow, explicit entrypoints:
@@ -547,56 +441,6 @@ These hosts never acquire a Coding Session or Runtime and do not interpret raw
 Agent/AI events. Coding supplies its command/model/debug policy, raw event and
 transcript adapters, tool titles and previews, startup facts, resume command,
 copy, and product effects through the declared profiles and ports.
-
-## Canonical Import Cutover
-
-The temporary Coding UI re-export paths for conversation control and state,
-status and settings primitives, transcript reading and styling, playback, and
-performance probes are retired. New and existing consumers import their owners
-directly:
-
-- terminal settings and playback-suite primitives from `loushang.tui`;
-- neutral conversation, status, and performance support from
-  `loushang.harnesstui`;
-- Coding playback catalogs, fakes, and scenarios from repository-local
-  `tests/coding/tui_support`, invoked through
-  `scripts/run_tui_playback.py`;
-- persisted-session transcript loading from
-  `loushang.harnesstui.conversation.agent_binding`.
-
-`loushang.coding.ui.cli` remains the product console entrypoint, while real
-Coding UI adapters that own product policy, copy, or runtime binding remain in
-`loushang.coding.ui`. The retired-module manifest in
-`tests/coding/test_ui_import_boundaries.py` prevents the compatibility paths
-from being recreated accidentally.
-
-Coding's screen input binding now constructs the canonical
-`ConversationInputRouter` directly. Harnesstui keeps staged prompt images as
-neutral `PromptImageAttachment` values through routing, provides the standard
-workspace clipboard profile, and exposes clipboard outcomes through an optional
-caller callback. Coding consumes that shared profile and converts neutral
-attachments to `ImagePart` at the model-dispatch boundary. Its screen loop is a
-thin binding around `run_conversation_screen`; test-only aliases for shared
-runner and terminal helpers are not product APIs.
-
-Harness `SessionOperationRuntime` declares and enforces steering and follow-up
-input delivery through `SessionInputCapabilities`. The standard Agent binding
-projects those Harness-owned declarations into Harnesstui's neutral
-`ConversationInputCapabilities`; the shared input policy is steer-first and
-falls back to follow-up when steering is unavailable. Coding accepts that
-default and may bind another `ConversationInputPolicy` without changing the
-Harness capability declaration. Capability projection reads resolver binding
-metadata and must not resolve an active Session during application preparation.
-
-Generic TUI exposes an immutable, duplicate-safe `KeybindingCatalog` and owns
-only its Core action definitions. Harnesstui composes separate conversation and
-continuity catalogs over Core. The conversation catalog owns
-`conversation.input.followUp`, `conversation.input.pasteImage`, and queue edit;
-the continuity catalog owns preview, domain, and sort. User settings remain raw
-until the applicable catalog is composed, so plugin actions can be configured
-without moving their defaults into TUI. Coding formats its hotkey help from the
-resolved conversation catalog. The generic TUI router is not part of this
-conversation state machine.
 
 ## Plain Conversation Presentation
 
@@ -691,25 +535,3 @@ before submission is armed. TUI supplies the transferable reader adapter;
 HarnessTUI does not import a platform backend. See
 [ARD-009](../decisions/accepted/ARD-009-unified-loading-input-and-terminal-adapters.md)
 for the contract and the outstanding native macOS/Windows validation.
-
-## Quality Gate
-
-Run `make check-harnesstui` for the product-neutral composition boundary. The
-gate lints and type-checks Harnesstui, its shared TUI settings vocabulary, and
-the explicit Coding adapters, then runs Harnesstui, import-boundary, and direct
-Coding integration tests. Marked render-contract cases are excluded from this
-behavior gate and remain owned by the independent render-performance job.
-Known dynamic dataclass-replacement typing limitations are suppressed only at
-the exact expressions involved; the enclosing adapters remain under the normal
-mypy gate so new diagnostics are enforced.
-
-The deterministic render-performance contract remains a separate gate. Run
-`make test-tui-render-contract` independently when changing render-path code or
-moving a marked contract test; `check-harnesstui` does not change or duplicate
-its thresholds.
-
-## Command execution target
-
-[ARD-022](../decisions/accepted/ARD-022-command-execution-lifetime.md) · [Delivery goal](../harness/command-execution-goal.md)
-
-Route local actions and present the selected Session without owning its child processes. Design accepted. See [implementation evidence and gaps](../harness/command-execution-progress.md).

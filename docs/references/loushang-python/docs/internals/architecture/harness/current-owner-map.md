@@ -1,12 +1,6 @@
 # Harness Current Owner Map
 
-Status: current architecture reference.
-
-This document is the concise, authoritative map of the implemented
-`loushang.harness` ownership boundaries. It records **who owns each mechanism
-today and what remains Product-owned**, not how individual convergence slices
-were delivered. Historical migration steps and per-slice accounting belong to
-the convergence ledgers, not to this map.
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/current-owner-map.md)
 
 ## Scope
 
@@ -92,7 +86,7 @@ Key invariants:
   edges fail closed until a separate stable-indirection and refresh transaction
   is accepted.
 
-The generated [Harness Capability Catalog](capability-catalog.md) is the
+The generated [Harness Capability Catalog](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/capability-catalog.md) is the
 source-backed coverage projection.
 
 ## Dependency Direction
@@ -225,31 +219,6 @@ lifetime, and losing or retiring the Session invalidates outstanding proxies.
   acquisition fails midway, staged registrations unwind in reverse order
   without leaving live facets.
 
-## Architecture Gates
-
-`make check-harness` is the integration gate. The architecture tests enforce:
-
-- an acyclic internal Harness dependency graph and no Harness imports of
-  Product/HarnessWork/Work/Method/Channel/TUI packages;
-- no Session-module import from the Session public barrel;
-- one-way Harness, Work, and Channel dependencies;
-- explicit Agent/AI import allowlists for optional profiles;
-- one-way resource loader, context/built-in/temporary/filesystem discovery,
-  descriptor parsing, package policy, runtime profile, and Agent settings
-  internals with exact manager-to-codec/patch allowlists;
-- one-way tool-definition-to-execution dependencies;
-- one shared workspace image-payload owner consumed by Host prompt input and
-  the read tool;
-- Product-neutral Harnesstui and shared runtime owners;
-- canonical coarse Capability IDs and Mount terminology in architecture
-  documents, without representing Product, Plugin, Package, or Extension
-  identities as graph nodes; and
-- the capability-runtime convergence inventory, exact existence of implemented
-  graph owners, no-second-runtime rule, and narrow graph API parameters.
-
-New boundaries must update this map when they change current ownership. A
-migration ledger alone is not sufficient evidence of the resulting boundary.
-
 ## Product-Owned Exclusions
 
 The following remain Product-owned unless a separate accepted boundary record
@@ -261,18 +230,3 @@ demonstrates multiple real Product implementations:
 - Product event vocabulary and final UI projection;
 - Product storage roots, retention policy, and artifact meaning;
 - cloud tenancy, billing policy, credentials, and AppService authorization.
-
-## Document Authority
-
-When documents disagree, use this order:
-
-1. current source and architecture gates;
-2. this current owner map;
-3. accepted boundary documents linked from the Harness README, including the
-   Capability dependency and Mount lifecycle decision;
-4. proposed architecture documents;
-5. migration plans, ledgers, slice status, and historical inventories.
-
-Completed migration records are retained in their respective convergence
-ledgers for traceability, but must not be read as current ownership
-specifications.

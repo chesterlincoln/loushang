@@ -1,5 +1,7 @@
 # Session Discovery and Continuity
 
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/session-discovery-continuity.md)
+
 Phase 5A turns the machine-local storage substrate into a visible Product
 experience without creating a second Session store. Transcript JSONL and
 Session Blob authorities remain the source of truth. Discovery is a bounded,
@@ -109,10 +111,10 @@ presentation. Harness continues to own:
 - copy-first commit, cancellation, and recovery;
 - deletion tombstones and positive reclamation evidence.
 
-The [Phase 5D mutation foundation](plugin/continuity-mutation-phase5d-contract.md)
+The [Phase 5D mutation foundation](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/plugin/continuity-mutation-phase5d-contract.md)
 lets a Provider propose one typed deletion plan for its own exact opaque target
 revision. The
-[Phase 5E installed lifecycle](plugin/continuity-mutation-phase5e-contract.md)
+[Phase 5E installed lifecycle](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/plugin/continuity-mutation-phase5e-contract.md)
 binds that plan to a durable Product journal, the sealed Plugin generation,
 startup recovery, and an explicit Coding authority injection. Product
 authorization and settlement remain separate, and no Plugin receives an
@@ -126,9 +128,9 @@ Providers. That later path must consume finalized Plugin selection, owner
 admission, durable activation approval, verified Component Host construction,
 and a revocation-safe authority lease rather than accepting raw callables or
 self-minted trust facts. The normative boundary is
-[Portable Continuity Provider Foundation](plugin/continuity-provider-phase5b-contract.md).
+[Portable Continuity Provider Foundation](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/plugin/continuity-provider-phase5b-contract.md).
 The installed read-only Plugin path is implemented by the
-[Phase 5C lifecycle baseline](plugin/continuity-provider-phase5c-contract.md),
+[Phase 5C lifecycle baseline](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/plugin/continuity-provider-phase5c-contract.md),
 including exact owner admission, verified construction, sealed process
 publication, security revocation recovery, and Package cleanup handoff. All
 mutation contributions remain outside Phases 5B and 5C.

@@ -1,61 +1,6 @@
 # Unified Plugin Architecture V2
 
-## Status And Authority
-
-- Authority: canonical target architecture for Loushang Plugin composition,
-  authoring, execution, management, and cross-Product use.
-- Design status: accepted by the owner under issue `#502` after independent
-  architecture, security, and developer-experience reviews passed following
-  correction and same-reviewer re-review of their blocking findings.
-- Implementation status through merged PR #678: PLC0--PLC8 are complete. Strict
-  declarations, immutable revisions, desired-state and Instance ledgers,
-  exact-owner admission, the production `coding.lsp.default`, `coding.base`,
-  and `coding.arch.default` paths, the Resource Catalog, public author SDK,
-  and managed Skill actions are implemented. PLC9 adds Product-backed
-  management query, command, preview, explanation, and bounded repair routes
-  across CLI, optional Coding RPC, TUI, and local SDK. Coding has public data
-  Skill, Prompt, and Theme Wheel recipes and explicit Linux/Windows AMD64
-  `local_worker` candidate routes. POSIX Package root and shared-dependency
-  GC, plus Coding Arch private-data backup, deletion, restore, and expiry
-  owners are implemented. The final PLC9 code head passed explicit Windows
-  Worker Session and GC native journeys and the Coding offline Package
-  regression; each Product route retains its own gate. The
-  [support matrix](plugin-support-matrix.md) records kind, platform, and
-  entry-route limits.
-- Remaining #509 closure: final integrated management conformance and
-  cross-platform non-live evidence. Windows private-data production use,
-  Windows Worker history authority cutover (#732), wider Worker V2 recovery,
-  broader Worker shapes, default Worker routing, and an implemented
-  `remote_service` topology retain separate gates. Fresh
-  B-fenced workspaces are supported; unfenced pre-B Plugin inputs refuse
-  without writes.
-- Delivery anchor: PR #678 merged bounded third-party Worker admission on
-  `main`; #509 tracks the final PLC9 integrated acceptance.
-- Worker boundary: explicit Linux x86-64 and Windows AMD64 Coding Product
-  opt-in admits self-contained read-only query Wheels. Current remains the
-  default; dependency execution, effectful Tools, macOS, and default Worker
-  routing remain closed.
-- Current-runtime authority: source, tests, and narrower accepted boundary and
-  contract documents remain authoritative for implemented behavior. Target
-  clauses in this document do not make an unimplemented execution shape or API
-  available.
-- Delivery authority: the
-  [Plugin Lifecycle And Coding Pluginization Plan](plugin-lifecycle-coding-pluginization-plan.md)
-  is the only coordinating Plugin delivery sequence. This architecture does
-  not maintain a competing milestone list.
-- Review record: architecture, security, and developer-experience review passed
-  after correction and same-reviewer re-review. The durable process evidence
-  belongs to issue `#502`, its delivery PR, and Git history rather than a second
-  set of architecture documents.
-
-The canonical Product, Capability, Package, Plugin, Extension, and Resource
-terms are grounded in the
-[Product And OEM Glossary](../../../glossary/loushang-product.md). Existing
-owner boundaries remain authoritative, especially the
-[Capability Dependency And Mount Lifecycle](../capability-dependency-and-mount-lifecycle.md),
-[Extension And Resource Generation Lifecycle](../extension-generation-lifecycle-boundary.md),
-[Process Hosting Boundary](../process-hosting-boundary.md), and
-[Sandbox Runtime Boundary](../sandbox-runtime-boundary.md).
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/plugin/architecture.md)
 
 ## Executive Decision
 
@@ -815,76 +760,6 @@ provenance only. Replay uses committed immutable inputs and never reopens the
 current Plugin package. A Plugin inventory summary alone is not sufficient
 replay evidence, and secrets or private environment values never enter normal
 model input.
-
-## Current-To-Target Compatibility Ledger
-
-| Area | Current truth | Target decision | Delivery owner |
-| --- | --- | --- | --- |
-| Manifest | canonical closed-schema `plugin.json` and engine negotiation are stable for explicit Plugin identity; native Resources remain manifest-free and legacy internal descriptors remain migration-only | preserve the closed schema and remove migration-only compatibility inputs when their deletion gates pass | PLC8/PLC9 cleanup |
-| Declaration | strict v2 IR; `data_only`, verified `in_process`, and versioned `local_worker` declarations exist | add any further execution topology only through versioned codecs | PLC8/PLC9 |
-| Package materialization | PLC9B implements the bounded Source/quarantine owner, verified wheel-only extraction, digest-locked recursive closure, transaction pins, role-separated immutable publication, commit admission, crash recovery, and capability-poor Product routing; legacy non-Plugin materializers remain compatibility substrate | activate only through an explicit Product rollout and keep source builds, unsafe Plugin-bound fallback, retained-version GC, and compatibility deletion outside this transaction | PLC9B/PLC9 closure |
-| Management | durable desired state, update, retirement, Instance and cleanup foundations; fenced Coding Product has CLI, optional RPC, TUI, and local SDK query/command/repair adapters plus partial preview and explanation | complete default-route and cross-surface conformance while retaining one Product command authority | PLC9 |
-| Enablement compatibility | Generic preflight no longer lets `manifest.enabled` or `source.enabled` veto a published revision in an exact Product selection; package, binding, Source trust, and Approval checks remain | `manifest.enabled` is at most an install-time author default, `source.enabled` describes Source availability for acquisition/update, and `PluginManagementService` desired state owns Product runtime selection; keep legacy-route removal behind its separate default-route decision | PLC6/PLC9 |
-| Capability Provider | exact admission/selection/binding plus production LSP and Arch Providers use one Product composition and Graph path | reuse unchanged for additional Providers | PLC6/PLC7 |
-| Resource Catalog | one production Catalog and typed Skill projection own the converged path | preserve the sole owner and remove only explicitly retained compatibility adapters | RCP5/PLC6 |
-| Skill scripts | strict native/package managed action declarations and the exact authorized execution path are public; managed execution is currently Linux-only | retain exact Approval, containment, revision, and Resource-owner binding; add platforms only with equivalent evidence | PLC8 |
-| Public SDK | stable data-only `loushang.plugin` authoring, validation, package, Provider, Resource, and managed Skill-action surface | keep management and future Worker authority out of the author SDK; add only versioned least-authority projections | PLC8/PLC9 |
-| Built-ins/embedded | selectable built-ins compile to common IR; the small embedded-without-Plugin-identity Product build facade remains deferred | preserve the identity distinction when the facade is delivered | PLC6/PLC8 follow-up |
-| Worker Plugins | declaration, supervised lifecycle, recovery, containment, and bounded third-party self-contained read-only query admission on Linux x86-64 and Windows AMD64 exist | retain default-Current gating and require separate evidence for dependency execution, effectful Tools, or another platform | PLC9C/PLC9 closure |
-
-Compatibility adapters may translate old inputs into the canonical contracts,
-but they may not parse manifests again, mutate owner state, bypass admission, or
-remain a second effective path. Each adapter needs an owner, deletion gate, and
-diagnostic sunset.
-
-## Acceptance And Change Rules
-
-This architecture is accepted only when:
-
-1. architecture review finds no duplicate authority or unowned lifecycle;
-2. security review finds no import-on-inspect, authority inflation, Approval
-   replay, containment overclaim, secret exposure, or false terminal state;
-3. developer-experience review confirms the L0-L3 ladder, built-in/embedded
-   distinction, Skill scripts, diagnostics, and migration are usable;
-4. all blocking findings are corrected and re-reviewed by the same independent
-   reviewer;
-5. architecture-document validation passes; and
-6. the final review evidence is preserved in the acceptance issue/PR record.
-
-Future changes must be small and owner-scoped. A new contribution kind needs an
-owner contract. A new execution topology needs a threat model and lifecycle. A new
-wire surface needs version negotiation and compatibility fixtures. A new live
-state needs one writer, recovery, diagnostics, and deletion semantics.
-
-Detailed wire records remain in the
-[PLC1B Declaration Contract](plugin-declaration-foundation-plc1b-contract.md),
-execution decisions in the
-[PLC3 Execution Trust Contract](plugin-execution-trust-plc3-contract.md), and
-Capability admission in the
-[PAP4 Contract](plugin-capability-admission-pap4-contract.md). The
-[Resource Catalog Plan](resource-catalog-pluginization-plan.md) owns Resource
-and Skill convergence detail. These documents refine this architecture within
-their exact scope; they do not create a second Plugin architecture.
-
-## Reference Conclusions
-
-The design incorporates de-risked lessons from contemporary harness and coding
-agent systems without copying their object models:
-
-| Reference | Adopted conclusion | Deliberate Loushang boundary |
-| --- | --- | --- |
-| DeepSeek Harness | reversible Provider registration, explicit dependency seams, composable profiles/bundles, and a pluggable Skill catalog are valuable | not every service or content item becomes a Plugin; exact owners and typed Capability seams remain fixed |
-| Codex | Plugin packages should resolve to inert authority-bound descriptors and may bundle Skills plus optional tool/service integration | resolution does not activate components; model-facing summaries are bounded projections of actual availability |
-| Claude Code | built-in registries, scoped enablement, versioned installation caches, and simple marketplace UX improve adoption | install, enable, admission, activation, and retirement remain distinct states rather than a reload shortcut |
-
-A Skill remains content with scripts, references, and assets, while its
-catalog/parser is the pluggable mechanism. Built-in and one-command package UX
-are worth preserving only when they compile to the same strict runtime
-contracts.
-
-These conclusions preserve Loushang's deliberate difference: typed
-Definition/Provider/Consumer seams and exact owner generations replace a
-universal mutable Plugin context.
 
 ## Consequences
 

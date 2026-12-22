@@ -1,6 +1,6 @@
 # ARD-001: FactStore Is The Sole Semantic Authority
 
-Status: Accepted, 2026-08-09.
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/ontology/ARD-001-factstore-semantic-authority.md)
 
 Tracking: [#437](https://github.com/zhnt/loushang/issues/437).
 
@@ -86,20 +86,6 @@ ProjectionStore directly as independent adapters.
 ARD-002 also reset the undeployed SQLite v2 layout to its Phase 2 table set.
 Obsolete development files are rejected and recreated.
 
-## Removed Alternatives
-
-The following greenfield compatibility surfaces are removed rather than
-deprecated:
-
-- the dynamic `Ontology` facade;
-- `Rule` / `RuleEngine` Python-callable mutation rules;
-- `FieldMapping` / `SourceMapping` / `DataFusion` direct object ingestion;
-- the premature `ontology.integrations.harnesswork` Action bridge;
-- top-level mutable ObjectStore and operational-journal ports;
-- the public `SQLiteObjectStore` name.
-
-No shim, alias, warning period, or legacy namespace is retained.
-
 ## Consequences
 
 Benefits:
@@ -119,19 +105,3 @@ Costs:
 These costs are intentional. Reintroducing convenience APIs before they
 compile to the sole authority would recreate the ambiguity this decision
 removes.
-
-## Original Phase Boundary
-
-The items below described the boundary when ARD-001 was accepted. The
-Memory/SQLite split and persistent projection replacement were subsequently
-completed by ARD-002; the other exclusions remain current.
-
-This phase does not implement:
-
-- the runtime/materialization coordinator;
-- schema-bound FactBatch changes;
-- CRUD command compilation;
-- safe derivation, source adapters, standards, Action, or Decision contracts;
-
-Those capabilities must preserve one declared authority for each state rather
-than reintroduce caller-selected write paths.

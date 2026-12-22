@@ -1,18 +1,6 @@
 # PLC7 `coding.arch.default` Second-Provider Contract
 
-## Status And Authority
-
-- Authority: frozen PLC7 delivery contract under Plugin Architecture V2 and
-  the accepted Capability dependency/mount lifecycle.
-- Baseline: PLC6 production validation on `main` at `7c542e59` plus the owner-
-  accepted Plugin architecture baseline at `a76eb658`.
-- Delivery status: implemented, terminally reviewed from architecture,
-  correctness/security, and Product/test perspectives, and merged under issue
-  `#507` before the PLC8 entry gate opened.
-- Scope: the first-party `coding.arch.default` Provider, its sibling Tool pack,
-  private indexed state, and Coding Product composition. This contract does not
-  publish the PLC8 author SDK or add a second Graph, Plugin, Tool, or state
-  authority.
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/plugin/plugin-lifecycle-plc7-contract.md)
 
 ## Decision
 
@@ -126,37 +114,3 @@ Capability generation, and Tool admission. Update/disable/remove affect only
 new Sessions and yield the same restart-required evidence used by the common
 Plugin lifecycle. Retirement is complete only after Tool and Capability owner
 receipts settle; cleanup retry cannot report a false terminal state.
-
-## Ordered Delivery
-
-1. **PLC7A — contract and source inventory.** Freeze identities, facets,
-   configuration, private-state rules, peer callers, and executable gates.
-2. **PLC7B — inert package and Provider seam.** Add strict package declarations,
-   typed Provider/Consumer adapters, and unit conformance without production
-   selection.
-3. **PLC7C — shared Coding Capability composition.** Generalize the LSP-shaped
-   composer into one multi-Provider Product composition and prove one Graph.
-4. **PLC7D — production cutover.** Select Arch through `coding-architecture`,
-   bind its Tool owner, and delete every direct Tool publication caller.
-5. **PLC7E — private-state and dependency-boundary proof.** Close quota,
-   migration fencing, rollback, absent-LSP behavior, and prove that no private
-   LSP implementation dependency substitutes for a neutral fact port.
-6. **PLC7F — production validation and three-view review.** Run cross-platform
-   gates, then architecture, correctness/security, and Product/test review;
-   fix and re-review every blocking finding before PLC8.
-
-## Exit Gate
-
-PLC7 is complete only when executable evidence proves:
-
-- a second Capability required no new Plugin lifecycle or Graph path;
-- Arch works deterministically with LSP absent or disabled;
-- Arch declares no LSP dependency until a neutral semantic-fact port exists;
-  any future edge must be typed and cannot use an ambient lookup;
-- `inspect_import_graph` is never visible without its exact live Arch runtime;
-- direct `register_coding_arch_tools()` production callers are deleted;
-- private state is versioned, quota-bounded, rollback-safe, and not implicitly
-  deleted by disable/remove;
-- update, disable, remove, Session pinning, retirement, and recovery evidence
-  use the common lifecycle; and
-- all focused/full gates and the final three-view re-review pass.

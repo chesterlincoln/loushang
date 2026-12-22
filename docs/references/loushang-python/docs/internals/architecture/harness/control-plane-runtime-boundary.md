@@ -1,6 +1,6 @@
 # Harness Control Plane Runtime Boundary
 
-> Rust 版参考摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/control-plane-runtime-boundary.md)
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/control-plane-runtime-boundary.md)
 
 This excerpt covers extension routing. Use [Policy and Approval Redesign](policy-approval-redesign.md)
 for authorization and approval contracts.

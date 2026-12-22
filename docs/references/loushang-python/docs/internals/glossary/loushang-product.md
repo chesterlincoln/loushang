@@ -1,5 +1,7 @@
 # Loushang Product And OEM Glossary
 
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/glossary/loushang-product.md)
+
 This glossary defines the canonical Product, OEM, package, plugin, and
 capability-composition terms used by Loushang architecture documents and
 implementations. Use these terms consistently in new Product, Harness, OEM,

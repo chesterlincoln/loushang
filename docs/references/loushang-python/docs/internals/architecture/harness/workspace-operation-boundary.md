@@ -1,13 +1,6 @@
 # Harness Workspace Operation Boundary
 
-## Status
-
-Status: accepted for `lane/harness`.
-
-This document defines product-neutral filesystem operation protocols and the
-local filesystem backend as `loushang.harness.workspace` responsibilities.
-Products keep tool cancellation behavior, workspace policy, and product tool
-selection; concrete tool behavior is Harness-owned.
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/workspace-operation-boundary.md)
 
 ## Decision
 
@@ -65,15 +58,3 @@ Path canonicalization and mutation queueing were non-goals of this operation
 owner move, not permanent coding ownership decisions. Their subsequent owner
 move is defined by the
 [Workspace Path And Mutation Boundary](workspace-path-mutation-boundary.md).
-
-## Validation
-
-The migration must prove:
-
-- sync and async operation results resolve through the harness owner;
-- local filesystem reads, writes, directory operations, and walks are unchanged;
-- direct Harness imports preserve class and singleton identity;
-- custom operation backends remain compatible;
-- `LocalToolOperations` monkeypatch behavior is unchanged;
-- product internal consumers use the harness owner;
-- harness import boundaries and top-level export discipline still pass.

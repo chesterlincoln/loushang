@@ -1,19 +1,6 @@
 # Plugin Capability Admission PAP4 Contract
 
-Status: PAP4-1 generic Capability-owner eligibility/final admission and pure
-Product Provider-closure selection are implemented. PAP4R exact
-Resource/Tool/Command admission and external-Consumer root compilation landed
-at `d2b7724a`. PAP5 activation/Component Host and live Session single-Graph
-binding landed internally at `c8b0088c` and `ee303971`. Subsequent PLC5.1 work
-has implemented the production `coding.lsp` adapter through these contracts;
-the public SDK and MCP expansion remain closed. This PAP4 contract does not
-claim ownership of that adopter's Product wiring.
-
-This document is the normative incremental companion to
-[Unified Plugin Architecture](architecture.md),
-[Unified Plugin Authoring Primitives Delivery Plan](plugin-authoring-primitives-delivery-plan.md),
-and
-[Unified Plugin Lifecycle And Coding Pluginization Delivery Plan](plugin-lifecycle-coding-pluginization-plan.md).
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/plugin/plugin-capability-admission-pap4-contract.md)
 
 ## Ownership And Non-Effect Boundary
 
@@ -106,18 +93,6 @@ serializable. It contains one sorted Definition/Provider/binding/admission/
 choice entry per closed Capability, sorted optional decisions, Product
 provenance and one deterministic closure fingerprint. Its `providers` property
 is the sole metadata tuple handed to the existing Graph Planner.
-
-## PAP4-1 Regression Gate
-
-- real document declarations traverse publish, preflight, decode, finalized
-  Candidate preparation, owner eligibility and final admission without factory
-  import;
-- direct owner-record and resolved-set construction remains closed;
-- required and optional closure behavior reaches the existing Graph Planner;
-- zero, multiple, extra, fingerprint-skewed, stale, revoked and expired inputs
-  fail closed with stable codes;
-- outputs contain strict JSON data and no callables; and
-- the new symbols remain absent from the frozen public Capability surface.
 
 ## PAP4R/PAP5 Implemented Boundary
 

@@ -1,6 +1,6 @@
 # ARD-007: Fact Schema Revalidation Receipts
 
-Status: Accepted, 2026-08-10.
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/ontology/ARD-007-fact-schema-revalidation-receipts.md)
 
 ## Context
 
@@ -82,22 +82,3 @@ old FactStore + old installed projection remain readable
 
 If revalidation or target projection fails, no old state has changed. The
 deployment-level switch is outside Ontology and remains a later decision.
-
-## Acceptance Gates
-
-- stable-ID object/property API renames produce an accepted receipt and target
-  projection while original Facts retain their source identity;
-- new required data that is absent produces a blocked receipt;
-- receipt JSON and digest are deterministic;
-- changed selection coordinates or changed target schema content invalidate a
-  previously accepted receipt;
-- the receipt digest survives SQLite replacement and restart;
-- no FactStore mixes schema identities and no Fact payload is rewritten.
-
-## Deferred
-
-- full historical Fact-journal migration and preservation of batch boundaries;
-- in-place SQLite schema replacement;
-- source-binding and mapped-input upgrade receipts;
-- deployment switching, rollback coordination, and package locks;
-- automated semantic transforms when stable IDs or value types truly change.

@@ -1,8 +1,6 @@
 # Multi-Agent Limits And Lifecycle Projection Boundary
 
-> Status: **implemented**（已实现，与 `ControlLimits` / `AgentFact` 代码一致）。本文定义
-> `loushang.harness.multiagent` 的资源准入（Limits）与生命周期事实投影
-> （LifecycleProjection）边界。
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/multiagent/limits-and-projection-boundary.md)
 
 ## Scope
 

@@ -1,26 +1,6 @@
 # ARD-003: AI Core Freeze Contract
 
-## Status
-
-Accepted
-
-## Context
-
-The `ai/quality-hardening-v2` branch produced a working AI package, but it also
-left several transition shapes in the code and documentation: legacy compat
-projection, simple API aliases, provider-specific core options, multiple request
-resolution objects, and product-level provider services mixed into the core
-model-call boundary.
-
-The next branch, `ai/core-freeze-v1`, is not a capability expansion branch. Its
-purpose is to freeze `loushang.ai` as a small lower-level package whose core job
-is:
-
-> Given a registered model and standard messages, reliably invoke the matching
-> external API protocol.
-
-The detailed execution sequence is the
-[AI core freeze goal](../../plans/2026-06-24-loushang-ai-core-freeze-goal.md).
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/ai/ARD-003-core-freeze-contract.md)
 
 ## Decision
 
@@ -77,21 +57,3 @@ Negative:
 - Some process and migration docs become historical and must not be treated as
   product documentation after the freeze.
 - Users relying on old internal types need to move to the frozen public API.
-
-## Impacted Documents
-
-- `docs/internals/plans/2026-06-24-loushang-ai-core-freeze-goal.md`
-- `docs/internals/architecture/ai/core-freeze-target-checklist.md`
-- `docs/en/sdk/README.md`
-- `docs/zh-CN/sdk/README.md`
-
-## Impacted Code Areas
-
-- `src/loushang/ai/__init__.py`
-- `src/loushang/ai/api/`
-- `src/loushang/ai/model/`
-- `src/loushang/ai/provider/`
-- `src/loushang/ai/protocols/`
-- `src/loushang/ai/context.py`
-- `src/loushang/ai/event_stream/`
-- `src/loushang/ai/auth/`

@@ -1,15 +1,6 @@
 # AppHost A0 Contract Model
 
-## Status
-
-- ID: `APPHOST-A0-CONTRACT`
-- Scope: `apphost`
-- Parent: `loushang`
-- Authority: normative — accepted AppHost A0 contract specification
-- Design status: accepted
-- Implementation status: implemented through A0.4 hosted binding
-- Activation status: default-dark; no concrete Product or server composition
-- Owner: Loushang AppHost architecture
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/apphost/contract-model-a0.md)
 
 ## Purpose
 
@@ -317,73 +308,3 @@ exception preserves a rejected value or arbitrary reason payload.
 `AppHostObservationV1` contains only bounded component, transition, identity,
 generation, and closed failure fields. It contains no message, details, path,
 environment, Product payload, or authorization claim.
-
-## A0.1 Exit Gate
-
-A0.1 is complete when:
-
-1. the package imports only Python standard-library modules;
-2. public values are frozen and exact validation tests pass;
-3. catalog input uniqueness, generation, profile-reference, and bound checks
-   pass without invoking a supplied effect-bearing port operation;
-4. no catalog/router/live registry/profile composer/launcher implementation or
-   Product import exists;
-5. Harness, Hosting, AppServer, AppService, and concrete Products do not import
-   AppHost; and
-6. no production composition path imports or instantiates AppHost.
-
-These gates keep every existing runtime path unchanged and default-dark.
-
-## A0.2 Exit Gate
-
-A0.2 is complete when:
-
-1. AppHost core remains standard-library-only and imports no Harness, Hosting,
-   AppServer, AppService, UI, Plugin implementation, or concrete Product;
-2. two unrelated fake Products pass explicit resume, idempotent create, and
-   copy-first migration without a default branch or factory invocation;
-3. catalog admission, exact pin identity, reverse rollback, CAS replacement,
-   revision swap, retirement, and compatibility failure matrices pass;
-4. the optional Harness integration projects explicitly injected cwd, legacy
-   user-global, and canonical user-global sources through the existing owner,
-   sealing at most 8 MiB after full pre/post descriptor-stat equality; claimed
-   reads remain immutable and Windows stays fail-closed until a reviewed
-   native retained-handle backend exists; rejected canonical returns remain in
-   the adapter-owned cleanup registry across failure and cancellation, and
-   adapter close fences and joins in-flight calls; canonical provider calls are
-   capped at eight and cannot continue while earlier cleanup debt remains;
-5. no live registry, profile composer, launcher, Product activation, native
-   profile, or production composition consumer exists; and
-6. A0.1 and neighboring Hosting architecture gates remain green.
-
-## A0.3 Exit Gate
-
-A0.3 is complete when:
-
-1. concurrent create/resume callers for one key construct exactly one Runtime,
-   while unrelated keys and Products remain independent;
-2. existing-key validation and profile binding use only the retained generation
-   across catalog replacement;
-3. multi-profile and multi-mux attachments close independently, and stale or
-   cancelled detach cannot close a successor or the underlying Runtime;
-4. failed validation, partial construction, malformed returns, cancellation,
-   explicit Session close, and shutdown retain and retry every owned cleanup in
-   dependency order;
-5. finite shutdown deadlines report typed phase facts, leave timed-out tasks
-   owned, continue every dependency-safe phase, and converge on retry; and
-6. AppHost core remains standard-library-only and has no production consumer,
-   concrete Product, AppServer, Hosting, UI, or implicit default route.
-
-## A0.4 Exit Gate
-
-A0.4 is complete when:
-
-1. AppServer owns only the contract-only typed structural Product port bundle;
-2. `apphost.hosted` is the sole AppServer consumer and the core facade stays
-   AppServer-free;
-3. exact identity maps through the hosted profile while foreign or malformed
-   bindings are closed and rejected;
-4. hosted detach owns only its AppHost attachment and cannot synthesize Product
-   Runtime, AppService, listener, transport, or process closure; and
-5. no AppServer runtime, concrete Product adapter, launcher, Product/native
-   Worker activation, or production composition route is introduced.

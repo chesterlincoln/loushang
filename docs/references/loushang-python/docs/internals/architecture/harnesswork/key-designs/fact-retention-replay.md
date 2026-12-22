@@ -1,13 +1,6 @@
 # HW-KD-003：Work 事实留存、重放与 Transcript 共享合同
 
-## 状态与范围
-
-- Authority: normative — focused design；Design status: accepted；Implementation status: partial。
-- 修订：R3.1，2026-10-28。Owner：HarnessWork 事实合同；共同父级 Loushang architecture 协调 Harness、Coding/Product 与 Goal 的义务。
-- Current 基线：本地 main `5eadeb91ccee4e69618d99cf531f94739c76a453`。§2 保留该基线的盘点；2026-10-29 第一切片已实现默认记录合同及确认查询，来源交接仍未实现，见 §11。
-- 方法咨询：本地干净 archmethod master `0f9bd3ff51afabeaaf76cc38dff1ceb279b7d37e`。本文不复制方法规范。
-- 共同父级决定：[ARD-019](../../decisions/accepted/ARD-019-work-facts-and-transcript-sharing.md)。继承 [HarnessWork](../README.md)、[Harness owner map](../../harness/current-owner-map.md)、[Goal 组件](../goal/README.md)、[证据交接](evidence-handoff.md)与[升级兼容](../../decisions/accepted/ARD-008-workspace-upgrade-compatibility.md)的既有边界。
-- 用户于 2026-10-29 回复“可以，需要更新文档吗？”，接受已评审 R3.1 的架构语义及所列实施前条件。接受范围与证据见 ARD-019 的接受记录；接受登记后用户授权继续实施；第一切片及验证见[实施记录](../../../plans/2026-10-29-work-recording-defaults.md)，尚未合入 main。
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harnesswork/key-designs/fact-retention-replay.md)
 
 ## 1. 需求与非目标
 
@@ -19,7 +12,6 @@ R2 收敛 R1：B/A/D 仅保留为事实表阅读标签；撤回“新模式默�
 
 R3 按用户“harnesswork 应该能支撑缺省处理，product 配置策略”调整：**HarnessWork 提供通用默认记录、投影和读取处理；Product 可选择策略并提供资源与领域补充。** 普通 Work 不要求 Product 自写记录合同、事件分类器、codec 或读取器。R2 将默认合同交给 Product 的表述由本修订替代；资源根、业务审计含义及目标验收仍归原 owner。
 
-R3.1 根据固定 R3 的独立评审补齐：活体状态与追加确认的区别、必要交接与取消的组合结果、旧 reader 能力边界和来源留存的实施前义务。默认机制与 Product 策略的分工不变。
 
 | ID | 要求 | 对应合同 |
 | --- | --- | --- |
@@ -33,36 +25,6 @@ R3.1 根据固定 R3 的独立评审补齐：活体状态与追加确认的区�
 | FR-08 | HarnessWork 提供无需自定义策略即可使用的默认处理，Product 配置差异而不复制通用机制 | §4、§5 |
 
 首个设计范围为 Linux 本地、同一 OS 用户、有权访问原存储的 SDK 场景。跨用户共享、远程日志服务、AppHost Goal 路由、跨库事务、通用 GC、完整事件时间线复制、崩溃后的自动续跑均不在本轮。
-
-## 2. 术语与 Current 证据
-
-本专项的“保存”分为运行期保留和进程退出后留存；文件追加可见不等于断电耐久。“审计”指依据事实解释执行过程，不等于 Method 的业务审计步骤或权限执行。“重放”须带明确对象：
-
-| 对象 | 含义 | Current |
-| --- | --- | --- |
-| 历史事件 | 再次交付已捕获事件 | Work query/subscribe 已支持；按已有位置与过滤条件读取 |
-| Work 状态 | 重建身份、运行/计划/步骤/取消观察 | 现有 projector；未完成历史可派生为 orphaned |
-| Session 上下文 | 从消息、分支、压缩等记录构造模型上下文 | 原 Transcript/Session 负责，不从 Work 消息副本恢复 |
-| Goal 历史状态与当前验收 | 重放目标决定；另核要求版本、证据、源码当前性 | Goal 记录与 Product 验收分别负责；Work completed 不等于 Goal completed |
-| 再执行/续跑 | 再次产生工具或模型副作用 | 不是日志重放能力；仍须单独恢复合同及原受理路径 |
-
-Current 核查入口：
-
-| 证据 | 来源及结论 |
-| --- | --- |
-| E1 | [Work types](../../../../../src/loushang/harnesswork/types.py)、[runtime](../../../../../src/loushang/harnesswork/runtime.py)：operation/run 身份、生命周期、受理前去重；append 后更新确认位置并交付监听者；无通用逐 Work 留存参数 |
-| E2 | [event log](../../../../../src/loushang/harnesswork/event_log.py)、[journal profile](../../../../../src/loushang/harness/journal/types.py)：内存与 JSONL 后端；JSONL 初次加载后内存查询；PROCESS_LOCAL_JOURNAL 不提供锁、flush、fsync 保证 |
-| E3 | [Session Work](../../../../../src/loushang/harnesswork/integrations/session.py)、[Agent 桥接](../../../../../src/loushang/harnesswork/integrations/agent_session.py)：audit_policy 透传；消息/工具/审批/诊断映射为领域事实；source_event_ref 使用运行事件 ID，非持久 record_id |
-| E4 | [run projection](../../../../../src/loushang/harnesswork/run_projection.py)、[plan projection](../../../../../src/loushang/harnesswork/plan_projection.py)、[cancellation projection](../../../../../src/loushang/harnesswork/cancellation_projection.py)：纯事实重建；取消 unknown 保守处理；不重做执行 |
-| E5 | [Transcript kinds](../../../../../src/loushang/harness/transcript/kinds.py)、[conversation types](../../../../../src/loushang/harness/conversation/types.py)、[usage](../../../../../src/loushang/harness/transcript/model_usage_types.py)：消息、模型输入/结果/用量、分支与压缩有原记录；未提供完整 Work/Goal 用量归属 |
-| E6 | [事件路由](../../../../../src/loushang/harness/session/agent_event_router.py)：已提交消息有 source_record_id 传播路径；尚未形成标准 Work→Transcript 引用合同 |
-| E7 | [writer lease](../../../../../src/loushang/harness/transcript/writer_lease.py)、[store admission](../../../../../src/loushang/harness/transcript/store_admission.py)、[只读快照](../../../../../src/loushang/harness/transcript/jsonl_file.py)：根＋会话排斥第二 writer；读取前后核验文件状态；读策略跳过不完整尾部，拒绝非法完整记录 |
-| E8 | [Coding 证据](../../../../../src/loushang/coding/adapters/_work_evidence.py)、[Blob store](../../../../../src/loushang/harness/artifacts/session_blobs.py)：事件保存引用，原 store 验归属/摘要；偏离 evidence_refs 是支持关联，不是第二份证据 |
-| E9 | [Coding Goal](../../../../../src/loushang/coding/adapters/goal.py)、[Goal controller](../../../../../src/loushang/harnesswork/goal/controller.py)：多批 Work 复用所属 Session；Goal 读取原 Work 并调用领域验收；物理资源由 Product 装配 |
-
-Current 的额外限制：`runtime._finish_completed` 在 terminal append 前更新内存 run，原 `get_run` 可在追加失败后看到 completed；`_append_entry` 的错误标记只使取消观察不可确认，不是通用状态确认机制。新合同不能把原 getter 或取消 unknown 自动升级为日志确认，已接受的新处理合同见 §6.5。
-
-以上为静态核查，不是本轮并发、掉电或性能试验。标准桥接的事实集合不等于任意自定义 executor 自动具备的能力。
 
 ## 3. 事实类型—权威存储—留存要求—重放保证
 
@@ -301,66 +263,3 @@ Goal 当前验收仍是独立的业务操作，使用后两类读取能力核查
 6. 不新增跨库迁移、通用引用计数或清理服务。原 Transcript bundle/clone 也不自动包含 Work 的所有证据，禁止借本设计扩大其承诺。
 
 启用新持久格式前必须冻结 reader 能力/失败范围矩阵：新 reader×旧/新历史、旧 reader×新历史、混合历史、未知合同版本、回退后新 Work。可解码生命周期不等于理解新合同；不能允许未理解来源语义的入口宣称完整审计或当前验收。基线 reader 可能忽略 payload 内的新版本；仅添加版本字段不能约束已发行旧二进制。须以选定 schema 实测并决定是否允许混写、在哪个入口拒绝以及失败限于单 Work 还是整份日志，未确定前不得启用新格式。
-
-## 9. 验证追溯与待定项
-
-以下 EV 是后续验证合同，不是新增测试文件、已通过测试或 PR gate。本轮完成源码核查与场景走查。
-
-| ID | 对应要求 | 必须验证的断言 |
-| --- | --- | --- |
-| EV-01 | FR-01/03 | 同一业务分别使用旧模式和新模式，B/取消投影等价；不逐片回放时明确能力差异，最终消息按原身份可读 |
-| EV-02 | FR-02 | 最小记录合同不跳过权限/审批；具体合同的必要依据不能被关闭；需要冷读＋内存装配在副作用前拒绝 |
-| EV-03 | FR-02/03 | 受理追加失败不启动 executor；terminal append 写前/写后抛错时旧 get_run 可能完成、新确认视图均不可确认；受控冷读按实际历史区别结果，不重发副作用 |
-| EV-04 | FR-03 | 删除/损坏/未知版本/部分尾部/未到截点分别不被误判为完整来源，Goal 不误报 current |
-| EV-05 | FR-04 | 两进程同会话第二 writer 被拒绝；只读者可读静止截点，读中变化明确失败；不同会话的 writer 不互相冒用身份 |
-| EV-06 | FR-04 | 错库、错会话、错分支、越权路径及运行 event_id 冒充 record_id 被拒绝；原 Blob 引用按原 store 核验 |
-| EV-07 | FR-05 | 旧 JSONL/默认调用、匿名 Work、非 Session executor、自定义事实继续可用；新 reader 不重复计证据 |
-| EV-08 | FR-01/05 | 新模式展示正常；Work 持久序号与订阅游标不混入未记录片段；依赖旧 stream 的消费者不被默认切换 |
-| EV-09 | FR-06 | 启用的诊断路径不静默删必要事实；源记录删除后消费者只保留历史判断，不能保留不成立的当前保证 |
-| EV-10 | FR-07 | 热状态读取零 Transcript 扫描/零 Blob 打开，不执行 assess；旧 assess 型查询不被弱化；冷开成本独立记录 |
-| EV-11 | FR-07 | 无并发/错误时，同一次追溯合并同源读取、避免相同内容重复完整核验；增加同源引用数不产生每引用一次的全量重开 |
-| EV-12 | FR-02/07 | 新领域在 Product 适配中声明并交付具体结果/依据，Work 核心不新增领域 kind 分支；完整审计声明明确范围及不足 |
-| EV-13 | FR-08 | 新语义版本中仅绑定 executor/event_log、不传自定义策略即完成默认受理、记录、查询与投影；匿名及自定义事实不丢失 |
-| EV-14 | FR-08/02 | Product 可配置允许差异，Work 覆盖不能削减必要事实或越过能力；运行中策略变化不改写已冻结合同 |
-| EV-15 | FR-08/05 | 标准 Session 桥接无 Product 分类/codec 实现即可工作；缺少来源能力时保留内联最终内容，显式要求来源时受理前拒绝不满足的装配 |
-| EV-16 | FR-02/03/08 | 必要交接成功/缺失/超时、等待中取消、追加异常与取消重叠分别符合 §7.1；无终态后发布，未完成清理凭据保留在原 owner |
-
-实施前仍须关闭：
-
-| 待定项 | Owner | 关闭条件 |
-| --- | --- | --- |
-| 缺省处理、可选策略及来源的确切 API/schema、版本/旧 reader 协商 | HarnessWork＋Product，Loushang architecture 协调 | 固定新版本的默认行为与覆盖下限；用无自定义策略的真实 SDK consumer 验证，通用机制不留在 Coding 私有层 |
-| Product 存储绑定标识及保留承诺如何持久表达 | Product＋Transcript owner | 明确原已核验资源的重开绑定、冻结承诺的可读位置、到期/提前终止与非预期缺失的不同结果；走查正常重开、逻辑名误绑定、期限届满、受保护期间删除、终止后重开；不复制 admission 权威 |
-| 新模式桥接及现有订阅者的迁移范围 | Session/Work 适配、Coding/Channel/TUI 各 owner | 逐一核对所需事件；保留不支持新模式的旧路径 |
-| 三种读取用途与既有入口的对应 | Product＋Work/Transcript reader owner | 区分已记录状态和当前验收；用 EV-10/11 证明访问范围，遇到实际读取瓶颈再设计加速机制 |
-
-这些是已接受设计保留的实施前细化义务；架构语义已接受，确切格式与接口未冻结，不能因此称为完整实施规格。实现差异见 §11。
-
-## 10. 评审与接受记录
-
-固定 R3 已完成三个独立 xhigh agent 的三视角评审，运行视角两项语义阻断经 R3.1 修订及原评审者复核关闭；另两路确认无新增阻断。用户已于 2026-10-29 接受该语义范围并保留实施前条件，详见[独立评审与关闭记录](fact-retention-replay-review.md)。下表仅保留 R2 的单一实施 agent 自审历史，不替代此次独立报告或用户接受。
-
-| 视角 | 发现与处置 | 结论及局限 |
-| --- | --- | --- |
-| 职责与复用 | R1 四维配置及默认全量 A 可能过重；§4 收束两层、使用具体合同，领域解释留 Product；B/A/D 只作分析标签 | 不再预设策略框架，新增领域不要求核心识别新事件名；具体合同未冻结 |
-| 运行与失败 | 预检不能证明最终有事实；Product 适配确认必要交接，Work 保持机械检查。快状态可能掩盖过期验收；§6.3 保留原完成核验，并显式区分观察与有效性 | 已走查快照→追溯→验收及追加失败路径；未执行运行验证 |
-| 数据与兼容 | 引用可能把写放大转为读放大；§6.4 合并本次同源读取，不预设跨调用缓存。旧默认不变，新格式不能伪称兼容所有旧 reader | EV-10/11 明确结构性成本验证；格式协商与消费者迁移仍待实施前细化 |
-
-接受范围：本专项 R3.1 的架构语义由共同父级 ARD-019 第 1–8 条及接受记录明确；不改变 Goal 双组件、Work 单引擎或 Transcript 单写者边界。接受不等于实施就绪或交付完成，§9 的细化与验证义务继续有效。
-
-文档验证使用已有 `scripts/ci/check_docs.py` 静态检查、全部本次变更文档的仓库链接检查和 `git diff --check`。未新增 CI 门禁，未执行产品测试、模型调用或性能实验；独立技术评审不代表实现验证。
-
-本轮重点核查：HarnessWork 默认处理是否真的无需 Product 复制通用逻辑；策略覆盖是否有明确下限与冻结点；内联回退、稳定引用、旧入口是否相容；三种读取用途是否避免削弱当前验收或夸大性能。
-
-## 11. 已接受 Target 与 Current 的差异
-
-以下只比较 ARD-019 于 2026-10-29 接受的语义，不把待冻结 API 名称或未选择方案列为已接受要求。§2 为原源码盘点；以下 Current 另纳入 2026-10-29 `feat/work-recording-defaults` 的第一切片及 `feat/work-transcript-references` 的引用切片。第一切片已本地合入 main。
-
-| 能力 | Acceptance / 分类 | Current | 已接受 Target 与关闭依据 | Owner |
-| --- | --- | --- | --- | --- |
-| 共享缺省处理与策略冻结 | accepted / partial | 已有 v1 published_facts 默认合同、Product 持久要求及单 Work 下限校验；标准 Session 来源绑定已支持；旧装配默认不切换 | HarnessWork 默认可用，Product 可配置差异；EV-02/13/14 | HarnessWork |
-| 来源交接与同机复用 | accepted / partial | Transcript/Blob、单会话 writer、只读路径已有；标准桥接已增量交接版本化引用、冻结期限和预期 prompt 集合，共享 reader 可受控冷读；仍保留原正文 | 默认桥接与通用 reader 归共享层，内联回退、原授权和保留义务明确；EV-01/04/05/06/15/16 | HarnessWork 集成、Harness、Product |
-| 新合同记录确认视图 | accepted / implemented（v1 切片） | 新 get_recording 按 ACK/loaded 返回记录状态，追加错误持续使 owner 确认不可用；旧 get_run 保持活体观察 | §6.5 的 ACK/受控冷读依据及错误后不可确认；EV-03 | HarnessWork 记录机制 |
-| 读取用途与兼容激活 | accepted / partial | v1 混合格式及旧 reader 已验证，热确认读取不扫描日志；来源追溯及新增事实旧 reader 已验证；完整审计与正文裁剪/入口迁移待实施 | §6.3/6.4 与 §8；旧入口不降级，EV-07/08/10/11/12 | HarnessWork、Product 消费方 |
-
-共通实施前义务仍见 §9；关闭以上差异需要实现与对应证据，不以本接受记录代替测试。第一切片的 API/schema、旧 reader/混合历史矩阵与离线验证已落实于[实施记录](../../../plans/2026-10-29-work-recording-defaults.md)。整体保持 partial；第二切片已关闭原库绑定、逐 prompt 交接和同机冷读的本轮范围，详见 [HW-KD-004](transcript-references.md)；正文裁剪、完整审计、其他 Product 清理接入与入口迁移仍待真实场景验证。

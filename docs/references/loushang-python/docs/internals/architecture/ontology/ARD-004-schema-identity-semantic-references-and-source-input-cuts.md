@@ -1,12 +1,6 @@
 # ARD-004: Schema Identity, Semantic References, And Source Input Cuts
 
-Status: Accepted, 2026-08-10.
-
-[ARD-005](ARD-005-source-aware-sqlite-v3.md) later persists these exact cuts in
-SQLite v3. [ARD-006](ARD-006-product-hosted-source-adapter-contract.md) places
-schema-bound bindings in a versioned vendor manifest, and
-[ARD-007](ARD-007-fact-schema-revalidation-receipts.md) defines explicit reuse
-of old-schema Fact selections without weakening the identity check.
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/ontology/ARD-004-schema-identity-semantic-references-and-source-input-cuts.md)
 
 ## Context
 
@@ -157,31 +151,3 @@ Costs:
 - SQLite v2 development stores containing Fact v1 payloads are recreated rather
   than migrated;
 - partial source snapshots remain unsupported.
-
-## Acceptance Gates
-
-- `SchemaIdentity` has one definition under `ontology.schema`;
-- Fact v2 JSON round-trips complete schema identity and stable semantic IDs;
-- a Fact batch with mixed identities fails before commit;
-- Memory and SQLite reject cross-schema Fact commits consistently;
-- materialization resolves renamed API metadata by semantic ID and rejects a
-  wrong schema identity;
-- `SourceBinding` rejects cross-schema use;
-- two mapped payloads with the same source revision but different content
-  produce different `SourceInputCut` values;
-- freshness compares selected cut revisions with observed source heads;
-- partial and unknown coverage fail explicitly;
-- Ontology and architecture tests remain green without a new Product,
-  connector, registry, or execution dependency.
-
-## Deferred Decisions
-
-- multi-package `DeploymentProfile` and installed-profile identity;
-- package dependency locks, artifact registries, signing, and distribution;
-- online Fact/schema migration and cross-version journal policy;
-- concrete adapter packaging, registry, and deployment composition beyond the
-  ARD-006 manifest and conformance boundary;
-- partial snapshot merge state, change sets, CDC, and scheduling;
-- source-backed write routing and Action reconciliation;
-- incremental projection persistence beyond ARD-005's whole-snapshot SQLite v3
-  layout.

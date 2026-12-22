@@ -1,12 +1,6 @@
 # ARD-006: Product-Hosted Source Adapter Contract
 
-> Rust 版参考摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/ontology/ARD-006-product-hosted-source-adapter-contract.md)
-
-Status: Accepted, 2026-08-10.
-
-[ARD-008](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/ontology/ARD-008-immutable-deployment-profile-and-artifact-locks.md) later
-locks exact Adapter manifest content and selects enabled bindings without
-moving Adapter execution into Ontology.
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/ontology/ARD-006-product-hosted-source-adapter-contract.md)
 
 ## Context
 
@@ -76,32 +70,3 @@ Product / vendor adapter ---> ontology.source public contracts
 Ontology materializer ------> detached bindings and mapped inputs
 Ontology core --------------X Product, vendor package, connector runtime
 ```
-
-## Acceptance Gates
-
-- manifest and nested bindings have deterministic strict-JSON round trips;
-- application schema version and target Ontology schema identity are distinct,
-  explicit coordinates;
-- a structural vendor fixture passes the public conformance function;
-- missing bindings, wrong mapping versions, and coverage mismatch expose stable
-  error codes;
-- Ontology gains no Product, Harness, registry, scheduler, or credential
-  dependency.
-
-## Implementation Evidence
-
-The fixed Product-side fixture in
-[`tests/integration/ontology/`](../../../../tests/integration/ontology/)
-reads one known SQLite ERP schema and exercises the entire public boundary:
-ARD-008 Profile validation, manifest delivery, detached output conformance,
-source-plus-Fact-plus-default materialization, SQLite v3 restart, typed query,
-and stale source-head observation. It is contract evidence only; it is not a
-shipped connector or a generic SQL mapping framework.
-
-## Deferred
-
-- package registry, signatures, dependency solving, and installation;
-- async transport conventions, connection pooling, retry, and circuit breaking;
-- CDC/change-set contracts and partial coverage merging;
-- write-back and Action effects;
-- deployment credentials and source-instance identity.

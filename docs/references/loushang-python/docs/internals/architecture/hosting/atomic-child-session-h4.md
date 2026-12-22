@@ -1,16 +1,6 @@
 # Loushang Hosting H4 Atomic Child Session
 
-## Status
-
-- ID: `HOST-H4`
-- Scope: `hosting`
-- Parent: `loushang`
-- Authority: normative — accepted H4 child-session specification
-- Design status: accepted
-- Implementation status: implemented
-- Delivery status: platform-neutral and native Linux/macOS/Windows evidence complete
-- Owner: Loushang Hosting architecture
-- Public contract version: `loushang.hosting/v1`
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/hosting/atomic-child-session-h4.md)
 
 ## Purpose And Boundary
 
@@ -130,30 +120,3 @@ pending/live sessions, process reads/writes, stderr tail, termination grace,
 stderr drain, and Windows endpoint-I/O settlement. The factory returns the
 existing H0 protocol and exposes no concrete host, backend, native handle, or
 inheritance capability.
-
-## Conformance Inventory
-
-| ID | Platform | Evidence |
-| --- | --- | --- |
-| `H4-TXN-ORDER` | platform-neutral | aggregate/process capacity, preparation, endpoint, verify, spawn, transfer, and publication order |
-| `H4-TXN-ROLLBACK` | platform-neutral | exact failure categories plus preparation, topology-swap, endpoint, backend-mismatch, verification, spawn, early-exit, post-attachment, nested-cleanup-debt, and aggregate-publication-fence cases publish neither |
-| `H4-TXN-CANCEL` | platform-neutral | cancellation after attachment and host close settle the owned transaction before propagation |
-| `H4-LIFE-JOINT` | platform-neutral | explicit close, natural exit, concurrent close, and cancelled waiters close process then endpoint exactly once |
-| `H4-LIFE-DEBT` | platform-neutral | cleanup failure faults the host, retains debt, rejects new sessions, and permits safe retry where possible |
-| `H4-OBS-CORRELATE` | platform-neutral | process, endpoint, and session facts share one opaque session correlation |
-| `H4-SELECT-SET` | all CI platforms | exact compatible backend set and unsupported-platform refusal |
-| `H4-NATIVE-ROUNDTRIP` | Linux, macOS, Windows | public factory transfers bytes through the inherited endpoint and settles the child process |
-
-Deterministic fake-backed cases run on every platform. The native round trip
-and non-skipped backend sentinel run in the Linux, macOS, and Windows Hosting
-workflow. A local checkout proves only its current platform; the workflow is
-the authoritative combined report.
-
-## Activation Boundary
-
-H4 completes the five-component Hosting v1 mechanism baseline. It does not
-switch the Current Harness Worker owner. A later, separately reviewed Harness
-activation slice may adapt an admitted Worker request and preparation port to
-`ChildSessionHostingPort`, then retain framing, handshake, restart, journal,
-and domain-generation authority above Hosting. Default-dark behavior remains
-unchanged until that activation is explicitly accepted.

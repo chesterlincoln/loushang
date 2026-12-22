@@ -1,39 +1,6 @@
 # Conversation Persistence Refactor
 
-## Status
-
-Status: persistence phases 1–3 implemented on
-`harness/conversation-persistence-refactor`; Product resume/picker work in
-Phase 4 remains a follow-on.
-
-This document is the current storage-boundary decision. It supersedes the
-earlier package placement in the conversation, Agent transcript, catalog, and
-file-store boundary notes. The implementation does not change the Conversation JSONL
-format.
-
-Implemented storage outcomes:
-
-- `journal` contains only codec-driven JSONL mechanics;
-- `conversation` owns branches, the in-memory repository, Store contracts,
-  reference providers, provider-bound catalog, and revision-aware indexes;
-- `transcript` owns `AgentTranscriptUnitOfWork`, Native file composition,
-  Agent summary/query projection, and read-only legacy import;
-- top-level `harness.storage`, journal repositories/branches/indexes, direct
-  Native append helpers, and in-place Session v3 migration are removed;
-- File Store I/O runs off the event loop, append/delete critical sections are
-  shielded, and load/commit recovery diagnostics cross the Store boundary;
-- existing direct resume behavior remains, while the project/worktree picker
-  and fully provider-bound Product transition are explicitly Phase 4.
-
-The refactor has four goals:
-
-1. keep `journal` a genuinely reusable physical JSONL primitive;
-2. make `conversation` the only owner of conversation structure and storage
-   contracts;
-3. make `transcript` an Agent-specific application/profile layer rather
-   than a second persistence subsystem;
-4. define catalog and resume flows that can work with file, database, and
-   remote backends without making an index authoritative.
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/conversation-persistence-refactor.md)
 
 ## Decision Summary
 
@@ -173,63 +140,6 @@ or perform the active-session swap.
 
 Resume is not a storage primitive. It is Product orchestration over the
 conversation and Agent transcript layers.
-
-## Target Package Shape
-
-The exact module split can follow file size, but ownership should converge on:
-
-```text
-loushang/harness/
-├── journal/
-│   ├── __init__.py
-│   ├── codec.py
-│   ├── jsonl.py
-│   └── types.py
-│
-├── conversation/
-│   ├── __init__.py
-│   ├── types.py
-│   ├── diagnostics.py
-│   ├── branch.py
-│   ├── repository.py
-│   ├── jsonl_codec.py
-│   ├── replay.py
-│   ├── ports.py
-│   ├── store.py
-│   ├── catalog.py
-│   ├── index.py
-│   ├── stores/
-│   │   ├── __init__.py
-│   │   ├── memory.py
-│   │   └── file.py
-│   └── indexes/
-│       ├── __init__.py
-│       ├── memory.py
-│       └── json_file.py
-│
-├── transcript/
-│   ├── types.py
-│   ├── kinds.py
-│   ├── codecs.py
-│   ├── profile.py
-│   ├── unit_of_work.py
-│   ├── session.py
-│   ├── committer.py
-│   ├── jsonl_file.py
-│   ├── session_catalog.py
-│   ├── session_factory.py
-│   ├── lifecycle.py
-│   └── ...
-│
-└── session/
-    ├── resume.py
-    ├── transition.py
-    └── ...
-```
-
-This removes the top-level `harness.storage` package. A future storage provider
-implements `conversation.store.ConversationStore`; it does not require a
-product-neutral top-level storage namespace.
 
 ## Repository and Store Model
 
@@ -817,122 +727,6 @@ project's runtime binding. The Product must either:
 The latter is an acceptable first implementation if in-process re-binding is
 not yet transactional.
 
-## Concrete Moves and Renames
-
-| Current location or name | Target | Reason |
-| --- | --- | --- |
-| `journal/branch.py` | `conversation/branch.py` | Branches are conversation semantics |
-| `journal` `TranscriptRepository` implementation | merge into `conversation/repository.py` | One canonical repository |
-| delegating `ConversationRepository` | replace with merged implementation | Remove forwarding and `.transcript` escape hatch |
-| `storage/protocols.py`, types, errors | `conversation/store.py` | The port speaks conversation schema and revision semantics |
-| `storage/file.py` | `conversation/stores/file.py` | Native file provider for the conversation port |
-| `storage/memory.py` | `conversation/stores/memory.py` | Reference provider for the conversation port |
-| `journal/index.py` | `conversation/indexes/json_file.py` | It is a rebuildable JSON projection, not a journal |
-| `transcript/store.py` | `transcript/unit_of_work.py` and `AgentTranscriptUnitOfWork` | It owns the bound repository/revision/CAS transaction; it is not the backend |
-| `transcript/file_store.py` | `transcript/jsonl_file.py` | It composes Agent codecs/layout with the file provider |
-| `transcript/catalog.py` | `transcript/session_catalog.py` | It owns Agent summary/search meaning, not physical storage |
-
-Avoid a large `conversation/store.py` only for aesthetic consolidation. Keep
-the public contract, value types, and errors together while implementation
-providers remain separate; split internal modules later if the contract itself
-becomes difficult to navigate.
-
-## Migration Plan
-
-### Phase 0: characterization
-
-Before moves:
-
-- freeze Conversation JSONL byte fixtures covering every Agent payload kind,
-  non-ASCII text, opaque/future payloads, future headers, invalid complete
-  lines, and partial tails;
-- characterize strict and compatible load behavior, including diagnostic code,
-  severity, path, line, details, and whether the source changes;
-- characterize branch selection, fork, tree, delta, replay, and compaction;
-- characterize atomic create-with-records, revision/CAS, lock, receipt,
-  deletion, and partial-tail append behavior;
-- record catalog ordering, tolerant projection, and resume behavior;
-- inventory every production caller allowed to append/rewrite Conversation JSONL;
-- build a symbol ledger for every exported
-  `harness.storage.*`, `journal.BranchGraph`,
-  `journal.TranscriptRepository`, `journal.JsonProjectionIndex`,
-  `AgentTranscriptSessionStore`, and direct Agent file helper, including old
-  path/name, target, signature/exception change, and removal test;
-- add import-boundary tests for the target dependency directions.
-
-### Phase 1: serialized behavior unchanged; intentional Python API cutover
-
-1. **1a — diagnostics and graph:** define the load/open result contracts, move
-   `BranchGraph`, and preserve diagnostic parity.
-2. **1b — repository:** merge implementations under
-   `ConversationRepository` while preserving the current Agent candidate-state
-   commit behavior.
-3. **1c — Store:** move the contract/reference adapters, retain atomic
-   create/delete/scan, and add load-result conformance.
-4. **1d — index:** move the JSON projection index out of `journal` without yet
-   changing catalog behavior.
-5. **1e — Agent names:** rename the unit-of-work and Native composition
-   modules, then update all imports and exports.
-
-Each subphase must pass targeted behavior tests, import-boundary tests, and a
-static check that it introduced no new Native writer. No serialized JSONL bytes
-change.
-
-### Phase 2: converge authoritative writes
-
-1. Remove the repository's remaining journal parameter and direct persistence
-   surface.
-2. Route create, append, fork/import, and revision-conditional delete through
-   Store capabilities; limit physical rewrites to identity-preserving
-   maintenance.
-3. Preserve the existing rule that candidate repository state is accepted only
-   after a successful receipt.
-4. Add operation-id reconciliation and outcome-unknown tests.
-5. Remove Agent-layout and ordinary migration direct writes.
-6. Enforce the Native-writer allowlist with an architecture/static test.
-
-This phase is deliberately separate because it changes transaction ownership,
-not merely file placement.
-
-### Phase 3: backend-neutral catalog and index
-
-1. Introduce provider ids, locators, Store heads, and a Product provider
-   registry.
-2. Make the Agent session catalog enumerate and load through the same bound
-   Store.
-3. Make Agent catalog project `AgentTranscriptSummary` and Product decorate
-   `ProductSessionSummary`.
-4. Define revision-conditional upsert, deletion reconciliation, atomic
-   generation rebuild, and partial-scan diagnostics.
-5. Retain memory/JSON index adapters and add Redis only as an optional
-   rebuildable adapter.
-
-### Phase 4: resume
-
-1. Preserve the existing direct `/resume <ref>`, `--resume <ref>`,
-   `--continue`, and recent-session behavior with characterization tests.
-2. Add project/worktree-aware enumeration and provider-bound locators.
-3. Add no-argument `/resume` and its TUI picker.
-4. Evolve interactive `--resume` from “latest” to the same picker while keeping
-   `--continue` as the unambiguous latest-session command.
-5. Add isolated candidate preparation, busy-session rejection, and the
-   two-phase active-session transition.
-6. Use an explicit cross-project relaunch until Product re-binding is proven
-   transactional.
-
-### Phase 5: optional Work cleanup
-
-If `work.event_log` is too broad, split its domain contract from providers:
-
-```text
-work/event_log.py
-work/event_logs/memory.py
-work/event_logs/jsonl.py
-```
-
-This is independent of the conversation migration. Work continues to depend on
-its own `EventLogBackend`; only its JSONL adapter depends on `journal`.
-
 ## Compatibility Strategy
 
 Decision for this Harness migration lane: perform one repository-wide atomic
@@ -960,51 +754,6 @@ Conversation JSONL uses one compatibility-oriented decoder:
 
 Session v3 is a separate pre-1.0 format family. It is not part of Resume
 discovery or the Conversation JSONL compatibility promise.
-
-## Verification Gates
-
-The refactor is complete only when these gates pass:
-
-- Conversation JSONL golden fixtures and append bytes for the Phase 0 fixture matrix
-  are unchanged;
-- branch, fork, tree, delta, replay, and compaction characterization tests pass;
-- memory and file adapters pass the same Store conformance suite;
-- create-with-initial-records is atomic and revision remains record count;
-- create/append/delete operation ids are idempotent, payload mismatches are
-  rejected, and lost responses have a deterministic reconciliation path;
-- stale revision delete conflicts, deleted keys cannot be reused, and durable
-  tombstones reject late index upserts;
-- two independent Store instances produce the same CAS conflict behavior;
-- partial-tail load is read-only and append repairs only under the commit lock;
-- lost-response/outcome-unknown reconciliation cannot duplicate a record;
-- any explicit legacy import leaves its source unchanged;
-- a failed commit does not mutate accepted in-memory repository state;
-- observer and index failures cannot mask a successful receipt or cause a
-  duplicate retry;
-- diagnostic exception/result parity is preserved across journal,
-  conversation, Agent, and Product layers;
-- stale/missing indexes rebuild from authoritative sources, lower revisions
-  cannot overwrite higher revisions, deletion removes ghosts, and malformed or
-  unrelated source files do not prevent valid summaries from being published;
-- catalog tests run against a non-filesystem fake Store provider and disambiguate
-  the same key in two providers;
-- a projection-only fake index proves listing/search do not require complete
-  transcripts; Redis conformance is required only when a Redis adapter ships;
-- detached and persisted resume restore equivalent Agent/Product state;
-- strict resume preparation never repairs, migrates, or rewrites its source;
-- failed prepare/bind leaves the current session active, while post-swap
-  dispose/event/index failures do not reverse the reported outcome;
-- a failure after quiescence but before swap restores old-session input and
-  queue acceptance;
-- busy turn/approval/commit/queue, same-session no-op, TTY/non-TTY, ambiguous
-  id/name/path, moved worktree, and cross-provider resume cases are covered;
-- selecting an old branch without appending resumes the last durable record,
-  documenting the intentionally ephemeral selection;
-- Work's memory and JSONL event-log adapters remain behavior-compatible;
-- architecture tests enforce imports, old-symbol tombstones, and the Native
-  writer allowlist;
-- Ruff, mypy, targeted suites, the full non-live Harness/Coding/TUI suites, and
-  `git diff --check` pass.
 
 ## Architecture Invariants
 

@@ -1,8 +1,6 @@
 # ARD-003: Resize Repaint And History Policy
 
-## Status
-
-Accepted for the native terminal core draft.
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/tui/native-terminal-core/architecture-decisions/ARD-003-resize-repaint-and-history-policy.md)
 
 ## Context
 
@@ -46,18 +44,3 @@ The default product tradeoff is:
 - Tests must distinguish resize clear scrollback from steady-state and recovery
   clear scrollback.
 - Render diagnostics must expose repaint kind and clear-scrollback policy.
-
-## Rejected Alternatives
-
-### Safe Diff First On Resize
-
-Rejected because width and height changes often invalidate logical-to-physical
-row mapping. A safe-diff-first policy can reintroduce duplicated transcript
-blocks, stale rows, and cursor displacement.
-
-### Never Clear Scrollback By Default
-
-Rejected because it keeps resize too fragile for the deterministic stability
-target.
-History-preserving resize remains available as an explicit policy, but the
-default favors deterministic resize behavior.

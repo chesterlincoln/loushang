@@ -1,17 +1,6 @@
 # Harness Host Runtime Boundary
 
-## Status
-
-Status: implementation complete for integration into `lane/harness`.
-
-This document defines the product-neutral host lifecycle and input-queue ledger
-owned by `loushang.harness.runtime`, composed with event facts and ordered
-dispatch from `loushang.harness.events`. `loushang.harness.host` is the outer
-RPC/channel/mode adapter and does not own the reusable execution mechanism.
-Coding remains responsible for Product input semantics, session persistence,
-controller policy and adapters, commands, resource activation, extension
-policy, and presentation. Reusable controller state machines are defined by
-the Host Turn And Session Orchestration Core boundary.
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/host-runtime-boundary.md)
 
 ## Control Boundary
 
@@ -166,32 +155,3 @@ This migration does not move or redesign:
   permissions; Harness owns watch/refresh and bind/refresh/invalidate ordering;
 - UI state, status text, diagnostics presentation, or artifact semantics;
 - work, method, channel, model, provider, or auth behavior.
-
-## Neutrality Evidence
-
-The implementation must satisfy the
-[Neutrality Evidence Gate](refactoring-principles.md#neutrality-evidence-gate)
-without waiting for another production product:
-
-- Coding exercises the compatibility adapter end to end;
-- a product-neutral reference driver exercises Host Runtime without importing
-  Coding runtime objects or vocabulary;
-- generic queue payload tests use non-Coding objects;
-- generic event tests use neutral event records;
-- architecture tests forbid product imports from `loushang.harness.host` and
-  reject strongly connected components between Harness subpackages;
-- no host symbols are added to top-level `loushang.harness.__all__`.
-
-## Validation
-
-The migration must prove:
-
-- legal transitions, concurrent-run rejection, abort, wait, failure recovery,
-  idempotent disposal, and post-disposal rejection;
-- queue ordering, ids, modes, duplicate identity, visible-text fallback,
-  snapshots, clear, and next-turn buffering;
-- ordered sync/async event delivery and no-loop behavior;
-- Coding class identity and accepted queue/session behavior;
-- AgentSession prompt, extension message, retry, abort, idle, and disposal
-  behavior remains intact;
-- Harness dependency direction and documentation guards pass.

@@ -1,11 +1,6 @@
 # COD-KD-HG-002：托管真实仓库 Goal 的有界接入
 
-- Revision: R2.1，2026-11-02。
-- Authority: accepted target；Design status: accepted；Implementation status: implemented — focused offline verified。
-- Owner: Coding；协同 AppService/AppHost、Harness Session、HarnessWork Goal/Work、Method。
-- 源码基线：`40c4c2b69cf4c70df1b3d56fb31a8e6a082d42a5`，已交付 #841/#842。
-- 方法：本地干净 archmethod master `0f9bd3ff51afabeaaf76cc38dff1ceb279b7d37e`，采用 change tailoring、key design、architecture review。此路径是既有能力合同的增量；决定、机制和验证合并在本专项内。
-- 授权：用户于2026-11-02明确“接受R2.1, 开始实现”。接受的设计原稿SHA256为 `d36185ec154d03f3458ae2c84dfea707086e0930649809cec2160fedcb764ae4`；本次仅更新状态及实施证据，不改动已接受合同。
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/coding/key-designs/hosted-repository-goal.md)
 
 ## 1. 目标、范围与不变项
 
@@ -24,24 +19,6 @@
 | HRG-05 生命周期与兼容 | 权限撤销、detach、中断、初始化/清理失败沿现有 owner；旧入口与记录不变 |
 
 场景优先级：误批准及越权（业务高/技术中）、取消后评审或工具仍写入（高/高）、任务包/候选在等待期间变化（高/中）、两种合法小预算路线（高/中）、历史扫描成本（低/低，本切片最多6个intent，保留既有读取，不加缓存索引）。用户需求来自本次授权与既有冻结验收/有限预算要求；尚未选定下一次在线任务，不以模拟评审代替真实利益相关者意见。
-
-## 2. Current：可复用事实与真实接缝
-
-| 事实及源码位置（基线相对路径） | 含义 |
-| --- | --- |
-| `coding/hosted_goal_application.py:create_coding_goal_application`、`_hosted_goal_config.py:HostedGoalSetup` | 目前固定 calculator 提示、policy、配置，不能把 workspace 换成仓库就获得 repository 语义 |
-| `coding/hosted_goal.py:CodingHostedGoalSessionV1`、`_hosted_goal_work.py:GoalInvocation` | 同步预持有 inert CodingGoal，guard 内借用初始化；create/query/control 的 goal_id 硬编码 calculator，驱动只调用普通 advance |
-| `appservice/goal.py:ScopedGoalClientV1.start` | 去重和授权已复用 registry，但提交的内部 text 为 calculator；`appserver/goal.py:GoalCapabilityV1.profile` 已有字符串字段，默认 calculator |
-| `coding/adapters/goal.py:_initialize_borrowed`、`_initialize_session` | 前者固定 calculator planning policy_id；后者已有 profile 选择、原 journal/Work/verification 装配。不能直接调用 open_repository_goal，否则另建 Session |
-| `coding/adapters/_goal_repository.py:RepositoryProfile/_RepositoryGoal` | 原 profile/tool policy、advance、verify_current、review_basis、submit_review、同入口互斥与幂等均已实现；review_required 时普通 advance 明确拒绝 |
-| `coding/adapters/_goal_repository_task.py:RepositoryTask` | expected_digest 校验 manifest/protected；snapshot 检查 Git tracked + nonignored 文件集合、不允许变更的文件及允许文件的普通文件/大小边界。不是任意仓库的通用 schema 校验或 OS 隔离 |
-| `RepositoryTask.material`、`_goal_repository.py:RepositoryReport.execute` | 宿主直接读取read_files/inspect_files，内容进入模型材料或报告，不经过文件工具策略；Current没有校验inspect为read子集，也没有封闭只读文件及祖先symlink边界。本稿新增的hosted准入须覆盖这些接缝 |
-| `coding/_hosted_work_observation.py:observe_work_run`、`method/compiler.py` | 当前投影原样交付Method/Plan标识；仓库Method ID来自task，plan ID从它派生，不能据原安全reason码推出这些标识可公开 |
-| `_goal_repository.py:_repository_limits`、`_goal_planning_shared.py` | 冻结预算进入原 Goal metadata、规划输入及受理；6/2 模式对 verify/review 留额度。不需要第二预算账本 |
-| `_goal_repository.py:submit_review`、`_goal_repository_task.py` | 原评审身份、内容指纹、32 KiB内容界限及原 Work/Blob 证据。review completed 与 approved 是不同事实；拒绝不会被后来同候选验证抹掉 |
-| [HarnessWork Repository verifier](../../../../../src/loushang/harnesswork/integrations/_repository_verifier.py) | 原受保护 verifier 调用固定 pytest selector、收集真实报告、处理子进程组。当前使用 POSIX signal/killpg，不能由 calculator 的三平台验证推出仓库托管的三平台保证 |
-
-已有本地真实任务及动态重规划的证据见[评审反馈设计](goal-review-feedback.md)与[低成本收尾](goal-low-token-closeout.md)。本轮只静态核查；下述新增装配和自动评审交接尚无运行证明。
 
 ## 3. 系统环境、组件与物理边界
 
@@ -187,25 +164,3 @@ reviewer只消费冻结值并产生判定，没有需要Goal接管的外部资�
 | SDK detach/member关闭 | 沿HG-001：detach不取消应用任务；旧scope撤权，新受权scope只观察原执行；close_session=False保留事实直至真正owner关闭 |
 
 原日志策略和single writer约定不变。允许沿原本地inspect工具核查历史，不据此承诺托管重开/恢复。工作区原地变更是实际任务结果，取消不自动回滚文件或Git提交。
-
-## 8. 验证、兼容与后续边界
-
-下列为设计接受时的验证计划，实际结果见[实施与验证记录](hosted-repository-goal-implementation.md)；优先确定性离线模型 + 真AppHost/Session/工具/Work/verifier，不重跑既有Kimi动态重规划试验。
-
-| ID | 验证断言 / 对应要求 |
-| --- | --- |
-| HRG-V1 | 4/6 Work两条路径completed/current；原review证据可读；唯一canonical Session，原operation/run身份，无第二SDK/Work；HRG-01/02 |
-| HRG-V2 | 无reviewer/非法任务/摘要变更/路径重叠/缺closeout预算拒绝；inspect越过read集合、只读/祖先symlink、重复物理文件、遗漏必需protected、起点不匹配拒绝；启动后包/外部config变化不改合同，宿主读取后的字节仍绑定摘要；HRG-01/04 |
-| HRG-V3 | 检查通过但reviewer拒绝仍不完成；异常不是rejected；旧/原地篡改identity、候选变化、伪造reviewer、错coverage/过大材料或返回内容不能批准；模型工具无评审入口；HRG-03 |
-| HRG-V4 | 在review调用/返回后受理前/review Work执行中注入取消，迟到结果不执行；verification及review的append/observer未知阻止成功；初始化及原Goal/Session cleanup债务重试只清理。无资源reviewer仅测试取消/join/异常，没有虚构的reviewer释放重试保证；HRG-03/05 |
-| HRG-V5 | 6/2规划输入/实际准入/计数一致；callback无模型；deadline含review等待；不足额度停止且无额外Work；HRG-04 |
-| HRG-V6 | 跨scope/instance/owner拒绝、跨await撤权、去重、detach、member保留；含路径/内部任务名Method ID不出现在最终SDK DTO，未知step不回显，原operation/run仍可关联；白名单无任务/源码/评审泄露；HRG-01/05 |
-| HRG-V7 | 原calculator的profile/goal_id/预算默认、Method/普通prompt及本地repository 20/8/子Session路径不变；新私有接缝不改变旧持久schema；HRG-05 |
-
-一次真实试验另在实施与离线通过后冻结：选已有任务，不重开已解决问题；固定基线/允许文件/RC判据/Method与verifier摘要、独立工作树、6/2及8调用预算、完整验收选择器、可信reviewer与其可执行核查、120秒可行性。若完整检查无法在预算内运行，换更小的任务或回到设计评议，不删减验收凑通过。失败保存材料并停止，不自动第二次付费调用。本稿不冻结具体任务，不产生在线运行授权。
-
-不新增PR gate。职责边界的精确清单若受实现影响需按实际依赖更新，不扩大豁免或扫描范围。默认calculator不迁移；首轮repository profile明确是新选项。若需要公开任务包schema、远程评审、任意长期任务、多writer/多Session或reviewer模型预算，重新评议对应合同，不在本切片预建。
-
-本轮交付包括本专项、[三视角评审记录](hosted-repository-goal-review.md)与[实施证据](hosted-repository-goal-implementation.md)。实施者负责源代码核对和未来V1–V7；可信宿主负责任务与评审依据；用户评审本稿的环境、职责与合同。已按用户接受开始实现；离线验证与代码评审另记录，不启动在线试验。
-
-后续接受：[HG-003：有效预算与进度观察](hosted-goal-budget-observation.md)于2026-11-02获用户接受，增量允许repository显式时限/收尾预留及可选progress；本稿R2.1的其余限额、完整query/wait和独立冻结试验的约束保持有效。原120秒试验可行性要求由HG-003的显式T/R可行性要求补充，不代表已授权新的在线试验。

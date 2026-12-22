@@ -1,15 +1,6 @@
 # ARD-003: AppHost Top-Level Placement And Contract Boundary
 
-## Status
-
-- Scope: `apphost`
-- Parent: `loushang`
-- Authority: normative — accepted cross-scope AppHost placement decision
-- Design status: accepted
-- Implementation status: partial
-- Owner: Loushang architecture and AppHost architecture
-- Date: 2026-09-05
-- Accepted: 2026-09-05 after A0.0 parent and neighboring-scope review
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/decisions/ARD-003-apphost-top-level-placement.md)
 
 ## Context
 
@@ -100,34 +91,6 @@ No A0 slice activates the PLC9C5 native Worker route. Product/native Worker
 activation remains an independently reviewed Product/Harness decision and all
 new AppHost paths remain uncomposed until their own exit gate passes.
 
-## Alternatives Considered
-
-### Place AppHost in `loushang.harness`
-
-Rejected. Harness owns reusable single-Product mechanisms, not the
-cross-Product catalog, OEM admission topology, or deployment profile.
-
-### Create `loushang.harnesshost`
-
-Rejected. It collides with `loushang.harness.host` and still assigns Product
-topology to the wrong owner.
-
-### Place it in Coding or another Product
-
-Rejected. Coding, PPT, Design, Research, Cowork, and OEM Products are peers.
-
-### Merge it with AppServer or AppService
-
-Rejected. Product routing/runtime lifetime, transport/connection lifetime, and
-hosted semantic coordination have distinct actors, failure modes, and
-dependencies. Optional adapters may compose them without collapsing ownership.
-
-### Merge it with Hosting
-
-Rejected. Hosting owns local OS mechanism facts; AppHost owns Product meaning
-and application-process composition. The target process can also run directly
-without a Hosting controller.
-
 ## Consequences
 
 ### Positive
@@ -147,23 +110,3 @@ without a Hosting controller.
   discovery, so outer composition remains responsible for admission;
 - AppHost cannot infer successful Product cleanup from process exit or infer
   process containment from Product readiness.
-
-## Acceptance And Supersession
-
-This decision accepts the top-level placement, the A0 Contract Model boundary,
-and the dependency direction above. It supersedes the placement status of the
-draft AppHost proposal but retains that document and component-discovery record
-as supporting design history.
-
-Acceptance does not claim that catalog/router, live-binding lifecycle,
-AppServer, AppService, hosted profiles, launchers, or PLC9C5 activation are
-implemented. A0.1 is the only accepted implementation entry slice.
-
-## References
-
-- [AppHost Scope](../apphost/README.md)
-- [A0 Contract Model](../apphost/contract-model-a0.md)
-- [Hosted Product Runtime V1 Plan](../drafts/hosted-product-runtime-v1-plan.md)
-- [AppHost Component Discovery](../drafts/apphost-component-discovery-a0.md)
-- [Hosting Placement](ARD-002-hosting-top-level-placement.md)
-- [Product And Platform Host Glossary](../../glossary/loushang-product.md)

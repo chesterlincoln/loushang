@@ -1,13 +1,6 @@
 # Harness Resource Provenance Boundary
 
-## Status
-
-Status: accepted for `lane/harness`.
-
-This document defines product-neutral resource source metadata and resource
-diagnostic records as `loushang.harness.resources` responsibilities. Coding
-keeps resource discovery policy, executable installation diagnostics, and
-product-facing diagnostic behavior.
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/resource-provenance-boundary.md)
 
 ## Decision
 
@@ -89,17 +82,3 @@ The resource modules must not import coding, method, work, TUI, AI, provider,
 or product packages. The diagnostics core must not import resources. No
 provenance or diagnostic symbols are added to top-level
 `loushang.harness.__all__`.
-
-## Validation
-
-The migration must prove:
-
-- string and `Path` source representations are preserved without coercion;
-- coding source-info and extension paths share the harness class identity;
-- resource diagnostic factories return the canonical `DiagnosticDraft`;
-- resource identity, source kind, metadata, and normalization precedence are
-  preserved inside draft details;
-- diagnostics core modules do not import resources;
-- existing descriptor projection and executable identity behavior is unchanged;
-- coding internal consumers import the focused harness owners;
-- harness import boundaries and top-level export discipline still pass.

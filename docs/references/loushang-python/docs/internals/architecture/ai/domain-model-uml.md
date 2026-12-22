@@ -1,5 +1,7 @@
 # `loushang.ai` 领域模型 UML
 
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/ai/domain-model-uml.md)
+
 以下关系以当前 `models.json` 和运行时类型为准。
 
 ```plantuml

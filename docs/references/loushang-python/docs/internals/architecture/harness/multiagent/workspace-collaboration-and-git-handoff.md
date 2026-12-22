@@ -1,12 +1,6 @@
 # Workspace Collaboration And Git Handoff
 
-## Status
-
-Status: **implemented phase-two first delivery**.
-
-This document refines the workspace part of the multi-agent design. It keeps
-the technical runtime Product-neutral while giving Coding a safe path from an
-isolated child workspace to a parent-owned change.
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/multiagent/workspace-collaboration-and-git-handoff.md)
 
 ## Decision
 
@@ -277,37 +271,3 @@ Branch-backed worktrees are deliberately deferred:
 
 These rules reserve a coherent extension without requiring a phase-two
 `WorkspaceGroup`, ref-counting, branch catalog, or group finalization API.
-
-## First Delivery And Evidence
-
-The first delivery is complete only when it proves:
-
-- detached acquire persists `allocating` before Git creation and reaches
-  `active` before returning;
-- tracked, staged, unstaged, untracked, deleted, binary, mode, and symlink
-  changes are captured; ignored files are excluded;
-- descriptor, patch, or manifest tampering, repository mismatch, path escape,
-  and stale apply plans fail closed;
-- nested-directory targets normalize to the repository root, and a change to
-  already-dirty target content invalidates the approved plan;
-- overlapping target dirt rejects apply without changing target bytes or
-  index; non-overlap dirt survives a successful un-staged apply;
-- capture timeout or expected Git failure preserves the model result and
-  worktree, records `needs_inspection`, and returns no artifact reference;
-- cancellation during capture, apply, discard, or lock acquisition leaves no
-  transient record or open lock handle;
-- POSIX non-UTF-8 filenames round-trip through capture and apply, while record
-  publication keeps a Windows-compatible atomic replacement fallback;
-- restart reconciliation recovers retained records and marks missing or
-  inconsistent state explicitly;
-- concurrent apply/discard operations are serialized by lock plus revision
-  compare-and-set;
-- removal verifies managed-root containment, repository identity, and Git's
-  registered worktree list;
-- session release retains changed, applied, and inspection-needed workspaces;
-  only explicit confirmed discard removes them;
-- one playback covers spawn, terminal artifact reference, diff, approved
-  apply, and discard.
-
-Binary, concurrency, crash-window, and path-tampering cases belong in real Git
-integration tests rather than being simulated through TUI playback.

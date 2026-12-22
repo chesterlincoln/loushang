@@ -1,7 +1,6 @@
 # `loushang.ai` Public API Design
 
-Status: current
-Scope: `src/loushang/ai`
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/ai/loushang-ai-public-api-design.md)
 
 ## Design Goal
 
@@ -213,8 +212,7 @@ endpoint static headers
 
 No later layer may replace the primary credential header.
 
-The package does not perform login, browser interaction, credential renewal, or
-credential storage.
+Model invocation consumes existing credentials. [loushang.ai.auth](../../../auth/oauth.md) owns login, renewal and credential storage. The application owns browser interaction.
 
 ## Context And Capability Validation
 
@@ -284,15 +282,3 @@ Trace excludes:
 - tool argument values
 
 Tool arguments are summarized as key names and content/command character counts.
-
-## Verification
-
-The AI gate runs:
-
-- Ruff over source, tests, examples, and scripts
-- mypy over `src/loushang/ai`
-- offline pytest over AI, protocol, and example tests
-- catalog, import-boundary, and example checks
-- total coverage at or above 90%
-
-Live vendor tests require explicit opt-in.

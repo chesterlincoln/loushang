@@ -1,6 +1,6 @@
 # KD-015: Versioned Rendered Segments
 
-Status: Accepted for phased implementation.
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/tui/native-terminal-core/key-designs/KD-015-stable-tail-window-and-transcript-block-cache.md)
 
 ## Purpose
 
@@ -123,56 +123,3 @@ frames are not:
 
 A pathological unfinished Markdown construct may keep the active draft large.
 This phase does not invent a new Markdown boundary to split it.
-
-## Implementation Boundary
-
-This phase changes only:
-
-- immutable rendered-line segment and segmented-line containers;
-- transcript, layout, and no-surface composition preservation of segments;
-- segment-aware finalize, diff, terminal-image lookup, diagnostics, and committed
-  render-loop baseline;
-- focused equivalence and performance tests.
-
-It does not introduce:
-
-- active-window eviction;
-- Markdown semantic-group changes;
-- scheduler interval changes;
-- new terminal operations or product behavior.
-
-## Correctness Oracle
-
-For every optimized test frame:
-
-```text
-flatten(segmented raw frame) == legacy raw frame
-flatten(segmented finalized frame) == legacy finalized frame
-```
-
-The optimized and legacy planners must also agree on changed range, viewport,
-logical and hardware cursor, terminal operations, and terminal-image deletes.
-
-The focused fixtures cover duplicate equal records, empty records and
-separators, draft growth, bottom-frame cursor movement, row-count shifts, flush
-failure, and an affected suffix containing a terminal image.
-
-## Performance Acceptance
-
-After an initial `4000 -> 1000 -> 1000 -> 10` render has successfully committed,
-reset the counters and render a Working tick, one input character, one new chunk,
-and a no-op frame.
-
-The hard requirements are:
-
-```text
-stable committed rows read           = 0
-stable committed rows materialized   = 0
-full frame flatten calls              = 0
-Working/input dirty rows              = O(bottom frame)
-chunk committed render misses         = 0
-no-op terminal operations             = 0
-```
-
-Wall-clock time is supporting evidence. Steady-state Working and input cost must
-remain approximately constant as committed history grows.

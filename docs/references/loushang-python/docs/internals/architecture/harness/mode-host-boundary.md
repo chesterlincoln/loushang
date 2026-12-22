@@ -1,8 +1,6 @@
 # Mode Host Boundary
 
-## Status
-
-Implemented on `lane/harness` by the mode host collapse wave.
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/mode-host-boundary.md)
 
 ## Ownership
 
@@ -71,11 +69,3 @@ The shared contracts use the current snake_case session/runtime API. No Pi SDK
 aliases or Pi-specific command projection are part of this boundary. A
 Product may expose a separate versioned wire profile, but that profile must
 remain outside the shared host implementation.
-
-## Verification
-
-The existing Coding RPC, plain-host, Channel, and JSON projection behavior
-tests remain the regression suite. RPC golden and concurrency playback uses
-the Harness testing API. Architecture tests verify the current top-level
-dependency direction, the absence of retired Coding mode/policy sources, and
-the independence of Product RPC and Channel framing.

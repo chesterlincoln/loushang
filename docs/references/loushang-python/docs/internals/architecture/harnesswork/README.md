@@ -1,66 +1,22 @@
 # Loushang HarnessWork Architecture
 
-[Architecture](../README.md)
-
-## Status
-
-Status: **accepted; Phase 2 boundary closeout complete**.
-
-2026-08-07 已完成三路独立只读评审：模块/owner 边界、运行时与故障语义、API 与迁移
-可实施性。三路结论均为 `accept-with-changes`；高优先级意见纳入后复审均无阻断。同日已
-接受此边界并启动 Phase 0.5/1。当前逐文件状态与兼容承诺见
-[Migration Ledger](migration-ledger.md)。
-
-本文参考 [Loushang Method Architecture](../method/README.md) 的设计方法，依次明确概念、
-当前边界、相邻子系统关系、核心模型、运行时不变量和演进纪律。它讨论将独立的
-`loushang.work` 子系统收敛为可选的
-`loushang.harnesswork` 扩展。本文同时记录目标边界和迁移纪律；当前实现范围以迁移台账、
-代码和测试为准。以下 canonical 文档将在相应 owner 实际迁移时逐步更新：
-
-- [Loushang Method Architecture](../method/README.md)
-- [Loushang Work Architecture](../work/README.md)
-- [Harness Current Owner Map](../harness/current-owner-map.md)
-
-迁移未完成前，当前代码和测试优先于尚未落地的目标描述。不得把后续 Phase 的 WorkHandle、
-typed result 或 crash recovery 当作现有能力。
-
-调研基线：`origin/main` commit `b0410e13`，2026-08-07。
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harnesswork/README.md)
 
 ## Definition
 
-已接受的新设计：[HW-KD-003：Work 事实留存、重放与 Transcript 共享合同](key-designs/fact-retention-replay.md)。
-R3.1 于 2026-10-29 获用户接受：HarnessWork 提供默认处理、Product 按需配置策略，事实权威与三种读取用途明确；跨 scope 决定见
-[ARD-019](../decisions/accepted/ARD-019-work-facts-and-transcript-sharing.md)。第一切片已实施显式启用的默认记录合同与确认查询，见[实施记录](../../plans/2026-10-29-work-recording-defaults.md)，已本地合入 main。
-第二切片已实现增量来源引用，见 [HW-KD-004](key-designs/transcript-references.md) 与[交付记录](../../plans/2026-10-29-work-transcript-references.md)。真实 Coding SDK 的三次 prompt 已交接，另进程可冷读原记录；未裁剪旧正文。
-Coding Goal 对该机制的接入见 [GMW-KD-SESSION-01](../goal-method-work/session-execution-recording.md)：复用 Session 集成的准备/交接和原记录读取，不向 Goal core 添加 Session 或子 agent 调度职责；R2.1 经三视角及用户评审后，同 Session 切片已实现并完成离线验证，子执行接入仍属后续范围。
-旧默认捕获、Product 保留策略 owner 和已接受 Goal 组件保持原合同；来源交接等剩余差异见专项 §9/§11。
-独立三视角及两项运行语义问题的关闭复核见[评审记录](key-designs/fact-retention-replay-review.md)；
-无剩余架构语义阻断，格式兼容与持久绑定等实施前条件仍保留。
+[Work 事实留存与重放](key-designs/fact-retention-replay.md)和 [Transcript 引用](key-designs/transcript-references.md)规定事实记录与共享边界，见 [ARD-019](../decisions/accepted/ARD-019-work-facts-and-transcript-sharing.md)。
 
-第一阶段独立增量候选：[HW-KD-001：取消结果记录、查询与回放](key-designs/cancellation-observation.md)
-及[专项评审](key-designs/cancellation-observation-review.md)。观察切片已实施，范围、验证与
-集成授权见[实施记录](key-designs/cancellation-observation-implementation.md)。
-该专项不改变本文已接受的强收尾目标，不关闭 unsupported/timeout 路径的已知差异。
-
-下一项独立候选：[HW-KD-002：产物证据交接与读取](key-designs/evidence-handoff.md)，
-设计既有 Blob 与领域事实的关联；用户已授权首个本地 Coding SDK 私有消费切片，
-范围与实施验证见[交付记录](../../plans/2026-10-25-coding-sdk-evidence-loop.md)。
-该接受范围不扩展为公共证据 API，不改变本文的存储/领域边界。
-
-拟新增的可选 Goal 扩展见[最小闭环 R3.2](../goal-method-work/minimum-loop-architecture.md)。
-用户已要求通用 Goal 控制归入 `harnesswork.goal`，Product 保留领域策略与装配；
+通用 Goal 控制归入 `harnesswork.goal`，Product 保留领域策略与装配；
 其身份、要求版本、状态、批次关联、通用记录/reducer 和完成提交检查为共享职责，
 具体方法准备、业务真值、存储根及 Session 资源 owner 仍属于 Product。
 [Goal 环境与子组件](goal/README.md)明确内部保留 Controller 和记录组件，Codec/Reducer
-属于记录组件内部，外围按真实职责适配。R3.1 三视角技术复核已完成，本轮新工作件
-结论见最小闭环评审记录；首版本地实现及实际验证见[实施记录](goal/implementation.md)，
-未合入 main，不把它算作既有 Phase 2 已交付内容。
+属于记录组件内部，外围按真实职责适配。
 
 依赖保持单向：可选 Goal 使用原 Work，Work 不依赖 Goal，基础 Harness 不依赖
 HarnessWork。Goal 共享代码不 import Coding/Method 或 Harness 私有 I/O；物理
 存储适配复用原机制并由 Product 注入。它不新增 Work 引擎、消息队列或默认调度器。
 
-[可选Goal记录后端](key-designs/goal-record-store-convergence.md)已将Coding原单份
+[可选Goal记录后端](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harnesswork/key-designs/goal-record-store-convergence.md)已将Coding原单份
 物理backend接入`integrations.goal_store`，通过Journal明确支持的`owned`接缝复用
 原writer/Rooted IO/JSONL。Code保原路径、owner标签和薄构造，Product仍持有/关闭
 同一store；Goal core及包根不自动导入backend，不反向依赖Product或私有Harness IO。
@@ -84,56 +40,6 @@ Product Work execution、存储位置/保留策略和最终投影留给 Product�
 Harness resource/frontmatter mechanics，因此它是“不依赖 HarnessWork 的可选方法层”，而
 不是完全脱离 Harness base 的独立发行物。本提案必须通过迁移更新这些边界，不能把目标
 描述当作当前事实。
-
-## Proposed Target Boundary
-
-目标架构取消独立的 `loushang.work` **包所有者**，但不取消 `Work` **运行时概念**：
-
-```text
-Method = 一类工作的可复用方法与契约
-Work   = 一次已接受业务意图的真实履约及权威运行事实
-Harness = 产品无关的瞬时执行、能力、工具、审批和控制底座
-HarnessWork = Harness 的可选持久履约扩展
-```
-
-最终只保留：
-
-```text
-loushang.harness       # 基础执行底座，不依赖 HarnessWork
-loushang.harnesswork   # 可选 durable Work runtime，依赖 Harness
-loushang.harnesstui    # 可选终端适配，依赖 Harness
-loushang.method        # 可选方法定义，可复用 Harness resources；不依赖 HarnessWork
-loushang.ontology      # 可选业务语义；未来由 Product Action adapter 接入 HarnessWork
-```
-
-关键约束：
-
-- `loushang.harness` 不 import `loushang.harnesswork`；
-- `loushang.harnesswork` 只使用 Harness 的产品无关公共契约；
-- Harness/HarnessWork 公共协议都不包含 Method、Ontology、Coding 等领域类型；
-- 未来 Ontology Action 和产品通过 Product-owned integration adapter 注册 Work handler；
-  Method 只提供可选结构 projection，最终 binding 与 handler 仍由 Product 拥有；
-- `WorkHandle` 归 `loushang.harnesswork`，不是 Ontology/Method 核心类型；
-- 不用目录移动掩盖语义变更，现有 Work 不变量必须原样迁移并加强测试。
-
-## Why Consolidate
-
-当前 Work 已经拥有 operation admission、run/plan/step 生命周期、事件顺序、取消、事件日志、
-查询、订阅和 replay。它的 executor 又必然使用 Harness 的 task、tool、approval、policy、
-interrupt、artifact/evidence 和 presentation 机制。继续把两者视为平级运行时，会长期产生：
-
-- Work cancel 与 Harness abort/dispose 的双重生命周期；
-- Work event 与 Harness runtime event 的重复相关和投影；
-- Work approval fact 与 Harness approval lifecycle 的桥接样板；
-- Work executor、Product adapter 与 Harness capability resolver 的多层转发；
-- `WorkHandle`、session handle、subagent run handle 之间模糊的等待和取消语义。
-
-收敛到 `harnesswork` 的价值是让 durable execution 成为 Harness 的一个可选 profile，复用
-同一套 execution scope、工具、审批、取消、事件 envelope 和能力绑定，同时保持基础 Harness
-轻量、headless、可嵌入。
-
-这不是“所有 Harness turn 都必须成为 Work”。只有系统接受了一个需要独立终局、查询、
-回放或恢复的业务承诺时，才创建 Work。
 
 ## Package And Dependency Topology
 
@@ -414,43 +320,6 @@ Product work preparer/executor 拥有。Method helper 不能自行注册一个�
 通用 `method.run` handler。Method core 不 import HarnessWork；没有 HarnessWork 时，它仍可在
 当前 Harness resource 基础上加载、选择、编译和静态验证，但不能声称已经真实履约。
 
-## Ontology Integration
-
-Ontology core 保持独立：
-
-当前没有 Ontology/HarnessWork adapter。早期以 payload 命名 Action、却没有 ActionType、
-MutationPlan、authorization、expected revision 和 Fact commit 的 bridge 已被删除。以下是
-出现真实多步骤或外部副作用 Action 后才考虑的目标边界，并非当前能力：
-
-```text
-ActionRequest
-  -> Ontology ActionPlanner
-  -> ActionPlan
-```
-
-正式 Product adapter 建立后：
-
-```text
-ActionPlan
-  -> OntologyActionSubmissionAdapter
-  -> HarnessWork submit(kind=ontology.action)
-  -> WorkHandle
-  -> Runtime resolves OntologyActionWorkHandler
-  -> approval / Harness capability / tool
-  -> Ontology ActionCommitter
-  -> Fact + Evidence + Outcome
-```
-
-边界要求：
-
-- `ActionType`、`MutationPlan`、`DecisionRecord` 不进入 Harness/HarnessWork 公共协议；
-- adapter 保存或引用 ActionPlan，并在 handler 内解释；
-- HarnessWork 只看到 opaque payload、capability/approval requirements 和 typed result codec；
-- 外部 effect 成功而 ontology commit 失败时，handler 必须在 failed terminal 之前持久化
-  evidence 和 `reconciliation_required` result/fact；后续 repair 创建关联的新 Work；
-- 简单 ontology-owned 原子 Action 是否允许 inline executor，必须由未来 Action ARD 决定；
-  需要审批、外部 effect、多步骤、恢复或补偿的 Action 应通过 Product/HarnessWork 履约。
-
 ## Harness, HarnessWork And Harnesstui
 
 HarnessWork 复用 Harness 的：
@@ -512,125 +381,6 @@ projection，并在启动时把未完成历史 run 标记为 `orphaned`。迁移
 步骤继续执行。文档、API 和 UI 必须显示 `orphaned/reconciliation_required`，不能伪装成
 自动恢复成功。
 
-## Migration From `loushang.work`
-
-现状不是空目录：`src/loushang/work/` 已实现 types、ports、runtime、event log、projection、
-session adapter 和 CLI；Coding 与 Channel 存在直接 imports，tests 也把当前单向边界作为
-架构门禁。因此迁移必须分阶段：
-
-### Phase 0: Accept The Boundary
-
-- 三方评审本设计；
-- 证明 HarnessWork core 对 Coding、Method、Ontology payload 保持 opaque；
-- 建立至少一个非 Coding fixture，优先选择 `ontology.action`；
-- 接受后再更新 Harness current owner map、Method/Work canonical docs 和 subsystem diagram。
-
-### Phase 0.5: Freeze The Migration Ledger And Compatibility Surface
-
-- 记录每个现有文件的目标 owner、允许 imports 和必须保留的 public symbols；
-- 记录根包及 `types`、`ports`、`runtime`、`event_log`、`run_projection`、
-  `plan_projection`、`cli`、`session`、`agent_projection`、`projection` 子模块的 forwarding
-  方案；
-- 先建立 old/new symbol identity、`__all__`、任意 import order 和 architecture import gates；
-- 若承诺 pickle/qualified-name compatibility，加入对应测试，否则明确不承诺；
-- 兼容 wrapper 可先指向旧实现，迁移原子提交再反转为指向新 owner；任何时刻都只有一套
-  可写 Runtime。
-
-### Phase 1: Move The Product-Neutral Work Kernel
-
-- 创建 `loushang.harnesswork`；
-- 优先用 `git mv` 迁移产品中立的 Work kernel：types、ports、runtime、event log 和
-  run projection；plan projection 与 CLI 必须先通过下表的中立化门禁；
-- `agent_projection.py`、`session.py` 以及 Coding/Channel binding 先按依赖审计分类，不能仅因
-  当前位于 `loushang.work` 就整体搬入 HarnessWork core；领域/产品绑定移到对应 adapter，
-  只有经过产品中立化的投影或 session port 才可随后迁入；
-- 保持事件种类、JSON 字段、sequence 和 terminal invariants；
-- 添加架构 gate：Harness 不 import HarnessWork；HarnessWork core 不 import Method、Ontology、
-  Coding、Channel、Harnesstui/TUI、Agent、AI 或产品包；可选 integration 使用精确 allowlist；
-- 改写迁入文件的绝对 imports，禁止 `harnesswork -> loushang.work` 回依赖；
-- `loushang.work` 的根包和已使用子模块暂时成为 forwarding compatibility modules，不形成
-  第二套实现。
-
-第一阶段可以移动“大多数”文件，但判断标准是依赖和 owner，而不是文件数量：
-
-| 当前文件/能力 | 初步目标 | 迁移条件 |
-| --- | --- | --- |
-| `types.py` | `harnesswork` | payload 保持 opaque，不引入 Product/Method/Ontology 类型 |
-| `ports.py` | `harnesswork` | executor/context contract 保持产品中立 |
-| `runtime.py` | `harnesswork` | 生命周期与 terminal invariants contract 测试原样通过 |
-| `event_log.py` | `harnesswork` | JSON/Memory backend 与旧日志兼容 |
-| `run_projection.py` | `harnesswork` | replay 结果和 orphan 语义不变 |
-| `plan_projection.py` | 修正后进 `harnesswork`，否则留 adapter | 当前含 `SubmitCodingTurn` sentinel；必须改为通用 operation/run identity，并以旧日志 golden replay 证明等价 |
-| `cli.py` | 中立 inspect 进 `harnesswork`，其余外置 | 产品路径、命令文案和 presentation 不进入 core |
-| `agent_projection.py` | Agent-session/Product integration | 直接依赖 Agent/AI/Harness transcript 类型，不进入 core |
-| `session.py` | `harnesswork.integrations.session` 或 Product adapter | 它是 Agent-session execution adapter，不是 durable kernel |
-| `projection.py` | compatibility/Agent-session integration | 当前委托 `agent_projection`，不进入 core |
-| Coding `domain/work.py` | Coding Product composition | 保留产品 payload 和 executor binding |
-| Channel Work codec/binding | Channel core owns typed wire codec; `channel.adapters.harnesswork` owns execution binding | Channel 当前就是显式 Work transport；wire 保持稳定，不预建通用 codec registry |
-| 旧根包和子模块 | compatibility forwarding modules | old symbol 必须与新 owner 是同一对象，并带明确弃用周期 |
-
-### Phase 2: Move Adapters And Consumers
-
-- Coding Product adapter 改用 HarnessWork；
-- Channel core 继续拥有显式 typed Work envelope/codec，`channel.adapters.harnesswork` 拥有
-  execution binding；保留 frame/payload golden JSON 与 unknown/additive field 兼容。只有出现
-  第二种真实、非 Work transport 需求后，才重新评估 codec seam；
-- Coding Product 已把 Method prepared turns 绑定到 HarnessWork；Method core 保持独立，不新增
-  通用 `method.run` handler 或 HarnessWork adapter；
-- 等 Ontology ActionPlan/Fact commit contract 成立后再引入 integration fixture；
-- 保留序列化兼容和读取旧 Work JSONL 的 round-trip 测试。
-
-### Phase 3a: Add Observable WorkHandle
-
-- 在现有 accept/cancel/query/subscribe ports 之上增加 WorkRef、actor-safe WorkSnapshot、
-  WorkEventView 和 WorkHandle；
-- wire 返回 submission receipt，SDK hydration 返回 WorkHandle；
-- `wait()` 与客户端任务取消解耦；只有授权 `request_cancel()` 才驱动 Work cancellation；
-- 加入 cross-actor/cross-scope read/events/wait/cancel 和长连接授权变化测试。
-
-### Phase 3b: Add Persisted Typed Result
-
-- 定义 `WorkResultRecord` / `WorkExecutionOutcome[T]`、codec owner 和 handler/version identity；
-- 明确 completed、failed、cancelled、orphaned 和 reconciliation-required 的 result/error 读取；
-- executor result 必须先进入权威 journal，再允许 `WorkHandle.result[T]`；
-- 验证进程重启 hydration、旧 handler 版本缺失和外部 effect/commit split failure；
-- 在此之前不得公开泛型 `result[T]` 承诺。
-
-### Phase 4: Retire The Compatibility Namespace
-
-- 所有内部 imports 和公共文档迁移完成；
-- 提供明确 deprecation 周期与替代路径；
-- 确认没有外部插件依赖旧 import；
-- 删除 `loushang.work` facade；
-- 更新 package exports、architecture gates 和发布说明。
-
-任何阶段都不得同时维护可写的 `work` 和 `harnesswork` 两套 Runtime。
-
-## Validation Gates
-
-设计和迁移至少需要：
-
-- 当前 `tests/work/` contract suite 在 HarnessWork 实现和 compatibility facade 上通过；
-- 所有已使用旧子模块的 forwarding、old/new symbol identity、`__all__`、任意 import order 和
-  `harnesswork -/-> loushang.work` 反向依赖门禁；
-- event log 序列化兼容、旧日志 replay 和 corruption diagnostics；
-- duplicate operation、terminal-last、cancel-settle/fencing、并发 terminal winner、late event
-  rejection；取消 waiter 不改变 WorkRun；
-- approval request/resolution/cancel/late-resolution race；
-- Harness/HarnessWork/Method/Ontology/Channel/Harnesstui/TUI/Agent/AI/Product import boundary 和
-  optional-adapter allowlist tests；
-- Coding 当前 Work fast path 和 Channel compatibility tests；
-- `plan_projection` 去除 Coding sentinel 后的旧日志 golden replay；
-- Channel adapter 的 frame/payload golden JSON、unknown/additive field 和任意 import order；
-- 非 Coding 的 opaque handler fixture；
-- Ontology 外部 effect 成功、commit 失败、reconciliation required fixture；
-- WorkHandle cross-actor read/event/cancel authorization、waiter detach 和 raw-event diagnostics
-  隔离；
-- Phase 3b 的 typed result restart hydration、handler/version mismatch 和 reconciliation 读取；
-- Work cancellation 不直接 close session-owned `SubagentRunHandle` 的 ownership test；
-- Harnesstui 仅消费中立 projection 的边界测试；
-- `make check-harness`、Method focused tests 和 full non-live suite。
-
 ## Non-Goals
 
 - 不让每个 Agent turn 或 ToolCall 自动成为 Work；
@@ -641,39 +391,3 @@ session adapter 和 CLI；Coding 与 Channel 存在直接 imports，tests 也把
 - 不在本设计中确定数据库、队列或分布式调度技术；
 - 不因包名收敛改变业务终态或旧日志含义；
 - 不立即删除已实现的 `loushang.work`，也不在未接受设计前更新 current owner map。
-
-## Open Questions
-
-1. `harnesswork` 作为同一 distribution 内模块，还是未来独立 extra/package？第一阶段建议
-   保持 monorepo 单 distribution。
-2. Work payload/result codec 由 handler、Product profile 还是统一 registry 提供？
-3. approval wait 和 dynamic input 是否需要新的权威状态，还是继续作为 blocking facts？
-4. recovery ARD 的最小持久 checkpoint 和 fencing contract 是什么？
-5. 只有出现第二种真实、非 Work transport 需求时，才重新评估 Channel typed codec 是否需要
-   下沉为可注入 seam；在此之前不建设 registry 或 negotiation protocol。
-6. `loushang.work` 是否已有外部用户或插件依赖，如何检测并公告 deprecation？
-
-## Adoption Rule
-
-若评审通过，正式采用顺序必须是：
-
-```text
-接受 boundary ARD
-  -> 更新 current owner map 和 canonical docs
-  -> Phase 0.5 文件/符号/依赖账本与 compatibility gates
-  -> git mv 产品中立 kernel
-  -> 迁移 Product/Channel/Method/Ontology adapters
-  -> 引入 observable WorkHandle
-  -> 持久 typed result
-  -> 再设计 crash recovery
-```
-
-不能先移动代码，再用目录结构倒逼架构接受。
-
-## Related Documents
-
-- [HarnessWork Migration Ledger](migration-ledger.md)
-- [Loushang Method Architecture](../method/README.md)
-- [Loushang Work Architecture](../work/README.md)
-- [Harness Current Owner Map](../harness/current-owner-map.md)
-- [Harness Multi-Agent Run Handle Boundary](../harness/multiagent/run-handle-boundary.md)

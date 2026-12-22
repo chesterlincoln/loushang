@@ -1,19 +1,6 @@
 # Host Turn And Session Orchestration Core Boundary
 
-## Status
-
-Status: implementation complete for integration into `lane/harness`.
-
-This boundary completes the product-neutral control mechanics around one host
-turn and one active Product session. It extends the Host Runtime and Product
-Runtime cores without moving the Agent loop, Product transcript schema, model
-policy, prompts, commands, or UI into Harness.
-
-The governing split is:
-
-> Product retains controller policy, Product semantics, and adapters; reusable
-> control state machines, lifecycle ordering, cancellation, and coordination
-> belong to Harness.
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/host-turn-session-orchestration-core.md)
 
 ## Harness Ownership
 

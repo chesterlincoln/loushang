@@ -1,11 +1,6 @@
 # Loushang Subsystems
 
-## Status
-
-- Authority: normative — top-level scope responsibilities with Current notes
-- Design status: accepted
-- Implementation status: partial
-- Owner: Loushang architecture
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/subsystem.md)
 
 ## Scope
 
@@ -13,7 +8,7 @@
 它关注系统分工，不展开实现细节、类型系统或边界协议。
 
 精确的当前 Python package 和静态 import 关系由
-[Current Observed Package Dependencies](./generated/current-package-dependencies.md)
+[Current Observed Package Dependencies](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/generated/current-package-dependencies.md)
 生成；本文不复制该物理事实图。
 
 ## Subsystem List
@@ -346,7 +341,7 @@ Channel 不解释或产生该 view，也不拥有 Work/Session truth。
 相关文档：
 
 - [Loushang-TUI Architecture](./tui/README.md)
-- [Terminal Playback Harness](./tui/native-terminal-core/key-designs/KD-010-terminal-playback-harness.md)
+- [Terminal Playback Harness](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/tui/native-terminal-core/key-designs/KD-010-terminal-playback-harness.md)
 
 ### loushang-harnesstui
 
@@ -434,9 +429,7 @@ Method 可选；选用 Method 时，Work 拥有编译后 plan 的一次真实履
 产品线，也不依赖 `method` 类型。
 
 详细边界、状态机和 SPEM 2.0 对齐关系参见
-[Loushang Work Architecture](./work/README.md)。
-逐文件 owner 和兼容门禁见
-[HarnessWork Migration Ledger](./harnesswork/migration-ledger.md)。
+[HarnessWork](./harnesswork/README.md)。
 
 Artifact 分层规则：
 
@@ -561,7 +554,7 @@ operation/event 边界，不是 Product runtime 的统一入口。Product 本身
 ## Dependency Governance
 
 本节只定义稳定的 dependency policy；精确 Current imports 见生成的
-[package dependency graph](./generated/current-package-dependencies.md)。
+[package dependency graph](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/generated/current-package-dependencies.md)。
 
 顶层规则是：
 

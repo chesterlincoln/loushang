@@ -1,31 +1,6 @@
 # Capability Dependency And Mount Lifecycle
 
-## Status
-
-Implemented Mount-runtime boundary with staged rollout. The Definition,
-Requirement, Bundle Provider, pure Planner, transactional Binder, live Runtime,
-and read-only Projector described here are implemented. The generated
-[Harness Capability Catalog](capability-catalog.md) is the source-backed record
-of complete Definition / Provider / Consumer seams. `harness.workspace`,
-`harness.resources`, `harness.session` contract version 4, and
-`harness.model_input` are production-mounted in the single Session-owned graph.
-Model Input directly requires Session; Session directly requires Resources and
-optionally requires Product-admitted Workspace. The Session
-contract contains the sealed side-question facet, the adopted transcript
-Store/Profile/Compaction trio, one focused Resources facet, and two narrow
-Workspace dependency facets;
-Process-scoped continuity remains staged rollout work. `coding.lsp` and
-`coding.arch` are production-mounted through one Coding Capability-Plugin
-composition when selected and enabled. Runtime Profile slots remain the
-implemented finer binding layer inside those Bundles.
-
-Canonical Product, Capability, Mount, Package, Plugin, and Extension terms are
-defined in the
-[Product And OEM Glossary](../../glossary/loushang-product.md). Executable
-provider composition semantics remain defined by the
-[Capability Variation And Replacement Boundary](capability-variation-and-replacement-boundary.md).
-This document is the authority for top-level Capability dependency direction,
-Mount identity and lifecycle, graph diagnostics, and management ownership.
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/capability-dependency-and-mount-lifecycle.md)
 
 ## Decision
 

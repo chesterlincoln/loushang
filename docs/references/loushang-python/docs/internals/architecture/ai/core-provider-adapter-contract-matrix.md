@@ -1,5 +1,7 @@
 # Core Provider Adapter Contract Matrix
 
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/ai/core-provider-adapter-contract-matrix.md)
+
 `loushang.ai` ships only protocol-level production adapters. Product and account
 scenarios reuse them through model catalog routes; product-specific adapters do
 not belong in the package.
@@ -48,11 +50,3 @@ commit. Standalone committers that do not implement it remain supported.
 | `loushang.ai.protocols.anthropic_messages_oauth_compat` | Anthropic OAuth compatibility payload helpers |
 | `loushang.ai.protocols._openai_responses` | Shared OpenAI Responses conversion and stream parsing |
 | `loushang.ai.protocols._helpers` | Shared provider runtime helpers |
-
-## Test-Only
-
-| Module | Boundary |
-|---|---|
-| `loushang.ai.protocols.faux.FauxAdapter` | Test/example-only adapter; not builtin |
-
-Core does not ship Azure OpenAI or Amazon Bedrock adapters in this version.

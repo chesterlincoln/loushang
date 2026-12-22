@@ -1,18 +1,6 @@
 # Loushang-TUI Architecture
 
-> Rust 版参考摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/tui/README.md)
-
-本目录收纳 `loushang-tui` 子系统的架构文档。
-
-## Current Design Track
-
-Current target design:
-
-- [Loushang TUI Native Terminal Core](./native-terminal-core/README.md)
-
-`native-terminal-core/` is the target whitebox design track for the
-`feat/loushang-tui-native` branch. It defines the next `loushang.tui` runtime and
-component model. It is not a separate loushang subsystem.
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/tui/README.md)
 
 ## Source Entrypoints
 
@@ -88,85 +76,6 @@ It owns neutral scenario specifications and results, scenario selection,
 timing, and artifact dispatch. Product scenario catalogs, command-line runners,
 and product-specific playback hosts remain in their Product Adapter Python
 packages.
-
-## Why Playback Is An Architectural Capability
-
-TUI playback is an executable specification of terminal behavior, not merely a
-test helper and not a synonym for replaying persisted conversation records.
-
-| Mechanism | Question answered |
-|---|---|
-| Conversation/transcript replay | What durable conversation state should be reconstructed? |
-| Render snapshot | What logical content should one render state contain? |
-| Terminal playback | Which logical frames and terminal operations occur across an interaction sequence? |
-| Screen-loop playback | Does scripted TTY input traverse the real async input/router/screen lifecycle correctly? |
-
-The distinction matters because the final visible screen cannot reveal many
-terminal regressions. A UI may end with the expected text while having flickered,
-cleared scrollback, moved the cursor through transcript content, emitted an
-unbounded number of bytes, duplicated streaming blocks, or briefly routed input
-to the wrong surface.
-
-### Playback fidelity layers
-
-The current architecture provides complementary levels rather than one giant
-end-to-end fixture:
-
-1. `loushang.tui.playback` drives scripted events through render planning and a
-   `FakeTerminalPort`. Every step can capture logical lines, changed ranges,
-   viewport and cursor coordinates, terminal operations, repaint kind/reason,
-   clear-scrollback behavior, cache reuse, materialization counts, and the
-   flushed terminal frame.
-2. `loushang.harnesstui.testing.input_playback` adds the real `InputReader`,
-   keybindings, conversation router, overlay host, neutral routed action
-   results, and per-step conversation-state snapshots.
-3. `loushang.harnesstui.testing.screen_loop_playback` drives the reusable async
-   conversation screen loop with timed TTY-like chunks, then captures raw
-   output, control-sequence-free text, exit state, Product-supplied result facts,
-   and state artifacts.
-4. `loushang.tui.playback_suite` supplies product-neutral scenario selection,
-   tag filtering, timing, budgets, failure capture, and artifact dispatch.
-   Products own only their scenario catalogs, fakes, copy, and policy.
-
-This split keeps tests close to the owner of each invariant. Pure rendering
-does not require a Product, conversation routing does not require Agent/AI
-objects, and Product scenarios do not fork the generic playback engine.
-
-### What playback proves
-
-Playback assertions cover both semantic output and physical terminal effects:
-
-- visible and scrollback text;
-- operation classes and exact terminal frames;
-- maximum operations, serialized bytes, and changed visible lines per step;
-- cursor agreement, stable screen anchors, synchronized frames, and clear-screen
-  policy;
-- resize/reflow and recovery repaint behavior;
-- streaming draft promotion, transcript block reuse, and bounded hot-path work;
-- paste, completion, selection, surface focus, queue, abort, steer, and follow-up
-  ordering; and
-- long-transcript rendering budgets and failure artifacts.
-
-This is stronger than relying only on golden final frames or manual smoke tests:
-the trace explains *how* the terminal reached a state and preserves intermediate
-evidence for a failure. JSONL traces and optional frame/screen/terminal/state
-artifacts also make regressions reviewable without reproducing the original
-interactive terminal session.
-
-### Why the capability remains valuable as models improve
-
-Playback validates the UI substrate rather than a particular model's prose or
-reasoning strategy. More capable models may change response shape, tool choice,
-or streaming cadence, but the invariants around input routing, terminal effects,
-cursor safety, resize, bounded rendering, cancellation, and queue semantics
-remain. Product-neutral playback therefore protects a stable part of Loushang
-that stronger models do not absorb.
-
-The accepted low-level design is [KD-010: Terminal Playback Harness](./native-terminal-core/key-designs/KD-010-terminal-playback-harness.md),
-with test layering and live-smoke obligations in
-[Testing Strategy](./native-terminal-core/testing-strategy.md). Harness-oriented
-composition is documented in
-[HarnessTUI Conversation Playback Testing](../harnesstui/README.md#conversation-playback-testing).
 
 ## Screen Transcript Region
 

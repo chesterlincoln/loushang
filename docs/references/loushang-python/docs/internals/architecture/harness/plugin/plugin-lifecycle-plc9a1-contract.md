@@ -1,20 +1,6 @@
 # Plugin Lifecycle PLC9A1 Management Application Contract
 
-## Status
-
-- Contract version: PLC9A1.
-- Delivery status: implemented. A1-1, A1-2, and A1-3 are delivered as one
-  reviewed management-projection slice.
-- Scope: internal Harness management application ports, legacy enablement
-  migration, and Coding CLI list/enable/disable adaptation.
-- Public author SDK effect: none. The `loushang.plugin` namespace remains an
-  inert authoring and validation surface.
-- Out of scope: RPC/UI/management SDK transport bindings (PLC9A2), Plugin-bound
-  Package acquisition (PLC9B), Worker/remote topologies, artifact GC, private
-  data deletion, and removal of downgrade compatibility fields (PLC9E).
-
-PLC9A1 applies the ownership decisions frozen by the PLC9.0 baseline. It does
-not create a second desired-state writer or a persisted projection clock.
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/plugin/plugin-lifecycle-plc9a1-contract.md)
 
 ## First Principles
 
@@ -232,21 +218,3 @@ only that desired state committed and never claims runtime convergence.
 - Unsupported backup, private-data, or Worker dimensions remain named as such.
 - Neither migration nor CLI handling may execute Plugin code, acquire a remote
   artifact, delete data, or weaken retirement/cleanup evidence.
-
-## Evidence And Deletion Gates
-
-Behavioral tests cover correlated idempotent command/resume, owner-revisioned
-projection, Product/scope filtering, versioned operation shapes, orphan skew,
-migration crash/replay/concurrency/downgrade behavior, compatibility repair and
-mutation fencing, workspace/restart isolation, tombstone replay, and real CLI
-alias separation. The existing Windows compatibility workflow also proves that
-a pinned private directory cannot be renamed until its native handle is
-released.
-Architecture tests keep management implementation out of `loushang.plugin`,
-prevent transport imports and projection persistence in the common application
-module, and prevent CLI desired-state paths from reconstructing a ledger or
-calling Plugin settings mutators.
-
-The legacy `disabled_plugins` field, `PluginManager`, manifest/source selection
-vetoes, Package/Resource projection inputs, and compatibility aliases are not
-deleted by PLC9A1. Each remains subject to the explicit PLC9 inventory gate.

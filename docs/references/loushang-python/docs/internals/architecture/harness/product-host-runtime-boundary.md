@@ -1,5 +1,7 @@
 # Product Host Runtime Boundary
 
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/product-host-runtime-boundary.md)
+
 ## Decision
 
 `loushang.harness.host.product_host` owns the reusable lifecycle mechanics for an
@@ -71,16 +73,3 @@ The runtime must not acquire sockets, HTTP, WebSockets, authentication,
 capability negotiation, persistent subscriptions, replay/outbox storage,
 session creation, model selection, UI dialogs, or a universal RPC command
 schema.
-
-## Verification
-
-- Harness Host tests use an independent fake Product adapter to verify
-  lifecycle action dispatch, line stopping, terminal failure handling, and
-  task draining.
-- Channel JSONL host tests prove the standard operation protocol still runs
-  through the common input lifecycle.
-- Product RPC, plain-host, and Channel adapter regressions preserve existing
-  commands, projections, and background task behavior.
-- Architecture tests prohibit Product, Channel, Work, or model-runtime imports
-  from the runtime and
-  require both ChannelHost and RpcHost to adopt it.

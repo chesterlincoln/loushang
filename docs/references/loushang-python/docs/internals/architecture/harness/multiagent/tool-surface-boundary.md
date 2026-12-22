@@ -1,9 +1,6 @@
 # Multi-Agent Tool Surface Boundary
 
-> Status: **implemented**（已实现，与 `MultiAgentToolPack` 代码一致）。
-> 七件套工具（spawn_agent / send_message / wait_agent / get_agent_result /
-> list_agents / interrupt_agent / close_agent）已完整交付；参数、结果与提示纪律
-> 与当前实现一致。
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/multiagent/tool-surface-boundary.md)
 
 ## Scope
 
@@ -16,7 +13,7 @@ Control / AgentInputFacade / Registry 的能力封装为模型可调用工具，
 远端能力。一次性远端 Agent 应注册为普通 `invoke -> result` tool；长时但
 不可交互的调用应使用最小 job contract。只有需要 steering、follow-up、
 等待 activity 或显式关闭时，才使用本工具面。远程与本地的边界决策见
-[Remote Agent Capability Boundary](remote-agent-capability-boundary.md)。
+[Remote Agent Capability Boundary](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/multiagent/remote-agent-capability-boundary.md)。
 
 本文定义：
 
@@ -119,27 +116,6 @@ round_id。原接收方可按字符偏移分段读取原文，无须启动子 ag
 返回 `chunk`、`next_offset`（末页为 null）、`total_chars` 和状态。
 读取限于当前 Control 生命周期；关闭子 agent 不删除既有结果，路径重用
 也不改变结果归属。`wait_agent` 仍只报告活动，不承载正文。
-
-## Validation And Error Semantics
-
-- 所有参数严格校验（name 形态、target 解析、类型
-  白名单）；校验失败返回**结构化工具错误**，不抛异常。
-- 错误结果带稳定 `code`，供模型与测试依赖；消息文本人可读，
-  不作为程序契约。底层组件的错误经工具面统一映射：
-
-| code | 来源 | 语义 |
-|---|---|---|
-| `invalid_agent_type` | Registry/Control | 未知类型或不在白名单 |
-| `agent_limit_reached` | Limits | 并发名额已满 |
-| `agent_depth_exceeded` | Limits | 超过 max_spawn_depth |
-| `agent_name_conflict` | Registry | 同父下同名 open agent |
-| `agent_reference_ambiguous` | Registry | 相对名歧义（附候选全路径） |
-| `agent_not_found` | Registry | 目标不存在 |
-| `agent_not_addressable` | AgentInputFacade | 目标已 close，不可投递 |
-| `agent_result_not_found` | Control | 精确的 incarnation / round 结果不存在或已随会话释放 |
-| `agent_authority_denied` | Control | 非完成通知的原接收方尝试读取结果 |
-| `invalid_fork_option` | ContextFactory | fork 档位非法或与 model 覆盖冲突 |
-| `spawn_rejected` | Control | 其他 spawn 拒绝（如类型工具为空） |
 
 ## Prompt Discipline Resources
 

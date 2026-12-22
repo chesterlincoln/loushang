@@ -1,8 +1,6 @@
 # ARD-004: Markdown Parser And Renderer Boundary
 
-## Status
-
-Accepted for the native terminal core draft.
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/tui/native-terminal-core/architecture-decisions/ARD-004-markdown-parser-and-renderer-boundary.md)
 
 ## Context
 
@@ -53,41 +51,3 @@ Markdown rendering follows this boundary:
   terminal capabilities.
 - Rich may remain available to other product layers or legacy tools, but it is
   not part of the native terminal core markdown rendering contract.
-
-## Rejected Alternatives
-
-### Continue With A Hand-Written Markdown Parser
-
-Rejected because each new CommonMark feature would add parser complexity and
-edge cases. Nested inline tokens, nested lists, block quotes containing block
-content, reference links, hard breaks, and tables are better handled by a parser
-library.
-
-### Use Rich Markdown Rendering In Core
-
-Rejected because Rich is a terminal rendering framework, not just a parser. It
-brings its own console, segment, measurement, theme, table, and live-rendering
-models. Those models overlap with native terminal core responsibilities and can
-conflict with full logical lines, line-level diffing, managed viewport
-updates, cursor markers, and loushang theme tokens.
-
-### Use `markdown-it-pyrs` As The Default Parser
-
-Rejected for the default path because it vendors compiled Rust code and is a
-less conservative packaging choice for a core dependency. It may be evaluated
-later as an optional acceleration backend after the `markdown-it-py` adapter and
-renderer contract are stable.
-
-## Migration Guidance
-
-- Add `markdown-it-py` as a direct project dependency instead of relying on Rich
-  to bring it transitively.
-- Replace the current lightweight parser incrementally:
-  1. introduce a parser adapter that converts `markdown-it-py` tokens into
-     loushang markdown tokens
-  2. keep existing renderer tests as the compatibility contract
-  3. add nested list, quote, table, hard-break, and link tests before replacing
-     each corresponding hand-written path
-  4. remove the hand-written parser only after the adapter covers the existing
-     and target behaviors
-- Keep all Rich/Pygments imports out of `src/loushang/tui` module import paths.

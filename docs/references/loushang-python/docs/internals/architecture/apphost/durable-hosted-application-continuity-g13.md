@@ -1,24 +1,6 @@
 # Durable Hosted Application Continuity G13
 
-[Architecture](../README.md) · [AppHost](README.md) ·
-[G12 Foreground Hosted Application](foreground-hosted-application-g12.md) ·
-[AppService](../appservice/README.md) ·
-[Inventory v6](durable-hosted-application-continuity-g13-entrypoint-inventory.json) ·
-[Hosted Application Support Boundary](../hosting/key-designs/hosted-application-support-boundary.md)
-
-## Status
-
-- ID: `DURABLE-HOSTED-APPLICATION-CONTINUITY-G13`
-- Kind: accepted delivery design
-- Scope: AppService durable coordination / optional AppHost continuity edge /
-  Product recovery integration
-- Parent: Loushang application architecture
-- Authority: normative accepted design
-- Design status: accepted
-- Implementation status: implemented — G13.0--G13.4 complete
-- Activation status: explicit process-local recoverable library only
-- Owner: Loushang AppService architecture with AppHost, Product, and storage
-  boundary review
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/apphost/durable-hosted-application-continuity-g13.md)
 
 ## Outcome And First-Principles Boundary
 
@@ -53,15 +35,6 @@ does not add an AppServer transport, listener, daemon launcher, service
 controller, installed command, or default-owner change. A future external
 connection and daemon profile may consume this exact library edge; it may not
 move continuity authority into Hosting or AppServer.
-
-## Current, Target, And Delta
-
-| Plane | Statement |
-| --- | --- |
-| Facts | G11 owns process-local named mux/session semantics. G12 composes one explicit foreground AppService with AppHost canonical routing and an in-process client. G13 implements the strict record/store, commit-before-publish AppService mutation, all-or-nothing recovery, lease-last AppHost owner, Coding current-generation composition and fresh Harnesstui reattach canary. |
-| Current | An explicitly constructed G13 application can retain named coordination through runtime/process-object loss and recover canonical cwd/user-home Sessions into a fresh current AppHost generation. The G12 constructor and every installed Current route remain unchanged and process-local/default-dark. |
-| Target | One explicit G13 application key has a single fenced writer. Committed MuxSpace/session desired state survives process loss. A fresh G13 runtime acquires a new owner epoch, resumes canonical Sessions under the current admitted Product generation, publishes the complete recovered graph, and accepts a fresh attachment. |
-| Delta | Add versioned coordination records, an exclusive store lease, commit-before-publication mutations, all-or-nothing recovery, Product integration and bounded evidence. External transport, process supervision and active-execution recovery remain future deltas. |
 
 ## Requirements
 
@@ -308,162 +281,6 @@ process from recovering state while an old owner may still affect it.
 | “multi-application registry” becomes a global service locator | isolated records only; one key/Product per runtime; no live manager or fallback |
 | file corruption is overwritten | strict bounded decode, stable failure and unchanged corrupt artifact |
 | continuity pulls in daemon authority | import/entrypoint guards prohibit AppServer transport, Hosting and installed routes |
-
-## Delivery Slices
-
-| Slice | Deliverable | Exit evidence |
-| --- | --- | --- |
-| G13.0 | accepted boundary, record/lease model, transaction, recovery, threat model and architecture guards | three-view design review has no unresolved high/medium finding; no production source change |
-| G13.1 | immutable continuity values/codec/ports and exact-root private JSON store | strict bounds/round trips, lock exclusion, CAS conflict, crash-release, atomic durability, corrupt/symlink and multi-record isolation tests |
-| G13.2 | optional AppService commit-before-publish mutations and all-or-nothing restore | every mux/member mutation, cancellation point, conflict, orphan rejection, identity mismatch and cleanup-debt path is deterministic |
-| G13.3 | optional AppHost continuity lease owner and Coding recovery composition | current generation admission, canonical cwd/user-home resume, zero-client retention, shutdown order and restart canary |
-| G13.4 | fresh Harnesstui reattach canary, inventory v6, affected gates, architecture reconciliation and implementation review | detach → shutdown/process-object loss → reconstruct → attach by name preserves exact mux/session identity without stale authority |
-
-## Evidence Contract
-
-| ID | Proof |
-| --- | --- |
-| `G13-EXPLICIT-CONTINUITY` | exact activation/application/store inputs and unchanged installed omission routes |
-| `G13-LEASE-FENCE` | concurrent acquisition fails, process/lease close permits a new epoch, and revision conflict changes nothing |
-| `G13-STRICT-RECORD` | closed immutable codec rejects unknown, duplicate, oversized, corrupt, path-like and incompatible values |
-| `G13-ATOMIC-MUTATION` | each durable mutation commits before live publication; failure/cancellation converges without split state |
-| `G13-CANONICAL-RECOVERY` | restore calls exact AppHost-backed resume with committed cwd/user-home identity and current catalog generation |
-| `G13-ALL-OR-NOTHING` | one failed/mismatched member publishes none and closes every adopted Session owner |
-| `G13-FRESH-AUTHORITY` | recovered runtime rejects stale attachments and issues fresh attachment/controller identities |
-| `G13-DETACH-RETENTION` | zero attachments neither closes Sessions nor changes the committed record |
-| `G13-MULTI-RECORD` | two application keys remain isolated without a live global manager or cross-Product mux |
-| `G13-SHUTDOWN-LEASE-ORDER` | lease releases only after Service, AppHost and Product settle; retry retains it |
-| `G13-RESTART-CANARY` | real AppHost/Coding/AppService/Harnesstui path restores names, order and canonical Session identities from a fresh runtime graph |
-| `G13-INVENTORY-V6` | every continuity/store/composition surface has a source-backed disposition and no listener/daemon/installed activation |
-
-## Three-View Review Contract
-
-G13.0 design and G13.4 implementation are reviewed independently through:
-
-1. **Architecture and authority:** semantic persistence ownership, Product and
-   Session truth, one-Product endpoint, multi-record isolation, dependency
-   direction, explicit activation and unchanged Current/Hosting/AppServer
-   authority.
-2. **Lifecycle, concurrency and safety:** writer fencing, commit/publication
-   order, cancellation, compensation, all-or-nothing recovery, fresh live
-   authority, cleanup debt and lease-last shutdown.
-3. **Contract, compatibility and evidence:** strict bounded record/codec,
-   existing G11/G12 source compatibility, cwd/user-home identity, private
-   storage, error redaction, restart behavior, inventories and affected gates.
-
-High or medium findings block implementation or completion. Fixes are rerun
-through the same view and recorded here.
-
-## G13.0 Design Review
-
-The first three-view review found five medium risks and revised the design:
-
-- **Architecture and authority:** an initial generic “multi-application live
-  registry” would have competed with AppHost and violated the one-Product
-  endpoint. G13 now provides isolated durable application keys only; each live
-  runtime opens one key and one Product, with no process-global manager,
-  fallback or service-locator authority.
-- **Architecture and authority:** using Foundation's JSON helper would have
-  introduced a sibling dependency solely for encoding convenience. The
-  continuity component instead owns its strict standard-library codec and
-  duplicate-key rejection beside its schema.
-- **Lifecycle, concurrency and safety:** a factory that raised after adopting
-  Sessions could hide unresolved cleanup and the store lease. Construction now
-  publishes a caller-owned recovery-attempt owner before the first effect;
-  failure debt and the exclusive lease remain reachable and retryable.
-- **Lifecycle, concurrency and safety:** treating application close as record
-  deletion would make an ordinary restart destroy its own recovery source.
-  Shutdown now retains the record and releases the lease last; explicit
-  retirement settles live owners, CAS-deletes the record and only then releases
-  the lease.
-- **Contract, compatibility and evidence:** G11 permits
-  `close_member(close_session=False)`, but the proposed record had no durable
-  orphan-Session domain. Continuity mode now rejects that option explicitly
-  instead of silently losing an owned Session; the process-local G11 behavior
-  remains source and behavior compatible.
-
-The same three views were rerun after these changes. Product generations,
-attachments and active execution remain deliberately absent from the record;
-canonical resume, strict storage, exact retry debt and affected gates are
-explicit. No unresolved high or medium finding remains, so implementation may
-proceed inside the requirements and non-goals above.
-
-## G13.4 Implementation Review
-
-The independent architecture/authority, lifecycle/concurrency, and
-contract/evidence views found eight medium risks across the implementation
-pass and retained platform gate. All were fixed before closure:
-
-- **Architecture and authority:** the first Coding composition admitted its
-  AppHost catalog before acquiring the application lease. The preparation owner
-  now acquires the exact lease before catalog admission and transfers it into the
-  Product-neutral AppHost continuity attempt; Session recovery and every
-  application mutation therefore occur behind the one-writer fence. Workspace
-  metadata readiness can precede this lease and remains a separate owner call.
-- **Architecture and authority:** the continuity runtime constructor could be
-  invoked without passing the explicit activation-bearing attempt. Runtime
-  construction is now token-guarded, while AppHost's core facade, Hosting,
-  AppServer and all installed routes remain unaware of the optional edge.
-- **Lifecycle, concurrency and safety:** a close racing the nested
-  AppHost-to-Coding attempt handoff could leave a successfully recovered
-  runtime between owners. Each layer now records the received owner before
-  returning it and closes that exact owner when publication loses the race.
-- **Lifecycle, concurrency and safety:** a deterministic ID factory could
-  replay an attachment ID and controller generation after restart. Every new
-  continuity-mode live ID is now namespaced by a one-way digest of the fresh
-  lease owner epoch; persisted mux/member IDs remain stable, while stale
-  pre-restart attachment authority deterministically fails.
-- **Lifecycle, concurrency and safety:** recovery originally risked losing a
-  raw Session port when adaptation failed and could return a closed service in
-  an open/close race. The published recovery attempt now retains ordered,
-  retryable raw-port debt and makes close win before publication.
-- **Lifecycle, concurrency and safety:** the first Windows lease locked byte
-  zero, where mandatory range locking could block a second contender before
-  its non-blocking lock attempt. The lock now uses a fixed offset outside file
-  content, preserving exact one-writer fencing and crash release without
-  making the lock file itself inaccessible.
-- **Contract, compatibility and evidence:** two evidence paths were not bounded
-  by their semantic inputs. The process-death proof waited without a deadline
-  for child stdout, and the oversized-record case exposed its 1 MiB payload as
-  a pytest node identifier. The proof now retains the lease explicitly,
-  publishes readiness through a private marker, and converts child exit or a
-  bounded readiness deadline into a diagnostic failure. Its post-crash probe
-  also allows a bounded Windows kernel-release interval without weakening the
-  immediate live-owner exclusion check. Hostile record samples use short
-  semantic IDs, keeping Windows collection, logs and reports bounded.
-- **Contract, compatibility and evidence:** unexpected store exceptions,
-  monolithic line budgets and pre-G13 exact package inventories obscured the
-  new boundary. Errors are redacted to stable codes; core and continuity
-  budgets are independent; inventory v6 is source-backed/default-dark; and
-  Linux, macOS and Windows gates cover the affected portable surfaces.
-
-The same three views were rerun over the corrected source, tests, inventory and
-parent status. G12 construction remains source/behavior compatible, canonical
-cwd and user-home recovery always uses the current generation, lease release is
-last, and no transport/process/default authority was added. No unresolved high
-or medium finding remains.
-
-## Exit Gate
-
-G13 is complete only when G13.0--G13.4 and all twelve evidence cases are
-implemented; inventory v6 matches exact source and installed surfaces; both
-three-view reviews have no unresolved high/medium finding; and the same
-immutable head passes:
-
-- focused G13 AppService/AppHost/Coding/Harnesstui tests;
-- `make check-appservice`;
-- `make check-apphost`;
-- `make check-hosting` for non-interference and exact package inventory;
-- `make check-harnesstui`;
-- `make check-harness`;
-- `make check-architecture-docs`; and
-- affected Linux/macOS/Windows-safe CI gates.
-
-Passing G13 proves durable coordination reconstruction through explicit
-library composition. It does not authorize AppServer transport, a local
-listener, Hosting service control, an OS-detached process, an installed daemon
-or attach command, default-path migration, active-execution crash continuation,
-multi-client takeover, or Current deletion.
 
 ## 逻辑工作区与 Transcript 归属
 

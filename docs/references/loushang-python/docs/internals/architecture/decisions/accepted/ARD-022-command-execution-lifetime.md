@@ -1,12 +1,6 @@
 # ARD-022：进程内与托管 Session 的命令执行生命周期
 
-## Status
-
-- Authority: normative — 跨域执行边界与行为约束
-- Design status: accepted
-- Implementation status: implemented — [验收证据与运行限制](../../harness/command-execution-progress.md)
-- Owner: Loushang architecture，Harness 负责执行语义，各协作者见下表
-- Revision: D1，2026-12-15。[Goal](../../harness/command-execution-goal.md) · [评审与接受](../../command-execution-review.md)
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/decisions/accepted/ARD-022-command-execution-lifetime.md)
 
 ## 需求与推导
 
@@ -40,9 +34,9 @@
 
 ## Current 与约束
 
-- [输入分类](../../../../../src/loushang/harnesstui/conversation/input.py)区分本地动作、用户 Shell 和运行中输入。[托管目录](../../../../../src/loushang/apphost/integrations/_session_commands.py)按声明投影 Session 命令。目录可见不蕴含 Shell 授权。
-- [用户 Bash](../../../../../src/loushang/harness/session/bash.py)和[模型 Bash](../../../../../src/loushang/harness/tools/workspace/bash.py)有各自的钩子、上下文与结果语义。[执行服务](../../../../../src/loushang/harness/workspace/exec/service.py)已有异步读流、超时和清理。Local 路径在无输入时可能继承 stdin，授权后端显式关闭输入。两者都要验收。
-- [Agent Loop](../../../../../src/loushang/agent/agent_loop.py)等待工具批次并追加结果后才读取即时消息。[托管操作](../../../../../src/loushang/appservice/_operations.py)已分配普通和控制容量。当前没有贯穿这两种入口、可跨等待持续观察的统一子命令合同。
+- [输入分类](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/src/loushang/harnesstui/conversation/input.py)区分本地动作、用户 Shell 和运行中输入。[托管目录](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/src/loushang/apphost/integrations/_session_commands.py)按声明投影 Session 命令。目录可见不蕴含 Shell 授权。
+- [用户 Bash](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/src/loushang/harness/session/bash.py)和[模型 Bash](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/src/loushang/harness/tools/workspace/bash.py)有各自的钩子、上下文与结果语义。[执行服务](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/src/loushang/harness/workspace/exec/service.py)已有异步读流、超时和清理。Local 路径在无输入时可能继承 stdin，授权后端显式关闭输入。两者都要验收。
+- [Agent Loop](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/src/loushang/agent/agent_loop.py)等待工具批次并追加结果后才读取即时消息。[托管操作](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/src/loushang/appservice/_operations.py)已分配普通和控制容量。当前没有贯穿这两种入口、可跨等待持续观察的统一子命令合同。
 - 继承 [ARD-001](../ARD-001-agent-loop-ownership-and-extension-shape.md)、[ARD-002](../ARD-002-hosting-top-level-placement.md)、[ARD-003](../ARD-003-apphost-top-level-placement.md)、[G17](../../apphost/hosted-session-workflow-g17.md) 的循环、进程机制、应用装配与退出边界。
 
 ## Target 与唯一职责

@@ -1,15 +1,6 @@
 # ARD-006: Keep Hosted Resume Readiness Inside One Product Binding
 
-## Status
-
-- ID: `ARD-006`
-- Scope: Loushang cross-scope Coding, AppHost, AppService, AppServer, and HarnessTUI
-- Parent: Loushang architecture
-- Authority: normative — accepted Hosted Resume readiness and admission boundary
-- Design status: accepted
-- Implementation status: not-started
-- Owner: Loushang architecture and the affected Product/host/service owners
-- Tracking: [Issue #696](https://github.com/zhnt/loushang/issues/696)
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/decisions/accepted/ARD-006-hosted-resume-readiness-and-admission.md)
 
 ## Decision Question And Drivers
 
@@ -17,7 +8,7 @@ How can a Hosted or LMUX client display a persisted Coding Session before its
 current execution environment is ready, while two clients, reconnects, and
 service restarts continue to use one canonical Session authority?
 
-The [R2.1 design](../../../plans/2026-10-12-resume-compatibility-and-activation-design.md)
+The Resume contract
 requires Embedded and Hosted to share compatibility and continuation semantics
 within their identity scope (RES-FR-04), and requires read-only opening to
 produce no authority effect (RES-NFR-01). A pending input must retain its
@@ -30,14 +21,6 @@ from `start_turn`; Coding's Product turn port currently returns `None` after
 the original operation. `coding/hosted_catalog.py` requires canonical Hosted
 identity and does not implicitly adopt ordinary Embedded files. These are
 source-current facts, not an existing background activation queue.
-
-## Options And Comparison
-
-| Option | Fit against drivers | Costs and risks |
-| --- | --- | --- |
-| Build a second preparatory registry or queue in AppService | Can expose a preparing state | Splits Session and execution ownership; detach, close, and takeover become ambiguous. |
-| Fully activate the Product during discovery | Reuses present binding behavior | Viewing history can import plugin code, acquire resources, or start a Worker. |
-| Put a continuity/readiness facade inside the one Product binding | Keeps AppHost identity and existing execution owner | Requires a narrow Product port, old-client negotiation, and durable input lookup before hosted retry. |
 
 ## Decision And Exact Scope
 
@@ -99,30 +82,3 @@ Hosted same-ID writable continuation requires canonical Hosted identity.
 Product-known ordinary Embedded files without that identity may be shown as
 readable migration candidates, but this decision does not implicitly adopt
 them. Product-unknown or conflicting files are never guessed to be Coding.
-
-## Release Boundary, Validation, And Acceptance
-
-Hosted writable current requires the Embedded continuation safety gates,
-canonical continuity facade, negotiated old/new client behavior, Product
-durable lookup, controller fencing, and restart recovery together. A
-read-only Hosted projection can release separately if it has no Writer,
-third-party import, Worker launch, or authority journal write. A mere new
-`preparing` label is not the Hosted writable slice.
-
-Required evidence includes two clients sharing one factory/binding, attach
-during preparation, detach and final close, generation retirement, controller
-takeover, lost Ack, service restart, same-ID retry, A→B→A editor ownership,
-and old Ack completion/error timing. The [R2.1 review](../../../plans/2026-10-12-resume-compatibility-and-activation-review.md)
-closed the design's Ack wording ambiguity but did not test the protocol or
-accept this cross-scope contract.
-
-On 2026-10-12, the project owner explicitly accepted ARD-004, ARD-005, and
-ARD-006 in the #696 implementation session with “接受，继续”. This records
-the common-parent acceptance for Coding, AppHost, AppService, AppServer, and
-HarnessTUI of the one-binding facade, narrow readiness and durable-lookup port,
-state vocabulary, unchanged old-Ack timing, and identity-limited release scope
-specified here. Concrete port schemas must conform to these boundaries.
-
-Implementation may proceed; Hosted release still requires the Embedded gates,
-negotiation, controller, restart, and multi-client evidence listed above.
-Neither this acceptance nor the R2.1 design review proves delivery.

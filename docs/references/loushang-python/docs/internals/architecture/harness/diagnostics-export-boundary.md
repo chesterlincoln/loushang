@@ -1,5 +1,7 @@
 # Diagnostics Export Boundary
 
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/diagnostics-export-boundary.md)
+
 `loushang.harness.diagnostics.export` owns the reusable diagnostics archive
 mechanism. It writes a deterministic set of archive members, protects archive
 member names, and redacts both text artifacts and JSON values before writing.

@@ -1,5 +1,7 @@
 # `loushang.ai` authentication
 
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/auth/oauth.md)
+
 Authentication lifecycle ownership lives in `loushang.ai.auth`. Agent, coding,
 TUI, CLI, and other application layers may display authentication state and
 open authorization URLs, but they do not parse tokens, exchange OAuth codes, or
@@ -93,37 +95,6 @@ The resulting credential closes the normal request loop:
 request_auth = await ai.auth.get_auth(model)
 message = await ai.complete(model, context, auth=request_auth)
 ```
-
-## Status and recovery actions
-
-`status()` returns `AuthStatus`, including `authenticated`, `auth_kind`,
-`actions`, and lifecycle/source metadata:
-
-```python
-current = await ai.auth.status(model)
-if not current.authenticated and "login" in current.actions:
-    session = await ai.auth.login(model)
-```
-
-A missing generic OAuth credential exposes `login`. A missing external
-credential source exposes `external_credential`. An API-key model exposes
-`configure_api_key`. `AuthStatus.to_dict()` returns JSON-ready action lists.
-
-`get_auth()` raises `AuthenticationRequiredError` when no usable credential
-exists. Its structured details include:
-
-```json
-{
-  "reason": "missing_credential",
-  "available_actions": ["login"]
-}
-```
-
-It never calls `login()` automatically.
-
-`logout(model)` resolves the credential owner from the model declaration. The
-legacy `logout(provider)` form remains supported for registered OAuth provider
-adapters.
 
 ## Credentials and refresh
 
@@ -226,4 +197,4 @@ Lifecycle failures are structured authentication errors:
 These failures occur before the provider request, so applications do not infer
 authentication state from a generic HTTP 401.
 
-Runnable upper-application examples are in [`examples/auth`](../../examples/auth/README.md).
+Runnable upper-application examples are in [`examples/auth`](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/examples/auth/README.md).

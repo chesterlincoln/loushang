@@ -1,8 +1,6 @@
 # ARD-002: Ports, Immutable Projections, And The Phase 2 SQLite v2 Layout
 
-> Rust 版参考摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/ontology/ARD-002-ports-immutable-projection-and-sqlite-v2.md)
-
-Status: Accepted, 2026-08-09.
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/ontology/ARD-002-ports-immutable-projection-and-sqlite-v2.md)
 
 Tracking: [#438](https://github.com/zhnt/loushang/issues/438).
 
@@ -163,19 +161,3 @@ Costs:
   push predicates into SQL;
 - there is not yet a coordinator that schedules materialization or increments
   projection versions for callers.
-
-## Phase 2 Non-Goals
-
-This decision does not add:
-
-- CRUD or Action command compilation;
-- source discovery, staging, mapping, or write-back;
-- rule, derivation, Decision, or Agent execution;
-- HarnessWork integration;
-- OWL, SHACL, RDF, or JSON-LD exporters;
-- domain ontology packages;
-- SQL query pushdown, incremental materialization, or distributed serving.
-
-Those capabilities must preserve FactStore authority and treat
-`ProjectionStore.replace` as infrastructure installation, never a second
-semantic mutation path.

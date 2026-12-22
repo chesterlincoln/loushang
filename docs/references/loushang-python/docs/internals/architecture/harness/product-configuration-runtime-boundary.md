@@ -1,15 +1,6 @@
 # Harness Product Configuration Runtime Boundary
 
-## Status
-
-Implementation complete for integration into `lane/harness` on the semantic
-branch `harness/product-configuration-runtime`.
-
-The reusable runtime lives under `loushang.harness.config`. The optional
-`loushang.harness.config.agent` profile now owns the standard settings used by
-Agent-backed products, including their common field codecs and accessors.
-Coding adopts that profile directly, alongside its config-value adapter and
-explicit bootstrap activation steps.
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/product-configuration-runtime-boundary.md)
 
 ## Purpose
 
@@ -202,42 +193,6 @@ logout commands, credential persistence, or credential refresh.
 Harness configuration never stores credentials. It may carry opaque values
 provided by a Product, but it must not discover secrets, serialize credential
 objects, choose a provider, resolve an account, or invoke model/auth services.
-
-## Coding Adoption
-
-Coding adopts the shared runtime without surrendering Product semantics:
-
-- `harness.config.agent.SettingsManager` supplies the standard `ControlConfig`
-  factory and field specifications to `SchemaConfigCodec`, then delegates
-  scopes and revisioned mutations to `ScopedConfigRuntime`;
-- Coding imports the shared manager and value types directly. Its public exports
-  retain type identity without preserving duplicate implementation modules;
-- the existing validation, aliases, removed-setting messages, JSON shape, and
-  setter behavior remain unchanged by the owner move;
-- `harness.config.subprocess_values.SubprocessConfigValueResolver` provides the optional
-  local-shell resolver over the neutral injected-runner contract; Products may
-  use the shared default or inject a different runner without adding a facade;
-- `coding.bootstrap` declares Product-owned activation steps and callbacks over
-  an explicit Coding state object while retaining the existing effect order.
-
-No second configuration implementation remains in Coding where the Harness
-profile is sufficient. Product paths, `ModelRegistry`, policy, and
-presentation remain Product-owned.
-
-## Import And Validation Rules
-
-- `loushang.harness.config` must not import Coding, AI, Agent runtime, Method,
-  Work, TUI, providers, or Product storage packages.
-- Harness configuration tests use Product-neutral fixtures and injected fake
-  stores, runners, contexts, and effects.
-- Coding tests preserve field behavior, JSON compatibility, paths, diagnostics,
-  config-value behavior, bootstrap effect order, and model/auth integration.
-- Transaction failure tests must prove that invalid composition and persistence
-  failures do not publish partial state.
-- Activation tests must cover graph validation, refresh selection, failure
-  modes, rollback, reverse disposal, and sync/async callback handling.
-- Ruff, architecture import checks, focused Harness and Coding tests, and the
-  full non-live suite remain merge gates.
 
 ## Explicit Non-Goals
 

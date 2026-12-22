@@ -1,6 +1,6 @@
 # KD-019: Streaming Markdown Stable Prefix Cache
 
-Status: Accepted. Implemented.
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/tui/native-terminal-core/key-designs/KD-019-streaming-markdown-stable-prefix-cache.md)
 
 ## Purpose
 
@@ -112,22 +112,3 @@ The implementation stays narrow:
 Claude Code's React component split is not copied. Loushang keeps its existing
 assistant chrome and terminal planner, with exact flat rendering as the
 correctness oracle.
-
-## Acceptance
-
-- Supported streaming fixtures produce exactly the same logical lines as a
-  full parse at every checked boundary.
-- Lists, tables, block quotes, and fenced code blocks are never split in the
-  middle of a top-level group.
-- Replacement and document-wide Markdown constructs safely reset or fall back.
-- In a fixed-width, fixed-cadence benchmark, the 1,000-line example with
-  20-line independent Markdown blocks reduces Markdown render CPU by at least
-  30 percent. This is benchmark evidence, not a cross-machine CI timing gate.
-- Continuous single-block input remains correct even when it cannot be made
-  faster by this strategy.
-- Working ticks and composer input do not read or materialize stable draft
-  rows. A new chunk materializes the mutable frontier and newly promoted
-  groups, not the complete draft.
-- The 10,000-line, 20-lines-per-block fixture remains exact after the number of
-  semantic groups exceeds both the Markdown block-cache capacity and 512
-  rendered segments.

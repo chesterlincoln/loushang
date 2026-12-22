@@ -1,13 +1,6 @@
 # Goal 最小业务闭环：架构设计 R3.2
 
-- Authority: normative — 用户认可并授权实施的本地 SDK 首版范围；不是 main 已交付事实。
-- Design status: accepted for local SDK scope；Implementation status: partial on local feature branch。
-- Owner：Loushang architecture；HarnessWork 拥有通用 Goal，Coding Product 拥有策略、验收及装配。
-- 源码基线：本地证据切片提交 `d1f418de53c58040a590683a0c499ff3de50e50d`；main 基线仍为 `372cde4ade0fe026076c8fa5e8b4486774b09cc3`，未集成。
-- R2/R3/R3.1 原文与报告保留；R3.2 按用户认可收束子组件粒度和适配责任，生产源码未变。
-- 方法：本地干净 `archmethod master` `0f9bd3ff51afabeaaf76cc38dff1ceb279b7d37e`。
-- 用户评审：R2 除归属外其余部分已认可；2026-10-26 明确要求按共享 Goal 方案调整并再次三视角评审。R3.1 已完成技术复核；用户随后同意记录组件内含 Codec/Reducer、按真实职责保留适配。本次 R3.2 图及合同结论见评审记录，用户随后明确“请你开始开发”，当前按此实施；实际验证和限定范围见实现记录。
-- 需求：[G-GOAL-MIN-01](../../plans/2026-10-25-goal-minimum-business-loop.md) GM-01…08。
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/goal-method-work/minimum-loop-architecture.md)
 
 ## 1. 目标与首个场景
 
@@ -17,31 +10,11 @@
 调用已有 Coding/Agent/工具路径，不能用固定补丁代替。
 
 首个可重复还原项目拟采用单文件 `calculator.py`，要求修复整数减法与 clamp 边界行为；
-初始源码、23 个用例及两步显式 Method 已按[场景记录](minimum-loop-scenario.md)固定；模型与权限配置在实施前固定。完整真实
+初始源码、23 个用例及两步显式 Method 已按[场景记录](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/goal-method-work/minimum-loop-scenario.md)固定；模型与权限配置在实施前固定。完整真实
 轨迹为：初始验证失败的 Work → 按 Method 修复的 Work → 再验证的 Work → 完成决定。
 这已包含多批 Work 与失败证据影响下一批，不刻意诱使模型先产生一次错误补丁。
 若修复后仍失败，下一次显式推进必须携带新的失败证据；达到配置的累计批次上限
 或不能判明下一步时，停止派发并说明理由。
-
-## 2. Current、前置切片与缺口
-
-以下为源码静态核查；不是本轮运行或跨平台验收。
-
-| 事实 | 当前证据 | 对本设计的约束 |
-| --- | --- | --- |
-| 显式 Method 已能产生多个 prepared turn | `method/runtime.py:MethodDomainRuntime.prepare_turns`、`method/compiler.py` | 复用选择、编译和指导；不是已有自主 planner |
-| MethodPlan frozen，plan id 静态派生 | `method/types.py:MethodPlan`、`compiler.py` | Goal 计划修订另有身份；不修改活动 WorkSpec |
-| Session turn executor 已执行原 prompt 并投影事实 | `harnesswork/integrations/session.py:SessionTurnExecutor` | 修复绑定直接复用该 executor，不复制模型 loop |
-| Work 可按 operation 查询已有 run | `harnesswork/runtime.py:get_run_for_operation` | Goal 只记 operation 引用，避免双写 operation→run 权威 |
-| SessionWorkRuntime 的并发闸门只覆盖该实例 | `integrations/session.py:accept_operation` | 不能用两个各自空闲的 runtime 推导 Session 全局空闲 |
-| 验证器已在本地切片产生/消费报告和 Blob | `coding/adapters/_verification_work.py` | 尚未合入 main；目前不绑定受测代码/测试，不足以裁决 Goal |
-| 证据事件及旧偏离边可分开解析 | `coding/adapters/_work_evidence.py` | 复用 v1 严格 payload/authority；旧支持引用未解析时保留 unresolved |
-| Work 日志弱耐久，orphaned 是重开派生视图 | `harnesswork/event_log.py`、`runtime.py` | 不能由 Goal 的持久记录反推 Work 必已执行或安全重试 |
-| 现有 journal、retained writer/rooted I/O 可复用 | `harness/journal/jsonl.py`、`_directory_lease.py`、`_rooted_io.py` | 不自建锁、fsync、路径防护；所选 retained writer 当前为 Linux 机制 |
-| 原始用量由 Transcript 记录 | `harness/transcript/model_usage_types.py` | 不另建原始 token 账本；现有事实不自动给出完整 Goal 归属 |
-
-旧环境图中的“Work→产物事实”必须读作领域交接的研究关系，不能解释为 main 已有
-通用产物投影。首版只使用已明确的 Coding 私有证据切片。
 
 ## 3. 系统环境与部署边界
 
@@ -89,9 +62,7 @@ sandbox；Goal 完成决定不授予额外文件、进程、网络或 Session �
 ### 3.1 以 harnesswork.goal 为黑盒的环境视图
 
 完整业务环境保持上图；进一步以 Goal 本身为研究对象的[系统环境图及子组件](../harnesswork/goal/README.md)
-是本轮 R3.2 新增固定工作件。它区分直接的五类协作者与经 Method/Session/Journal
-到达的间接环境，运行期合同调用不转成共享包对 Product 的 import。原 R3.1
-报告不自动覆盖该新图；组件粒度与直接/适配路径需按实际独立评审留证。
+区分直接的五类协作者与经 Method/Session/Journal 到达的间接环境，运行期合同调用不转成共享包对 Product 的 import。
 
 ## 4. 功能映射、组件与依赖
 
@@ -585,62 +556,3 @@ Product 根据 Core 的只读当前 batch/operation 引用及原 Work running �
 恢复不重置；变更上限需授权命令留证。用量继续查询原 Transcript，能从原 Work
 的 invocation 事实关联时展示归属，无法关联时标 unknown；不宣称完整后代用量
 或硬 token 预算已经建立。
-
-## 10. 关键决策与备选（候选，待用户接受）
-
-| ID | 选择及理由 | 比较过的备选与代价 |
-| --- | --- | --- |
-| MG-D1 | HarnessWork.goal 拥有通用 Goal 聚合/记录语义，Product 注入物理记录适配 | 全塞 Transcript 混淆消息权威；整个 controller 留 Product 易重复通用控制；放基础 Harness 倒转 Work 依赖；共享记录不等于新账本平台 |
-| MG-D2 | Product 显式 Method/后续模型策略 + 共享控制合同，按批冻结，单个原 WorkRuntime/原 executor | 两个独立 runtime 直接并排有闸门漏洞；新 Goal executor 引擎重复建设；修改活动 Spec 破坏历史 |
-| MG-D3 | Product acceptance policy 保留完整项目清单/有限纯函数 driver/原 stdin；Core 只校对完成依据的通用不变量 | 仅 exit 0/模型声明会误报；任意 Python 同解释器可改 runner；通用快照/证明器成本超出首例。超出有限语法域明确拒绝，不把首例策略冒称通用项目支持 |
-| MG-D4 | SDK 显式一次推进一批，内部创建/恢复专用 Session，原输入按时段转发，控制 epoch 复核 | 借入有外部 owner 的 Session 无法兑现排他；后台 scheduler/跨入口自动唤醒扩大竞态及责任面；单靠 idle 不构成并发合同 |
-| MG-D5 | intent-before-accept，分库查询核对；未知 intent 首版保持会话级 unresolved、无解除 API | 无 intent 无法追踪“Work 已跑但 Goal 不知道”；跨库事务/exactly-once 不符合当前基础；人工确认式 reconciliation 另设计，不以空查询或新 Goal 猜测可重试 |
-| MG-D6 | 先在支持现有 writer 的 Linux SDK profile 验证，新增能力 opt-in | 默认接管所有会话破坏既有行为；无依据承诺所有平台/hosted 不可验证 |
-
-本文件在共同父级记录相互依赖的决定，不为每个 helper 创建独立 ARD。R3.1 的共享控制归属是用户已授权的方向，R2 其余对外行为保留。若评审
-发现必须改变 Harness/Method 的公共合同，应明确扩展责任及备选后再提交，不以
-“实现细节”偷偷增加公共能力。前置验证器最小私有拆分须保留其既有验收证据并
-只重验受影响路径，避免重新跑无关大矩阵。
-
-## 11. 追溯与验证设计
-
-| 需求 | 设计位置 | 完成所需的未来证据 |
-| --- | --- | --- |
-| GM-01 | §5/8 | 重开后的同一 Goal/要求版本、plan revision 与原 operation 关联；未来/悬空/跨目标引用、重复命令不同内容、倒退epoch/revision、未知版本/必需feature、可选扩展保留与同会话writer冲突/根替换均有拒绝断言 |
-| GM-02 | §4/6 | 实际 Method prepared turns/约束及 Session 执行；不支持 executor/约束被明确拒绝 |
-| GM-03 | §1/6/8 | 真实初始失败→修复→再验证三批轨迹；后续输入包含上批失败；重复命令/并发 advance 不重复执行 |
-| GM-04 | §7 | 实际模型修复及固定测试；正确修复同时越界写/新增/删除/改名/链接也不能完成；有限语法白名单拒绝测试runner攻击、skip、伪造输出；旧版本/源变化/材料损坏阻止完成 |
-| GM-05 | §5/9 | 方法准备期间暂停、运行中修订/撤回、完成提交前变更 epoch、输入窗口与 pending_input、取消 outcome 分支及无界重试防护 |
-| GM-06 | §4/8/9 | 两 owner 构造/关闭移交、intent/accept/association/decision 分界中断，自有 intent 序号迁移、not_submitted 重开及互斥、close 等待回调静止，unknown 不被 resume/replace 绕过，严格冷读且重开零模型调用 |
-| GM-07 | §2/4/9 | 共享 Goal 不 import Coding/Method/私有 Harness I/O、原 Work 不反向依赖 Goal，普通 Harness/Work/Session opt-out 行为不变；适配重复/清理和用量只读复用合同 |
-| GM-08 | §1/11/12 | 固定真实 fixture/Method/模型与权限配置，真实 SDK 记录，故障合同与三视角实现复核，结果按范围报告 |
-
-架构阶段只做源码核查和场景走查；不会把这些当作上述运行证据。实现测试按
-变更选择直接合同，真实调用与离线故障验证分开报告；遵守既有 sandbox 外 pytest
-规则，不添加 PR gate 或新平台/矩阵。模型与工具可用性在实际任务执行前按已有
-配置核对，不能仅凭配置名声称真实模型路径通过。
-
-恢复确认是实现复核中对原 resume 合同的窄接口补齐，仍属于原 NextWorkPolicy，
-没有第四个协作端口。Core 先核对已知/空闲 Work 和剩余批次，再调用 Product 的
-同步 confirm_resume，返回后重核原 basis 才写 active；失败不恢复、不执行一批。
-此补齐及实现反例与父级合同一起复核，见[实现与验证](../harnesswork/goal/implementation.md)。
-
-## 12. 固定输入及评审接受
-
-前置本地提交中的生产源码 SHA256（与 R2 相同）：
-
-- `_work_evidence.py`：`d0579ea163ef167e8bcdcc4399c5cee7082c5e2c3f085d3971e0082ad9b4c253`。
-- `_verification_work.py`：`43d95ceff62e98c7c5bc4bf179bba68332ce8afca73afae7d2a1bad89a0d42e3`。
-- `harness/session/bash.py`：`77dcd18dcfd89d8d28ccbd3fa63fe0269db7284fd26de4d7b9a043f69badff39`。
-
-R3/R3.1 原评审覆盖共享归属与交接。当前 R3.2 独立评审对象为新增 Goal 子系统视图及本文件/父级协同；收束记录组件内部模块和适配粒度，不将聊天中的派生图当作已审工作件。只复核归属变化及其
-直接影响：共享/领域准入和完成边界、记录权威与物理适配、输入/生命周期/异常
-交接，以及禁止依赖；保留 R2 已认可的业务范围、状态、真实场景与未知处理成本。
-原三项决策提纲是历史输入，不自动接受新共享合同。固定修订、原问题及关闭证据
-见[评审记录](minimum-loop-review.md)。用户已授权本归属方向与本轮设计评审，
-不据此声称功能代码或运行验收完成；R3.2 技术结论须由本轮独立评审实际留证。
-
-
-实现状态更新：用户已于本轮明确恢复开发，旧修订中“未启动”保留为冻结时事实。
-共享 Goal、Coding 适配及实际验证状态以[实现记录](../harnesswork/goal/implementation.md)
-为准；旧静态设计评审不自动证明新代码通过。Main 集成状态与本地实现验证分开记录。

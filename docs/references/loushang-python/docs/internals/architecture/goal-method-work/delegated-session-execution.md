@@ -1,35 +1,6 @@
 # GMW-KD-SESSION-02：Goal 批次的执行 Session 与上下文选择
 
-- Authority: normative；Design status: accepted；Implementation status: implemented；离线验证与代码评审通过，在线完整验收 partial。
-- 用户接受：2026-10-31 用户明确要求“请你开发实施R3”，并要求实施完毕后进行三视角代码评审；该授权覆盖 R3 的 reuse/fresh/inherit 两个实施切片。三视角代码复核已关闭；交付验证见末节与实施检查点。
-- Revision: R3，2026-10-31。Owner：Coding；共同父级：Loushang architecture；协作：Harness Multiagent/Session、HarnessWork、Method。
-- 方法：干净本地 archmethod master `0f9bd3ff51afabeaaf76cc38dff1ceb279b7d37e`。
-- 设计时源码基线：本地 main `a19e5173f`，含已交付 Harness 子 Session 底座；仓库 profile 当时位于 `f024cb734` 独立分支。实施时已由 `f410f10ce` 合入任务分支；不冒称 main 已有本轮实现。
-- 用户要求修订 R2 的“一 Goal 一个新鲜 child，多批必须复用”，容纳按需复用、新建独立上下文、新建并继承上下文。R3 替换候选 R2 的该项限制，不改变已接受的 [SESSION-01 同 Session 切片](session-execution-recording.md)。
-- [用户工作件检查点](README.md#用户评审检查点)继续有效；三视角技术评审不代替用户对本修订的接受。设计阶段与后续授权实施记录分列；当前实现与验证状态见末节。
-
-## 1. 目标、取舍与 Current
-
-Goal 保存目标和完成依据，Work 是受理及执行批次；两者均不规定必须使用几个模型 Session。按任务连续性、上下文污染、隔离和成本需要，Product 为每批实施 Work 选择执行 Session，并冻结选择。多个 Session 不等于多个并行 Work，串行 Goal 推进保持。
-
-| 决策 | R3 选择及代价 |
-| --- | --- |
-| 所有 Work 固定同一 child | 不作为架构约束；仅作为 Product 可选缺省策略，利于上下文连续、减少启动与重复材料成本 |
-| 每批强制新 child | 不作为缺省；允许显式选择，换取独立上下文，付出启动、材料装配及额外资源成本 |
-| 按批选择复用或新建，创建时再选历史 | 采用；Product 多承担一份冻结选择和关联核验，Harness/Work 各自权威不变；不建设通用模式注册表或 Session 池 |
-| 多 actor 共写一个 Session | 不纳入本稿。顺序复用一个执行者/Session，与新增 actor 共享同一可写 Session 是不同合同 |
-
-| Current 事实及源码证据 | 接入边界 |
-| --- | --- |
-| main 已有同 Session Goal/Work 记录及 Transcript 来源接入，见 SESSION-01 | 既有默认路径不变；本稿扩展委派 profile，不把旧调用自动改成 child |
-| [AgentSessionSubagentFactory](../../../../src/loushang/harness/session/subagent.py)已通用化；CodingSubagentFactory 保留角色、模型、工具、沙箱和 persist=False | 复用共享 owner 与原 SDK；不复制创建/清理状态机 |
-| [SessionMultiAgentRuntime](../../../../src/loushang/harness/session/multiagent.py)的 spawn_child 直接投递首个 prompt，send_message 可开始后续轮次；原 control/registry 保存 exact AgentRef、轮次和容量 | 新建仅发生在已受理 Work 执行期间；选择准备阶段不调用模型，不预建 Session |
-| [SubagentContextFactory](../../../../src/loushang/harness/multiagent/context.py)已有 ForkTier.none/all/last、TranscriptWatermark、确定的 ForkedHistory 及 requested/effective tier；非 none 禁止 model_override，空选集会降级 none 并给诊断 | 这些是可复用原语，源码中尚无 Goal 的历史 source/mapper 装配；不能称为已完成的 Goal 继承闭环 |
-| install_agent_forked_history 把 canonical Agent messages 安装进独立 child 内存状态 | 不等于已持久化 child 原文、已复用供应商缓存或已克隆文件系统 |
-| 原 [ControlLimits](../../../../src/loushang/harness/multiagent/types.py)及 agent type maximum_children 限制未关闭子 agent | Product 使用原容量约束；关闭失败继续占位，不增加第二套容量账本或自动回收器 |
-| f024cb734 已有 RepositoryTask/Profile、BatchPlanningPolicy、独立验证和可信评审 | 接续原实现并协调后来来源接入，见[集成检查点](../../plans/2026-10-31-goal-child-session.md)；不另写 RepositoryGoal |
-
-范围仍为同机、同 UID、本地 Coding SDK；宿主提前建立独立任务 worktree，父验证和所有实施 child 串行访问它。上下文隔离不提供文件隔离或抵御恶意同用户进程的能力。模型经原 AI 管线与已授权配置调用。
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/goal-method-work/delegated-session-execution.md)
 
 ## 2. 环境与组件职责
 
@@ -162,36 +133,3 @@ Coding 仓库 profile 的同一私有 decoder/投影用于 live observations 和
 子 Transcript 仍未声明持久保留：父规划可绑定真实父来源，委派实施不得绑定父 Transcript 冒充子原文。read_goal_work_sources 按 R2 的窄适配接入仓库 policy coding-repository-review/v1，复用原关联与 reader；支持且有效的委派 Work 无来源声明才返回 not_declared。未知 policy、错绑、坏记录仍报错。父来源可读与子继承报告可核验分开说明；保留期到期不凭元数据声称材料仍可读取。
 
 Blob 成功而事件交接失败，沿原证据合同保留不明状态，不盲重发 prompt、不跨存储回滚、不删除共享 Blob。关闭不删除父 Work/Blob/Transcript；所有冷读都不启动模型、工具或 Session。
-
-## 7. 分阶段验证与用户评审
-
-| ID | 验收合同 |
-| --- | --- |
-| DS-01 | 原默认同 Session 路径与历史可读性不变；新委派仅显式启用，不增加队列/树/执行内核 |
-| DS-02 | 同一 Goal 至少两批 Work 复用 A，后续显式 fresh 使用 B；A/B 身份区分，按 child 核对轮次，不能把“必须同一 child”写进通用验收 |
-| DS-03 | 父规划、子实施与原 Method、额度、工具权限分别成立；换 Session 不扩权/重置额度；无自动父 mailbox 通知，直接输入明确拒绝 |
-| DS-04 | 冻结计划 → 新真实事实 → 实质变化的后续计划 → 实际执行 → 独立验收链；换 Session 本身不算实质重规划 |
-| DS-05 | 成功报告双 role 唯一且关联完整；按模式检查多 Session；失败局部轨迹允许后续完整证明，Work/child 完成不自动完成 Goal |
-| DS-06 | reuse busy/残留输入/旧 incarnation/策略不兼容拒绝；创建/投递与取消竞争收敛；容量耗尽、释放失败及多 child owner.close 重试不丢 owner、不释放父依赖、不重复调用 |
-| DS-07 | 停止 writer 后读父 Work/证据和每批选择；子原文仍 not_declared；新旧 kind、未知版本/策略及缺项分别处理，无自动执行 |
-| DS-08 | 接续原仓库 profile 与同 Session 来源实现，真实任务按新组合重新验证；三视角 findings 关闭和用户接受记录齐备 |
-| DS-09 | inherit 使用固定授权来源与 watermark；父追加不改变选集，来源错绑/不可读或材料变更拒绝；all/last、空集降级、模型覆写拒绝、附件/工具历史与权限边界均有证据 |
-| DS-10 | 同一 Goal 按需混用 reuse/fresh/inherit；冻结描述与实际装配一致，未支持模式在准入前明确拒绝，不静默回退；新 Goal 使用新 owner，不继承旧 Goal 的 child |
-
-交付阶段不等于架构基数：第一实施切片接通 reuse + fresh，并验证 A→A→B；数据与读取按多 Session 建模。第二切片接通 inherit（复用原 all/last、补 Product source/mapper），完成 DS-09/10 后才启用。第一切片对 inherit 明确报未支持，不能因为配置字段存在声称已交付三种模式；两切片都须用户接受相应工作件后实施。
-
-真实验证继续使用 #125 原始缺陷与原固定 RC-01—06，在独立 worktree 上验证新执行模式；这是已有真实问题的模式回归，不把旧补丁再次作为新修复合入。冻结任务包、参考修正、调用次数/批次额度和运维上限，保存全部尝试。不能制造验证失败或评审拒绝；模型一次修好只证明执行闭环，不能冒称实质动态重规划。离线模式切换验证与真实模型重规划验证分别结论，不强迫一次试验同时展示所有模式。
-
-设计评审时未运行新模式测试或真实模型；后续实施证据见末节，不从原语存在外推性能或可靠性；不新增 CI gate、强行超时矩阵或上下文缓存系统。
-
-用户已授权实施的选择：一个 Goal 可关联多个实施 Session；Product 按批选择并冻结 reuse/fresh/inherit，Harness 提供共享机制；首版先做 reuse/fresh、随后接继承；仍保留父证据而不承诺子 Transcript 持久化。R2 的三视角结论仅作历史，不自动覆盖本修订。
-
-## 本轮实现入口与使用边界
-
-实现位于 Coding 的私有仓库 profile；普通 `CodingGoal.open` 和未传 `execution_policy` 的 `open_repository_goal` 保持原同 Session 行为。显式传入 `_goal_execution_context.SessionExecutionPolicy()` 时，第一批实施使用 fresh，后续缺省复用最近一份成功交接对应的存活 child。可信调用方可在批次之间使用 `set_execution_context(SessionChoice(...))` 选择 fresh、指定 exact AgentRef 的 reuse，或 `inherit` 配合原 `ForkTier.all()/last(n)`；`execution_contexts()` 只返回身份与状态，不暴露可写 Session。
-
-选择由 Product 冻结，模型规划 schema 未新增生命周期控制权；inherit 来源限当前父 Session 的已提交固定截点。权限、Method、调用额度、独立验收和可信评审均不因切换而扩大。直接 steer/follow_up/clear_queue 在委派 profile 明确拒绝。容量不足在受理前暂停，释放闲置 child 或选择已有 child 后使用原 Goal resume 合同继续。取消仍调用原 request_cancel；单独 pause 不暗含取消。
-
-原 Harness control 提供与实际 spawn 共用的只读 check_spawn；原 TranscriptSourceReader 提供同步 read_sync/close 供既有同步冷读 API 使用，仍沿同一 admission、文件读取、身份与清理 owner。异步观察活动期间不允许同步观察；同步 close 失败保留 reader 供重试。子原文不持久化：父 Work 与双 role 报告可读，来源查询报告 not_declared 之前必须先识别有效私有 context 合同。
-
-实现初版 `82864e9ad`，评审修正 `2a046fa3b`；三视角代码复核均无剩余阻断，具体运行证据与交付状态见实施检查点。

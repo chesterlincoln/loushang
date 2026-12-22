@@ -1,6 +1,6 @@
 # ARD-010: Deployment-Bound Source Instances And Identity Lock
 
-Status: Accepted, 2026-08-10.
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/ontology/ARD-010-deployment-bound-source-instances-and-identity-lock.md)
 
 ## Context
 
@@ -149,22 +149,6 @@ Identity artifact; Identity does not depend back on Deployment.
 - Profile validation still does not prove source availability or replace
   Adapter output conformance.
 
-## Acceptance Gates
-
-- v2 values and nested locks have deterministic strict-JSON round trips;
-- v1 documents are rejected and no v1 compatibility symbol or reader remains;
-- source instances and binding assignments canonicalize deterministically;
-- unknown Adapter, wrong-Adapter binding, and unused Adapter locks fail with
-  stable validation codes; duplicate source instances or binding assignments
-  fail immutable Profile construction;
-- Crosswalk absence, deployment, namespace, revision, digest, and unselected
-  source scope mismatches fail separately;
-- an ontology-only Profile remains valid without source instances or a
-  Crosswalk;
-- the two-source Product reference slice validates one Profile, maps two
-  different source keys to one canonical object, and survives SQLite restart;
-- lower Ontology packages remain independent of Deployment and Identity.
-
 ## Relationship To Earlier Decisions
 
 - This ARD supersedes ARD-008's Profile v1 shape and its separate
@@ -176,15 +160,3 @@ Identity artifact; Identity does not depend back on Deployment.
   origins, freshness, and SQLite projection persistence.
 - ARD-006 remains authoritative for Product-hosted Adapter execution and
   detached output conformance.
-
-## Deferred
-
-- endpoint and credential provider references;
-- activation, rollback, and atomic deployment switching;
-- one binding instantiated against multiple source instances;
-- mutable or indexed identity providers, matching, review, and authorization;
-- incremental Crosswalk activation and source-read coordination;
-- recording Profile or Crosswalk identity directly in Projection state;
-- multi-package Profile locks, semantic imports, and version resolution;
-  ARD-011 later defines only single-Schema artifacts and exact closed-set
-  dependency validation.

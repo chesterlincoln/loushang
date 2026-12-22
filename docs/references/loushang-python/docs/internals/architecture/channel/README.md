@@ -1,5 +1,7 @@
 # Loushang Channel Architecture
 
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/channel/README.md)
+
 ## Scope
 
 `loushang.channel` owns boundary protocol primitives for clients, hosts, SDKs,
@@ -85,7 +87,7 @@ package root.
 
 [Product Host Runtime Boundary](../harness/product-host-runtime-boundary.md)
 records the lower-level host lifecycle shared by standard Channel and
-Product-specific hosts. [JSONL Command Host Boundary](../harness/jsonl-command-host-boundary.md)
+Product-specific hosts. [JSONL Command Host Boundary](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/jsonl-command-host-boundary.md)
 records the separate Product-owned command input runtime.
 
 ## Ownership

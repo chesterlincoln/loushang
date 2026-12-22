@@ -1,12 +1,6 @@
 # Harness Resource Frontmatter Boundary
 
-## Status
-
-Status: accepted for `lane/harness`.
-
-This document defines `loushang.harness.resources.frontmatter` as the owner of
-product-neutral frontmatter parsing. Coding, method, and the legacy top-level
-resource package consume that owner without duplicating parser behavior.
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/resource-frontmatter-boundary.md)
 
 ## Decision
 
@@ -70,15 +64,3 @@ mechanisms to Harness while keeping activation and prompt projection in Product.
 `loushang.harness.resources.frontmatter` is self-contained and must not import
 coding, method, work, TUI, AI, or provider packages. Coding and method may depend
 on the harness owner; harness must not depend on either consumer.
-
-## Validation
-
-The migration must prove:
-
-- existing parsing, newline, block scalar, collection, and error behavior is
-  unchanged under the harness path;
-- the legacy top-level resource path preserves object identity;
-- Coding does not expose a frontmatter facade;
-- coding and method internal imports use the harness owner;
-- architecture import boundaries and top-level export discipline pass;
-- coding loader and method resource suites remain green.

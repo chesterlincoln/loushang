@@ -1,8 +1,6 @@
 # Multi-Agent Registry Boundary
 
-> Status: **implemented**（已实现，与 `AgentRegistry` 代码一致）。本文定义
-> `loushang.harness.multiagent` 的寻址与拓扑边界：`AgentPath`、两阶段
-> 预留、agent 树拓扑。
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/multiagent/registry-boundary.md)
 
 ## Scope
 

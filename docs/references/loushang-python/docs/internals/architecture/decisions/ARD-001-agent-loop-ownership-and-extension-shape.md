@@ -1,12 +1,6 @@
 # ARD-001: Agent Loop Ownership And Extension Shape
 
-## Status
-
-- Authority: normative — cross-scope Agent/Harness ownership decision
-- Design status: accepted
-- Implementation status: implemented
-- Owner: Loushang Agent and Harness architecture
-- Date: 2026-08-26
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/decisions/ARD-001-agent-loop-ownership-and-extension-shape.md)
 
 ## Context
 
@@ -116,10 +110,3 @@ the loop.
   choice, not a gap: the two harnesses optimize for different goals.
 - Product behavior that cannot be expressed through the existing ports requires
   an explicit `loushang.agent` change instead of a local plugin swap.
-
-## References
-
-- [ARD-001: Agent Harness and Product Adapter Boundaries](../agent/ARD-001-agent-harness-and-product-adapters.md)
-- [ARD-002: Harness Product Adapter Substrate](../agent/ARD-002-harness-product-adapter-substrate.md)
-- `src/loushang/agent/agent_loop.py` — loop implementation and injection ports
-- `src/loushang/agent/types.py` — `AgentLoopConfig`, `AgentContext`, tool hook contexts

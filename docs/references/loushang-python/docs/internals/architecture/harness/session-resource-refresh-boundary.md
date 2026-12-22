@@ -1,5 +1,7 @@
 # Session Resource Refresh Runtime Boundary
 
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/session-resource-refresh-boundary.md)
+
 ## Decision
 
 `loushang.harness.session.SessionResourceRefreshRuntime` owns the ordered
@@ -56,15 +58,3 @@ activation, and refresh coordination. It must not import Coding, a concrete
 resource loader or extension runner, Product settings, Product diagnostics, or
 UI/RPC types. All such values cross the boundary through narrow callbacks and
 protocols.
-
-## Verification
-
-- Independent Harness tests cover prompt-template lookup, synchronous and
-  asynchronous extension discovery, disabled-skill activation, rebuild, and
-  failure-contained requests.
-- Coding `AgentSession` regressions retain its refresh, watcher, and extension
-  API behavior, while staged reload failures preserve the previous generation.
-- Coding production tests prove graph-owned declaration changes are rejected
-  before discovery and content-only reload does not rebind the Session Graph.
-- Architecture tests forbid Coding imports in the runtime, require the Coding
-  binding, and prevent reintroducing the old Coding controller.

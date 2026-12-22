@@ -1,13 +1,6 @@
 # Tool Output Projection Core Boundary
 
-## Status
-
-Status: implementation complete for integration into `lane/harness`.
-
-This work is developed in the Harness lane because it changes the shared
-cross-product execution path. Package ownership still follows dependency
-direction: the core contract belongs below Harness rather than being placed in
-`loushang.harness` merely because the migration uses that lane.
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/tool-output-projection-core.md)
 
 ## Ownership Stack
 
@@ -188,23 +181,3 @@ This core does not:
 - infer domain semantics from arbitrary Python objects;
 - treat a log preview as a recoverable durable representation;
 - require every projection target to expose identical metadata.
-
-## Validation
-
-The boundary is complete while all of these remain true:
-
-- strict JSON tests cover nested paths, cycles, enum/scalar subclasses,
-  non-finite floats, Unicode surrogates, encoder limits, copying, and small
-  preview limits;
-- Agent tests cover distinct target views, first-access snapshots, explicit
-  projectors, update/final failure behavior, and structured diagnostics;
-- journal tests prove a `Path` cannot reach JSONL and non-standard JSON cannot
-  enter from an existing file;
-- Work and Channel tests prove Agent event projection reaches durable payloads
-  without raw result or `repr()` fallback, malformed Work record fields are
-  rejected without coercion, and importing Channel does not load Agent or AI;
-- Coding tests cover event, RPC, branch-summary, print, export, and transcript
-  compatibility;
-- architecture tests preserve the Foundation -> Protocol compatibility -> AI
-  -> Agent -> Harness -> Product dependency direction;
-- the full non-live repository test suite passes.

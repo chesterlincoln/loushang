@@ -1,6 +1,6 @@
 # One-Shot Agent Invocation Tool Boundary
 
-Status: P0 implemented (2026-08-04)
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/agent-invocation-tool-boundary.md)
 
 ## Decision
 
@@ -85,16 +85,3 @@ P0 不提供：
 输出协议时，才重新评估是否从 `harness.tools.agent_delegate` 提炼独立 substrate。
 只有需要持续寻址、follow-up、审批冒泡、共享跨进程配额或恢复 Session 时，才把
 相应 backend 接到 `harness.multiagent`。
-
-## Verification
-
-架构与回归测试必须持续证明：
-
-- tool definition 使用 `AuthorizedExecution` 并声明 `ProcessEffect`；
-- Policy deny 时不会调用 exec service；
-- task/凭据不进入 authorization arguments；
-- Gateway execution profile 和取消信号传到同一请求；
-- cwd 不越界，工具集不放大且不能递归派生；
-- timeout、cancel、非零退出、空输出和截断具有稳定语义；
-- 默认 Coding 装配不提供该工具，只有显式 `--tools delegate_agent,...` 才注册；
-- 大输出的滚动捕获不会遗留临时 artifact。

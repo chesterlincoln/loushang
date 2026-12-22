@@ -1,6 +1,6 @@
 # ARD-011: Deterministic Ontology Package Artifacts
 
-Status: Accepted, 2026-08-10.
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/ontology/ARD-011-deterministic-ontology-package-artifacts.md)
 
 ## Context
 
@@ -111,20 +111,6 @@ addressing and dependency precedent, not those semantics.
   deployment;
 - the current single-Schema materializer and SQLite layout remain unchanged.
 
-## Acceptance Gates
-
-- package and dependency values have strict deterministic JSON round trips;
-- dependency input order cannot change package JSON or digest;
-- bundled Schema identity and content are checked independently;
-- missing dependency, identity mismatch, digest mismatch, duplicate package ID,
-  namespace conflict, and dependency cycle have stable validation codes;
-  duplicate or self-dependency locks fail immutable artifact construction;
-- validation performs no registry, filesystem, network, plugin, or deployment
-  action;
-- architecture gates prevent runtime packages from consuming package artifacts;
-- no multi-package Schema merge, version solver, Alignment model, Standards
-  model, or environmental content is introduced.
-
 ## Relationship To Earlier Decisions
 
 - ARD-003 and ARD-004 remain authoritative for package-local semantic IDs and
@@ -135,15 +121,3 @@ addressing and dependency precedent, not those semantics.
 - The proposed Domain Ontology Ecosystem design remains the Target for domain,
   alignment, standards, Adapter, and deployment composition. This ARD
   implements only its first immutable Schema-package artifact primitive.
-
-## Deferred
-
-- package registry, publication, download, signatures, and trust policy;
-- semantic version ranges and dependency resolution;
-- cross-package semantic references, imports, inheritance, and link endpoints;
-- multi-package Schema composition and conflict diagnostics beyond artifact
-  identity, namespace, dependency, and cycle checks;
-- Deployment Profile package-set locks and activation;
-- Alignment Package and Standards Knowledge Package payload schemas;
-- OWL/RDF/SHACL/JSON-LD import and export;
-- environmental or other industry package content.

@@ -1,22 +1,6 @@
 # Harness Extension Runtime Core Boundary
 
-## Status
-
-Status: implementation complete, including the follow-on control-plane routing
-closure, for integration into `lane/harness`.
-
-This boundary moves the product-neutral extension runtime core into
-`loushang.harness.extensions`. Coding remains Product composition; the
-zero-compatibility cutover preserves Product behavior without retaining Coding
-Extension import paths or a second implementation.
-
-Canonical Package, Plugin, and Extension terms are defined by the
-[Product And OEM Glossary](../../glossary/loushang-product.md). This runtime
-owns Extension loading and composition after discovery and Product/OEM
-admission. It does not own Resource Package distribution or Plugin identity,
-source registration, enablement, and package-root resolution; those mechanics
-belong to the
-[Platform Resource Layout Boundary](platform-resource-layout-boundary.md).
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/extension-runtime-core-boundary.md)
 
 ## Harness Ownership
 
@@ -274,16 +258,3 @@ needed for OEM integration, is separate from this typed in-process profile.
 Coding must not reintroduce parallel implementations of Harness-owned
 manifest, loader, registry, dispatcher, resource contribution, runtime
 composition, or tool-wrapper behavior.
-
-## Validation
-
-The migration must prove:
-
-- a product-neutral extension can register, load, resolve, dispatch, and
-  contribute resources without Coding runtime objects or Coding vocabulary;
-- failure containment, ordering, conflicts, source provenance, and input
-  reduction remain deterministic;
-- accepted Coding paths share Harness-owned object identity;
-- Coding loader, API, runner, resource, and hook behavior remains compatible;
-- Harness import boundaries and top-level export discipline remain intact;
-- startup and the non-live test suite remain green.

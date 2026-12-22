@@ -1,14 +1,6 @@
 # Sandbox Runtime Boundary
 
-Status: Phases A-C implemented; additional native backends remain proposed
-
-Owner: `loushang.harness`
-
-Related:
-
-- [Harness Workspace Execution Boundary](workspace-execution-boundary.md)
-- [Policy And Approval Redesign](policy-approval-redesign.md)
-- [Product Runtime Injection Architecture](product-runtime-injection/README.md)
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/sandbox-runtime-boundary.md)
 
 ## 1. Decision
 
@@ -568,37 +560,6 @@ extension command context. Consequently root, shared child, and isolated child
 sessions cannot accidentally execute through a registry-time or parent
 execution service.
 
-## 11. Proposed Module Layout
-
-```text
-src/loushang/harness/environment/
-  __init__.py
-  types.py
-  probe.py
-
-src/loushang/harness/sandbox/
-  __init__.py
-  types.py
-  protocols.py
-  registry.py
-  service.py
-  exec_backend.py
-  binding.py
-  runtime.py
-  backends/
-    linux.py
-    macos.py
-    windows.py
-
-src/loushang/coding/
-  sandbox.py
-```
-
-If implementation shows that the environment model has no consumer outside
-sandboxing, it may initially remain under `harness.sandbox.environment`.
-It must still be a separate fact/probe contract and must not be copied into
-each backend.
-
 ## 12. Security And Correctness Invariants
 
 1. A process tool cannot bypass the execution path selected by composition.
@@ -612,77 +573,3 @@ each backend.
 9. Helper processes and scopes are session-owned and cleanup is idempotent.
 10. Diagnostics do not expose inherited environments, credentials, or secret
     values.
-
-## 13. Delivery Plan
-
-### Phase A: contracts and composition
-
-- [x] add the environment facts/probe and deterministic tests;
-- [x] add sandbox types and Protocols;
-- [x] add registry, settings, status, and diagnostics;
-- [x] extract the current local subprocess implementation as a reusable
-  `ExecBackend`;
-- [x] add the per-execution `SandboxExecBackend` integration seam;
-- [x] prove that omitted configuration preserves current execution behavior.
-
-### Phase B: first enforcing backend
-
-- [x] implement and probe the Linux bubblewrap backend;
-- [x] bind it behind `ExecService`;
-- [x] verify filesystem roots, temporary paths, environment handling, streaming,
-  timeout, cancellation, subprocess inheritance, and cleanup;
-- [x] verify `best_effort` and `required` failure behavior.
-
-### Phase C: Product integration
-
-- [x] add Coding settings and runtime-capability binding;
-- [x] route Bash, Python subprocesses, tests, and child-Agent process tools through
-  the same bound execution service;
-- [x] preserve routine network tools by default and expose only the repository
-  metadata required by local Git commands;
-- [x] expose one status/diagnostic projection without adding sandbox decisions to
-  TUI.
-
-### Phase D: authorization profile binding
-
-- [x] add the Product-neutral, immutable `EffectiveExecutionProfile`;
-- [x] intersect Policy-requested authority with the managed/Product ceiling so
-  Approval cannot widen roots or network access;
-- [x] adapt the current Policy/Approval decisions into an effective profile;
-- [x] project the effective profile into `SandboxScopeRequest`;
-- [x] let Coding consume a narrower authorized profile while preserving its
-  experience-first default profile.
-
-This phase establishes the enforcement contract. Migrating every effectful tool
-to the new mandatory authorization gateway remains part of the Policy/Approval
-delivery batches. The first core-tool slice is now bound for sessions with an
-execution ceiling: Bash, read, write, and edit receive per-action profiles,
-file tools validate profile roots, and Bash passes the profile through
-`ExecRequest` for Sandbox enforcement. Their executor callbacks are Gateway-
-owned and the action fingerprint and path authority are revalidated immediately
-before invocation. This removes the application-layer time-of-check/time-of-use
-gap; it does not claim descriptor-level protection against filesystem changes
-after an asynchronous operation begins.
-
-macOS and Windows backends follow the same Protocol when implemented. No
-placeholder backend may report itself as enabled.
-
-## 14. Acceptance Criteria
-
-- omitted sandbox configuration starts no sandbox and preserves current
-  execution behavior;
-- enabled sandboxing selects a backend without platform branches in tools or
-  Products;
-- `not_applicable` and `unavailable` backend results remain distinguishable;
-- fake environment and backend probes cover Linux, macOS, Windows, WSL,
-  unavailable dependencies, degraded fallback, and required failure;
-- Python and its subprocesses inherit the same enforced scope;
-- an enabled default Coding scope retains host networking and supports local Git
-  metadata without exposing the user's entire home directory;
-- `ExecService` streaming, cancellation, timeout, and output capture remain
-  unchanged;
-- session and child-runtime disposal leave no owned sandbox helpers running;
-- Policy/Approval tests demonstrate that sandbox state changes enforcement,
-  not the semantic approval boundary;
-- architecture dependency checks prevent Harness from importing Coding,
-  Native TUI, Work, Method, or AI.

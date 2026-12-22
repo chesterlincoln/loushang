@@ -1,14 +1,6 @@
 # Technical Multi-Agent Runtime, Scheduling, And Tools
 
-> Status: **implemented**. This document records the accepted and
-> implemented boundary for multi-agent execution. Phases 1A-1C and 2A-2B
-> are complete; the technical runtime, tools, workspace, and TUI surface
-> are shipping.
->
-> For implementation shape, execution ownership, and the model tool surface,
-> this document supersedes older candidate-component wording when they differ.
-> The established ownership and async-notification decisions in ARD-001 and
-> ARD-002 remain authoritative unless explicitly revised.
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/multiagent/technical-runtime-and-tools.md)
 
 ## Decision Summary
 
@@ -137,7 +129,7 @@ implement the port: Work owns accepted business lifecycle and durable facts;
 a Product `WorkDomainExecutor` maps business steps to Harness execution and
 maps execution facts back to `WorkEvent` values.
 
-See [Remote Agent Capability Boundary](remote-agent-capability-boundary.md) for
+See [Remote Agent Capability Boundary](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/multiagent/remote-agent-capability-boundary.md) for
 the client/server dependency direction and state model.
 
 Workspace isolation is independently useful, so its internal protocol is
@@ -463,35 +455,3 @@ binds its current session runtime; PPT, Design, and other Products reuse the
 same command and surface with their own bindings. Interrupt and close remain
 normal authority-checked collaboration tools rather than TUI-specific control
 paths.
-
-## Claude Code Qualities To Preserve
-
-The design intentionally preserves these proven qualities from Claude Code:
-
-1. Agent types select model, tools, permissions, and prompts.
-2. Background agents survive parent-turn cancellation and report by structured
-   notification.
-3. An isolated Coding worker receives a managed worktree; unchanged worktrees
-   may be cleaned up and changed ones retained with a reference.
-4. Progress includes activity, tool count, token usage, and a concise summary.
-5. Sidechain history and workspace/artifact references make a completed worker
-   inspectable without forcing raw output into the parent context.
-
-Loushang improves the authority boundary: live collaboration state belongs to
-the control plane, durable long-running state belongs to Work, and TUI state is
-only a projection.
-
-## Delivery Sequence
-
-1. Define and test the pure control core: incarnation-safe identity, tree
-   reservation, authority, limits, lifecycle rounds, usage, facts, and notice
-   idempotency.
-2. Add task-owning run handles, then the context/session adapter and completion
-   notice input policy.
-3. Register Coding's initial collaboration tools only after real child
-   interrupt/close/follow-up tests pass.
-4. Implement Coding's managed Git worktree lease and fact-driven TUI surface.
-5. Implement the durable Work execution adapter, checkpoints, orphan recovery,
-   and attach/cancel controls.
-6. Let Method compile task/product plans into durable schedules and acceptance
-   rules.

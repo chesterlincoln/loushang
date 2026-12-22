@@ -1,5 +1,7 @@
 # Session Runtime Events Boundary
 
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/session-runtime-events-boundary.md)
+
 ## Decision
 
 Cross-product Session and Host runtime facts belong to
@@ -122,7 +124,7 @@ makes RuntimeEvent a durable event log nor replaces WorkEvent's separate work
 semantics.
 
 The generic Session coordination mechanisms that produce these facts are
-documented separately in [Session Runtime Core](product-runtime-injection/components/session-runtime-core.md).
+documented separately in [Session Runtime Core](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/product-runtime-injection/components/session-runtime-core.md).
 They remain optional Agent/AI profile code and do not make the neutral event
 core depend on Agent or AI.
 
@@ -161,14 +163,3 @@ This migration does not add:
 - a replacement for AgentEvent or WorkEvent.
 
 Those capabilities require separate persistence and delivery contracts.
-
-## Verification
-
-- Harness event modules import no Agent, AI, Product, Work, Method, or TUI code.
-- Coding controllers do not import `loushang.coding.event`.
-- `AgentSession` contains one Runtime event bus and no Product event bus.
-- common payloads map to stable runtime kinds;
-- Gateway audit mappings become typed payloads at the Session boundary;
-- Coding projection preserves its accepted dictionaries and wire fields;
-- transcript commit and later Session facts share one monotonic sequence;
-- Work observes the Runtime stream rather than subscribing to the Product API.

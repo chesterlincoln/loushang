@@ -1,12 +1,6 @@
 # Harness Workspace Execution Boundary
 
-## Status
-
-Status: accepted for `lane/harness`.
-
-This document defines ownership for bounded workspace output and process
-execution. It moves product-neutral execution mechanics into
-`loushang.harness.workspace`.
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/workspace-execution-boundary.md)
 
 ## Decision
 
@@ -109,14 +103,3 @@ coding tools / sessions / extensions / policy
 Harness workspace modules must not import coding, TUI, work, method, or AI.
 This move does not introduce a neutral execution context and does not by itself
 satisfy the neutrality evidence gate for that contract.
-
-## Validation
-
-The migration must prove:
-
-- neutral truncation behavior and UTF-8 byte limits under the harness path;
-- exec subprocess, streaming, timeout, cancellation, rolling capture, preview,
-  custom backend, and artifact behavior under the harness path;
-- direct Harness imports preserve object identity;
-- coding tools, policy, extension, session, and prompt behavior remain intact;
-- architecture import boundaries and top-level export discipline still pass.

@@ -1,22 +1,6 @@
 # KD-018: Transcript Reader And Copy Semantics
 
-Status: Accepted. Partially implemented.
-
-Implemented:
-
-- `/copy [N]` backend semantics and command tests.
-- `TranscriptReaderSurface`.
-- Native TUI transcript reader entry and modal input routing.
-- Playback coverage for `transcript-reader-modal`.
-- Full-session, active-window, and full-session-plus-live-window transcript
-  sources.
-- Detail/raw reader modes, reader mode title indicators, and reader search.
-
-Still future/deferred:
-
-- reader-local export convenience
-- screen-buffer selection/copy
-- code-block picker
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/tui/native-terminal-core/key-designs/KD-018-transcript-reader-and-copy-semantics.md)
 
 ## Purpose
 
@@ -28,27 +12,6 @@ This design separates three concerns that should not share state:
 - structured assistant-response copy through `/copy [N]`
 - read-only transcript navigation through a transient reader surface
 - editable composer selection and future screen-buffer selection
-
-## Reference Observations
-
-Reference CLIs use different key semantics:
-
-- One CLI treats `/copy` and a hotkey as structured "copy last response"
-  operations, and separately exposes raw/copy-friendly transcript rendering for
-  terminal-native selection.
-- One CLI uses `Ctrl+O` for a transcript pager. It also has a separate
-  `Ctrl+E` transcript show-all/collapse action, but that key conflicts with
-  common composer line-end behavior and should not be adopted directly.
-- One CLI uses `Ctrl+O` for expanding and collapsing tool output across
-  expandable components. That model is useful as a component pattern, but the
-  global key meaning should not override Loushang's transcript-reader goal.
-
-Loushang should combine the strongest parts:
-
-- structured `/copy [N]` semantics
-- a transcript reader entry
-- reusable expandable/renderable concepts where useful
-- no app-level screen-buffer selection in the first implementation
 
 ## Design Goals
 
@@ -388,55 +351,3 @@ Closing:
   message or delegate to the existing command-result surface.
 - If clipboard copy fails for `/copy [N]`, the command reports the backend
   error and leaves reader state untouched.
-
-## Test Obligations
-
-Unit tests:
-
-- `/copy` equals `/copy 1`.
-- `/copy 2` copies the second most recent assistant response.
-- `/copy N` skips empty or tool-only assistant turns.
-- invalid `/copy N` returns usage guidance.
-- `TranscriptReaderSurface` clamps scroll offset on small and large heights.
-- `q`, `Esc`, `Ctrl+C`, `Ctrl+O`, and `Ctrl+T` close the reader.
-- `PageUp`, `PageDown`, `Home`, and `End` update reader scroll state.
-- terminal resize clamps reader scroll offset and redraws header/footer.
-- unrecognized keys are consumed while the reader is open.
-- `Tab` while the reader is open does not open completion or mutate composer
-  text.
-- reader-local keys do not mutate composer content or cursor.
-- `Ctrl+E` remains composer line-end in normal prompt mode.
-- repeated `d` and `r` toggles are stable and bounded.
-
-Playback tests:
-
-- `Ctrl+O` and `Ctrl+T` each open the reader and the footer is visible.
-- `PageUp` in the reader scrolls transcript content rather than composer text.
-- closing the reader restores focus to the previously focused surface, normally
-  the composer, without altering composer text, selection, or cursor position.
-- a trimmed active window shows an incomplete-history notice.
-- raw/rich toggle updates reader output without affecting main transcript
-  rendering.
-- `/copy 2` succeeds after opening and closing the reader, proving structured
-  copy and reader state are independent.
-- `Ctrl+C` closes the reader and the next input is routed normally.
-
-Regression tests:
-
-- completion menu selection and reader input routing do not conflict.
-- composer text selection is cleared or preserved only by existing composer
-  rules; opening/closing the reader does not synthesize edit operations.
-- active terminal scrollback is not wiped by reader open/close.
-- a reader snapshot remains valid if the active transcript window is trimmed
-  after the reader opens.
-
-## Migration Path
-
-1. Add `/copy [N]` backend support and tests.
-2. Add `TranscriptSnapshot` and active-window `TranscriptSource`.
-3. Add `TranscriptReaderSurface` with frozen active-window snapshots.
-4. Wire `Ctrl+O`, `Ctrl+T`, and reader-local input routing.
-5. Add playback coverage.
-6. Later: session-backed full transcript source.
-7. Later: reader-local export shortcut and raw/detail rendering refinements.
-8. Later: screen-buffer selection/copy as a separate design.

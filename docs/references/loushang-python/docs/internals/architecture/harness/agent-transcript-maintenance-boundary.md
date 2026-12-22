@@ -1,5 +1,7 @@
 # Agent Transcript Maintenance Runtime Boundary
 
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/agent-transcript-maintenance-boundary.md)
+
 ## Decision
 
 `loushang.harness.transcript` owns the standard maintenance mechanics
@@ -141,14 +143,3 @@ writer protection on those platforms.
 Owned deletion removes the transcript under its admitted writer authority.
 It leaves attachments recoverable for explicit maintenance; successful
 transcript deletion does not mean all associated storage has been reclaimed.
-
-## Verification
-
-- Harness tests cover context checkpoint staleness, compaction checkpoint
-  commit/event ordering, and retry completion without importing Coding.
-- Harness tests cover summary serialization, compaction/branch execution,
-  prompt-independent cancellation, and JSON-safe output without Coding.
-- Coding session tests preserve Coding prompt/profile, file-detail decoration,
-  extension-hook, retry-policy, session-state, and display behavior.
-- Architecture tests prohibit a Coding import from maintenance/retry modules
-  and require the Coding session binding to consume the Harness runtimes directly.

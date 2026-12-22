@@ -1,13 +1,6 @@
 # Session Capability Boundary
 
-## Status
-
-Implemented incrementally. Contract version 4 production-mounts the sealed
-`interaction.side_question` facet and adopts the existing transcript lifecycle
-trio as one indivisible binding. It also consumes the admitted Resources
-Bundle and the optional Product-admitted Workspace Bundle through focused
-dependency facets. Generic Products do not acquire a synthetic Workspace;
-Process continuity retains its Process owner.
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/session-capability-boundary.md)
 
 ## Version 4 Decision
 
@@ -107,13 +100,6 @@ authority-ceiling facts flow through dependency signatures into Session and
 Model Input Mount identity, while raw policy, approval, Sandbox, and process
 host objects remain outside the Session Bundle.
 
-## Deferred Work
-
-- `continuity.provider_packs` is Process-scoped and is released by the Product
-  runtime, not by an individual Session. A later Session Consumer may receive
-  only a typed stable lease/reference from that process owner. The concrete
-  ContinuityHub must not be inserted into the Session Bundle.
-
 ## Dependency And Import Rules
 
 - Definition imports only neutral Capability contracts.
@@ -128,24 +114,3 @@ host objects remain outside the Session Bundle.
   `harness.workspace`, and is itself a direct dependency of
   `harness.model_input`. Missing optional Workspace input never becomes an
   unavailable placeholder node.
-
-## Acceptance Evidence
-
-- standard, Extension-selected, direct-construction, and absent Provider paths;
-- graph construction failure, cancellation, pre-publication rollback, reuse
-  rejection, disposal retry, and stale Consumer lease;
-- active request cancellation and join before factory disposal;
-- one graph bind and one Provider construction for one signature; and
-- durable transcript resume remains independent of the auxiliary
-  side-question selection;
-- new/load/open/continue/in-memory/fork preserve the same transcript binding,
-  header and Model Input reconstruction behavior; and
-- index publication precedes transcript release, failed cleanup is retryable,
-  and cached transcript Consumer leases become stale after retirement;
-- all five Session resource operations traverse the declared dependency and a
-  cached Session Resource Consumer becomes stale after retirement; and
-- generic and Coding roots contain only `harness.model_input`; Coding realizes
-  Workspace through the Session dependency closure; and
-- cached Workspace operation and launcher proxies become stale with the
-  Session generation, while the Workspace Provider remains the sole owner of
-  its cleanup.

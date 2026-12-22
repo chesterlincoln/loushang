@@ -1,110 +1,6 @@
 # Loushang Ontology Architecture
 
-> Rust 版参考摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/ontology/README.md)
-
-## Current State
-
-The ontology subsystem has completed the schema kernel, the Wave 2A
-Fact/Provenance spine, the single-authority reset in
-[ARD-001](ARD-001-factstore-semantic-authority.md), and the Phase 2 port,
-projection, and adapter split in
-[ARD-002](ARD-002-ports-immutable-projection-and-sqlite-v2.md). The
-materialization-correctness, stable semantic identity, and declared
-StateAuthority slices of
-[ARD-003](ARD-003-declared-state-authority-and-multi-source-materialization.md)
-are implemented. Its Memory-only mapped-source materialization and complete
-operational-origin slices are also implemented. The identity and
-reproducibility closure in
-[ARD-004](ARD-004-schema-identity-semantic-references-and-source-input-cuts.md)
-is implemented. [ARD-005](ARD-005-source-aware-sqlite-v3.md),
-[ARD-006](ARD-006-product-hosted-source-adapter-contract.md), and
-[ARD-007](ARD-007-fact-schema-revalidation-receipts.md) now close durable
-source-aware projection, the Product-hosted adapter boundary, and exact
-Fact-selection reuse across schema versions. [ARD-009](ARD-009-explicit-identity-crosswalk-snapshots.md)
-adds a Product-injected, immutable explicit identity crosswalk without adding
-an identity matcher or registry. [ARD-010](ARD-010-deployment-bound-source-instances-and-identity-lock.md)
-replaces Profile v1 with source-instance-aware v2 and locks the selected
-Crosswalk. [ARD-011](ARD-011-deterministic-ontology-package-artifacts.md)
-adds deterministic single-Schema package artifacts and exact dependency-closure
-validation without adding a registry or multi-package runtime.
-[ARD-012](ARD-012-authority-aware-action-planning-and-product-hosted-write-back.md)
-now implements the ontology-owned half of the first authority-aware Action
-boundary; Product-hosted source write-back remains unimplemented.
-
-It currently provides:
-
-- versioned Schema v4 drafts, compilation, immutable snapshots, diagnostics,
-  and schema diff, with package-local stable semantic IDs for object types,
-  object properties, link types, and narrow `SetProperty` Action definitions,
-  plus an explicit StateAuthority for each operational state definition;
-- an append-only bitemporal FactStore with provenance and lineage, where Fact
-  v2 records bind a complete `SchemaIdentity` and durable assertions use stable
-  semantic IDs rather than renameable API names;
-- pure, deterministic Fact commit planning and atomic bitemporal
-  `FactSelection`;
-- an explicit guarded Fact commit that performs idempotent replay/content
-  conflict checks before atomically comparing the expected watermark in both
-  Memory and SQLite;
-- immutable, schema-bound source bindings and mapped source snapshots for
-  source-backed object existence, properties, and links, with explicit
-  complete/partial/unknown coverage;
-- deterministic source-adapter manifests that distinguish vendor application
-  schema versions from target Ontology schema identity, plus detached output
-  conformance checks;
-- deployment-scoped, content-addressed identity crosswalk snapshots with
-  explicit confirmed, unresolved, and conflict states, plus a read-only
-  resolver that never selects an ambiguous candidate;
-- two Product-side SQLite ERP and maintenance fixtures under
-  `tests/integration/ontology/` proving that different source keys can resolve
-  to one canonical object, contribute non-overlapping authority, remain input
-  order independent, survive restart, and reject ambiguous identity without
-  adding production connectors or an identity provider;
-- deterministic source-plus-Fact object/property/link materialization, including
-  property bindings independent from object-existence bindings: object existence
-  and links expose `FactOrigin` or `SourceOrigin`, while ontology-owned
-  properties may additionally expose `SchemaDefaultOrigin`;
-- explicit rejection of mapped properties or links whose `valid_from` is later
-  than the selected materialization `valid_at`;
-- immutable `MaterializationCut` build coordinates containing deterministic
-  mapped-payload digests plus explicit, pure Fact and source-head
-  `ProjectionFreshness` evaluation;
-- a narrow ProjectionReadStore and atomic whole-snapshot ProjectionStore,
-  including synchronized replacement in the Memory reference adapter;
-- backend-neutral typed queries over projection reads, guarded by complete
-  `SchemaIdentity` rather than a version string alone;
-- independent Memory and SQLite FactStore/ProjectionStore adapters;
-- SQLite v3 source-aware cut/origin persistence, corruption checks, schema
-  identity, restart, and backup;
-- content-addressed Fact schema-revalidation receipts that authorize an exact
-  old-schema Fact selection for one target schema without rewriting Facts;
-- strict Deployment Profile v2 values that independently lock compiled Schema,
-  Adapter manifests, concrete source-instance/binding selections, an optional
-  immutable Identity Crosswalk, and opaque Fact/Projection store references;
-- deterministic Ontology package artifacts that bundle one compiled Schema,
-  exact direct dependency locks, and closed-set diagnostics for missing,
-  changed, duplicated, namespace-conflicting, or cyclic package artifacts;
-- strict `ActionRequest`, `ProjectionGuard`, and `ActionPlan` values plus a pure
-  planner that consumes one exact Projection and detached Fact selection,
-  deterministically emits an ontology-owned Fact batch, rejects derived writes,
-  and reports source-backed Actions as not implemented.
-
-The materialization path accepts both a detached `FactSelection` and
-immutable mapped source snapshots. Ordinary source-backed values therefore do
-not require per-property Facts, while FactStore remains authoritative for
-records inside its declared scope. Memory and SQLite now preserve the same
-source cuts and origin kinds. Source adapter implementations remain hosted and
-executed by Product; Ontology serializes manifests and validates detached
-outputs but contains no connector runtime. Product also owns identity matching,
-review, and mutable identity state; Ontology accepts only an explicit immutable
-resolver result at the Product Adapter boundary.
-Projection replacement installs disposable infrastructure state; it is not
-object CRUD. There is no dynamic `Ontology` facade, mutable ObjectStore,
-callable RuleEngine, direct DataFusion, or Ontology/HarnessWork Action bridge.
-
-This is infrastructure, not a domain ontology and not a Palantir product
-clone. Runtime coordination, concrete vendor adapters, source-backed Action
-execution, Decisions, generated SDKs, standards bridges, SQL pushdown, and
-environmental packages remain later work.
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/ontology/README.md)
 
 ## Accepted Direction And Implementation Boundary
 
@@ -164,19 +60,6 @@ not writable and source-backed Actions fail explicitly until the locked write
 capability and Product-hosted adapter slice exists. Authorization remains
 outside Ontology. External acknowledgement, cross-authority Actions, overlays,
 sagas, and generic effect DSLs remain deferred.
-
-## Proposed Target Designs
-
-[Domain Ontology Ecosystem And Multi-Application Deployment](key-designs/domain-ontology-ecosystem-and-deployment.md)
-proposes how the domain-neutral Ontology substrate can support independently
-delivered domain packages, mature-ontology alignments, standards knowledge,
-vendor adapters, warehouses, and one bureau deployment serving several
-applications. Environmental information systems are its first validation
-scenario; the design explicitly forbids an environmental package or vendor
-adapter dependency in `loushang.ontology`.
-
-This proposal is not Current implementation truth and is not part of the
-accepted ARD reading order until reviewed and accepted.
 
 ## Runtime Shape
 
@@ -336,40 +219,3 @@ not part of the current layout. Every projected object, property, and link
 stores a constrained origin kind plus strict kind-specific JSON. Startup
 reconstructs the public snapshot and rejects missing cuts, malformed origins,
 or origin/cut mismatches.
-
-## Removed Greenfield Surface
-
-These paths and symbols intentionally do not exist:
-
-- `ontology.core` and `ontology.core.ontology.Ontology`;
-- `ontology.rules`;
-- `ontology.fusion`;
-- `ontology.integrations.harnesswork`;
-- top-level `ObjectStore` and mutable object-store ports;
-- public `SQLiteObjectStore`;
-- `FactProjection` wrappers and runtime-sealed mutable views.
-
-They must not return as compatibility aliases. Future broader CRUD, derivation,
-Agent, source-backed Action, and Decision surfaces use their declared
-authority. Implemented ontology-owned Actions are Fact-backed; ARD-012 controls
-the source-backed command boundary, which remains unimplemented.
-
-## Normative Reading Order
-
-1. [ARD-001: FactStore Is The Sole Semantic Authority](ARD-001-factstore-semantic-authority.md)
-2. [ARD-002: Ports, Immutable Projections, And The Phase 2 SQLite v2 Layout](ARD-002-ports-immutable-projection-and-sqlite-v2.md)
-3. [ARD-003: Declared State Authority And Multi-Source Materialization](ARD-003-declared-state-authority-and-multi-source-materialization.md)
-4. [ARD-004: Schema Identity, Semantic References, And Source Input Cuts](ARD-004-schema-identity-semantic-references-and-source-input-cuts.md)
-5. [ARD-005: Source-Aware SQLite v3](ARD-005-source-aware-sqlite-v3.md)
-6. [ARD-006: Product-Hosted Source Adapter Contract](ARD-006-product-hosted-source-adapter-contract.md)
-7. [ARD-007: Fact Schema Revalidation Receipts](ARD-007-fact-schema-revalidation-receipts.md)
-9. [ARD-009: Explicit Identity Crosswalk Snapshots](ARD-009-explicit-identity-crosswalk-snapshots.md)
-10. [ARD-010: Deployment-Bound Source Instances And Identity Lock](ARD-010-deployment-bound-source-instances-and-identity-lock.md)
-11. [ARD-011: Deterministic Ontology Package Artifacts](ARD-011-deterministic-ontology-package-artifacts.md)
-12. [ARD-012: Authority-Aware Action Planning And Product-Hosted Write-Back](ARD-012-authority-aware-action-planning-and-product-hosted-write-back.md)
-13. [Wave 2A Facts And Provenance](wave2a-facts-provenance.md)
-14. [Schema Evolution](schema-evolution.md)
-
-The larger design and reference analysis remains in
-[`drafts/loushang-ontology-operational-infrastructure.md`](drafts/loushang-ontology-operational-infrastructure.md).
-It is directional material, not current implementation truth.

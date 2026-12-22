@@ -1,6 +1,6 @@
 # ARD-005: Source-Aware SQLite v3
 
-Status: Accepted, 2026-08-10.
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/ontology/ARD-005-source-aware-sqlite-v3.md)
 
 ## Context
 
@@ -84,21 +84,3 @@ invariants then verify that:
 - v2 files are rejected without modification.
 - The physical schema remains a disposable serving projection, not a business
   mutation authority or provenance event store.
-
-## Acceptance Gates
-
-- one source-plus-Fact-plus-default snapshot is equal before and after SQLite
-  replacement, restart, and backup restore;
-- Memory and SQLite pass the same source-aware projection assertion;
-- missing source-cut rows, malformed digests, and malformed origin payloads are
-  rejected as storage-format failures;
-- Fact-only projection and FactStore conformance remain green;
-- no adapter scheduler, CDC state, merge journal, or Action state is added.
-
-## Deferred
-
-- incremental projection persistence and SQL pushdown;
-- partial snapshot merge state and deletion semantics;
-- connector cursors, scheduling, retry, and CDC checkpoints;
-- in-place migration of old development SQLite files;
-- deployment-level atomic switching between schema versions.

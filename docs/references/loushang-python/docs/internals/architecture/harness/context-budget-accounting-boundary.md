@@ -1,14 +1,6 @@
 # Harness Context Budget And Accounting Boundary
 
-## Status
-
-Status: accepted for `lane/harness`.
-
-This document defines deterministic context compaction-budget accounting and
-the neutral result record for context usage estimation as
-`loushang.harness.context` responsibilities. Coding keeps model adaptation,
-message token estimation, compaction decisions, transcript policy, packing, and
-summarization.
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/context-budget-accounting-boundary.md)
 
 ## Budget Decision
 
@@ -92,31 +84,3 @@ The two Harness modules are independent standard-library contracts. They must
 not import coding, method, work, TUI, AI, agent runtime, provider, or product
 packages. No context symbols are added to top-level
 `loushang.harness.__all__`.
-
-## Migration Result
-
-The old Coding compatibility imports are intentionally removed. Product and
-extension authors import from the canonical owners:
-
-```python
-from loushang.harness.context import CompactionBudget
-from loushang.harness.context import ContextUsageEstimate
-from loushang.harness.context import calculate_compaction_budget
-```
-
-The record fields, frozen-record behavior, threshold normalization,
-explicit-value precedence, error behavior, and Coding estimator results remain
-unchanged; only the ownership path changes.
-
-## Validation
-
-The migration must prove:
-
-- percentage and reserve thresholds preserve their current calculation;
-- invalid ranges preserve normalization behavior;
-- explicit values still override an optional settings object;
-- Product and Coding consumers import the canonical owners;
-- Coding token estimation returns the Harness-owned result record;
-- threshold decisions and context-usage snapshots remain unchanged;
-- Coding internal consumers use the Harness owners directly;
-- Harness import boundaries and top-level export discipline still pass.

@@ -1,8 +1,6 @@
 # Loushang Method Architecture
 
-> Rust 版参考摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/method/README.md)
-
-[Architecture](../README.md)
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/method/README.md)
 
 ## Scope
 
@@ -198,8 +196,7 @@ subset, not SPEM compliance.
 
 `loushang.method` owns definitions, selection, compilation, and tailoring.
 `loushang.harnesswork` is the runtime enactment layer; it is not SPEM `WorkDefinition`
-and must not copy the SPEM metamodel. The detailed current/target mapping lives in
-[Loushang Work Architecture](../work/README.md#spem-20-alignment).
+and must not copy the SPEM metamodel. See [HarnessWork](../harnesswork/README.md).
 
 ## Meta-Phase And Meta-Role
 
@@ -210,10 +207,7 @@ Current runtime support is intentionally light:
 - `role_variant` is available at step level.
 - `MethodApplicability.lifecycle` provides an additional lifecycle axis.
 
-These fields are not yet closed enums. The experimental methodology documents remain design inputs for richer phase and role taxonomies:
-
-- [Meta-Phase](../../experimental/methodology/meta-phase.md)
-- [5+1 Meta Roles](../../experimental/methodology/meta-roles-5plus1.md)
+These fields are not closed enums.
 
 ## Evolution Rules
 
@@ -225,15 +219,3 @@ These fields are not yet closed enums. The experimental methodology documents re
 - Bind skills step-locally in the future instead of globally injecting all method-related skills.
 - Define durable outcomes, constraints, artifacts, gates, and evidence; keep
   model-contingent planning, reflection, and verifier choreography replaceable.
-
-## Related Documents
-
-- [HarnessWork Durable Enactment Architecture](../harnesswork/README.md)
-  is the accepted consolidation of the product-neutral `loushang.work` kernel into an optional
-  Harness extension. Its [migration ledger](../harnesswork/migration-ledger.md) defines which owner
-  changes are already implemented; `loushang.work` remains only a tested compatibility namespace.
-- [Architecture Overview](../architecture-overview.md)
-- [Loushang Work Architecture](../work/README.md)
-- [Coding Product](../coding/README.md)
-- [Method P1 Resource Compatibility Design](../../specs/2026-06-02-method-p1-resource-compatibility-design.md)
-- [Fixed MethodPlan P3 Design](../../specs/2026-06-03-fixed-methodplan-p3-design.md)

@@ -1,26 +1,6 @@
 # ARD-004: Separate Resume History From Current Execution Authority
 
-## Status
-
-- ID: `ARD-004`
-- Scope: Loushang cross-scope Coding, Harness, AppHost, AppService, and HarnessTUI
-- Parent: Loushang architecture
-- Authority: normative — accepted Resume history and authority boundary
-- Design status: accepted
-- Implementation status: partial — historical composition Header and startup
-  receipt decoders are separated from current registry resolution and
-  discovered Managed/Hosted candidates have read-only Header and bounded
-  transcript previews. Coding Continuity displays the historical Header and
-  a bounded slice of the selected parent path. Read-only snapshots can select
-  a specific leaf and classify that path's RuntimeBinding evidence without
-  granting execution authority. A large transcript can show a bounded tail
-  explicitly marked as an unverified branch preview. Full UI history opening,
-  verified large-history paging, and activation separation are not implemented.
-  A focused snapshot-and-Plan sentinel rejects process launch, dynamic
-  `import_module`, and filesystem writes on that narrow path; it does not
-  cover the full UI or Hosted lifecycle
-- Owner: Loushang architecture, with the affected scope owners
-- Tracking: [Issue #696](https://github.com/zhnt/loushang/issues/696)
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/decisions/accepted/ARD-004-resume-history-and-current-authority.md)
 
 ## Decision Question And Drivers
 
@@ -28,11 +8,7 @@ When a Coding Session is resumed after an installation, composition, resource,
 plugin, tool, or policy change, which historical facts must still match the
 current process before the Session can be viewed or continued?
 
-The [R2.1 design](../../../plans/2026-10-12-resume-compatibility-and-activation-design.md)
-defines RES-FR-01 through RES-FR-04 and RES-NFR-01 through RES-NFR-05. The
-[independent review](../../../plans/2026-10-12-resume-compatibility-and-activation-review.md)
-found the candidate ready for an owner decision within its stated scope, not
-accepted or runtime-verified. The principal drivers are:
+The principal drivers are as follows.
 
 1. Old history remains readable after ordinary environment changes.
 2. New operations obey current authorization and execution policy.
@@ -53,14 +29,6 @@ current-profile validation to classify a candidate as available. Tests in
 `tests/coding/test_runtime_profile.py`, and `tests/coding/test_cli.py` encode
 these current refusals. This is source evidence, not an accepted future
 behavior.
-
-## Options And Comparison
-
-| Option | Fit against drivers | Costs and evidence |
-| --- | --- | --- |
-| Keep current equality gates | Retains existing writable behavior | An ordinary upgrade or resource change can hide readable history; fails RES-FR-01 and RES-FR-03. |
-| Ignore historical evidence and use current defaults | Opens more files | Can guess Product identity, lose explicit user intent, or treat a preview as executable; fails identity and authority constraints. |
-| Separate historical decode, compatibility classification, and current execution admission | Opens readable history while keeping new operations under current authority | Requires typed states and a distinct activation/commit contract; [R2.1](../../../plans/2026-10-12-resume-compatibility-and-activation-design.md) describes that subsequent contract and its release gates. |
 
 ## Decision And Exact Scope
 
@@ -144,36 +112,3 @@ current equality checks without replacing execution admission is not a valid
 implementation of this decision. Read-only compatibility adds no persisted
 record format; writer and rollback version policy belongs to the continuation
 transaction decision.
-
-## Validation And Reconsideration
-
-Required evidence includes upgrade and legacy golden fixtures, Product
-identity conflicts, corrupted and unsupported core formats, unknown extension
-records, read authorization, selected ancestry, and sentinels proving no
-third-party import, process start, Writer acquisition, or authority journal
-write during view and pure planning. Embedded and Hosted projections must use
-the same reason taxonomy within their identity scope.
-
-The existing focused baseline passed 37 tests on 2026-10-12, using
-`tests/coding/test_plugin_p3_composition_choice.py`,
-`tests/coding/test_ui_resume.py`, and
-`tests/harnesstui/conversation/test_resume.py` on `e0878dfa`; it verifies
-the pre-implementation behavior only. Focused R2.1 tests now cover Header and
-selected-path read-only projections, pure Plan freshness, and one zero-effect
-sentinel. They do not prove full UI/Hosted opening or crash recovery.
-Reconsider this choice if a supported historical schema cannot be
-decoded without executing current extension code, or if Product identity
-cannot be established independently of a mutable registry.
-
-## Review And Acceptance Record
-
-On 2026-10-12, the project owner explicitly accepted ARD-004, ARD-005, and
-ARD-006 in the #696 implementation session with “接受，继续”. This records
-the common-parent decision for Coding, Harness, AppHost, AppService, and
-HarnessTUI within this ARD's stated scope. The earlier independent R2.1
-review remains supporting evidence, rather than the acceptance event.
-
-Acceptance permits implementation of the separated read and execution paths.
-Writable activation still requires the continuation, current authorization,
-failure recovery, and version evidence in ARD-005 and ARD-006. Implementation
-and release acceptance remain unproven.

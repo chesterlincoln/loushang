@@ -1,9 +1,6 @@
 # Agent Transcript Export Boundary
 
-## Status
-
-Implementation complete for integration into `lane/harness` on
-`harness/agent-transcript-export`.
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/agent-transcript-export-boundary.md)
 
 ## Decision
 
@@ -67,12 +64,3 @@ This boundary does not define Product artifact schemas, a generic reporting
 product, web hosting, channel transport, PDF/PPT export, Product-specific
 themes, or extension renderer contracts. `loushang.channel` remains responsible
 for transport hosts; file export belongs with the optional transcript profile.
-
-## Verification
-
-- Harness tests build both HTML and JSONL exports from a transcript snapshot
-  with no Coding imports.
-- Coding export tests exercise its adapter, extension renderer, theme, branch,
-  tool, and output-path behavior through the shared runtime.
-- Import-boundary tests require the export runtime to remain Coding-free and
-  prohibit restoration of the removed private Coding exporters.

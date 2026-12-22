@@ -1,5 +1,7 @@
 # Agent Transcript Interaction Runtime Boundary
 
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/agent-transcript-interaction-runtime-boundary.md)
+
 ## Decision
 
 `loushang.harness.transcript` owns the standard interaction mechanics
@@ -72,12 +74,3 @@ dedicated `summarization` module may additionally call the public
 registries, authentication resolution, provider implementations, or Product
 UI. `CancellationController` lives in neutral `harness.runtime` so branch
 navigation does not acquire a dependency on the Agent loop.
-
-## Verification
-
-- Harness tests cover selection persistence, inspection, leaf navigation,
-  summary commit ordering, and common events without importing Coding.
-- Coding session tests preserve model selection, extension refresh, editor
-  recovery, summary, and Pi-compatible read projections.
-- Architecture tests forbid a Coding import from the interaction runtime and
-  require `AgentSession` to bind the Harness owners directly.

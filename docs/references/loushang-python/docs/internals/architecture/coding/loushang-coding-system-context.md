@@ -1,17 +1,8 @@
 # Loushang Coding System Context
 
-> Rust 版参考摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/coding/loushang-coding-system-context.md)
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/coding/loushang-coding-system-context.md)
 
 [Coding Architecture](README.md)
-
-## Status
-
-- Scope: `coding`
-- Parent: Loushang
-- Authority: descriptive — Current black-box context
-- Design status: accepted
-- Implementation status: implemented
-- Owner: Coding Product
 
 ## Scope
 
@@ -181,7 +172,7 @@ flowchart LR
 ```
 
 Exact console targets and package imports are generated in
-[Current Package Dependencies](../generated/current-package-dependencies.md).
+[Current Package Dependencies](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/generated/current-package-dependencies.md).
 
 ## Dependency Policy
 
@@ -225,23 +216,6 @@ Current:
 - LSP and Arch have concrete implementation slices;
 - Method, HarnessWork and Channel integrations are optional;
 - Coding remains the only installed Product.
-
-Accepted or proposed Target:
-
-- selected Coding Product capabilities move onto the implemented Harness Mount
-  runtime without turning Coding into a service locator;
-- LSP and Arch complete their child-scope requirements, component and
-  traceability governance;
-- additional Products validate shared Harness boundaries through real
-  composition rather than forecast abstractions.
-
-Target-only Product Capability rollout, stable-reference refresh, remote
-runtime and durable recovery behavior must remain labeled until implemented.
-
-## Child Scope Entry Points
-
-- [Coding LSP Architecture](lsp/README.md)
-- [Coding Arch Architecture](arch/README.md)
 
 ## Related Decisions
 

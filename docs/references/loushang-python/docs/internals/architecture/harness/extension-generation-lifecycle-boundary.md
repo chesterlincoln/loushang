@@ -1,8 +1,6 @@
 # Extension And Resource Generation Lifecycle Boundary
 
-## Status
-
-Status: implemented for integration into `lane/harness`.
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/extension-generation-lifecycle-boundary.md)
 
 ## Decision
 
@@ -142,25 +140,3 @@ outside this boundary.
 - no conversion of each Extension contribution into a top-level Capability;
 - no change to hook failure containment; and
 - no new Blob/Artifact persistence protocol.
-
-## Verification
-
-- failed and cancelled candidates preserve the old generation and context;
-- staged same-name Tool and Provider layers remain invisible until scope
-  commit, including partial-activation rollback;
-- a successful publication makes the new winner visible before disposing the
-  old exact registrations, and repeated retirement is idempotent;
-- resource publication failure restores the previous bundle and runtime;
-- Tool and Provider layer removal cannot clobber the current same-name winner;
-- bootstrap Tool adoption verifies definition and source provenance, initial
-  admission retry has no hidden leases, and same-owner Provider actions retain
-  call order across tombstones;
-- owner-scoped Provider removal masks and restores associated API adapters;
-- session shutdown excludes concurrent candidate publication and retains
-  retryable cleanup ownership; and
-- declaration preflight rejects graph-owned input changes before candidate
-  discovery or activation and emits one typed restart-required diagnostic;
-- content-only generation reload advances source publication without rebinding
-  the Capability Graph; and
-- Tool schemas loaded through an actual Extension and effective Tool registry
-  rebuild from committed Model Input facts after unload and source removal.

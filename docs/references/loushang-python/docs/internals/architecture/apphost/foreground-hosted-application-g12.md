@@ -1,21 +1,6 @@
 # Foreground Hosted Application G12
 
-[Architecture](../README.md) · [AppHost](README.md) ·
-[G11 Hosted Application](../appserver/hosted-application-g11.md) ·
-[ARD-003](../decisions/ARD-003-apphost-top-level-placement.md) ·
-[Embedded And Hosted Boundary](../drafts/appservice-embedded-tui-hosted-boundary-plan.md)
-
-## Status
-
-- ID: `FOREGROUND-HOSTED-APPLICATION-G12`
-- Kind: accepted delivery design
-- Scope: optional AppHost composition / AppService / Coding hosted edge
-- Parent: Loushang application architecture
-- Authority: normative accepted design
-- Design status: accepted
-- Implementation status: implemented — G12.0--G12.4 complete
-- Activation status: explicit process-local library only
-- Owner: Loushang AppHost architecture with Product and AppService boundary review
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/apphost/foreground-hosted-application-g12.md)
 
 ## Outcome And First-Principles Boundary
 
@@ -45,15 +30,6 @@ socket, listener, authentication, framing, daemon, service-instance controller,
 Hosting process, background owner, or installed hosted command. Those belong to
 separately accepted successors. This separation proves semantic composition and
 owner settlement before transport and process survival add new failure domains.
-
-## Current, Target, And Delta
-
-| Plane | Statement |
-| --- | --- |
-| Facts | G11 provides the App Contract, AppClient, AppService, one Coding Session adapter and an explicit Harnesstui Hosted Mux Profile. AppHost G8--G10 provides default-dark Product/runtime composition and one unrelated installed Hosting canary. G12 adds an optional foreground composition without changing either installed route. |
-| Current | An explicit caller may construct one G12 library application that joins AppService to AppHost canonical routing and ordered shutdown. Normal Coding CLI/TUI/SDK remains Current. |
-| Target | The accepted G12 target is realized: one explicit library composition owns one Product generation, AppHost Runtime, AppService and in-process client. Coding supplies the Product-specific foreground Session factory and projection edge; hosted create/resume traverses AppHost and supports canonical cwd and user-home identities. |
-| Delta | G12 closes the foreground in-process composition delta. Transport, Hosting, installed activation, background continuity and a default-owner change remain outside this goal. |
 
 ## Requirements
 
@@ -196,118 +172,3 @@ prompts, events, exceptions, candidate references or Product objects.
 | transport or daemon authority arrives through convenience code | AST denylist for sockets, subprocess, Hosting, listeners and installed routes |
 | Harnesstui gains service/process authority | client-only import and construction guards |
 | raw Product failure leaks to a client | existing G11 stable error mapping and bounded G12 close report |
-
-## Delivery Slices
-
-| Slice | Deliverable | Exit evidence |
-| --- | --- | --- |
-| G12.0 | accepted boundary, requirements, ownership model, lifecycle, threat model and design guards | three-view design review has no unresolved high/medium finding; no production source change |
-| G12.1 | optional `apphost.application` owner and close report | admission fence, dependency-ordered idempotent/retryable close, cancellation and no-core-import tests |
-| G12.2 | Coding foreground Product factory/profile and AppHost-backed create/resume resolver | exact generation, canonical cwd/user-home identity, ambiguous/legacy rejection and owner cleanup tests |
-| G12.3 | explicit Harnesstui end-to-end in-process canary | mux/create/resume/snapshot/turn/event/detach/close crosses every accepted boundary without transport or installed activation |
-| G12.4 | inventory v5, affected quality gates, implementation review and architecture reconciliation | immutable-head checks and three-view implementation review have no unresolved high/medium finding |
-
-## Evidence Contract
-
-| ID | Proof |
-| --- | --- |
-| `G12-OPTIONAL-EDGE` | only `apphost.application` imports AppService/AppClient; AppHost core and facade remain independent |
-| `G12-EXPLICIT-ACTIVATION` | exact activation value is required and all installed omission routes remain Current |
-| `G12-CANONICAL-ROUTING` | create/resume use AppHost and the injected catalog, never paths or direct Product lookup |
-| `G12-GENERATION-PIN` | a catalog replacement cannot retarget an already live hosted Session |
-| `G12-FOREGROUND-PRODUCT` | Coding binding creation and teardown use no Hosting or Worker owner |
-| `G12-SCOPE-COMPAT` | cwd and user-home identities survive create/resume; legacy and ambiguous selections fail closed |
-| `G12-LEASE-CLOSE` | detach and Session close settle profile lease then exact binding once, with retry debt |
-| `G12-APPLICATION-CLOSE` | service, AppHost and Product factory settle in dependency order under a finite budget |
-| `G12-CANCELLATION` | adopted construction/open/close owners settle despite caller cancellation |
-| `G12-CLIENT-ONLY-TUI` | Harnesstui imports only client/protocol and its controller runs over the composed client |
-| `G12-VERTICAL-CANARY` | one test crosses mux, member, Session, turn/event and complete close on the real composition |
-| `G12-INVENTORY-V5` | every supported/installed/composition surface has a source-backed exact disposition |
-
-## Three-View Review Contract
-
-Both G12.0 design and G12.4 implementation are reviewed independently through:
-
-1. **Architecture and authority:** optional-edge placement, Product neutrality,
-   dependency direction, generation pinning, explicit activation and unchanged
-   Current ownership.
-2. **Lifecycle, concurrency and safety:** adopt-before-inspect, AppService and
-   AppHost admission fences, Session lease ownership, cancellation,
-   compensation, retry debt and shutdown order.
-3. **Contract, compatibility and evidence:** identity/scope mapping, error and
-   report bounds, AppClient-only presentation, vertical behavior, inventory,
-   package budgets and affected cross-platform-safe gates.
-
-High or medium findings block implementation or completion. Fixes are rerun
-through the same view and recorded here.
-
-## G12.0 Design Review
-
-The first three-view pass found four medium risks and the design was revised:
-
-- **Architecture and authority:** putting construction in the AppHost facade
-  would make every embedded consumer import AppService. The composition is now
-  isolated in optional `apphost.application`; concrete Product registration
-  stays in Coding.
-- **Lifecycle, concurrency and safety:** closing only an AppHost profile lease
-  would leave the canonical live Product binding in the registry. The Coding
-  hosted wrapper now owns both ordered profile detach and exact binding close,
-  while application close fences AppService before AppHost shutdown.
-- **Contract, compatibility and evidence:** resume-by-Session-ID could select a
-  wrong cwd/user-home candidate or a legacy locator. The resolver now performs
-  bounded exact envelope/scope matching, rejects ambiguity and never opens a
-  migration-required candidate.
-- **Contract, compatibility and evidence:** the pre-G12 AppHost create request
-  could not carry G11's requested continuity and scope to the canonical owner.
-  Two optional fields now travel in the existing create-if-absent intent and
-  are verified by Router before any Product factory effect; old callers remain
-  source compatible.
-
-The same three views were rerun after these changes. No unresolved high or
-medium finding remained, so implementation proceeded inside the requirements
-and non-goals above.
-
-## G12.4 Implementation Review
-
-The final three-view pass found and closed the following issues:
-
-- **Architecture and authority:** the optional application module and Coding
-  edge were missing from the exact package/inventory gates, leaving their
-  dependency direction vulnerable to later drift. Inventory v5, generated
-  dependencies, package budgets and exact consumer/omission guards now cover
-  both modules. A second Product identity test proves the application owner is
-  Product-neutral, while the concrete factory remains Coding-owned.
-- **Lifecycle, concurrency and safety:** failed or internally cancelled close
-  tasks could make a later retry raise while inspecting the old task instead
-  of restarting exact debt. Close-task predicates now treat cancellation and
-  failure as retryable, and tests cover service debt, AppHost timeout, Product
-  debt, caller cancellation and the profile-lease-to-binding retry chain.
-- **Contract, compatibility and evidence:** placing the two optional hosted
-  constraints before `contract_version` changed the meaning of an existing
-  fourth positional argument. The existing version slot is restored and the
-  new fields are keyword-only. The focused vertical canary, canonical
-  cwd/user-home and legacy/ambiguity cases, create-before-factory rejection,
-  inventory v5 and affected AppHost/AppService gates are all source-backed.
-
-The same three views were rerun after these fixes. No unresolved high or medium
-finding remains. The implementation remains an explicit, uninstalled,
-foreground in-process library and grants none of the deferred authorities.
-
-## Exit Gate
-
-G12 is complete only when G12.0--G12.4 are implemented, all twelve evidence
-cases pass, inventory v5 matches source and installed entrypoints, both
-three-view reviews have no unresolved high/medium finding, and the same
-immutable head passes:
-
-- focused G12 AppHost/AppService/Coding/Harnesstui tests;
-- `make check-appservice`;
-- `make check-apphost`;
-- `make check-harnesstui`;
-- `make check-harness`;
-- `make check-architecture-docs`; and
-- `git diff --check`.
-
-Passing this gate authorizes only the explicit foreground in-process library
-composition. It does not authorize AppServer transport, a listener, IPC,
-Hosting, a daemon, installed activation or a Current-owner decision.

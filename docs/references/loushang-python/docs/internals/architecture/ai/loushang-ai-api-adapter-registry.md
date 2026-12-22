@@ -1,5 +1,7 @@
 # Loushang AI API Adapter Registry
 
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/ai/loushang-ai-api-adapter-registry.md)
+
 本文记录当前 `loushang.ai` 的 API adapter 注册和路由边界。
 
 ## APIAdapter

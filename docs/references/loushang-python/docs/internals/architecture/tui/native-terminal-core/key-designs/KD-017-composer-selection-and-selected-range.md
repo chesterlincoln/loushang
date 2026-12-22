@@ -1,7 +1,6 @@
 # KD-017: Composer Selection And Selected Range
 
-Status: Accepted. Initial keyboard selection and shared edit foundation are
-implemented as of 2026-06-05.
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/tui/native-terminal-core/key-designs/KD-017-composer-selection-and-selected-range.md)
 
 ## Purpose
 
@@ -10,59 +9,6 @@ Define the editing selection model for the native TUI composer.
 This design covers text selected inside the editable composer buffer. It does
 not redefine command-list selection, completion-menu selection, transcript copy
 selection, or terminal-native mouse selection.
-
-## Implementation Status
-
-The first implementation has landed in the native TUI core:
-
-- `SelectionRange` provides anchor/focus bounds, normalized start/end, and
-  empty-selection handling.
-- `SelectionController` owns reusable selection state and is shared by Composer
-  and TextInput.
-- `EditorBuffer` provides grapheme-indexed text editing for reusable text
-  inputs.
-- `ComposerEditBuffer` provides atom-indexed editing for composer text and
-  paste markers.
-- `UndoStack` and `KillRing` are reusable editing infrastructure.
-- Composer supports keyboard selection, selected-range replace/delete,
-  kill-selection, yank-over-selection, selection-aware undo boundaries,
-  completion refresh after selected-range replacement, and selection highlight
-  rendering.
-- TextInput uses the shared editing and selection primitives for the same
-  index-unit discipline.
-- Playback covers completion interaction and composer-selection stress,
-  including visible frame-output assertions.
-
-The following items remain outside the initial implementation:
-
-- mouse-driven composer selection
-- transcript or screen-buffer copy selection
-- restoring selection through undo/redo snapshots
-- changing the default redo keybinding policy. This was handled later as a
-  separate follow-up with `alt+r`.
-
-## Reference Observations
-
-The reference implementations separate three concerns that should remain
-separate in Loushang:
-
-- editable buffer state and range replacement
-- visual or screen-buffer selection
-- menu/list selection
-
-One textarea-style implementation keeps a cursor-oriented editable buffer with
-range replacement, element-aware range expansion, kill operations, and
-render-only highlight ranges. It does not require a persistent text
-`selected_range` field in the core textarea to support range edits.
-
-One fullscreen selection model uses `anchor` and `focus` points and normalizes
-them only for rendering and copy extraction. That model is screen-coordinate
-based and includes scrollback bookkeeping. It is useful for selection semantics,
-but it is too screen-specific for composer text editing.
-
-Loushang should borrow the anchor/focus semantics, but keep composer selection
-in buffer index space. Screen coordinates should appear only when converting
-mouse or render positions to buffer positions.
 
 ## Design Goals
 
@@ -458,63 +404,3 @@ is already the natural behavior.
 If a terminal cannot report shift-modified navigation keys, users still retain
 ordinary range editing through kill commands and completion prefix replacement.
 Selection keybindings can be overridden by configuration.
-
-## Implementation Sequence
-
-1. Add `SelectionRange` and focused unit tests for normalization, clamping, and
-   empty-range behavior. Done.
-2. Add composer selection state and selection movement methods. Done.
-3. Add centralized selection-aware edit helpers for insert, paste, Backspace,
-   Delete, kill, yank, and yank-pop. Done.
-4. Make all cursor/content-changing Composer methods obey the default
-   selection lifecycle rule. Done.
-5. Add keybinding actions and input-router priority coverage. Done.
-6. Add render highlighting and playback tests. Done.
-7. Add mouse selection only after keyboard selection is stable. Future work.
-
-This sequence keeps range editing testable before rendering and avoids mixing
-mouse coordinate work into the initial selection state machine.
-
-## Test Obligations
-
-- `SelectionRange(anchor, focus)` normalizes forward and backward ranges.
-- Empty normalized selections clear to `None`.
-- Composer selected range uses atom indexes, not display width.
-- CJK and emoji selection does not split grapheme clusters.
-- Paste markers are selected and deleted atomically.
-- `shift+left` and `shift+right` extend selection from the original anchor.
-- `ctrl+shift+left` and `ctrl+shift+right` extend by word boundaries.
-- `shift+home` and `shift+end` extend to logical line boundaries.
-- Ordinary movement clears selection.
-- Visual up/down and page up/down clear selection unless invoked through future
-  selection-extension actions.
-- Character jump clears selection.
-- Cursor hit-test movement clears selection.
-- Typing replaces selection in one undoable edit.
-- Bracketed paste replaces selection in one undoable edit.
-- Backspace and Delete delete selection without deleting adjacent atoms.
-- Kill commands push selected text to the kill ring.
-- `kill_to_line_start()` and `kill_to_line_end()` kill selection only when
-  selection exists and do not also kill line text.
-- `delete_word_backward()` and `delete_word_forward()` kill selection only when
-  selection exists and do not also kill word text.
-- Yank replaces selection when selection exists.
-- Yank-pop works after yank replaces selection.
-- Completion application clears composer text selection.
-- When completion list is visible, text-selection keybindings extend composer
-  selection and do not navigate completion items.
-- When completion list is visible, unmodified completion navigation keys still
-  navigate completion items.
-- Typing with selection and visible completion items replaces selection and
-  refreshes completion state from the new cursor.
-- History recall clears composer text selection.
-- Submit and clear discard composer text selection.
-- Undo and redo clear composer text selection in the first implementation.
-- Undo after selection replacement restores the prior content and cursor in one
-  undo step.
-- Plain movement after `shift+left` clears selection.
-- Playback covers visible highlight after keyboard selection.
-- Playback proves completion-list selection and composer text selection do not
-  share state.
-- A stress playback covers CJK, emoji, paste marker, selection extension,
-  kill, yank, undo, and selection-state assertions.

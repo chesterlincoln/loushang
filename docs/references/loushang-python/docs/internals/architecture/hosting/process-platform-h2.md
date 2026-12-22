@@ -1,16 +1,6 @@
 # Hosting H2 Process Platform And Harness Compatibility
 
-## Status
-
-- ID: `HOST-H2`
-- Scope: `hosting`
-- Parent: `loushang`
-- Authority: normative — accepted H2 process-platform specification
-- Design status: accepted
-- Implementation status: implemented
-- Delivery status: H2a, H2b, and H2c implemented; compatibility remains dark
-- Owner: Loushang Hosting architecture
-- Public contract version: `loushang.hosting/v1`
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/hosting/process-platform-h2.md)
 
 ## Purpose
 
@@ -180,53 +170,3 @@ capability; it must never infer an FD from argv, use `close_fds=False`, or impor
 a Hosting-private type. H2c completion therefore means a compatible dark
 adapter for the representable public contract plus an executable fail-closed
 gate for the sealed-descriptor case, not silent authority loss.
-
-## Conformance Inventory
-
-| ID | Platform | Evidence |
-| --- | --- | --- |
-| `H2-POSIX-SPAWN` | POSIX | exact argv/env/cwd/stdio and new-session options |
-| `H2-POSIX-TREE` | POSIX | real root plus descendant termination/kill and capacity release |
-| `H2-POSIX-CANCEL` | POSIX | cancellation after OS creation reclaims group and streams |
-| `H2-POSIX-FD` | POSIX | unrelated descriptor is not inherited |
-| `H2-WIN-SPAWN` | Windows | atomic job-list creation and exact environment/command line |
-| `H2-WIN-TREE` | Windows | real descendant reclaimed and Job Object active count reaches zero |
-| `H2-WIN-CANCEL` | Windows | every creation fault/cancellation point closes job/process/thread/pipes, while delayed synchronous I/O retains raw handles until settlement |
-| `H2-WIN-HANDLE` | Windows | concurrent spawns inherit only their own standard handles |
-| `H2-SELECT` | all CI platforms | exact backend selected or explicit unsupported failure |
-| `H2-COMPAT` | platform-neutral | request/result/error/lifecycle parity and sealed-FD fail-closed behavior |
-
-Native evidence is supplemental to the H1 deterministic matrix, not a
-replacement. Windows-only evidence may be called implemented only after a
-non-skipped Windows CI report identifies `windows-job-v1`; POSIX evidence must
-similarly identify `posix-process-group-v1`.
-
-The implementation supplies both native suites. A checkout can prove only its
-running platform locally; the required Linux, macOS, and Windows workflow is
-the authoritative combined platform report. The Harness adapter remains
-unreferenced by production composition and its explicit descriptor refusal is
-part of the H2 gate.
-
-## H2b Entry Criteria
-
-H2b may begin when:
-
-1. this manifest and fail-closed platform rules are architecture-gated;
-2. the H1 fake matrix remains green;
-3. root exit versus owned-tree settlement is represented separately in the
-   private seam; and
-4. CI has Linux, macOS, and Windows Hosting jobs capable of rejecting empty or
-   skipped native reports.
-
-## H3 Entry Boundary
-
-H2 establishes the private `_ProcessInheritance` seam: Endpoint Host creates a
-backend-bound, single-use claim; Child Session Host is its only orchestrator;
-and exactly one matching Platform Adapter may claim and mark it transferred.
-The value never enters `ProcessLaunchRequest` or `ProcessHostingPort`. H3 may
-now implement that seam and reuse H2's private process-creation builders only
-after exact handle inheritance is proved. H3 owns endpoint-pair creation and
-single-use child-side transfer; it must not add listener discovery or move
-protocol framing into Hosting. At the H2 boundary, H4 was blocked until both
-the H2 process owner and H3 endpoint owner had independent real-platform
-evidence.

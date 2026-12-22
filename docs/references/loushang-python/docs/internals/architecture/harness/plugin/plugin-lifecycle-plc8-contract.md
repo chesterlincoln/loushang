@@ -1,21 +1,6 @@
 # PLC8 Public Plugin SDK And Managed Skill Action Contract
 
-## Status And Scope
-
-- Contract type: implemented incremental contract under Plugin Architecture V2.
-- Implementation status: terminally reviewed and merged into `lane/harness`
-  through `e62f90aa` on 2026-08-31.
-- Sole writers remain unchanged: Plugin package/declaration authorities own
-  package facts, the Resource Catalog owns Skill selection and content facts,
-  Approval/Policy own authorization, Process Host owns child processes, and
-  Sandbox owns containment.
-- This contract implements issue `#508`. It does not authorize MCP,
-  marketplace, remote-service, Worker, or a second Plugin/Graph/Resource
-  authority.
-- The umbrella plan's Product build-facade bullet is not silently claimed by
-  issue `#508`: PLC8 publishes independently selectable Plugin packages only.
-  Embedded-without-Plugin-identity Product build projection remains an
-  explicitly deferred PLC9/follow-up delivery.
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/plugin/plugin-lifecycle-plc8-contract.md)
 
 ## Stable Author Surface
 
@@ -297,28 +282,3 @@ identity, size, mtime, and ctime are rechecked. Replacing an ancestor with a
 symlink during capture cannot redirect action or script bytes outside the
 Resource root. The portable fallback repeats link/reparse and identity checks
 before and after the read.
-
-## Exit Evidence
-
-- Public SDK tests freeze exports, immutable specs, canonical compilation,
-  stable/incompatible version fixtures, inert validation, and explicitly gated
-  conformance execution.
-- Production Base, LSP, and Arch manifests validate against the stable engine
-  contract; LSP and Arch Definitions use only `loushang.plugin` author helpers.
-- Resource tests prove native and package sources capture action bytes before
-  the owner-built consumer mints opaque action evidence, caller-built captures
-  and consumers cannot acquire action authority, and retiring/disposed owners
-  cannot construct a replacement, while lazy body receipts retain
-  generation/revision/digest identity.
-- Action tests prove caller-forged evidence and launchers are rejected, exact
-  Approval metadata and required containment are enforced, runtime replacement
-  during Approval still executes the approved sealed image, Skill-root
-  replacement fails before spawn, and real ProcessHost execution drains large
-  stdout/stderr while large stdin is still writing, preserves non-zero exit,
-  and terminates output overflow.
-- Architecture, correctness, and Product/test reviewers passed the final slice
-  after re-reviewing every blocking fix; no P0/P1 finding remains. Final
-  evidence is 159 PLC8/impacted-architecture tests passed, 3211 complete
-  Harness tests passed with 7 skips, and Ruff, mypy, and diff checks passed.
-  The PLC9 entry review gate is therefore satisfied without granting any PLC9
-  management, isolation, package-lifecycle, or destructive-cleanup authority.

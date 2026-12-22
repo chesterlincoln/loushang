@@ -1,5 +1,7 @@
 # Loushang-AI Trace Events
 
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/ai/loushang-ai-trace-events.md)
+
 本文定义 `loushang-ai` Provider Runtime 层的 trace 事件，用于日志与指标接入。事件通过
 `CallOptions(trace=callable)` 回调发出，也会进入统一 observability trace sink。
 

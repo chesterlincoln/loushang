@@ -1,25 +1,6 @@
 # ARD-003: Declared State Authority And Multi-Source Materialization
 
-Status: Accepted, 2026-08-09.
-
-Tracking: [#439](https://github.com/zhnt/loushang/issues/439).
-
-This decision partially supersedes ARD-001 and narrowly amends the
-materialization and freshness parts of ARD-002. Its implemented foundation
-slices originally kept the Phase 2 SQLite v2 table layout. Stable semantic IDs
-and StateAuthority declarations were introduced in schema v3 and are retained
-by the current schema v4 contract. Concrete source bindings, full mapped object/property/
-link snapshots, multi-input cuts, operational origins, authority failure
-contracts, and source-head freshness are implemented for the Memory-only
-slices. [ARD-005](ARD-005-source-aware-sqlite-v3.md) later implements durable
-SQLite source cuts and origins. Change sets, logic bindings, and transient
-derivation remain unimplemented.
-
-[ARD-004](ARD-004-schema-identity-semantic-references-and-source-input-cuts.md)
-later refines this decision's identity and reproducibility coordinates: Facts
-and source bindings target one complete schema identity, Fact predicates use
-stable semantic IDs, and installed source cuts add coverage plus an exact
-mapped-payload digest while freshness retains cheap revision-head comparison.
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/ontology/ARD-003-declared-state-authority-and-multi-source-materialization.md)
 
 ## Context
 
@@ -350,7 +331,7 @@ immutable whole-snapshot replacement. Its then-current SQLite v2 layout was
 later replaced by ARD-005; no compatibility reader or migration is implied.
 
 This ARD also supersedes the target identity rule in
-[Schema Evolution](schema-evolution.md): object-type, property, and link-type
+[Schema Evolution](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/ontology/schema-evolution.md): object-type, property, and link-type
 names stop being stable identity keys and become versioned metadata; explicit
 stable semantic IDs drive comparison and rename recognition. The remaining
 offline comparison, impact classification, determinism, and non-goal rules stay
@@ -392,107 +373,3 @@ This decision does not add:
 - SQL pushdown, incremental materialization, distributed serving, or a new
   SQLite format;
 - RDF, OWL, JSON-LD, SHACL, or an environmental/domain package.
-
-## Implementation Status
-
-Completed in the first correctness slice:
-
-- Fact selection and watermark are captured atomically in Memory and SQLite;
-- SQLite projection reconstruction uses one read transaction;
-- Memory and SQLite expose identical snapshot and freshness semantics;
-- ProjectionStore installation has no SQLite-only hidden freshness or coverage
-  check;
-
-Completed in the stable semantic ID slice:
-
-- object types, object properties, and link types require an explicit
-  package-local `semantic_id`;
-- compiled schema v3 introduced package-wide uniqueness and round-tripped those
-  IDs; schema v4 retains that contract;
-- schema-diff v3 introduced matching by ID, explicit breaking rename
-  when only the name changes, and treats an ID change as removal plus addition;
-- current runtime lookups by API name remain available.
-
-Completed in the declared StateAuthority slice:
-
-- object existence, object properties, and link families require exactly one
-  `source-backed`, `ontology-owned`, or `derived` declaration;
-- authority declarations round-trip in compiled schema v4 and authority changes
-  are breaking in schema-diff v4;
-- interface contracts remain structural and do not accept operational
-  authority;
-- declarations alone do not select a concrete source/logic binding or route
-  writes.
-
-Completed in the Memory-only mapped-source and origin-contract slices:
-
-- one Memory-only slice combines one source-backed value, one ontology-owned
-  Fact, and one schema default into a deterministic projection;
-- every projected object existence and link exposes `FactOrigin` or
-  `SourceOrigin`; every projected property additionally permits
-  `SchemaDefaultOrigin`;
-- the initial slice contains no transient derived value until a computation
-  origin is defined;
-- an ambiguous multi-source value fails visibly rather than choosing silently;
-- in the one-source slice, a supplied newer source revision makes an older cut
-  stale without mutating that cut, while a missing source-head observation
-  produces `unknown`;
-- source bindings refer to object-existence, property, and link-family authority
-  declarations through stable semantic IDs rather than API names;
-- object existence and properties can be supplied by different bindings without
-  depending on input order, and source values later than the selected valid time
-  fail materialization;
-- source-backed property absence remains unknown rather than being replaced by
-  an ontology schema default;
-- missing inputs, mapping-version mismatches, unknown stable IDs, inherited
-  property IDs, cross-authority impersonation, ambiguous objects/links, mapped
-  link endpoints, and multi-source freshness are explicit regression contracts;
-- `ProjectionState` now owns a `MaterializationCut` with exact schema, source,
-  Fact, validity, and recording coordinates;
-- at this decision's first slice, SQLite v2 explicitly rejected source cuts and
-  `SourceOrigin` values rather than silently discarding lineage; ARD-005 later
-  supplied their durable representation;
-- Ontology gains no import dependency on Harness, HarnessWork, Method, Product,
-  or a concrete source adapter.
-
-Remaining gates after this slice:
-
-- reproducible change-set payloads with retained base-revision chains;
-- concrete versioned logic bindings and a computation origin before transient
-  derived values enter a projection;
-- ARD-012 now decides the first source-backed write routing, acknowledgement,
-  and reconciliation boundary. Its ontology-owned Action path is implemented;
-  source-backed planning and execution remain outstanding.
-
-## Deferred Decisions
-
-- broader source-backed Action write-back beyond ARD-012's first external
-  `SetProperty` slice, including any managed edit overlay;
-- external multi-effect ordering and general reconciliation scheduling beyond
-  ARD-012's request and receipt contract;
-- cross-authority Action behavior beyond ARD-012's explicit rejection;
-- delta versus full-snapshot source persistence;
-- source-specific freshness and query dependency aggregation;
-- multi-source precedence, merge, and identity-resolution policies;
-- selective factization of source-backed operational state;
-- incremental physical persistence beyond ARD-005's whole-snapshot SQLite v3
-  layout.
-
-## Evidence Reviewed
-
-Reviewed 2026-08-09:
-
-- [Palantir Data Connection](https://www.palantir.com/docs/foundry/data-connection/overview)
-- [Palantir multi-datasource object types](https://www.palantir.com/docs/foundry/object-permissioning/multi-datasource-objects)
-- [Palantir: How user edits are applied](https://www.palantir.com/docs/foundry/object-edits/how-edits-applied)
-- [Palantir materializations](https://www.palantir.com/docs/foundry/object-edits/materializations)
-- local read-only `gura105/operational-ontology` at commit
-  `c79aa88c1f5d4fe2ac2b126a5852f1ba434aaa57`.
-
-The local reference implements source-backed versus ontology-owned authority,
-an ontology-owned overlay, re-index preservation, write-back-first execution,
-and audit behavior. Its README discusses derived state conceptually; its core
-runtime does not implement a `derived` StateAuthority declaration, source
-revision vector, identity-resolution contract, or source coverage model. Those
-parts of this decision are Loushang design inferences, not adopted reference
-behavior.

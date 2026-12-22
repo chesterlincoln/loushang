@@ -1,5 +1,7 @@
 # Session Facade Boundary
 
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/session-facade-boundary.md)
+
 ## Decision
 
 `loushang.harness.session.SessionFacade` owns the standard Product-facing
@@ -142,21 +144,3 @@ Coding, a Product store, model/provider/auth runtime, extension runner API,
 Product configuration, or any UI/RPC/HTML type. Product policy is passed
 through the bound ports rather than imported. The optional layer must not
 import the core Facade; this keeps the dependency direction acyclic.
-
-## Verification
-
-- Harness contract tests compose the Facade with an independent fake Product
-  runtime, transcript, tools, commands, command tool, view, and retry port.
-- Compatibility tests require optional methods to remain ordinary inherited
-  methods and keep the historical `harness.session.facade` protocol exports.
-- Coding session regressions preserve the public `AgentSession` behavior while
-  it directly inherits the common `SessionFacade` operations.
-- Channel tests bind an injected Coding Work operation port; RPC tests preserve
-  Coding's legacy event projection while its control commands use the shared
-  capability groups.
-- Harnesstui controller and queue tests consume `SessionOperationResolver` and
-  `SessionApprovalInteractionPort` without concrete Session method discovery.
-- RPC tests preserve turn-only abort semantics and resolve the active Session
-  control for every shared operation.
-- Architecture tests prohibit Coding imports and Pi protocol names in the
-  Facade, and require Coding `AgentSession` to adopt it.

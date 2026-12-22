@@ -1,14 +1,6 @@
 # Harness Agent Transcript Profile Boundary
 
-## Status
-
-Status: implementation complete for integration into `lane/harness`.
-
-This wave replaces the Coding-owned common transcript model with one optional,
-cross-product Agent transcript profile. It is not a directory-only move of
-`coding.message`: the wave establishes the final durable record schema, codec,
-runtime commit, replay projection, and Product-extension boundary once, then
-removes the old Coding implementation.
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/agent-transcript-profile-boundary.md)
 
 ## Layering And Ownership
 
@@ -306,26 +298,6 @@ After cutover, a Product retains:
 It does not retain duplicate common message records, codecs, repository,
 replay, compaction mechanics, or application-message commit routing.
 
-## Delivery Sequence
-
-The semantic branch remains reviewable through four green commits:
-
-1. **Schema Foundation**: this decision, import gates, strict envelope,
-   payload version, codec registry, opaque preservation, and Native v3 format
-   recognition without changing Coding session behavior.
-2. **Agent Transcript Profile**: standard payloads, writer, profile
-   composition, state/context/compaction ports, and default projections without
-   a parallel repository or replay engine.
-3. **Runtime Cutover**: Native v3 migration, store/session/compaction/queue and
-   Agent-router adoption, one committer, clear unsupported-format diagnostics,
-   and no destructive recovery.
-4. **Projection Cutover**: TUI, HTML, RPC, event, and Work adapters, followed by
-   deletion of `loushang.coding.message`, its old codec, and compatibility
-   exports.
-
-A temporary re-export may keep an intermediate branch commit green, but it is
-not a public compatibility promise and must not survive the fourth commit.
-
 ## Explicit Non-Goals
 
 This wave does not implement:
@@ -340,25 +312,3 @@ This wave does not implement:
 - provider calls, model discovery, authentication, credentials, or Product
   policy;
 - old Coding message APIs or old wire-format compatibility after cutover.
-
-## Completion Criteria
-
-The wave is complete only when:
-
-- production code has no `loushang.coding.message` import and the implementation
-  package is deleted;
-- current Loushang v3 sessions migrate safely, migration failure leaves source
-  data unchanged, and repeated open does not migrate again;
-- known, unknown-kind, unknown-version, and corrupted-known payload behavior is
-  covered, including opaque ancestors, leaves, selected paths, fork, and
-  rewrite;
-- tool-call/tool-result turns remain atomic during compaction and branch
-  summaries never resolve checkpoints;
-- application-message duplicate and identity-conflict paths are covered across
-  trigger-turn, next-turn, steering, follow-up, retry, and continue flows;
-- every standard kind has an explicit state, context, checkpoint, and
-  presentation disposition;
-- conversation-core neutrality and the profile's exact dependency allowlist
-  pass architecture tests;
-- focused migration, session, replay, compaction, TUI/HTML/RPC/Work, full
-  non-live, and Ruff checks pass.

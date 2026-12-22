@@ -1,8 +1,6 @@
 # Summary Evaluation Boundary
 
-## Status
-
-Implemented in the `harness/summary-evaluation-core` migration wave.
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/summary-evaluation-boundary.md)
 
 ## Purpose
 

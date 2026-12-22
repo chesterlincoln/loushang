@@ -1,13 +1,6 @@
 # Harness Extension Context Runtime Boundary
 
-## Status
-
-Status: implementation complete for integration into `lane/harness`.
-
-`loushang.harness.extensions.context` owns the standard extension context
-contract and extension-session lifecycle records. The concrete bound/unbound
-context implementation continues to use Harness runtime binding leases; it is
-not a Coding session object.
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/extension-context-runtime-boundary.md)
 
 ## Harness Ownership
 
@@ -78,15 +71,3 @@ Coding extension/session adapters
 runtime, Channel implementation, or UI implementation. Products inject their
 capabilities through `ExtensionRuntimeBindings` and interpret opaque values at
 their own boundary.
-
-## Validation
-
-The migration verifies that:
-
-- Coding re-exports have identity with the Harness context contracts;
-- a product-shaped binding can execute standard context methods and stale
-  leases fail after invalidation;
-- remote UI dialog correlation and JSONL projection remain intact;
-- Pi-style UI methods are absent from both bound contexts and RPC contexts;
-- focused Coding, Harness, Channel, and architecture import-boundary tests
-  remain green.

@@ -1,18 +1,13 @@
 # Loushang Architecture Scope Diagrams
 
-## Status
-
-- Authority: descriptive — Current semantic scope and dependency-policy projections
-- Design status: accepted
-- Implementation status: partial
-- Owner: Loushang architecture
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/subsystem-diagram.md)
 
 ## Reading Rule
 
 This document shows ownership and major semantic relationships. It does not
 duplicate the exact physical Python import graph. For observed imports, use the
 generated
-[Current Package Dependencies](generated/current-package-dependencies.md).
+[Current Package Dependencies](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/generated/current-package-dependencies.md).
 
 Every diagram states its view and state. `A --> B` has only the meaning written
 on that edge; composition, runtime interaction and import dependency are not

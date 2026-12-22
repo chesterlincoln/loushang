@@ -1,8 +1,6 @@
 # Multi-Agent AgentInputFacade Boundary
 
-> Status: **implemented**（已实现，与当前代码一致）。本文定义
-> `loushang.harness.multiagent` 的 agent input facade 边界：通知合成、投递与
-> `wait_agent` 等待原语。
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/multiagent/agent-input-facade-boundary.md)
 
 ## Scope
 

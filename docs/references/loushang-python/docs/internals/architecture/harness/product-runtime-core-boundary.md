@@ -1,12 +1,6 @@
 # Harness Product Runtime Core Boundary
 
-## Status
-
-Status: implementation complete for integration into `lane/harness`.
-
-This boundary completes the product-neutral runtime mechanisms needed by a
-small product adapter without turning Harness into an Agent loop, an AI SDK, a
-session store, or a product framework.
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/product-runtime-core-boundary.md)
 
 ## Ownership Stack
 
@@ -81,7 +75,7 @@ A206 places complete Session-owned Product factory delivery, bound release and
 application-owned borrowing in the existing Package Product local Wheel runtime
 family. Coding retains nominal dataclasses and storage/selection policy; the
 fixed factory program directly uses original native factories and selection
-capabilities. See [factory ownership](key-designs/session-product-factory-ownership-convergence.md)
+capabilities. See [factory ownership](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/key-designs/session-product-factory-ownership-convergence.md)
 for serial cleanup, Windows registry identity and bounded local validation.
 
 ## Product Ownership
@@ -123,27 +117,3 @@ Harness runtime does not:
 
 Artifact lifecycle remains a Work concern when generalized. Product artifact
 semantics remain in each Product.
-
-## Neutrality Evidence
-
-The independent Research-shaped fixture in
-`tests/harness/runtime/test_context.py` constructs bindings, selects tools and a
-model, compacts context, refreshes live state, and invalidates a session without
-importing Coding objects or vocabulary. Additional Harness tests exercise
-concurrent and reentrant transition ordering plus coalesced async/sync scheduling.
-
-Coding compatibility tests cover message JSON round trips, exact type hints,
-extension handler contexts, stale contexts, session replacement, shutdown/start
-ordering, fork/import/restore, bootstrap, RPC mode, and index-flush diagnostics.
-
-## Validation
-
-This migration is complete only while all of these remain true:
-
-- Harness runtime has no imports from AI, Coding, Design, Research, PPT,
-  Cowork, Method, Work, TUI, or channel implementations;
-- AI, Agent, and Coding compatibility paths resolve to their designated owners;
-- no Product Runtime Core symbol is exported from top-level
-  `loushang.harness.__all__`;
-- focused Harness, AI, Agent, Coding, and architecture tests pass;
-- the full non-live repository test suite passes.

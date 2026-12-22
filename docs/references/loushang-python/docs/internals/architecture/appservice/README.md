@@ -1,27 +1,6 @@
 # Loushang AppService Architecture
 
-[Architecture](../README.md) · [AppServer](../appserver/README.md) ·
-[G11 In-Process Hosted Application](../appserver/hosted-application-g11.md) ·
-[G12 Foreground Hosted Application](../apphost/foreground-hosted-application-g12.md) ·
-[G13 Durable Hosted Continuity](../apphost/durable-hosted-application-continuity-g13.md)
-
-## Status
-
-- Scope: `appservice`
-- Parent: `loushang`
-- Authority: normative — G11 application semantics, G13 continuity and optional G16 client scopes
-- Design status: accepted
-- Implementation status: implemented — G11.2 Product-neutral core and the
-  AppService-owned G13.1--G13.2 continuity and G16 client-scope slices are complete
-- Activation status: explicit construction; the installed Product `loushang-mux`
-  route opts into G16 client scopes, without changing default or G14 behavior
-- Owner: Loushang AppService architecture
-
-Accepted amendment: [ARD-020](../decisions/accepted/ARD-020-hosted-goal-budget-and-observation.md)
-and the [Coding budget/observation design](../coding/key-designs/hosted-goal-budget-observation.md)
-add an optional scoped progress view while retaining full query/wait semantics.
-R1 was accepted on 2026-11-02; original scope, owner and revocation checks remain
-authoritative. Local implementation evidence is linked from the Coding design.
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/appservice/README.md)
 
 ## Accepted Resume Contract
 
@@ -31,8 +10,7 @@ The project owner accepted the cross-scope #696 boundaries on 2026-10-12:
 [ARD-004](../decisions/accepted/ARD-004-resume-history-and-current-authority.md),
 [ARD-005](../decisions/accepted/ARD-005-resume-continuation-commit.md), and
 [ARD-006](../decisions/accepted/ARD-006-hosted-resume-readiness-and-admission.md).
-The [Delta ledger](../current-target-gap-ledger.md) records remaining work;
-acceptance does not establish writable release or performance readiness.
+Acceptance does not establish writable release or performance readiness.
 
 The original scoped client can observe a Resume subject with
 `resume_subject_digest` and revalidate it synchronously with
@@ -91,10 +69,7 @@ asynchronous stop settlement, without itself cancelling accepted work. The
 edge is absent from the default facade; ordinary G11/G14 behavior is unchanged.
 The separate installed Coding `loushang-mux` command explicitly composes this
 policy with real Product Sessions; it does not add transport or Product
-dependencies here. The
-[G16 final delivery record](../appserver/detachable-local-workspace-g16.md#final-delivery-acceptance)
-records native/isolated-wheel acceptance and main promotion, separately from
-the post-merge Hosting regression tracked by G17.0.
+dependencies here.
 The application must install it before exposing clients or starting execution,
 and must never expose a legacy unscoped client to the same untrusted peers.
 
@@ -105,8 +80,7 @@ separate shared Protocol provided by this facade, not a second owner or a
 scoped Protocol variant. The application creates it independently of transport;
 authentication stays on the selected connection edge. Existing application
 operation/interaction owners, scope identity and `open_client_scope()` remain
-unchanged. See the [canonical/legacy name table](../appserver/README.md#service-port-names-and-legacy-compatibility)
-and [R2 delivery evidence](../drafts/appclient-contract-rename-plan.md).
+unchanged. See the [canonical/legacy name table](../appserver/README.md#service-port-names-and-legacy-compatibility).
 
 The current implementation contains:
 
@@ -124,11 +98,7 @@ The current implementation contains:
 The separate [optional Product execution contract](execution-contract.md) adds
 invocation identity, full-call settlement and composite snapshot validation.
 Its helpers and explicitly constructed real Coding adapter are implemented.
-The [execution service delivery](execution-service-delivery.md) adds the
-instance-local submission ledger, independent settlement ownership, scoped
-recovery and an optional versioned local protocol. Mechanism, real Product and
-transport tests verify these separately. Default Product activation and native
-GUI platform acceptance remain separate integration work.
+The [execution service](execution-contract.md) owns the instance-local submission ledger, independent settlement, scoped recovery and an optional versioned local protocol.
 
 ## Dependency And Ownership
 
@@ -180,30 +150,3 @@ Current G11--G13 has no connection, listener, wire dispatcher, authentication,
 IPC, WebSocket, daemon, process controller or multi-client controller takeover.
 G13 covers only explicit durable coordination reconstruction; the default
 Embedded Profile and installed Coding CLI/TUI/SDK routes remain unchanged.
-
-## Evidence
-
-- `tests/appservice/test_runtime.py` covers identity, attach barriers, mailbox
-  bounds, aggregate concurrency, stale-generation fencing and close order.
-- `tests/appservice/test_continuity.py` and
-  `tests/appservice/test_continuity_runtime.py` cover the strict store,
-  one-writer lease, atomic mutation/recovery and retryable cleanup debt.
-- `tests/coding/test_appservice_adapter.py` covers the Coding Product edge and
-  cwd/user-home create/resume facts.
-- `tests/harnesstui/test_hosted_mux_profile.py` covers explicit presentation,
-  local state, reducer ordering and snapshot recovery.
-- `tests/architecture/test_hosted_application_g11.py` enforces inventory and
-  dependency direction.
-- `tests/architecture/test_foreground_hosted_application_g12.py` proves G12 is
-  an outward optional consumer and does not create a reverse dependency.
-- `tests/apphost/test_continuity.py`,
-  `tests/coding/test_hosted_application.py`, and the G13 architecture tests
-  prove lease-last settlement, current-generation cwd/user-home recovery,
-  fresh Harnesstui authority and default-dark inventory v6.
-- `make check-appservice` runs the focused lint, typecheck and behavioral suite.
-
-## Command execution target
-
-[ARD-022](../decisions/accepted/ARD-022-command-execution-lifetime.md) · [Delivery goal](../harness/command-execution-goal.md)
-
-Authorize observation and control independently of the delivery connection. Design accepted. See [implementation evidence and gaps](../harness/command-execution-progress.md).

@@ -1,20 +1,6 @@
 # Loushang Hosting H6 Managed Launch Preparation
 
-## Status
-
-The activation status below applies to the generic H5c route. The separately
-accepted explicit native operator is bounded under Current below.
-
-- ID: `HOST-H6`
-- Scope: `hosting`
-- Parent: `loushang`
-- Authority: normative accepted design
-- Design status: accepted
-- Implementation status: implemented — H6.1 through H6.4 remain default-dark;
-  H6.5b Windows LPAC native mechanics retain one C5.5c Harness friend consumer
-  and no direct Product consumer
-- Activation status: forbidden; H5 remains default-dark
-- Owner: Loushang Hosting architecture
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/hosting/managed-launch-preparation-h6.md)
 
 ## Purpose
 
@@ -27,60 +13,6 @@ meaning into Hosting.
 This document fixes responsibility and proof obligations. It deliberately does
 not reserve Python class names or claim that the current Linux-only Harness
 sealed-descriptor implementation is a cross-platform contract.
-
-## Current, Target, And Delta
-
-### Current
-
-#### Original H6 Baseline (History)
-
-The following inventory describes the original H6 responsibility baseline. It
-does not revoke later separately accepted native Product/Session paths.
-
-- H1--H4 own process, endpoint, and atomic child-session mechanics.
-- H5 supplies a default-dark Harness Worker adapter, and H6.4 preserves an
-  injected private managed-preparation seam while adding only Worker semantic
-  verification. At that baseline no production composition supplied an eligible
-  native Worker profile.
-- Harness privately captures a Linux executable and cwd with retained file
-  descriptors and passes them through a private Process Host request subtype.
-- `hosting_compat` refuses that request because Hosting v1 has no safe way to
-  consume the private descriptors.
-- Windows Hosting proves Job Object process lifetime and strict endpoint-handle
-  inheritance, but no equivalent immutable executable/cwd plus required
-  containment preparation is accepted for the Worker route.
-
-#### Current Bounded Native Adoption
-
-The existing explicit Product operator query, whose whole lifetime was retained
-in Session by [A63](../harness/key-designs/worker-product-runtime-convergence.md#26-a63完整单次查询接通原session),
-uses its admitted native profile and start gate through the original Worker
-Hosting adapter. [H5's current adoption boundary](harness-worker-adapter-h5.md#current-bounded-adoption-explicit-operator-query)
-identifies the one accepted private Session program. It does not instantiate the
-H5c selector/router or enable an ordinary startup route. H6.5b's separately
-recorded C5.5c Harness friend consumer remains a distinct platform-specific scope.
-Neither acceptance substitutes mutable paths for Current sealed descriptors,
-grants Sandbox/Approval authority to Hosting, or proves general rollout/rollback.
-
-### Proposed target
-
-A trusted consumer supplies an immutable, admitted preparation specification
-and retains the meaning of every policy or containment requirement. Its
-preparation adapter still materializes the exact containment wrapper/plan.
-Through a narrow Hosting capture capability injected into that trusted
-adapter, the selected Contract and Platform components acquire the native
-executable/cwd/binding resources without exposing their values. The adapter
-attaches each acquired resource to the receiving reservation before capture
-returns, then returns the rewritten exact request plus an opaque one-use
-preparation lease.
-Process or Child Session Host performs final verification and atomically
-consumes that lease at spawn.
-
-### Explicit delta
-
-The delta is a Hosting-consumable native preparation mechanism, not a Product
-activation route. No Current owner changes, no public author SDK widens, and no
-PLC9C5 absence guard is removed by H6 design or dark implementation alone.
 
 ## First-Principles Decisions
 
@@ -335,126 +267,6 @@ backend proves a stricter order is required:
 Caller cancellation is re-raised only after owned cleanup settles. An uncertain
 spawn or cleanup result fences the host/attempt; it never authorizes a retry on
 the Current owner within the same attempt.
-
-## Native Proof Obligations
-
-### POSIX/Linux
-
-Native evidence must prove executable identity is not substituted between
-admission and exec, cwd identity remains bound, only the intended descriptors
-are inherited, the required containment wrapper/profile is the one executed,
-and the complete process tree is reclaimed. `/proc/self/fd`, `fexecve`, memfd,
-bubblewrap, and descriptor-relative cwd are implementation candidates, not
-accepted contract promises. Tests must include rename/replace, symlink, fd
-reuse, endpoint/preparation descriptor collision, cancellation, exec failure,
-early exit, and cleanup-fault cases. If the payload is a script or dynamically
-loaded program, the accepted profile must additionally bind or explicitly
-admit its interpreter/loader chain; sealing payload bytes alone is not enough.
-Loader-affecting environment, dependency search roots, and admitted dynamic
-dependency or platform-image identities are part of the adversarial oracle;
-library replacement and search-order substitution must fail closed.
-Absence of startup `PT_INTERP`/`PT_DYNAMIC` closes only the kernel startup
-loader chain; runtime executable mapping, `dlopen`, subsequent exec, and
-process-group escape remain part of caller-owned profile evidence bound to the
-exact captured launcher/payload identities.
-
-### Windows
-
-Native evidence must prove immutable executable/cwd identity or document an
-equally strong accepted mechanism, strict `PROC_THREAD_ATTRIBUTE_HANDLE_LIST`
-inheritance, required AppContainer/restricted-token properties where selected,
-atomic Job Object ownership, executable image/interpreter and DLL-search
-policy plus dependency/platform-image identities for the selected profile, and
-deterministic handle cleanup. Handle
-alias/collision and AppContainer-token creation must be exercised with the
-same endpoint-plus-preparation spawn. A POSIX test, fake Win32 adapter, or Job
-Object result alone cannot promote this gate.
-
-### Other environments
-
-macOS, WSL, containers, and every unlisted host/backend pair remain separate
-profiles. They fail closed until their exact preparation, containment, handle,
-and tree-lifetime properties have native evidence.
-
-## Delivery Slices
-
-| Slice | Delivery | Exit gate |
-| --- | --- | --- |
-| H6.0 | this responsibility/contract baseline, Current inventory, and absence guards | architecture review accepts ownership; no runtime activation |
-| H6.1 | non-committing POSIX/Windows feasibility probes followed by a private fake-backed two-sided opaque preparation transaction | both probes support one core state machine; caller/Hosting ownership and the complete concurrency/fault matrix pass; no public activation |
-| H6.2 | implemented private Linux static-closure preparation profiles | required-containment and executable/cwd/descriptor adversarial oracle passes |
-| H6.3 | implemented private Windows AMD64 restricted-token PE preparation | restricted token, handle-list, Job, identity, and cleanup oracle passes |
-| H6.4 | implemented dark Harness managed-preparation bridge and H5 semantic parity matrix | public and managed preparation paths retain the same Worker fences; default remains Current and native Worker compatibility is not claimed |
-| H6.5a | accepted Windows LPAC threat/mechanics design and absence guards | five-view review accepts Hosting/Product ownership and no runtime symbol exists |
-| H6.5b | private Windows AMD64 zero-capability LPAC provisioning and native preparation | required native SID/capability/grant/scratch/Job/handle/cleanup report passes with no skip; no Product consumer |
-
-H6.1 is implemented as a private, default-dark core. Its non-committing POSIX
-and Windows mapping probes and fake-backed lifecycle evidence are retained in
-[H6.1 Managed Launch Preparation Feasibility Record](validation/managed-launch-preparation-h6-feasibility.md).
-No H6.2/H6.3 native adapter or H6.4 Harness adapter was implied by that result.
-
-H6.2 is implemented for two exact Linux x86_64 profiles. The release profile pins a
-caller-admitted static containment launcher and static payload, rejects every
-dynamic loader/interpreter chain, binds an empty loader environment and exact
-profile digest, and retains a non-skippable Ubuntu adversarial oracle. See the
-[H6.2 POSIX native record](validation/managed-launch-preparation-h6-posix-native.md).
-This evidence does not make dynamic bubblewrap or an arbitrary Worker
-entrypoint conformant, and it adds no public composition route.
-
-H6.3 is implemented for one exact Windows AMD64 profile. It locks the admitted
-PE and cwd identities, creates the fixed restricted-token recipe and
-kill-on-close Job, retains the complete resolved local ancestor chain,
-restricts PE direct-import names to a fixed platform-name set, and retains a
-non-skippable Windows adversarial oracle. This direct-import mechanics profile
-does not claim a complete Windows loader closure. See the
-[H6.3 Windows native record](validation/managed-launch-preparation-h6-windows-native.md).
-This profile is deliberately narrower than Python or the Current Worker and
-adds no public composition route.
-
-H6.4 is implemented as a private friend adapter in the Harness Worker scope.
-It preserves an injected nominal managed-preparation port, delegates the
-reservation capture without interpreting its opaque binding, and decorates
-only the caller semantic lease with the existing Worker final fence. Ordinary
-public preparation remains on the H5 path. Its fake-backed parity matrix,
-ownership proof, and explicit native-compatibility limits are retained in the
-[H6.4 Harness parity record](validation/managed-launch-preparation-h6-harness-parity.md).
-It adds no native profile supplier, Product composition, owner fallback, or
-activation route.
-
-The H6.1 probes perform no production spawn and reserve no public API. H6.2,
-H6.3, and the fake-backed part of H6.4 may be developed in parallel only after
-H6.1 freezes the common ownership protocol. Each native parity claim still
-depends on its matching H6.2/H6.3 evidence. H6.4 may not erase the Current
-implementation or enable a Product route.
-
-The H6.1 matrix includes concurrent double-capture/double-consume,
-verify-versus-close, claim-versus-close, capture followed by callback failure or
-cancellation, endpoint/preparation slot collision, retarget/cross-host replay,
-quota exhaustion, forbidden recursive capacity acquisition, final-fence
-cancellation, ambiguous spawn, cleanup failure, and host-close races. Exact
-state, attachment count, native close count, retained cleanup debt, and absence
-of publication are asserted for every case.
-
-## Conformance Inventory
-
-| ID | Planned evidence |
-| --- | --- |
-| `H6-BOUND` | preparation is bound to one complete request, specification, backend, and attempt |
-| `H6-OPAQUE` | public surfaces expose no raw descriptor, handle, spawner, process, or mutable-path escape |
-| `H6-ONE-SHOT` | success, failure, cancellation, replay, and cross-host transfer consume or close exactly once |
-| `H6-STATE` | capture, verify, claim, attach, close, and host-close races linearize through one owner operation |
-| `H6-CAPACITY` | capture authority exists only inside one reserved transaction and obeys fixed resource limits |
-| `H6-ATTACH` | each acquired resource attaches to the reservation before post-acquisition cancellation can land |
-| `H6-FINAL-FENCE` | final identity/native-property verification is adjacent to the only spawn effect |
-| `H6-INHERITANCE` | endpoint and preparation resources form one exact collision-free allowlist |
-| `H6-EXEC-CLOSURE` | the selected profile proves its launcher, payload, interpreter/loader execution chain |
-| `H6-LOAD-CLOSURE` | loader environment, search policy, and dependency content/platform-image identity cannot be substituted |
-| `H6-CLEANUP` | every acquisition and publication fault settles all reachable owners |
-| `H6-POSIX-NATIVE` | retained Linux adversarial preparation/containment report passes without fallback |
-| `H6-WINDOWS-NATIVE` | retained Windows adversarial preparation/containment report passes without fallback |
-| `H6-HARNESS-PARITY` | the private bridge preserves managed capture and the existing Worker semantic fence without claiming native Worker compatibility |
-| `H6-NO-AUTHORITY` | Hosting imports, vocabulary, and observations contain no Harness/Product security meaning |
-| `H6-DARK` | unaccepted non-Worker consumers remain forbidden; the separately adopted A63 operator does not change the generic Current default |
 
 ## Activation Fence
 

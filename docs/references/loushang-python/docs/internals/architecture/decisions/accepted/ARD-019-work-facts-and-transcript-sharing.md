@@ -1,14 +1,6 @@
 # ARD-019：Work 事实留存与 Transcript 共享边界
 
-## Status
-
-- Authority: normative — accepted cross-scope design
-- Design status: accepted
-- Implementation status: partial
-- Revision: R3.1, 2026-10-28
-- Owner: Loushang architecture；参与责任：HarnessWork、Harness Transcript/Session、Product composition、Goal 领域消费。
-- Current baseline: `5eadeb91ccee4e69618d99cf531f94739c76a453`
-- Acceptance: accepted，2026-10-29；用户接受已评审 R3.1 架构语义及所列实施前条件。具体范围见文末接受记录。
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/decisions/accepted/ARD-019-work-facts-and-transcript-sharing.md)
 
 ## 背景与驱动
 
@@ -25,17 +17,6 @@ Transcript 已拥有消息、模型输入和用量。二者存在内容重复，
 [HarnessWork owner](../../harnesswork/README.md)、
 [Goal 的两个组件](../../harnesswork/goal/README.md)与
 [ARD-008 升级兼容](../accepted/ARD-008-workspace-upgrade-compatibility.md)。
-
-## 备选方案
-
-| 方案 | 收益 | 代价与限制 |
-| --- | --- | --- |
-| A：保持现状，仅继续选择内存/文件后端 | 无新格式与消费者迁移；旧回放不变 | 无法表达只保留必要事实，消息/快照重复继续存在 |
-| B：Work 独立复制全部消息和证据正文，增加 audit/save/replay 布尔开关 | 单份 Work 日志表面上容易搬运 | 多份正文权威、留存不一致；三个布尔值不能表达来源不足和耐久性，审批过程也不应随 audit 开关停止 |
-| C：HarnessWork 内置默认处理＋Product 配置策略，原文引用 | 通用机制一次实现；普通 Work 无需自写合同，领域只补业务依据 | 需要明确默认行为、允许覆盖范围与兼容激活；引用仍有来源寿命和读取成本 |
-| D：建立机器级统一日志服务与事务协调 | 可集中查询与并发协调 | 引入部署、可用性和迁移成本；当前共享单机历史不足以证明必要性 |
-
-选择 C，A 作为兼容默认继续存在。B/D 为比较后未选方案，不提前删除旧复制数据。
 
 ## 决定及影响
 
@@ -57,19 +38,3 @@ R3 替换 R2 将默认合同交给 Product 的候选分工，落实用户明确�
 不调整 HarnessWork/Goal 的归属、Goal 两组件、单 Work 引擎、Method 定义或既有权限 owner。
 新来源合同跨越 HarnessWork/Harness/Product，因此在本共同父级记录决定；各 scope
 仍维护自己的格式、执行与读取职责。接受后同步 scope 入口与 gap ledger，不把设计接受写成 Current 已交付。
-
-## 验证、再考虑条件与评审
-
-静态源码核查与 EV-01…16 见 HW-KD-003；固定 R3 独立三视角及 R3.1 关闭复核已完成，两项运行语义阻断关闭，数据风险保留实施前条件，详见[评审记录](../../harnesswork/key-designs/fact-retention-replay-review.md)。用户现已接受设计，不是实施验收；本轮未验证并发或性能收益。
-第一切片已冻结 v1 完整事实合同、策略 API 与旧 reader 矩阵并完成局部实施，见[交付记录](../../../plans/2026-10-29-work-recording-defaults.md)。Product 持久来源绑定、消费者迁移和来源读取入口仍须先冻结再实施。
-
-若出现不依赖原 Session 也必须独立携带全部审计内容的真实需求，应重新比较离线导出/保留快照与方案 B；
-若出现跨用户/跨机器共享或多个会话写入者需求，应重新界定部署与信任合同，而不是放宽原 writer lease。
-
-## 接受记录
-
-- 接受者：用户；日期：2026-10-29。上一轮已交付 R3.1 与独立评审结论，并明确保留实施前条件；用户随后回复“可以，需要更新文档吗？”。本次据此登记设计接受，未重新推定运行或发布授权。
-- 技术依据：三名独立 xhigh reviewer 对固定 R3 的评审及 R3.1 关闭复核，哈希与逐项处置见评审记录；RT-01/02 在语义层关闭。
-- 接受范围：本决定第 1–8 条与 HW-KD-003 R3.1 的架构语义，包括共享默认处理、Product 策略配置、事实归属/留存、三种读取用途、确认失败及交接取消语义、同机单 writer 共享、兼容激活与验证义务。范围仍为本地 Linux SDK、同一 OS 用户与授权存储。
-- 保留条件：API/schema、旧 reader/混合历史能力矩阵、持久来源绑定和留存承诺、消费者迁移与读取入口映射须在实施前细化并按原要求验证。该接受不表示这些细节已冻结，不扩大为跨用户/远程共享、自动恢复或性能收益承诺。
-- 当前交付：接受登记后，用户授权继续实施；显式 opt-in 的默认记录合同及确认查询已在独立分支实现并完成相关离线验证，尚未合入 main。Implementation status 为 partial，来源交接和共享 Transcript 未实施，不提前切换 Product 默认路径。

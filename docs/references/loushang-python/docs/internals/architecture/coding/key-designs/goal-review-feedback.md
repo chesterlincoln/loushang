@@ -1,44 +1,6 @@
 # CODING-KD-001：真实仓库 Goal 的评审反馈与重规划
 
-> 历史切点说明：下文保留本专项原设计/实施时点。其后实现已进入 main；当前交付与验证范围见[能力盘点](../../goal-method-work/capability-status.md)。“待验证/未发布”不能单独作为今天的未完成清单。
-
-## 状态与范围
-
-- Revision: R1，2026-10-28。
-- Authority: normative for this local SDK slice；Design status: accepted；Implementation status: implemented for bounded local SDK slice。
-- Owner: Coding Product；与 `harnesswork.goal` 协同，不改变共享 Goal/Work 合同。
-- 源码基线：`5eadeb91ccee4e69618d99cf531f94739c76a453`。
-- 方法：本地干净 archmethod master `0f9bd3ff51afabeaaf76cc38dff1ceb279b7d37e`。
-- 工作分支：`feat/goal-review-replanning`；具体验收见[执行计划](../../../plans/2026-10-28-goal-review-replanning.md)，技术复核见[评审记录](goal-review-feedback-review.md)。
-
-承接[模型逐批规划交付](../../goal-method-work/model-planning-implementation.md)与
-[Goal 协作职责](../../goal-method-work/README.md)。用户已授权准备并实施本任务，但仍
-保留对重要架构工作件的评审：用户于 2026-10-28 在审阅本 R1 后明确“确认，继续”，接受本 R1 的环境、交互和数据合同，实施已启动。
-本轮真实 #125 任务已完成实质重规划、实际修复、独立验收与冷读验证；详细证据与限制见执行计划，不能外推为通用任务可靠性。
-
-本次只支持本地 SDK、一个仓库/分支、一个活动 Goal、显式逐批推进，以及可信宿主
-提交的评审。首个任务为真实 [issue #125](https://github.com/zhnt/loushang/issues/125)。
-不增加公共 repository-profile API，不扩展 AppHost/AppService 接入，不升级共享日志耐久性。
-
-## 问题、Current 与候选选择
-
-上次真实任务中，自动检查通过后，宿主评审发现原要求中的文件消失竞态仍然错误。
-旧私有适配器只把意见保存在内存 `review_ref`：它能阻止完成，却不能把拒绝理由
-交给下一次模型规划；未被完成证明引用的拒绝意见也不能冷读恢复。
-该适配器位于旧任务工作树，未合入本基线，不能算作已交付公共能力。
-
-| Current 事实 | 源码依据 / 约束 | 本次候选增量 |
-| --- | --- | --- |
-| Goal Controller 受理不可变 WorkCandidate，记录 batch intent/association，等待 Work 后再验收 | `harnesswork/goal/controller.py` 的 `advance`；`contracts.py` 的候选快照 | 评审作为一个原 Work 批次进入原 Goal 关联 |
-| Work 允许 executor 发布领域事实，但拒绝终态后发布 | `harnesswork/runtime.py` 的 `_publish_domain_fact` | 新建普通评审 Work，不能给已完成验证 Work 补写事件 |
-| Coding 已有嵌套证据事实、Blob 引用校验和按原 Work 投影 | `coding/adapters/_work_evidence.py`、`_goal_planning_work.py:publish_report` | 私有 role `repository_review` 与私有 v1 内容；不增加共享事件 kind |
-| 现有规划只在最新批次是有效 planning 时执行该提案 | `coding/adapters/_goal_planning.py:prepare` | 评审批次使旧计划不能直接续用；拒绝进入下一次 planning 的 evidence |
-| Goal 的 advance 命令去重只认识原请求数据，不认识私有评审内容 | `harnesswork/goal/controller.py:_cached` | 私有入口先核对评审内容指纹与命令种类，不能把缓存回执当作新意见已保存 |
-| Work JSONL 使用 PROCESS_LOCAL_JOURNAL | `harnesswork/event_log.py` | 保持单 writer 使用约定；不宣称进程间锁、断电耐久或自动恢复执行 |
-
-选择比较：仅扩充 `review_ref` 无法恢复；新建评审日志会增加另一份关联与恢复权威；
-向原验证 Work 追写违背终态边界；选择复用普通 Work + Session Blob，并由 Coding
-解释领域结论。代价是每次评审占一个 Work 配额，且完成依赖原有日志和 Blob 都可读。
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/coding/key-designs/goal-review-feedback.md)
 
 ## 系统环境与责任
 
@@ -170,23 +132,3 @@ backend 不提供跨进程排他；多 writer 不受本切片支持。
 不迁移、覆盖或继续旧试验。旧 review_ref 没有原证据链，不能自动升级为可信评审。
 新包使用独立 policy/profile 标识及私有内容版本；现有 calculator profile 与共享
 Goal/Work/Blob 格式不变。若实现发现必须改变共享合同，回到本设计协同复核。
-
-## 验证与接受
-
-| ID | 需要证明的行为 | 方式与当前状态 |
-| --- | --- | --- |
-| RF-01 | 原 Goal 关联的评审 Work + Blob 可冷读；无内存意见仍得到同一结论 | 待实现离线验证 |
-| RF-02 | rejected 阻止完成，但允许下一次规划，规划输入包含原 findings | 待实现离线验证 |
-| RF-03 | approved 与当前代码、当前完整验证及要求匹配才可完成；重验同一被拒绝代码不能洗掉拒绝 | 待实现离线反例 |
-| RF-04 | 重试不重复；冲突、并发、缓存命令碰撞明确拒绝 | 待实现离线反例 |
-| RF-05 | 丢 Blob、未知追加、取消及过期证据均不能误报完成 | 待实现故障验证，沿用现有取消/未知事实 |
-| RF-06 | 原 calculator profile 与原 Goal/Work 行为保持兼容 | 待迁移私有适配后跑受影响原测试 |
-| RC-01…06 | 真正解决 #125，保持范围、分类与原测试 | 21 场景固定合同基线 9 失败 / 12 通过，已有回归另记于执行计划 |
-| GP-03 | 新事实导致实质改计划、变更动作被受理执行，最终任务通过独立验收 | 尚未证明；真实 Kimi 试验待设计接受、实现与离线验证通过 |
-
-GP-03 按旧计划的未执行剩余部分与新计划作语义比较，必须有证据驱动的动作、范围
-或依赖变化并实际执行。仅新 proposal ID、解释改写、消耗原计划尾部不算。
-任务一次成功仍是有效交付，但不是动态重规划证明；不得故意退化源码或制造评审拒绝。
-
-实施者负责 RF 验证与包冻结，可信宿主负责评审真实性和 GP-03 证据对照，用户评审
-本 R1 的结构与交互。R1 接受时只有静态源码核查和业务基线；实现和试验结果另记执行计划，不把设计接受当作反馈闭环或真实模型验证已完成。

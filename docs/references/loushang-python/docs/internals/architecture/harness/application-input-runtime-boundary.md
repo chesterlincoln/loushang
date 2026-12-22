@@ -1,5 +1,7 @@
 # Application Input Runtime Boundary
 
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/application-input-runtime-boundary.md)
+
 ## Decision
 
 `loushang.harness.session.ApplicationInputRuntime` owns common delivery
@@ -68,16 +70,11 @@ before calling the profile. In particular, the profile does not receive raw
 extension dictionaries and does not parse `customType`, `deliverAs`, or
 `triggerTurn`; those are Product wire-contract concerns.
 
-## Dependency And Verification
+## Dependency Boundary
 
 The runtime imports only Harness transcript values and injected ports. It does
 not import Coding, Store backends, extensions, Agent execution, AI providers,
 authentication, Work, Method, or presentation code.
-
-Verification covers direct commit/projection idempotence, projection retry
-without a second append, all delayed mode routing, the real Coding
-`AgentSession` composition, and an import-boundary guard on the Product
-adapter.
 
 ## Non-goals
 

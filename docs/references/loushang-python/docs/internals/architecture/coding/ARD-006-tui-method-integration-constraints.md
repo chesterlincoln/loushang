@@ -1,8 +1,6 @@
 # ARD-006: TUI + Method Integration Constraints and Preconditions
 
-## Status
-
-Accepted
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/coding/ARD-006-tui-method-integration-constraints.md)
 
 ## Context
 
@@ -211,29 +209,3 @@ def _method_runtime_error(args: CliArgs, *, effective_tui: bool) -> str | None:
 - 短期内用户无法在 TUI 中使用 method
 - 需要额外工作量完成 Phase 2 硬化（assistant-level failure projection、replay/schema 稳定性）
 - 竞品可能有"TUI 方法引导"的演示功能，产生市场感知差距
-
-## Impacted Documents
-
-- `docs/internals/architecture/coding/ARD-001-coding-product-boundaries.md`（method 定位）
-- `docs/internals/architecture/coding/ARD-005-rpc-mode-transitional-channel-positioning.md`（RPC 与 method 互斥）
-- `docs/internals/architecture/drafts/loushang-work-method-channel-harness-architecture.md`（WorkEvent 语义）
-- `docs/internals/architecture/tui/native-terminal-core/README.md`（TUI 事件消费边界）
-
-## Impacted Code
-
-- `src/loushang/coding/cli/__main__.py`（互斥检查保留）
-- `src/loushang/coding/presentation/tui/screen.py`（未来需与 method status projection 明确边界）
-- `src/loushang/coding/interaction/controller.py`（未来需支持 step-level 干预）
-- `src/loushang/coding/ui/screen_app.py`（未来需支持 method step 状态显示）
-- `src/loushang/coding/domain/app.py`（未来需暴露 method step 运行时状态）
-- `src/loushang/work/types.py`（需保持 WorkStep/WorkPlan lifecycle 与 deviation metadata schema 稳定）
-
-## Follow-up
-
-- [ ] Phase 1 验收：定义 TUI 稳定性测试套件（30+ 分钟运行、resize、abort、steer）
-- [ ] Phase 2 设计：补齐 `AgentEvent -> WorkEvent` failure projection 规则文档
-- [ ] Phase 2 设计：固化 `WorkStepStarted`、`WorkStepCompleted`、`WorkStepFailed` 与 `WorkStepDeviation` metadata schema
-- [ ] Phase 2 验收：headless method run 的 work event log 可完整重建
-- [ ] Phase 3 设计：TUI method step 进度 UI 草案（footer vs overlay vs transcript divider）
-- [ ] Phase 3 设计：step-level cancel/abort、steer、retry 的 TUI 交互方案；明确不提供隐式 rollback
-- [ ] 在 `loushang.work` 或 `loushang.method` 的 TODO 中记录：method step 的 approval gate 需与 TUI approval presenter 对接

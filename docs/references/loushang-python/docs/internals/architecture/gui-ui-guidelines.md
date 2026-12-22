@@ -1,6 +1,6 @@
 # Loushang GUI 界面规范
 
-本规范适用于桌面 GUI 和 Web 版共用的界面。修改前先找到对应章节和现有组件，在同类控件、状态和布局中复用已有做法。明确调整共用样式时，同步更新本规范，便于下次开发和评审对照。
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/gui-ui-guidelines.md)
 
 ## 视觉基线
 
@@ -15,11 +15,11 @@
 | 字体 | 共用系统字体和中文回退。常规 UI 用 14 px，侧栏会话和紧凑控件用 13 px，辅助文字用 12 px。等宽字体适用于代码、路径和技术标识 |
 | 图标 | 复用 `UiIcon` 的细线图标。同一层级的加号、图钉、关闭等次要动作保持相近的尺寸和视觉重量。图标按钮提供可访问名称 |
 
-外观支持跟随系统、浅色和深色。控件、对话框、下拉菜单和自绘提示都跟随应用外观。全局颜色、字体和语义状态 token 统一维护在 [appearance.css](../../../gui/src/appearance.css)，控件样式和布局优先沿用 [App.css](../../../gui/src/App.css) 的同类规则。
+外观支持跟随系统、浅色和深色。控件、对话框、下拉菜单和自绘提示都跟随应用外观。全局颜色、字体和语义状态 token 统一维护在 [appearance.css](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/gui/src/appearance.css)，控件样式和布局优先沿用 [App.css](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/gui/src/App.css) 的同类规则。
 
 ## 框架与布局
 
-- 桌面端保留顶部的前进、后退、菜单和窗口控制，并支持窗口缩放。拖动标题栏空白处可移动窗口，双击可最大化或还原。空白区域无需悬停说明。Web 端省去桌面标题栏，使用浏览器自身的窗口和导航能力。窗口功能参考 [DesktopFrame](../../../gui/src/DesktopFrame.tsx)。
+- 桌面端保留顶部的前进、后退、菜单和窗口控制，并支持窗口缩放。拖动标题栏空白处可移动窗口，双击可最大化或还原。空白区域无需悬停说明。Web 端省去桌面标题栏，使用浏览器自身的窗口和导航能力。窗口功能参考 [DesktopFrame](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/gui/src/DesktopFrame.tsx)。
 - 从桌面应用图标或托盘打开 GUI 时，显示最近使用的现有窗口。通过「文件 → 新建窗口」创建额外的桌面窗口。
 - 侧栏的展开和折叠按钮放在侧栏顶部。折叠到约 48 px 时，窄栏仍保留顶部的展开按钮和底部的账户头像。
 - 对话区标题用会话图标。文件夹图标用于项目或真实目录。顶部显示会话标题及必要的连接状态，Host 地址、工作空间路径和实例标识放到设置或工作面板。
@@ -36,7 +36,7 @@
 
 会话附件位于右侧工作面板的横向页签中，只有当前会话已发送附件时才显示。每行一项，使用统一尺寸的缩略图、现有主题样式和对应的预览或共享操作。
 
-实现参照 [ProjectNavigation](../../../gui/src/ProjectNavigation.tsx)。
+实现参照 [ProjectNavigation](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/gui/src/ProjectNavigation.tsx)。
 
 ## 对话与输入
 
@@ -48,7 +48,7 @@
 - 模型菜单先选模型，再展示该模型可选的推理档位。模型名后用小标签区分档位。没有明确档位时用「默认」表达，明确支持的「关闭」是单独档位。缺少可选档位时省去档位区域。当前模型未知时按界面实际状态提示选择或信息不可用。
 - 模型菜单和设置下拉用主题表面、圆角、上下留白和清晰的当前项反馈。选项超出可用高度时才滚动，滚动留在列表内部。
 
-实现参照 [MessageComposer](../../../gui/src/MessageComposer.tsx)、[ModelPicker](../../../gui/src/ModelPicker.tsx) 和 [SettingsSelect](../../../gui/src/SettingsSelect.tsx)。
+实现参照 [MessageComposer](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/gui/src/MessageComposer.tsx)、[ModelPicker](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/gui/src/ModelPicker.tsx) 和 [SettingsSelect](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/gui/src/SettingsSelect.tsx)。
 
 ## Markdown 阅读主题
 
@@ -58,7 +58,7 @@
 - 行内代码用浅层底色，多行代码沿用语言标签、语法高亮和复制按钮。保留原始缩进，长代码横向滚动。表格用适度的表头区分和细分隔线，宽表格独立横向滚动。
 - 共用排版限定在 `.markdown-body`，主题变量限定在所属阅读主题范围。主题的配色与字号放在该主题文件。标题、段落、代码和表格的样式从渲染器输出的语义结构应用。
 
-实现参照 [Markdown 排版](../../../gui/src/markdown/markdown.css)、[Loushang Minimal](../../../gui/src/markdown/themes/loushang-minimal.css) 和 [主题配置](../../../gui/src/markdown/preferences.ts)。
+实现参照 [Markdown 排版](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/gui/src/markdown/markdown.css)、[Loushang Minimal](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/gui/src/markdown/themes/loushang-minimal.css) 和 [主题配置](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/gui/src/markdown/preferences.ts)。
 
 ## 悬停、焦点与浮层
 
@@ -74,7 +74,7 @@
 | 悬停提示 | 用 `data-tooltip` 接入全局提示层，颜色跟随应用外观。提示留在窗口内，支持鼠标悬停和键盘焦点。控件的可访问名称用原有标签提供 |
 | 禁用和危险动作 | 未实现或当前不可用的入口置灰并阻止操作。停止 Host、删除等实际危险操作用红色和对应的确认流程 |
 
-实现参照 [ContextMenu](../../../gui/src/ContextMenu.tsx)、[TooltipLayer](../../../gui/src/TooltipLayer.tsx)、[WorkspaceEditor](../../../gui/src/WorkspaceEditor.tsx) 和 [SettingsDialog](../../../gui/src/SettingsDialog.tsx)。
+实现参照 [ContextMenu](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/gui/src/ContextMenu.tsx)、[TooltipLayer](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/gui/src/TooltipLayer.tsx)、[WorkspaceEditor](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/gui/src/WorkspaceEditor.tsx) 和 [SettingsDialog](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/gui/src/SettingsDialog.tsx)。
 
 ## 连接、设置与账户
 
@@ -84,12 +84,4 @@
 
 设置采用左侧分类、右侧内容布局。常规包含界面语言、应用外观和 Markdown 主题。Host 页集中显示连接管理和 Host 信息，字段、状态和操作区分清楚。桌面的 Web 页配置本机监听地址、端口和自动启动，应用前说明浏览器连接中断，应用后显示结果。各页共用窗口高度，超出部分在内容区滚动。账户从侧栏底部打开，菜单显示账户摘要和设置入口；账户类型与可复制 ID 放在账户详情。
 
-UI 文案用语义化翻译键，简体中文和英文一起维护。统一使用「会话」「工作区」「目标」「任务」「环境」「审阅」。用户名、对话内容、模型 ID、路径和原始诊断保持其原值。资源位于 [本地化目录](../../../gui/src/i18n/locales/)。
-
-## 开发自查
-
-1. 对照同一场景的现有控件、样式变量和本规范，确认新增视觉状态有明确含义。
-2. 按改动检查浅色和深色，涉及浮层或主题时至少验证一次应用外观与系统外观相反的情况。
-3. 涉及弹窗、菜单或侧栏时，分别走一遍鼠标和键盘路径。重点看右键打开、悬停关闭、鼠标关闭后焦点回到项目行，以及 Tab 焦点。
-4. 涉及布局时检查普通与窄窗口、长中文和英文标题、侧栏折叠以及工作面板打开。遇到系统焦点或滚动条问题时，在受影响的原生平台补一次验证。
-5. 根据改动范围跑最相关的检查。[浏览器布局回放](../../../gui/README.md#browser-layout-playback)已有工作区弹窗、右键菜单、字体和 Markdown 主题场景，可按用例筛选。
+UI 文案用语义化翻译键，简体中文和英文一起维护。统一使用「会话」「工作区」「目标」「任务」「环境」「审阅」。用户名、对话内容、模型 ID、路径和原始诊断保持其原值。资源位于 [本地化目录](https://github.com/zhnt/loushang/tree/a52b07cee19785948dbadad3b21147cef5239f7b/gui/src/i18n/locales)。

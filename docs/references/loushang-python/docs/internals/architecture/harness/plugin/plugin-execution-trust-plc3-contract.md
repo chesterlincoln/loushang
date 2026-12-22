@@ -1,18 +1,6 @@
 # Plugin Execution Trust PLC3 Contract
 
-Status: PLC3-3 verified Definition evaluation and mixed-source join implemented.
-Subsequent PLC5.1 work uses this trust path for the production `coding.lsp`
-Plugin route; public SDK, isolated Worker, and MCP expansion remain closed. This
-contract still owns only the execution-decision/evaluation slice, not Product
-ingress or live owner binding.
-
-This document is the normative incremental companion to
-[Unified Plugin Architecture](architecture.md),
-[Unified Plugin Authoring Primitives Delivery Plan](plugin-authoring-primitives-delivery-plan.md),
-and
-[Unified Plugin Lifecycle And Coding Pluginization Delivery Plan](plugin-lifecycle-coding-pluginization-plan.md).
-It freezes the executable-trust persistence and pre-start linearization slices
-without claiming that any installed or approved Plugin may execute.
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/plugin/plugin-execution-trust-plc3-contract.md)
 
 ## Ownership And Non-Effect Boundary
 
@@ -344,25 +332,3 @@ the consuming command still reports the exact terminal reason.
 | realm polluted / busy / wrong boot | `plugin_import_realm_polluted` / `plugin_import_realm_busy` / `plugin_import_realm_host_mismatch` |
 | locked dependency conflict / unavailable | `plugin_import_dependency_conflict` / `plugin_import_dependency_unavailable` |
 | Definition failure after start | `plugin_definition_evaluation_failed` |
-
-## Regression Gate And Next Slice
-
-PLC3-2 is complete only when tests additionally prove permit-before-close and
-close-before-permit races, close waiting for the claimed worker, one permit per
-executable claim, strict state transitions, exact receipt shape and realm
-binding, one-event multi-use recovery, idempotent repeated recovery and
-polluted-realm projection without cleanup.
-
-PLC3-3 regression tests now prove verified-byte evaluation despite source-tree
-mutation, source-bound Builder output, exact current realm receipt evidence,
-undeclared local import rejection, conflicting closure fencing, permanent
-failure quarantine, fresh-decision retry rejection on a polluted realm,
-mixed document/executable join-before-single-finalization and zero finalization
-after a later executable failure.
-
-PLC4/PAP4 subsequently added exact Capability owner admission. It consumes the
-immutable candidates produced here without letting Definition evaluation
-publish a registry, Resource, Mount, live Provider or Graph generation. Public
-exports, a general Plugin SDK, Product ingress beyond the named private
-`coding.lsp.default` adopter, and MCP expansion remain forbidden until their
-later explicit delivery gates.

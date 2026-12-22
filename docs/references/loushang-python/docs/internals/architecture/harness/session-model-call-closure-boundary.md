@@ -1,48 +1,6 @@
 # Session And Model-Call Closure Boundary
 
-## Status
-
-Status: implemented PR8 boundary with the CLA2 Session-owned Graph authority
-refinement. The acceptance matrix is enforced by the Session Model Input,
-Agent-loop, transcript lineage, lifecycle, and architecture tests referenced
-below.
-
-CLA7b preserves this commit contract while changing only the live ownership
-route: the model-input Provider receives a narrow `ModelInputTranscriptPort`
-whose implementation switches to `SessionTranscriptCapabilityConsumer` after
-the single Graph publication window. It does not receive the Store, transcript
-Runtime Profile binding, or Graph manager. The Model Input Provider declares a
-direct `harness.model_input -> harness.session` requirement for the transcript
-trio; the dependency signature is therefore part of its Mount identity rather
-than hidden in a host closure.
-
-CLA7c-resources makes that identity chain transitive:
-`harness.model_input -> harness.session -> harness.resources`. Resource
-Provider selection therefore participates in Session and Model Input binding
-signatures, while ResourceBundle content remains source-publication call data
-and does not trigger a Mount change.
-
-CLA7c-workspace adds the optional sibling edge
-`harness.session -> harness.workspace`. Coding's admitted Workspace Provider is
-therefore in the same Model Input dependency closure instead of remaining a
-peer root. Generic Products omit that optional node entirely. The model-input
-Provider still depends only on Session; it neither captures Workspace services
-nor declares a second direct dependency.
-
-The implementation uses the Session-scoped `harness.model_input` Definition,
-Provider, and Consumer; Agent's per-sampling `prepare_model_call` seam; and AI's
-existing prepared-request committer. Compaction and branch-summary v2 payloads
-carry ordered `modelInputSnapshotIds`, while v1 payloads remain readable and
-report `derivation_verifiable == False`. Durable custom streams must use
-`prepared_request_conformant`; tests and simulations may make a visible
-`synthetic_model_transport` opt-out.
-
-This boundary defines how one current Product Session, its committed Capability
-graph, its authoritative transcript, and every Harness-managed model call fit
-together. It refines PR8 of the
-[Capability Runtime Convergence Plan](capability-runtime-convergence-plan.md)
-without introducing another Agent loop, provider runtime, transcript store, or
-generic transaction framework.
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/session-model-call-closure-boundary.md)
 
 ## Authorities
 
@@ -71,8 +29,7 @@ and the read-only Projector. It cannot plan, bind, dispose, or obtain the graph
 runtime itself.
 
 A Session may also retain an on-demand LSP child through the Harness
-`DeferredCapabilitySlot`, as clarified in
-[ARD-010](../decisions/draft/ARD-010-deferred-capability-provider-slot.md#accepted-session-owned-retirement-contract-2026-10-28).
+`DeferredCapabilitySlot`.
 The Coding generation constructs its private graph and Binder, borrows Workspace
 without disposal ownership, and supplies no second model-input Consumer or
 parent-plan mutation. Session shutdown closes the child before parent cleanup;
@@ -174,55 +131,6 @@ it never writes a terminal state back into a prepared snapshot. A Product-level
 retry or a later Tool/queue continuation is a new logical sampling invocation
 with a new committer and invocation ID.
 
-## Model-Call Inventory
-
-Every Harness-managed path must resolve to one of the following rows. The
-table describes semantic invocations; several rows intentionally share the one
-Agent-loop sampling site.
-
-| ID | Path and evidence | Purpose | Required durable boundary |
-| --- | --- | --- | --- |
-| MC-01 | Main prompt through `src/loushang/agent/agent.py::_run_prompt_messages` and `src/loushang/agent/agent_loop.py::_collect_assistant_response` | `main` | The user/application prompt is committed before a fresh Model Input committer is created. |
-| MC-02 | Tool continuation through `src/loushang/agent/agent_loop.py::_run_loop` and `src/loushang/harness/session/agent_event_router.py::AgentEventRouter.handle` | `tool_continuation` | Every Tool result `message_end` append completes before the next sampling factory reads the transcript. |
-| MC-03 | Agent continuation, queued input, and Product retry through `src/loushang/agent/agent.py::_run_continuation` and `src/loushang/harness/transcript/retry_runtime.py::AgentTranscriptRetryRuntime.continue_retry` | `continuation` or `retry` | Committed queued input and retry state precede a new logical invocation; it is not an AI provider attempt of the previous invocation. |
-| MC-04 | Manual, automatic, overflow, and split-turn compaction through `src/loushang/harness/transcript/summarization.py::execute_transcript_compaction` | `compaction_history` or `compaction_turn_prefix` | Each actual summary request gets its own committed Model Input before transport; a split turn may create two invocations. |
-| MC-05 | Branch summary through `src/loushang/harness/transcript/summarization.py::execute_branch_summary` | `branch_summary` | The selected branch-delta facts and prompt are committed before transport and remain reachable after navigation. |
-| MC-06 | Side question through `src/loushang/harness/session/side_question.py::AgentSideQuestionProvider.ask` | `side_question` | The child remains Tool-disabled and output-transient, but its inherited context, boundary prompt, and question are committed as hidden Model Input facts in the parent transcript before transport. |
-| MC-07 | Injected `stream_fn` through `src/loushang/agent/agent_loop.py::_collect_assistant_response` | caller-declared | A durable Harness profile accepts only the standard AI entrypoint or a conformance-declared adapter that honors the injected prepared-request committer. Otherwise it fails before transport. Standalone Agent use may still inject an unconstrained stream without claiming durable closure. |
-
-The only direct AI stream/complete imports below the Product layer remain the
-standalone Agent defaults and the shared transcript summarizer. The architecture
-gate inventories those source modules so a new direct entrypoint cannot bypass
-this table silently.
-
-At the Coding Product boundary, MC-07 also includes
-`src/loushang/coding/adapters/_goal_planning_limits.py::PlanningCallAllowance._delegate`.
-The [accepted model-planning design, §7](../goal-method-work/model-planning-loop.md)
-and its [review record](../goal-method-work/model-planning-review.md) authorize this
-bounded delegate at the existing `stream_fn` injection seam. It consumes the
-current Work's logical-call allowance before forwarding the exact
-model/context/options and original response to/from `loushang.ai.stream`.
-The prepared-request committer, cancellation signal, provider attempt records,
-and Transcript usage remain owned by their original components. This is an
-MC-07 adapter, not an additional sampling purpose or an independent transport.
-
-Current-Session Goal attach also imports `loushang.ai.api.stream` in
-`src/loushang/coding/adapters/goal.py::_ordinary_goal_transport` solely to compare
-the original Session transport by identity. The delivered
-[Current-Session integration](../goal-method-work/current-session-implementation-review.md)
-retains that transport and accepts either the standard stream or a
-prepared-request-conformant delegate. This identity reference does not invoke
-the model or add a sampling entrypoint.
-
-The shared Work allowance also recognizes the standard stream by identity in
-`src/loushang/harness/session/call_allowance.py::conforming_default_stream`.
-Only that built-in transport receives the standard prepared-request wrapper.
-Other delegates retain their own conformance. The direct-import inventory
-records these exact references. Existing checks in
-`tests/coding/test_work_shell.py` cover transparent delegation, Work-level
-allowance exhaustion, sticky cancellation, and the original Work/Session
-pipeline. Registering this adapter does not authorize other Product call sites.
-
 ## Commit-Before-Sample Invariants
 
 For every durable Harness-managed invocation:
@@ -308,39 +216,6 @@ legacy Session.
   and presentation remain Product-owned; and
 - credentials, raw adapters, callbacks, and environment values never enter
   Model Input facts.
-
-## Acceptance Matrix
-
-PR8 is complete only when deterministic tests prove:
-
-- all MC-01 through MC-07 paths either commit and reconstruct their Model Input
-  or fail before transport;
-- Tool-result append failure prevents the next model sample;
-- provider retry attempts share invocation identity and each commit before its
-  corresponding transport;
-- Product retry, Tool continuation, and queued continuation use fresh logical
-  invocation identities and source revisions;
-- compaction-v2 lineage survives kill/restart, resume, fork, branch navigation,
-  source deletion, and Extension unload;
-- v1 compaction remains readable as derivation-unverifiable;
-- concurrent revision conflict and unreconciled durable failure produce zero
-  transport calls; and
-- Session replacement/shutdown cannot expose a candidate graph early or leave
-  an owned model-call task using disposed registrations.
-
-CLA2 ownership evidence remains
-`tests/harness/session/test_agent_product_contract.py::test_agent_product_sessions_keep_compaction_strategy_and_state_isolated`,
-failure cleanup evidence remains
-`tests/harness/session/test_agent_product_contract.py::test_failed_graph_preparation_is_disposed_without_leaving_agent_boundary`,
-explicit current-Profile evidence remains
-`tests/harness/session/test_agent_product_contract.py::test_product_model_input_reads_profile_after_turn_boundary_refresh`,
-and the non-owning adapter gate remains
-`tests/architecture/test_session_model_call_closure_contract.py::test_cla2_model_call_runtime_cannot_plan_bind_or_own_the_graph`.
-
-Existing one-turn evidence remains
-`tests/harness/transcript/test_model_input.py::test_main_agent_turn_rebuilds_after_restart_and_source_deletion`
-and AI barrier evidence remains
-`tests/ai/test_prepared_request.py::test_committer_failure_makes_zero_transport_calls`.
 
 ## Non-Goals
 

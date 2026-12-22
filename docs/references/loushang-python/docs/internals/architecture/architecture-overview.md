@@ -1,11 +1,6 @@
 # Loushang Architecture Overview (AOD)
 
-## Status
-
-- Authority: normative — whole-system overview with evidence-linked Current summary
-- Design status: accepted
-- Implementation status: partial
-- Owner: Loushang architecture
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/architecture-overview.md)
 
 ## Scope
 
@@ -15,7 +10,7 @@ architecture. Product strategy, mission, and positioning live in
 designs live in their own Architecture Scopes.
 
 Loushang's architecture governance is recorded in the
-[Architecture Governance Profile](governance-profile.md).
+[Architecture Governance Profile](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/governance-profile.md).
 
 ## Architecture In One Sentence
 
@@ -42,7 +37,7 @@ not a universal substitute for the others.
 
 For architecture documentation, Facts, Current, Target, Delta, and History are
 also kept distinct. The generated
-[Current Package Dependency Graph](generated/current-package-dependencies.md)
+[Current Package Dependency Graph](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/generated/current-package-dependencies.md)
 is authoritative for observed static imports; architecture tests are
 authoritative for allowed and forbidden direction.
 
@@ -196,7 +191,7 @@ Accepted Target directions include:
   [ARD-006](decisions/accepted/ARD-006-hosted-resume-readiness-and-admission.md)
   accept same-ID continuation, one-message Binding/evidence commit, and Hosted
   readiness inside one Product binding. Live admission, recovery, and background
-  performance remain incomplete in the [Delta ledger](current-target-gap-ledger.md);
+  performance remain incomplete;
 - Product-to-Harness-to-Agent-to-AI remains the one-way execution spine;
 - Harness mechanisms remain Product-neutral and Products retain domain policy
   and final composition;
@@ -230,70 +225,4 @@ Unresolved proposals under `drafts/`, including broader future-V3.1 material,
 remain candidate directions until the governing owner accepts the specific
 contract through a decision or canonical scope document. The AOD's own
 accepted status does not accept those candidates. Follow the
-[Target acceptance rule](governance-profile.md#target-acceptance-in-loushang).
-
-## Major Current-To-Target Deltas
-
-These gaps compare Current with accepted contracts. The linked ledger records
-acceptance evidence and owners; candidate extensions are kept separately.
-
-| Target | Current delta |
-| --- | --- |
-| accepted owner-scoped Capability bundle rollout | Planner, Binder, Runtime, Projector and selected production bundles are implemented; the Capability boundary records remaining Process-scoped continuity rollout; broader refresh is a candidate extension |
-| accepted observable WorkHandle and persisted typed-result boundaries | HarnessWork has an implemented kernel; these accepted boundaries remain partial, while crash-resume design requires a separate decision |
-| Ontology ARD-012 source-backed write-back and reconciliation | ontology-owned Action planning and Fact commits are implemented; Product-hosted source mutation remains unimplemented |
-| AppHost A0.5/G15 foreground launcher | G8 joins A0.4 catalog/runtime mechanics to one Coding-owned exact-receipt Product adapter; G9.1--G9.2 implement the explicit composition and drill; G9.3 accepts a source-backed `RETAIN` decision; G9.4 promotes the capability default-dark; G10 implements one exact installed short-lived canary without changing normal Current routes; later G14/G16 routes do not implement the accepted G15 launcher |
-| architecture governance coverage | generated facts and selected documentation gates exist; adoption across canonical scopes remains incremental |
-
-Detailed gaps belong to the owning scope rather than expanding this AOD.
-Cross-system deltas are indexed in the
-[Current-To-Target Gap Ledger](current-target-gap-ledger.md#accepted-target-deltas).
-
-## Candidate Directions
-
-The ledger separately records
-[candidate directions](current-target-gap-ledger.md#candidate-directions),
-including a second Product, physical installation optionality, broader Channel
-protocols, crash recovery, graph refresh and activation beyond accepted routes.
-It also tracks the complete LSP/Arch scope proposals without demoting their
-already accepted individual contracts. Broader persistent-approval,
-remote/mixed-placement agent and managed-runtime proposals likewise need
-acceptance of their specific scope contracts before becoming Target deltas.
-Candidate absence is not implementation debt; rejection or deferral does not
-close an implementation gap.
-
-## Architecture Evaluation Lens
-
-Loushang intentionally keeps mutable cognitive scaffolding out of the stable
-runtime substrate. A model may internalize planning, reflection, todo reminders
-or verification heuristics; it does not eliminate permissions, side-effect
-control, evidence, persistence, coordination, recovery, or Work truth.
-
-Key distinctions are:
-
-| Stable distinction | Architectural value |
-| --- | --- |
-| AI versus Agent | provider/model change does not redefine the loop contract |
-| Agent versus Harness | loop semantics remain small while execution governance evolves above them |
-| Method versus Work | required contract is separate from actual fulfillment facts |
-| Policy versus Approval versus Enforcement | decisions, user grants and side-effect control remain auditable |
-| TUI versus HarnessTUI versus Product UI | terminal mechanics, conversation interaction and Product semantics evolve independently |
-| final screen versus terminal playback | intermediate frames, cursor, resize, scrollback and operation budgets become executable contracts |
-| semantic facts versus operational state | Ontology projections do not silently become Session or Work authority |
-
-See [Architecture Principles](loushang-architecture-principles.md) for the
-normative cross-layer rules.
-
-## Architecture Documentation
-
-- [Architecture Catalog And Reading Order](README.md)
-- [Loushang Architecture Governance Profile](governance-profile.md)
-- [Architecture Principles](loushang-architecture-principles.md)
-- [Subsystems And Architecture Scopes](subsystem.md)
-- [Subsystem Diagram](subsystem-diagram.md)
-- [Generated Current Package Dependencies](generated/current-package-dependencies.md)
-- [Current-To-Target Gap Ledger](current-target-gap-ledger.md)
-
-Each top-level and sufficiently complex nested scope owns its detailed
-requirements, boundary, component, interaction, dependency, decision,
-traceability, validation and history material.
+[Target acceptance rule](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/governance-profile.md#target-acceptance-in-loushang).

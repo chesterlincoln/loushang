@@ -1,8 +1,6 @@
 # Multi-Agent Context Fork Boundary
 
-> Status: **implemented**（已实现，与 `SubagentContextFactory` 代码一致）。本文定义
-> `loushang.harness.multiagent` 的子 agent 上下文构造边界：隔离模型、
-> fork 档位、历史过滤、审批冒泡装配。
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/multiagent/context-fork-boundary.md)
 
 ## Scope
 

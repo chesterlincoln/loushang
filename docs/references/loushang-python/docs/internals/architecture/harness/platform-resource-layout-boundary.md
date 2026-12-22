@@ -1,7 +1,6 @@
 # Harness Platform Resource Layout Boundary
 
-Status: resource and package runtime implementation complete for integration
-into `lane/harness`.
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/platform-resource-layout-boundary.md)
 
 ## Decision
 
@@ -193,31 +192,6 @@ Harness package materialization requires an injected source-policy evaluator
 and safely rejects materialization when none is supplied. Coding injects its
 existing `PackageSecurityPolicy`, preserving HTTPS/trust behavior without
 moving product risk defaults into Harness.
-
-## Coding Migration Result
-
-Reusable behavior formerly exposed through `coding.loader`, `coding.package`,
-`coding.plugin`, and `coding.skill` lives under focused
-`loushang.harness.resources` modules. Those Coding import paths are removed;
-all generic consumers import the Harness owner directly.
-
-`coding.resource_runtime.CodingResourceLoader` is Coding's resource binding
-and:
-
-- registers `loushang.coding.resources`;
-- selects standard and compatibility convention presets;
-- adds Coding-specific roots and settings-derived filters;
-- projects the Harness resource snapshot into Coding prompt/session behavior.
-
-It does not retain a second implementation of scanning, provenance, merging,
-package materialization, package catalog construction, source resolution, or
-`AGENTS.md` discovery. `harness.resources.packages` owns the structured
-catalog, scoped source resolver, materialization lifecycle, manifest summary,
-and conflict diagnostics. `harness.resources.packages.projection` owns the
-structured catalog and materialization-record projection;
-`harness.resources.packages.session` owns session package operations.
-`CodingPackageMaterializer` supplies Coding's settings object and package
-security policy; no Coding package projection or controller facade remains.
 
 ## Security Boundary
 

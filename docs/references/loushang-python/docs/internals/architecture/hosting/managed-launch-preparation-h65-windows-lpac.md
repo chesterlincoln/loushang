@@ -1,18 +1,6 @@
 # Hosting H6.5 Windows LPAC Managed Preparation
 
-## Status
-
-- ID: `HOST-H6.5-WINDOWS-LPAC`
-- Scope: Hosting-private Windows AMD64 containment mechanics
-- Parent: `HOST-H6`
-- Authority: normative accepted design
-- Design status: accepted
-- Implementation status: native mechanics implemented through H6.5b; paired
-  C5.5c Product composition is implemented through the sole Harness friend
-- Native activation: mandatory Windows AMD64 native and Product evidence gates;
-  no direct Product consumer
-- Runtime posture: default-dark
-- Owner: Loushang Hosting architecture
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/hosting/managed-launch-preparation-h65-windows-lpac.md)
 
 ## Purpose
 
@@ -262,20 +250,3 @@ or use its report as H6.5 evidence.
 - Product selection, required/optional interpretation, Session discovery,
   Worker protocol, readiness, fallback, or domain publication; and
 - Current-owner deletion or default activation.
-
-## H6.5 Retained Native Exit Gate
-
-H6.5b is accepted only when the C5.5 ownership/receipt design, exact Current
-inventory, reviewed Hosting-private runtime symbols, deterministic mechanics
-tests, and mandatory Windows AMD64 native report agree. Executable guards prove
-that no Harness or Product consumer existed in H6.5b and that Current remains
-the production default. C5.5c retains this native report before running its
-separate Product report and permits only the named friend consumer.
-
-The paired five-view C5.5a review accepted this boundary after separating
-Hosting ownership, replacing persistent deployment profiles with exact
-attempt-owned profiles, and making the parent attribute manifest—not child
-self-report—the launch authority. H6.5b implements that candidate without
-granting activation authority; C5.5c joins it to one explicit Product receipt
-without moving policy into Hosting. No unresolved high or medium design issue
-remains in the H6.5 native boundary.

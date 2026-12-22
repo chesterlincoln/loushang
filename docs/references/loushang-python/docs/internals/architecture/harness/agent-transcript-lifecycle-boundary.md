@@ -1,9 +1,6 @@
 # Harness Agent Transcript Lifecycle Boundary
 
-## Status
-
-Status: implementation complete for integration into `lane/harness` on
-`harness/agent-transcript-lifecycle`.
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/agent-transcript-lifecycle-boundary.md)
 
 ## Purpose
 
@@ -98,13 +95,3 @@ protection.
 Other Products may supply different headers, filename policy, stores, and
 transcript profiles. A Product-specific semantic record remains in that
 Product's profile or projection rather than expanding this common lifecycle.
-
-## Verification
-
-- Harness tests cover persistent create/restore, detached restore without
-  source mutation, selected-path fork, failure cleanup, exact-once disposal,
-  and active-file deletion protection.
-- Coding session-manager tests exercise the same lifecycle through the Coding
-  runtime binding and compatibility facade.
-- Import-boundary tests require `SessionManager` to use
-  `AgentTranscriptLifecycle` and prohibit lifecycle imports from Coding.

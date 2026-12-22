@@ -1,8 +1,6 @@
 # Multi-Agent Control Boundary
 
-> Status: **implemented**（已实现，与 `MultiAgentControl` 代码一致）。本文定义
-> `loushang.harness.multiagent` 的控制面边界：spawn 流水线、消息路由、
-> interrupt / close 的编排。
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/multiagent/control-boundary.md)
 
 ## Scope
 

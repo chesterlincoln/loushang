@@ -1,7 +1,6 @@
 # GUI / Web shared Host adapter
 
-Status: implemented; Host First updates and integration validation below.
-Scope: browser/native connection adapters and Host-owned client navigation state.
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/gui-web-host-interface.md)
 
 Tauri dispatches local requests in process. The standalone Rust Web listener
 accepts browser requests on loopback. Both use `gui/app-client` to open the
@@ -101,49 +100,6 @@ Display preferences remain localStorage. Open-window selection and drafts stay
 local; persisted last-visited session is only a recovery default. This is a
 single-user operator profile, not a newly implemented account system.
 
-## Review and acceptance
-
-Implementing agent owns the delegated cross-scope integration review under the
-repository governance profile. Design decision: reuse accepted execution APIs,
-keep the sole controller in the shared adapter, keep provider authentication
-internal, and store navigation operations under AppHost. Local HTTP access now
-requires no token; request-origin validation remains in place. Account design is
-deferred to the open-questions document.
-Reviewed ownership: `client_preferences` is an optional AppHost storage module;
-`coding.client_settings` is its application composition consumer. Neither extends
-the AppHost core dependency graph. Connection IDs bind both requests and frontend
-navigation caches; the persisted scope remains the Host's mux identity.
-
-Validation completed: GUI typecheck and 107 unit/playback cases; native Rust
-format, Clippy and checks for default/fixture configurations; 27 browser layout
-cases; Web production build; 4,207 Coding cases; real local Host session creation,
-streaming execution, idempotency and interrupt using the existing test provider
-without external model requests. Real Chromium windows shared one live session
-catalog and pins. Restarting the shared adapter preserved the managed Host.
-The original token-based access was superseded by direct local access;
-local HTTP access and origin rejection are covered by regression tests. Packaged installer acceptance and remote TLS deployment on a
-second machine were not performed by this task.
-
-AppHost regression completed with 3,119 passes and 13 platform skips; its five
-inventory failures were resolved by registering the new optional module and
-consumers, then rerunning the affected architecture files. G8/G9/G10 evidence
-and the installed G10 canary passed. The broad optional Rust probe build exposed
-an existing non-exhaustive `ControlResult::Submitted` match in `control_probe`;
-the required `snapshot_probe` builds successfully. This task does not change
-that separate probe or claim that every optional probe builds.
-Scoped Host-runtime checks passed 35 cases with 12 platform skips; the remaining
-desktop lifecycle case passed after building its required `snapshot_probe`.
-
-The implementing agent accepts the execution/storage ownership boundaries within
-the delegated task scope. This is not a user acceptance statement.
-No new CI route, required check, runner or blocking condition is introduced.
-
-Local-access follow-up: nine focused Web tests passed, including a real adapter
-process serving a page without credentials, persisting navigation through HTTP,
-and retaining it across adapter restart without creating authentication files.
-Source dependency facts, Ruff and documentation checks passed. This follow-up
-accepts local operation only; remote/account scope remains an open design topic.
-
 ## Listener ownership (2026-11-11)
 
 `gui/web` owns HTTP parsing, limits, origin checks, static assets, listener startup,
@@ -151,25 +107,6 @@ endpoint discovery and lifetime. It is Rust code and runs without a desktop wind
 The Web listener and Tauri share the Rust request adapter and authenticated AppServer transport.
 The existing AppHost/AppServer contracts still own sessions and execution.
 This scope covers local Web only and adds no account or remote deployment design.
-
-
-## Host First review (2026-11-11)
-
-Implementing agent reviewed the managed Host, AppService and GUI composition
-on `feature/gui-host-first` against GUI base `c53c59f98` and backend revision
-`b7b3e3afc`. Accepted scope: one Linux managed Coding Host for the local user,
-one AppService and Execution Registry, Host-owned canonical membership and
-per-Session Product Runtime. The GUI Web adapter uses the existing short-lived
-managed helper for lifecycle actions. Session restoration reads only the
-owning Workspace. Old managed deployment data is left untouched; it is not
-automatically imported into the new Host's `hosts/` layout.
-
-Verified with two real Tauri processes, one Host, two workspaces and a
-deterministic test provider/tool. Both tasks were running before GUI A exited,
-then finished once each; the operator confirmed both original replies in GUI B.
-The observer confirmed a clean managed stop and adapter exit. Separate process
-tests cover four concurrent sessions and matching Host, Session and Execution
-identities. This records Linux acceptance; no Windows, macOS or remote claim.
 
 ## Workspace file preview
 
@@ -190,11 +127,4 @@ registered root and reject links and reparse points. Results are limited to
 reflects the file system at the time of the read. Opening or closing it
 requires no Session control, Transcript update, shell command or external editor.
 
-The implementation agent (Codex) reviewed and accepted this action and its
-GUI, AppServer/AppService and AppHost Workspace boundaries on
-`feature/gui-markdown-file-preview`, based on GUI integration revision
-`2af01272f`. The protocol round-trip, rooted file tests, live Rust Web test with
-two Workspaces, and Chromium preview playback provide implementation evidence.
-The existing AppServer reviewability budget counts all 140 additional protocol
-lines, including closed values, error codes and codec projection. AppHost's
-native reader belongs to the managed Workspace Registry.
+AppHost's native reader belongs to the managed Workspace Registry.

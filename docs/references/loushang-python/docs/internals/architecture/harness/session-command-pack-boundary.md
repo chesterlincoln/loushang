@@ -1,16 +1,6 @@
 # Standard Session Command Pack Boundary
 
-## Status
-
-Status: the standard-handler cutover, descriptor canonicalization, neutral
-result projection, shared local-command profile, session diagnostics, and
-resource/extension source adapters are implemented for the initial Wave 3
-subset. `coding.session.builtin_commands` and the duplicate Coding command
-definition modules have been removed.
-
-This Wave makes standard typed session commands a Harness capability pack. It
-does not make every current Coding slash command standard and it does not
-replace the existing command catalog or command dispatch runtime.
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/session-command-pack-boundary.md)
 
 ## Decision
 
@@ -196,100 +186,6 @@ labels, and handler priorities where those are part of its public surface. A
 future Research, Design, or PPT product can bind the same standard pack with
 different capabilities and no Coding import.
 
-## Coding Cutover
-
-The final Coding adapter may contain only:
-
-- a `StandardSessionCommandPorts` binding to its identity, export/import,
-  lifecycle, compaction, and transcript navigation facades;
-- the Product profile and any Coding-only command descriptors;
-- extension/resource command adaptation, including Product diagnostics;
-- conversion from the neutral standard result mapping to
-  `CommandExecutionResult`.
-
-The following are deleted or reduced in this cutover:
-
-- duplicated parsing, dispatch, descriptors, and result projection in
-  `coding.session.builtin_commands`;
-
-`SessionCommandDescriptor`, `CommandSourceInfo`, and `SlashCommandInfo` are
-canonical `harness.commands` contracts. Coding's `commands` package now owns
-only its catalog adapter and future Product overlays. The prompt/skill resource descriptor projection
-also lives in `harness.commands.resources`; Coding retains diagnostics and
-result presentation. Resolved extension commands are projected by
-`harness.extensions.commands`; Coding retains extension error diagnostics and
-result presentation. `harness.session.command_sources` now owns the extension
-and resource source adapters. Coding's controller binds its extension runner,
-shared diagnostics runtime, result projection, and builtin source. Product builtin
-descriptor reduction is complete for the standard session subset; local UI
-commands come from `DEFAULT_LOCAL_COMMANDS_PROFILE` and Product overlays.
-
-The following remain outside this Wave:
-
-- Coding model/auth/settings/provider commands and policy;
-- clipboard, terminal diagnostics, hotkeys, quit, changelog,
-  sharing, and Coding-specific command text;
-- transcript import/export format, storage policy, file selection, and archive
-  policy;
-- session-file/CWD acceptance, fork product semantics, and Coding result
-  wording;
-- Pi/RPC/camelCase result dictionaries and TUI route handling.
-
-## Delivery Sequence
-
-The Wave has three reviewable commits. Each remains runnable and contains no
-new long-term compatibility facade.
-
-1. **Contracts, profile, and fake Product probe**
-   - Complete: add typed IDs, results, ports, immutable profile,
-     and command-argument parser under `harness.session.command_pack`.
-   - Complete: bind a fake Product with no Coding imports and lock invalid arguments,
-     unavailable commands, descriptor precedence, and async port behavior.
-   - Complete: add a narrow no-Coding-import probe before moving Coding handlers.
-
-2. **Standard handler implementation**
-   - Complete: implement and test the initial subset through injected ports.
-   - Complete: keep `SessionCommandRuntime` as the sole dispatcher by
-     delegating from the existing builtin source, preserving descriptor order.
-   - Test cancellation/error propagation, fork/tree option parsing, and no
-     call to a port when availability rejects a request.
-
-3. **Coding adapter cutover and deletion**
-   - Complete: bind Coding's existing lifecycle and compaction facades to the shared
-     ports; preserve Coding result projections with golden tests.
-   - Complete: delete the moved handler logic rather than re-exporting it
-     through a legacy Coding module.
-   - Complete: canonicalize the shared command descriptor contract under
-     `harness.commands`, and route Coding consumers directly to it.
-   - Complete: move extension/resource source adapters into
-     `harness.session.command_sources`, retaining Coding diagnostics and result
-     projection as injected callbacks.
-   - Leave Product builtin descriptor reduction explicitly pending; do not
-     count its LOC until the old code is deleted.
-
-## Verification
-
-Focused tests must cover:
-
-- `SessionCommandRuntime` source precedence remains unchanged when the
-  standard pack, extension commands, and resource commands all claim names;
-- each standard command validates input before calling its port and returns a
-  typed invalid/unavailable/completed result;
-- fake-Product ports can implement the full initial subset without a Coding
-  import;
-- failed, cancelled, and concurrent lifecycle operations preserve the existing
-  session operation ownership and do not double-commit a transcript record;
-- explicit `fork`, `branch`, and `tree` preserve `before`/`at`, summarize, and label semantics
-  without Harness inventing a record-selection policy;
-- Coding's current command catalog, extension command precedence, and RPC/TUI
-  result fixtures remain equivalent after its adapter projects the shared
-  result;
-- `harness.session.command_pack` has no Coding import and does not import
-  provider registration, credentials, transport, or UI modules.
-
-Run targeted Harness command/session tests, Coding command-controller tests,
-architecture-import tests, and then the affected non-live suite.
-
 ## Non-Goals
 
 This Wave does not:
@@ -303,16 +199,3 @@ This Wave does not:
 - change the transcript file format, fork policy, storage backend, or command
   transport schema;
 - turn command descriptors into a Product service locator.
-
-## Measurement
-
-The Wave begins with 1,123 lines across the two main Coding command modules.
-It is not correct to count all of them as shared: extension/resource adaptation,
-Coding command descriptions, tool/extension presentation, clipboard/export,
-and compatibility projections remain Product code. The implemented handler
-cutover moves eleven command implementations but retains a Coding binding and
-result projector, so it is not yet a meaningful net-LOC reduction. A
-220--350 line reduction requires the separately scoped descriptor and command
-source-adapter collapse; any larger figure requires separate
-tool/package/transcript ledger entries. Harness additions are never counted as
-a reduction merely because a file changed owner.

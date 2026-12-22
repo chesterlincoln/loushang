@@ -1,52 +1,6 @@
 # Plugin Lifecycle PLC6: `coding.base` Production Contract
 
-## Status and scope
-
-This contract freezes the conservative production migration of the
-document-backed `coding.base` Plugin after Resource Catalog RCP5 and the
-`coding.lsp.default` PLC5 Graph proof. `coding.base` is a Product-owned Plugin
-ID, not a Capability ID, Graph node, Resource registry, or Session owner.
-
-PLC6 is complete only after Prompt, Skill, Tool, and Command contributions use
-their existing exact owners and every peer CLI/bootstrap publisher is deleted.
-PLC6 does not publish the general Plugin SDK, implement `coding.arch.default`,
-or move Product identity, safety, workspace ceilings, Session correctness, or
-Model Input commit out of the Coding Kernel.
-
-Implementation checkpoint (2026-08-30): PLC6A through PLC6E are implemented. The
-checked-in data-only package is selected by the default `coding-standard`
-request and enters Resource discovery through an independent verified lease,
-without a hidden settings source. The Catalog-owned production path now uses
-the Kernel Prompt and publishes the standard Prompt and Skill from the exact
-package generation. A combined Product selection preserves configured
-Resource Plugin compatibility while retaining the Composition Set policy and
-trust provenance for `coding.base`. The configured Resource receipt first joins
-its verified packages with `coding.base` and optional `coding.lsp.default`; one
-prepared Product compilation then feeds Resource Catalog and the same base-only
-or combined base/LSP Session without recompiling owner admission. The admitted Tool and Command packs stage
-through `tools.workspace` and `commands.session`, publish atomically with the
-usable Session, enter effective-runtime provenance, and retire through their
-exact generations. The peer CLI Tool registrar and unconditional standard
-Command publication are absent from the Catalog-owned production path.
-PLC6D now intersects the standard request with the one durable Coding Product
-management snapshot. A truly unseen first-party Installation is installed and
-enabled only by idempotent `PluginManagementService` commands; a retained
-disabled or removed Installation is never resurrected. New Sessions activate
-and lease the exact selected Instance Revision, while an existing Session pins
-its old family and reports `coding_base_management_restart_required` after an
-update, disable, or remove. Selected content-addressed revisions reopen from
-the durable binding lock without consulting a deleted mutable source. PLC6E
-removes the Coding Resource-authority type, SDK/CLI parameter, peer CLI Tool
-registrar, legacy Method adaptation, and conditional bootstrap/LSP/refresh
-branches. Every Coding Session now requires one Catalog input receipt and one
-Catalog-owned publication. PLC6 production validation and the terminal
-architecture, correctness/security, and Product/test review completed on
-2026-08-30 with all P0-P2 findings closed. The exact delegate command now runs
-through the real file-backed CLI and Catalog Session under one canonical
-read-only Product profile; that profile excludes cwd Extension preview,
-configured and native Resources, Base Prompt/Skill/Command, LSP, and workspace
-writes while retaining only the admitted Base Tool contribution selected down
-to `read` and `grep`. Refresh preserves the same boundary.
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/plugin/plugin-lifecycle-plc6-contract.md)
 
 ## First principles
 
@@ -108,41 +62,3 @@ production default to the Kernel and supplies the standard fragment through
 the Catalog generation; there is no interval in which both fragments publish.
 PLC6E deletes the former Coding rollback selector, so the compatibility Prompt
 cannot become a second production writer.
-
-## Owner cutover order
-
-1. Check in the exact data-only `coding.base` package and prove declaration,
-   trust, admission, Product compilation, and package-revision custody without
-   live publication.
-2. Publish Prompt and Skill through the sole Resource Catalog and delete their
-   direct default inputs in the same atomic cutover.
-3. Stage admitted Tool and Command packs through their exact owners, publish
-   only with the usable Product Session, and delete direct CLI/bootstrap
-   registration in the same atomic cutover.
-4. Bind Composition Set selection to management desired state, including
-   disable, update, remove, active-Session `restart_required`, and exact replay
-   after source removal.
-5. Delete the Coding legacy Resource-authority selector and every production
-   caller of legacy discovery or direct Tool publication.
-
-No slice may retain two effective writers for rollback convenience.
-
-## Required production evidence
-
-- `coding-minimal` starts, has a truthful Kernel prompt, and publishes no base
-  Resource, Tool, or Command contribution;
-- `coding-standard` preserves the supported Prompt, Skill, Tool, and Command
-  behavior through the production Plugin chain;
-- disabled or removed `coding.base` changes only new Sessions while existing
-  sealed Sessions retain their pinned generation and report the exact restart
-  requirement;
-- a failed owner stage leaves no partial Resource, Tool, or Command publication
-  and never falls back to a direct registrar;
-- update and remove preserve package-to-generation and Model Input evidence
-  after mutable source deletion; and
-- source scans prove no old caller can independently publish or dispose a base
-  Prompt, Skill, Tool, or Command.
-
-The 2026-08-30 terminal architecture, correctness/security, and Product/test
-reviews passed after all P0-P2 findings were fixed. The complete Harness and
-relevant Coding gates then passed on the reviewed production head.

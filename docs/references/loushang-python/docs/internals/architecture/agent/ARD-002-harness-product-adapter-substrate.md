@@ -1,8 +1,6 @@
 # ARD-002: Harness Product Adapter Substrate
 
-## Status
-
-Accepted
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/agent/ARD-002-harness-product-adapter-substrate.md)
 
 ## Context
 
@@ -132,7 +130,7 @@ protocol-shaped metadata instead of depending on those packages.
 
 Code may move from `loushang.coding` into `loushang.harness` before another
 production product exists when it is product-neutral and satisfies the
-[Neutrality Evidence Gate](../harness/refactoring-principles.md#neutrality-evidence-gate).
+[Neutrality Evidence Gate](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/refactoring-principles.md#neutrality-evidence-gate).
 A second production consumer is strong validation, not a prerequisite.
 
 Good candidates:
@@ -155,7 +153,7 @@ Poor candidates:
 The product goals, prompt and skill content, domain tools, context and risk
 policy, artifact semantics, commands, defaults, presentation projections, and
 resource conventions that remain product-owned are defined under
-[Product Kernel Ownership](../harness/shared-capability-boundaries.md#product-kernel-ownership).
+[Product Kernel Ownership](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/shared-capability-boundaries.md#product-kernel-ownership).
 
 ## Dependency Rules
 
@@ -203,63 +201,6 @@ harness boundary while allowing `loushang.harness` to grow internally.
 - Model defaults, auth behavior, provider/model registry resolution, and
   endpoint availability stay outside harness. Harness can carry selected model
   options as run inputs, but it does not decide or persist them.
-
-## Phased Direction
-
-### Phase 0: Document and inventory
-
-Record the target boundary in this ARD and update subsystem documentation so
-new work does not treat `loushang.runtime` or a future `loushang.product` as a
-valid target.
-
-### Phase 1: Command/effect substrate
-
-Move product-neutral `CommandDef`, `CommandEffect`, and related enums from the
-obsolete `loushang.runtime.commands` path into `loushang.harness.commands`.
-Update internal imports to the new path and delete
-`src/loushang/runtime/__init__.py` plus `src/loushang/runtime/commands.py`.
-Do not keep `loushang.runtime` as a compatibility shim.
-
-The command substrate now includes value types, descriptors, parsing,
-completion, dispatch, and immutable local/session catalog composition under
-`loushang.harness.commands`. HarnessTUI binds that substrate to conversation
-routes through `ConversationCommandCatalog`. Products retain command selection,
-session operation bindings, local action handlers, and final wording; Coding
-does not retain a parallel catalog.
-
-### Phase 2: Host and adapter contracts
-
-Introduce minimal product-neutral protocols only when implementation work needs
-them. These protocols should describe handoff points, not concrete product
-state:
-
-- preparing a turn
-- running a prepared turn
-- emitting adapter results
-- aborting or waiting for idle
-- disposing a host
-- reporting generic diagnostics
-
-### Phase 3: Coding migration slices
-
-Move only the shared substrate out of coding. Each slice should have focused
-tests that prove coding behavior is unchanged and import-boundary tests that
-prove harness remains product-free.
-
-The current migration inventory is
-[Coding To Harness Migration Inventory](../harness/coding-to-harness-migration-inventory.md).
-
-### Phase 4: Independent neutrality validation
-
-Do not block product-neutral extraction on a second production consumer.
-Validate each proposed Harness contract through the current Coding adapter and
-an independent contract probe that does not use Coding runtime objects or
-vocabulary. The probe may be a minimal `design`, `research`, `ppt`, or `cowork`
-reference adapter, a product spike, or a product-neutral test fixture.
-
-When a real additional product begins implementation, validate and refine the
-contract again. If the contract requires Coding policy or only serves Coding,
-split it or keep it Coding-local.
 
 ## Consequences
 

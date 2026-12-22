@@ -1,9 +1,6 @@
 # 子 Session 创建、驱动与清理收敛
 
-- Authority: normative — bounded implementation design。
-- Design status: accepted；Implementation status: implemented。
-- 基线：`64d035620`；方法：本地干净 archmethod master `0f9bd3ff51afabeaaf76cc38dff1ceb279b7d37e`。
-- 接受范围：用户明确授权“梳理并收敛通用子 Session 的创建、驱动和清理机制到 Harness，复用已有能力”。实施 agent 在该范围内完成下述职责、运行、兼容检查并接受具体接缝；不将其记为用户逐项评审接口，也不授权 Goal 子执行或持久化扩展。
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/multiagent/child-session-composition.md)
 
 ## 事实与职责
 
@@ -53,17 +50,3 @@ factory 先取得必要的隔离 workspace，再绑定审批、构造 runtime、
 6. 根 Session dispose 遇到子清理错误抛出异常，原 before_release 后续步骤不运行。修复故障后同一入口继续清理；成功后才退订与标记 runtime disposed。
 
 close_agent 保留原成功结果格式，失败时额外报告 cleanup_errors，避免“关闭零个”冒充清理成功。创建失败不证明存在可运行任务，但可能留下待清理节点；原工具错误投影提供实际 AgentRef、创建/清理两项原因及关闭指引。重试前按 list_agents 核对原 incarnation；路径接口不提供跨 incarnation 的自动重试保证。Recipe 保留原业务异常类型、对象及原因链，同时在 cleanup_failures、异常 notes 和原 tool_result_details 中保留清理错误及 ref。新的错误不会触发自动重发任务或后台无限重试。旧控制状态枚举、事件存储和持久格式不变；关闭失败后保留容量是纠正原资源归属的有意行为变化。
-
-## 三视角检查与验证
-
-本节为实施 agent 的三视角自查，不宣称独立 agent 评审。
-
-后续独立三视角发现、修正与复核见[独立评审记录](child-session-composition-review.md)；不覆盖或冒充上面的初始自查。
-
-| 视角 | 判断与验证义务 |
-| --- | --- |
-| 职责与复用 | Product 配置与 Harness 机制分离；通用工厂有非 Coding 测试消费者；继续使用原队列、RunHandle、审批和 lease 端口 |
-| 运行与失败 | 创建失败/取消、runtime 关闭失败、workspace 释放失败、关闭等待方取消、后代失败阻止祖先和 before_release；同 owner 重试、不复执行 |
-| 数据与兼容 | 角色、权限、平台工具、首轮 source、上下文继承、消息/结果与 workspace 引用维持；不修改旧记录格式、不启用持久子 Session |
-
-验证复用既有 Harness Session / Multiagent / Tools、Coding Multiagent 与架构检查路由，新增断言进入原测试文件；不新增 PR gate、平台或 live 模型检查。实现提交、分段回归结果及一次 lmux busy 后复核通过的局限见[交付记录](../../../plans/2026-10-31-child-session-consolidation.md)。

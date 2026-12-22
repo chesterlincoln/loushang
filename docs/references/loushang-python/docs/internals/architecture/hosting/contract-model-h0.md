@@ -1,15 +1,6 @@
 # Hosting H0 Contract Model
 
-## Status
-
-- ID: `HOST-H0`
-- Scope: `hosting`
-- Parent: `loushang`
-- Authority: normative — accepted H0 public contract
-- Design status: accepted
-- Implementation status: implemented
-- Owner: Loushang Hosting architecture
-- Contract version: `loushang.hosting/v1`
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/hosting/contract-model-h0.md)
 
 ## Purpose
 
@@ -21,29 +12,6 @@ mutation, environment discovery, or Harness migration.
 The implementation is `src/loushang/hosting/contracts.py` and
 `src/loushang/hosting/errors.py`. The public surface is exported by
 `loushang.hosting`.
-
-## H0 Delivery Boundary
-
-H0 implements:
-
-- `ProcessLaunchRequest`, including shell-free absolute executable, absolute
-  cwd, complete effective environment, and explicit non-inherited stdio intent;
-- `ChildSessionRequest`, which composes that launch request with the future
-  inherited peer-endpoint operation without exposing inheritance material;
-- raw `ProcessExit` and bounded `ProcessStderrTail` facts;
-- closed Hosting failure categories and bounded lifecycle observations;
-- required preparation and observation ports;
-- provided Process Hosting and Child Session Hosting lease protocols; and
-- a standard-library-only import gate.
-
-H0 does not implement:
-
-- a process, endpoint, session, or platform owner;
-- a composition factory or default backend;
-- Harness compatibility adapters or consumer migration;
-- Sandbox, Approval, Policy, Worker, Product, AppHost, or AppServer meaning;
-- durable state, logs, traces, temporary roots, clipboard, or images; or
-- a public raw PID, descriptor, handle, spawner, endpoint factory, or backend.
 
 ## Materialized Launch Contract
 
@@ -104,29 +72,3 @@ existing consumers. H0 introduces no re-export and changes no Harness runtime
 behavior. A later compatibility slice must map fields explicitly, retain
 current default-dark Worker gates, and prove equivalent cleanup before any
 consumer switches owner.
-
-## Executable Evidence
-
-- `tests/hosting/test_contracts.py` proves immutable request validation,
-  no-secret representations, closed observations, and raw result behavior.
-- `tests/architecture/test_hosting_h0_contract.py` proves the package is
-  standard-library-only and exports no caller-authority, raw-platform, or
-  arbitrary-observation surface.
-- `tests/architecture/test_hosting_architecture_baseline.py` keeps the H0
-  Contract Model, AppHost/AppServer boundary, and later-slice implementation
-  status mutually consistent.
-- `make check-hosting` and the Hosting Quality workflow run Ruff, mypy, H0
-  contract tests, and Hosting architecture gates without coupling them to the
-  Harness quality target.
-
-## Delivery Sequence
-
-1. H1: private backend seam plus fake-backed bounded Process Lifetime Host —
-   implemented by [the H1 specification](process-lifetime-host-h1.md).
-2. H2: exact POSIX/Windows process-tree conformance and Harness compatibility
-   adapter.
-3. H3: inherited peer-endpoint feasibility and private endpoint owner.
-4. H4: atomic Child Session Host and rollback matrix.
-
-The numbering is a delivery plan, not evidence that a later slice is accepted
-or implemented.

@@ -1,14 +1,6 @@
 # Harness Diagnostics Core Boundary
 
-## Status
-
-Status: accepted for `lane/harness`.
-
-This document defines neutral diagnostic records, query and summary contracts,
-startup-check records, and the bounded in-memory diagnostic engine as
-`loushang.harness.diagnostics` responsibilities. Coding keeps concrete checks,
-observability projection, serialization, remediation, session integration, and
-user-interface behavior.
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/diagnostics-core-boundary.md)
 
 ## Record Decision
 
@@ -117,33 +109,3 @@ also must not import `loushang.harness.resources`.
 it may import observability but must not import a Product. No diagnostic
 symbols are added to top-level `loushang.harness.__all__`; the focused
 diagnostics subpackage is the canonical public owner.
-
-## Migration Result
-
-Existing record fields, query filtering, deduplication, occurrence counts,
-fingerprint payloads, summary counts, error reports, startup-check behavior,
-and serialized Coding payloads remain unchanged. The resource-specific input
-class and service methods are replaced by `DiagnosticDraft`,
-`normalize_diagnostic`, and `record_drafts`; no compatibility facade remains.
-
-Private service helpers are implementation details. The public generic surface
-is the record, callable, and `DiagnosticsService` API exported by
-`loushang.harness.diagnostics`.
-
-## Validation
-
-The migration must prove:
-
-- all record defaults and frozen behavior are preserved;
-- draft inputs are defensively frozen;
-- resource factories preserve details precedence and serialized payloads;
-- record retention, ordering, deduplication, and capacity are preserved;
-- direct arguments and `DiagnosticsQuery` retain their precedence behavior;
-- source, phase, level, correlation, code, and limit filters are preserved;
-- summary and error-report occurrence semantics are preserved;
-- draft, exception, and startup-check normalization are preserved;
-- diagnostics core modules do not import `loushang.harness.resources`;
-- Product and Coding consumers import the canonical owners;
-- Coding serializers and problem bridge still project the same payloads;
-- Coding internal consumers use Harness owners directly;
-- Harness import boundaries and top-level export discipline still pass.

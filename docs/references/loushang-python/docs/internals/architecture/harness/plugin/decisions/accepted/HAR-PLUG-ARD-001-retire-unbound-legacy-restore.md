@@ -1,18 +1,6 @@
 # HAR-PLUG-ARD-001: Retire The Unbound Legacy Restore Execution Stack
 
-## Status
-
-- ID: HAR-PLUG-ARD-001
-- Scope: Harness Plugin package lifecycle and Harness sandbox adapters
-- Parent: Harness
-- Authority: normative
-- Design status: accepted
-- Implementation status: implemented locally; retained Windows-native execution not rerun
-- Owner: Harness implementation agent (Codex), within the user's authorized
-  legacy-code reduction task on 2026-11-05
-- Method: local clean archmethod `master`,
-  `0f9bd3ff51afabeaaf76cc38dff1ceb279b7d37e`; upstream not checked
-- Baseline: main `e0a87a8b0`; harness lane `3885476b4` has identical affected sources
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/plugin/decisions/accepted/HAR-PLUG-ARD-001-retire-unbound-legacy-restore.md)
 
 ## Problem And Options
 
@@ -71,57 +59,3 @@ Reintroducing isolated old-runtime execution would require an actual Product
 use case, ownership and a separate accepted design. A universal old-workspace
 migration must first cover existing sources, settings, interrupted operations,
 concurrency and recoverability before replacing ARD-008's ordinary old owner.
-
-## Review, Verification And Acceptance
-
-Codex reviewed the production import/construction graph, the existing
-workspace compatibility requirement, platform snapshot consumers and the
-affected test selection. The accepted scope is retirement of the unbound
-capability, not retirement of ordinary old-workspace support. No independent
-reviewer or user design acceptance is claimed.
-
-Raw source extraction, retired-definition and removed-test inventories are
-kept outside the product repository in the local reduction audit directory.
-Implementation review found no unresolved issue in the accepted retirement
-scope. The agent accepts the local implementation with the evidence below;
-this does not claim a Windows-native run or resolution of unrelated baseline
-failures. This change adds no PR gate or broader test route.
-
-| Product source scope | Before | After | Net deletion |
-| --- | ---: | ---: | ---: |
-| Harness Python | 328,526 | 321,728 | 6,798 |
-| Resources, included above | 86,555 | 83,962 | 2,593 |
-
-Counts include comments and blank lines, exclude tests and documentation, and
-include the newly extracted modules. This is a source reduction, not a directory
-move counted as deletion. Retired tests have a separate 4,503-line net reduction.
-
-Validation on 2026-11-05:
-
-- All 98 retained snapshot/record definitions have identical ASTs to the frozen
-  baseline; 57 definitions in seven consumer modules also remain identical.
-  Only their imports and module descriptions changed.
-- Eleven local, non-gating checks compare old/new snapshot fingerprints,
-  canonical bytes, round trips and malformed-record rejection results: passed.
-- The final Coding compatibility, pre-B snapshot, 125 migration CLI cases,
-  old-installation inventory, materializer, architecture and CI selection run
-  passed 665 cases. Its two stale Windows manifest-count assertions were
-  corrected from 15 to 14 after removing the retired case, then both passed
-  their focused rerun. Passing cases were not rerun merely for one green total.
-- An earlier wider Resources run was interrupted after 1,303 passed, 74 skipped
-  and six failures. All six reproduce on unchanged main at the same assertion:
-  five discover the workspace-level ancestor `AGENTS.md` through the required
-  disk-backed test root, and one expects a native `review` Skill absent from
-  the existing effective Catalog. They are not changed or hidden by this slice.
-- `make check-ai` passed 935 tests with two skips and seven deselections, but
-  failed its existing coverage threshold. Unchanged main reproduces the same
-  AI core result, 6,749/7,530 = 89.63%, below 90%; the gate is not weakened.
-- Ruff, focused mypy on all ten affected source files, generated dependency
-  freshness, nine documentation invariants, repository links, workflow YAML
-  parsing and Git whitespace checks passed.
-
-All pytest invocations used the managed wrapper outside the sandbox, with the
-specified disk-backed runtime root and the actual worktree source on
-`PYTHONPATH`. Non-live and host-runtime selectors were retained where applicable.
-Native Windows execution is not established by Linux collection, AST comparison
-or skips; the retained native function bodies are unchanged.

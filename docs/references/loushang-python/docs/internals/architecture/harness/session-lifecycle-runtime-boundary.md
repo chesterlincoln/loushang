@@ -1,8 +1,6 @@
 # Harness Session Lifecycle Runtime Boundary
 
-## Status
-
-Status: implementation complete for integration into `lane/harness`.
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/harness/session-lifecycle-runtime-boundary.md)
 
 ## Purpose
 
@@ -140,18 +138,3 @@ ownership of active-session replacement.
 
 `loushang.harness.session` remains an optional profile package and is not
 exported from top-level `loushang.harness.__all__`.
-
-## Verification
-
-Harness tests use opaque fake sessions to prove the default `at` profile,
-Product-supplied `before` profile/resolver, cancellation, cwd fallback, and
-failure isolation. They also lock the prepare/release/activate/commit order,
-staged-restore cancellation, stale-candidate rollback, and one-shot consume
-state. Coding characterization tests cover the configured
-`before`/`at` behavior, extension cancellation/events, import races, cwd
-fallback, callback order, diagnostics, and serialized replacements.
-
-The migration is complete only while `harness.session.lifecycle` has no
-Product import, `harness.session.transcript_lifecycle` has no Coding import,
-Coding delegates active-session transactions and directory-backed operations
-to these runtimes, and focused plus full non-live tests pass.

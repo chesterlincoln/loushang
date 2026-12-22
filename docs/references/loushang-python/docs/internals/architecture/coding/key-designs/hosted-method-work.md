@@ -1,34 +1,6 @@
 # 托管 Method → Work 执行与查询
 
-## 1. 状态与范围
-
-- ID: COD-KD-HMW-001；Revision: R2。
-- Authority: normative — accepted first slice；Design status: accepted；Implementation status: implemented — local SDK slice，验证范围及未完成检查见交付记录。
-- 议题：[GitHub #824](https://github.com/zhnt/loushang/issues/824) 的第一切片。
-- 设计负责人：Coding Product；协同责任：AppService 执行/受权查询、AppHost 生命周期、Method 与 HarnessWork 的既有合同。
-- 源码基线：`914cf3ac84935c8bbd2855e660505b3b31eba2ef`。
-- 方法：本地 archmethod master `0f9bd3ff51afabeaaf76cc38dff1ceb279b7d37e`；按 key-designs / architecture-review 开展。
-- 用户于 2026-11-01 在 R2 三视角评审汇报后回复“同意，继续推进”，接受本切片的环境图、组件及范围并授权实施；接受不扩展到远程协议、Goal托管或恢复。
-
-目标：一个受权应用内 SDK 客户端，向 AppHost 已持有的 Coding Session 提交一个显式配置的 Method，执行其顺序步骤，并通过 AppService 查询对应 Work 的实际状态。复用现有 execution 受理与清理、Method 编译、Session 输入和 HarnessWork 事实权威。
-
-本轮选一个 **opt-in 的固定 Method 托管配置**：服务端在应用装配时选择、冻结一个 Method；客户端提交任务文本。这个配置的 execution 明确表示执行该 Method，不是普通 prompt 的隐式改写。普通托管配置保持原行为。暂不设计动态选 Method、Goal 调度、子 Session、CLI/stdio/网络协议、进程重启续跑或远程证据下载。
-
-## 2. Current 与缺口
-
-下表保留设计基线的源码事实和当时缺口，不是本轮实施后的 Current 清单。路径相对仓库根目录。实施后的行为及证据见[交付记录](../../../plans/2026-11-01-hosted-method-work.md)。
-
-| 证据 | Current | 本轮缺口 |
-| --- | --- | --- |
-| E1 `coding/hosted_application.py`（均在 `src/loushang/` 下） | resolver 经 AppHost 取得 canonical Product/Session 和 lease，执行包装借用既有 binding | 不能调用 `CodingGoal.open()` 另建 Session 来接入托管 |
-| E2 `coding/hosted_execution.py`、`coding/_hosted_execution_work.py` | ExecutionGuard 驱动一次 Coding prompt；后者虽名含 Work，却不是 HarnessWork；工厂只收到 text | 工厂需得到原 execution 身份，选择 Method 执行适配；保留原 prompt 分支 |
-| E3 `appservice/execution_service.py`、`execution_registry.py` | scope 每次核验 attachment/generation/member、实例身份；registry 管理 submission 去重、执行身份、忙状态和历史；去重摘要只覆盖 text | 新查询须复用相同受权入口；不另建请求账本 |
-| E4 `method/runtime.py`、`compiler.py` | 显式 Method 选择、编译及逐步 prompt 准备；静态 `plan:{descriptor.id}`；约束/audit 字段不代表执行保证 | 冻结服务端所选描述符与支持范围；不把 plan_id 当运行唯一身份 |
-| E5 `coding/adapters/harnesswork.py`、`harnesswork/integrations/session.py` | 可以将既有 Session 装配成 SessionWorkRuntime；`submit_plan` 顺序执行；WorkRuntime 负责 operation→run | 需要托管生命周期内的装配与原 execution 关联；不建另一执行器 |
-| E6 `harnesswork/runtime.py:261-270`、`recording.py` | Work `wait` shield 内层执行，但捕获自身 CancelledError 后已调用 `cancel`；有取消观察、recording 确认及 run/plan 查询 | 复用已有取消桥；仅取消另一个 shield 外的观察者不会自动取消其保留的 submit task；活动状态不等于记录确认 |
-| E7 `coding/_hosted_execution_work.py`、`appservice/execution_guard.py` | 原 prompt helper 检查输入受理/模型结果；guard 保留 settle 失败的清理工作 | Method 步骤不能仅按 prompt 正常返回认定成功；保留完整 Session settlement |
-| E8 `appserver/ports.py` | `AppServerProductPortsV1.work` 是泛型装配槽，不是现成 Work 查询协议 | 新增可选、窄的查询合同，而非宣称已有此能力 |
-| E9 `appservice/client_scope.py:221-228`、`runtime.py:1157-1167` | 现有 execution_client 仅依据 registry 存在性开放；close_member 可关闭 registry binding 而保留 Session | Method 专用能力路由及旁路拒绝是新增集成工作；不能误称现成支持，也不能把三种寿命混用 |
+> Python 版设计摘编 · [上游原文](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/coding/key-designs/hosted-method-work.md)
 
 ## 3. 需求与边界
 
@@ -197,33 +169,6 @@ accept 当前实现无悬挂 I/O；本设计仍不把一次 await 的返回当�
 | 原 execution + Work 两层状态 | 请求受理/清理与领域步骤不同；不合并类型，也不创建第三套状态机 |
 | 内存 Work 事实 | 先证明一个托管执行闭环；耐久、跨进程与远程证据留到后续专项，不能冒称已交付 |
 
-协同文件：[AppService execution 合同](../../appservice/execution-contract.md)、[AppHost 架构](../../apphost/README.md)、[Goal/Method/Work 架构](../../goal-method-work/README.md)。本方案是用户接受的窄范围增量，不改变既有普通配置、远程入口和恢复合同。
+协同文件：[AppService execution 合同](../../appservice/execution-contract.md)、[AppHost 架构](../../apphost/README.md)、[Goal/Method/Work 架构](https://github.com/zhnt/loushang/blob/a52b07cee19785948dbadad3b21147cef5239f7b/docs/internals/architecture/goal-method-work/README.md)。本方案是用户接受的窄范围增量，不改变既有普通配置、远程入口和恢复合同。
 
 后续 Goal 通过 Product 集成复用这个受权执行/查询接缝；Goal controller 仍在 harnesswork.goal，目标状态、计划调整与验收另有权威。本轮不迁移 controller、不建立 hosted Goal 的自动唤醒承诺。
-
-## 9. 验证设计与实施顺序
-
-| 场景 | 需求 | 验证证据（实施后提供；当前未执行） |
-| --- | --- | --- |
-| V1 原配置普通 prompt | MW-01/08 | 原 hosted execution conformance 保持行为；无 Method 能力 |
-| V2 新配置两步 Method | MW-02/04/05 | 真实 AppHost/Service/Session 装配 + deterministic fake model，受理、运行中、终态查询；两个步骤共享原 Session，单 run |
-| V3 duplicate / conflicting text / busy | MW-03 | 同身份只执行一次；冲突/忙无新增 Work；固定方法摘要不变化 |
-| V4 受权与旁路 | MW-01/04/08 | stale generation、跨 member/Session、旧实例、scoped/unscoped legacy及unsupported fallback均不触发副作用；拒绝第二执行owner；默认配置不受影响 |
-| V5 步骤失败 | MW-05 | 输入未受理、正常返回的模型失败均停止后步；不假通过 |
-| V6 cancel 在 registry/guard 进入前、accept/步骤/settle | MW-06/07 | 零 Work 的 interrupted/启动失败有诚实 presence；已提交取消先 cancel 再 join，不启动下一步；cleanup fail→retry，无二次执行；依赖保留 |
-| V7 attachment/member/owner 关闭 | MW-04/07 | SDK detach 不清 Work；member 关闭旧权限失效；owner 替换观察锚不匹配；close_session=False 不误清 Session 事实；真正 owner 关闭释放记录 |
-| V8 两层观察与记录确认 | MW-04/05 | Work 终态先到、execution 仍清理及 late interrupt 可解释；重试保留候选结果；旧 invocation 被后续覆盖后无 run→unknown；recording 落后/不可用及未知取消不假通过；不泄露路径/metadata；含冒号合法 ID 可用 |
-
-实施拟分三步：明确可选 capability/DTO 与装配；接原 Method/Work 和取消清理；补上述离线纵向验证及一个应用内 SDK 示例。复用现有 AppService/Coding/Work 测试路由，不增加 PR gate。无需重新跑已证明的本地 Goal/Kimi 动态重规划试验，也不使用付费模型证明这条接线。
-
-## 10. 评审与用户检查点
-
-三视角 R1 已独立执行：职责与复用；运行与失败；数据、权限与兼容。R2 已经原评审者复核关闭全部阻断，结论见[评审记录](hosted-method-work-review.md)。其后用户明确接受并授权实施，不能倒写为内部评审代替用户接受。
-
-已接受检查点：①应用内受权 SDK 与固定 Method 配置；②原 Session/Execution/Work 的职责及图；③事实只保留当前 owner、暂不远程或恢复的切片边界。此次实施仅落实这些检查点；扩展须另评。
-
-## 11. 实施清单与 owner 预算协同
-
-新增 `coding/hosted_method_application.py` 只负责显式 AppHost 装配；`hosted_method.py`、`_hosted_method_config.py` 消费 AppServer 合同，`hosted_method.py`、`_hosted_method_work.py` 消费原 AppService 执行合同。AppServer/AppService 分别新增 `method_work.py` 数据合同和 scoped SDK 模块。既有架构清单按这些确切路径登记，继续禁止反向实现依赖和未评审消费者。
-
-原 `appservice-core` 四文件计数组从 1899 行增长到 1908 行，增量为旧输入旁路封堵，预算从 1900 同步到 1908。`coding/hosted_application.py` 从 891 到 930 行，新增固定配置校验、fresh 入口、原 execution claim 与 facade 选择，完整文件预算同步到 930。没有移出旧代码绕开计数，没有扩大扫描豁免；职责与复用视角复核通过。此同步不新增 PR gate、覆盖范围、触发器或合并条件，交付证据见[交付记录](../../../plans/2026-11-01-hosted-method-work.md)。
