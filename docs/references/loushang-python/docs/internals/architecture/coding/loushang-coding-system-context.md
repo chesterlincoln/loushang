@@ -138,9 +138,9 @@ flowchart LR
 
 ## 依赖策略
 
-- 共享负责方不为导入 `loushang.coding`；
+- 共享负责方不导入 `loushang.coding`；
 - Coding 可能依赖于它所构成的作用域中稳定的公用契约；
-- Coding 子项作用域互不为导入的内饰；
+- Coding 子项作用域不相互导入对方的内部实现；
 - 新的 `coding.arch`/`coding.lsp` 关系需要由 Coding 负责的窄端口，明确可选性以及架构关卡；
 - Product UI 适配器可能依赖于 HarnessTUI/TUI，但通用 TUI 和 HarnessTUI 并不依赖于 Coding；
 - Coding 不为已删除的共享负责方引入兼容外观层，除非被接受的兼容性决策需要。

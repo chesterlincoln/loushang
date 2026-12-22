@@ -85,7 +85,7 @@ message = await ai.complete(model, context, auth=request_auth)
 5. 一个注册的外部 `CredentialSource`。
 6. 模型配置的 API-key 环境变量。
 
-提供方管理或通用 OAuth 凭据可以通过模型的通用 OAuth 配置刷新。更新的 Loushang 凭据文件和默认存储凭据在解剖学上被写入。
+提供方管理或通用 OAuth 凭据可以通过模型的通用 OAuth 配置刷新。更新的 Loushang 凭据文件和默认存储凭据以原子方式被写入。
 
 导入的凭据只有在 `CredentialSource` 宣布为 `supports_refresh = True` 时才具有刷新资格；一个兼容的已注册的刷新扩展仍然执行协议操作。在其令牌过期或刷新窗口内不选择加高 `CredentialExpiredError` 的来源。
 

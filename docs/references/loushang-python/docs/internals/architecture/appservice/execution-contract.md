@@ -10,7 +10,7 @@
 | --- | --- |
 | `start_execution(request)` | 在异步效果前保持调用同步；拒绝没有被允许的工作 |
 | `wait_execution(id)` | 等待调用的不可变 Product 结果并完成清理；取消拥有的交付假期工作 |
-| `interrupt_execution(id, mode)` | 检查确切的当前 ID 并在原子上应用请求的作用域 |
+| `interrupt_execution(id, mode)` | 检查确切的当前 ID 并以原子方式应用请求的作用域 |
 | `retry_execution_settlement(id)` | 重试保留了清理而不再次运行用户输入 |
 | `snapshot_execution()` | 在一个连贯的切口上捕获 Product 内容及其执行观测结果 |
 | `subscribe_execution_content(listener)` | 命令预备队，在快照抓获前不阻塞内容交付 |

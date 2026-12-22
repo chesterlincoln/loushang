@@ -14,7 +14,7 @@ A0.1 为后期 Product 路由创建最小的依赖安全扩展接口。A0.2 承�
 
 `SessionCandidateRefV1` 识别出一个已经预测的 source/candidate 及其准确的修订版本。`SessionIdentityProjectionV1` 结合了引用，发现作用域，候选项模式和可选消息封装。兼容性条目无消息封装为 `migration_required`；规范可回收的条目必须有一个。AppHost 从未从作用域 enum 中得到根目录。
 
-`SessionCreateRequestV1` 为新 Session 加上已经 authenticated/admitted `creator_scope_id` 和可信任的边界 - mind，high entropy `operation_id` 搭载了明确的 Product 标识。G12 为托管的创建增加了可选的 `requested_continuity_id` 和 `requested_scope` 限制；它们在同一创造如果存在的意图内旅行，路由器在 Product 工厂副作用之前检查产生的规范投影。令牌和约束都不是授权声明。注入的规范 Session 负责方使用植根于 `(product_id, creator_scope_id, operation_id)` 的完整的请求作为幂等性标识，并保留映射。Product 选择后，AppHost 将请求与描述符的兼容性标识结合为 `SessionCreateIntentV1`；规范负责方在解剖学上确定消息封装中的标识。同一键冲突的不同意图。负责方在恢复或重试上返回同样准确的 candidate/revision。AppHost 不铸造路径，Session ID，连续性 ID，提供商定位器或持久化决定权。提交返回前取消或崩溃，因此留下一个可回收的持久化标识，而不是一个孤零零的重试模糊。负责方为持久化 Session 生命周期保留映射；操作标识在创建者作用域中从未重复使用，在不同的创建者作用域中相同的操作令牌不能别名 Session。
+`SessionCreateRequestV1` 为新 Session 加上已经 authenticated/admitted `creator_scope_id` 和可信任的边界 - mind，high entropy `operation_id` 搭载了明确的 Product 标识。G12 为托管的创建增加了可选的 `requested_continuity_id` 和 `requested_scope` 限制；它们在同一创造如果存在的意图内旅行，路由器在 Product 工厂副作用之前检查产生的规范投影。令牌和约束都不是授权声明。注入的规范 Session 负责方使用植根于 `(product_id, creator_scope_id, operation_id)` 的完整的请求作为幂等性标识，并保留映射。Product 选择后，AppHost 将请求与描述符的兼容性标识结合为 `SessionCreateIntentV1`；规范负责方以原子方式确定消息封装中的标识。同一键冲突的不同意图。负责方在恢复或重试上返回同样准确的 candidate/revision。AppHost 不铸造路径，Session ID，连续性 ID，提供商定位器或持久化决定权。提交返回前取消或崩溃，因此留下一个可回收的持久化标识，而不是一个孤零零的重试模糊。负责方为持久化 Session 生命周期保留映射；操作标识在创建者作用域中从未重复使用，在不同的创建者作用域中相同的操作令牌不能别名 Session。
 
 ### Product 与配置值
 
@@ -24,13 +24,13 @@ A0.1 为后期 Product 路由创建最小的依赖安全扩展接口。A0.2 承�
 
 ### 所需端口与提供的端口
 
-- `SessionIdentityCatalogPortV1` 列出绑定的投影，并打开一个精确的候选项引用或者要求规范负责方从一个明确的 `SessionCreateRequestV1` 中薄荷一个新的候选项。
+- `SessionIdentityCatalogPortV1` 列出绑定的投影，并打开一个精确的候选项引用或者要求规范负责方从一个明确的 `SessionCreateRequestV1` 中签发一个新的候选项。
 - `SessionCandidateLeaseV1` 支持最后的 `verify_current`，一个声明和幂等的关闭而不透露一个路径或存储。
 - `ProductCandidateValidatorV1` 借用一个声称的创建或恢复候选项，并返回一个单独拥有的 Product 仅在 Product/continuity 校验之后打开的候选项。
 - `ProductFactoryV1` 返回一个范围为 Product Runtime 句柄。
 - `ProductCompatibilityImporterV1` 通过规范目的地负责方执行未来的明确复制第一导入。
 - `ProfileFactoryV1` 只收到 `ProductProfileBindingV1`，一个限制不拥有的视图，没有运行时关闭的能力，并返回一个可独立放行的配置租约。
-- `AdmissionGenerationSourceV1` 是借入的标的来源。后目录验收获得自己的独立 `AdmissionGenerationLeaseV1` 披针；获取失败时不发生所有权转移。在发布之前，它必须读出返回的租约标识一次，并匹配代次，主题类型，而主题 ID 准确对应注册快照。错配被关闭并被拒绝。
+- `AdmissionGenerationSourceV1` 是借入的标的来源。后目录验回收得自己的独立 `AdmissionGenerationLeaseV1` 披针；获取失败时不发生所有权转移。在发布之前，它必须读出返回的租约标识一次，并匹配代次，主题类型，而主题 ID 准确对应注册快照。错配被关闭并被拒绝。
 - 准入，候选项，运行时和配置租约具有负责方特有，幂等的近语义；无租约可与另一个互换。
 
 A0.1 定义了这些形状，但在其上引用的不是副作用含有操作。目录输入校验只读取凝结的准入标识快照；信任的装配负责提供相应的已经获得的来源。校验从不读来源属性，也不获取或关闭一针。
@@ -47,9 +47,9 @@ AppHost 核心导入既不是 AppServer，也不是 Hosting。亦为导入号，
 
 成功返回一个独立拥有的实现最小公共 `PreparedProductRouteV1` 协议。它保留了开口的候选项，声称的候选项，请求租约以及准确的路由固定句柄，但只暴露了冻结的 descriptor/generation/binding 标识加近。A0.2 手无工厂或 Product 执行能力。关闭以反向购货订单结算这些负责方。失败和取消在收尾之前的路由器 -- -- 拥有 -- -- 清理注册表中注册每个实际获得但未公布的负责方；失败的项目仍然可以通过 `settle_pending_cleanup` 和路由器关闭重试，而成功的项目则永远不会重复。
 
-由 AppHost 负责的可选 `HarnessAppHostSessionAdapterV1` 集成位于 AppHost 核心之外。外部装配明确将已有的 `SessionDiscoverySource` 标识与 AppHost 作用域绑定；适配器向现有的目录负责方询问它的边界，减缩的投影，在私家租约下保留了确切的不跟随修订版本，并只将当前 JSONL 候选项暴露为 `migration_required`。它不生成 cwd/home 根目录，重新扫描目录，创建索引或将候选项令牌解释为路径。一个迁移候选项只有在一个完整的 pre/post Stat-stable 从相同的无后描述符读取后才能被接受，以由 AppHost 负责的 `HARNESS_SESSION_SNAPSHOT_MAX_BYTES_V1` 常数(8 MiB)为界。声明交给 Product 密封字节，绝不是可变的描述符或路径；超大小或读时变更失败时拒绝操作。规范 create/recovery 是可选注射的负责方，但默认仍然缺席。每个返回的规范负责方都会绑定在静态关闭的描述符上，并在适配器的私有待发清理注册表中注册，然后才能验证其投影或剩余的回调。因此，被拒绝的返回即使在第一次关闭失败或取消时仍然可以重新进行，而不要求路由器接收。适配器's close 隔离标记新的调用，加入飞行校验，并解决注册表；并发收尾加入了相同的尝试和重试，只有未解决的负责方。除非明确注射，否则规范委派缺席，并在8 并发提供商调用时被 `HARNESS_SESSION_MAX_ACTIVE_CANONICAL_OPS_V1` 封顶。以后每一次提供商调用首先排出现有未公布的清理债务；如果债务仍然存在，则调用在进入提供商之前失败。由于每个返回的原始仍然在校验之前被采用，并发许可绑定也约束了注册表强引用。适配器型机车本身没有生产使用方。
+由 AppHost 负责的可选 `HarnessAppHostSessionAdapterV1` 集成位于 AppHost 核心之外。外部装配明确将已有的 `SessionDiscoverySource` 标识与 AppHost 作用域绑定；适配器向现有的目录负责方询问它的边界，减缩的投影，在私家租约下保留了确切的不跟随修订版本，并只将当前 JSONL 候选项暴露为 `migration_required`。它不生成 cwd/home 根目录，重新扫描目录，创建索引或将候选项令牌解释为路径。一个迁移候选项只有在一个完整的 pre/post Stat-stable 从相同的无后描述符读取后才能被接受，以由 AppHost 负责的 `HARNESS_SESSION_SNAPSHOT_MAX_BYTES_V1` 常数(8 MiB)为界。声明交给 Product 密封字节，绝不是可变的描述符或路径；超大小或读时变更失败时拒绝操作。规范 create/recovery 是可选注入的负责方，但默认仍然缺席。每个返回的规范负责方都会绑定在静态关闭的描述符上，并在适配器的私有待发清理注册表中注册，然后才能验证其投影或剩余的回调。因此，被拒绝的返回即使在第一次关闭失败或取消时仍然可以重新进行，而不要求路由器接收。适配器's close 隔离标记新的调用，加入飞行校验，并解决注册表；并发收尾加入了相同的尝试和重试，只有未解决的负责方。除非明确注入，否则规范委派缺席，并在8 并发提供商调用时被 `HARNESS_SESSION_MAX_ACTIVE_CANONICAL_OPS_V1` 封顶。以后每一次提供商调用首先排出现有未公布的清理债务；如果债务仍然存在，则调用在进入提供商之前失败。由于每个返回的原始仍然在校验之前被采用，并发许可绑定也约束了注册表强引用。适配器型机车本身没有生产使用方。
 
-在 POSIX 上，描述符 close 有一个内在模糊的错误边界：即使 `close(2)` 报告失败时，内核也可能已经释放了描述符。私有描述符负责方在解剖学上在 syscall 之前放弃它的整数。它记录是失败的尝试，但从来没有重试那样的整数，避免了意外地关闭一个后来再利用的描述符号码。
+在 POSIX 上，描述符 close 有一个内在模糊的错误边界：即使 `close(2)` 报告失败时，内核也可能已经释放了描述符。私有描述符负责方以原子方式在 syscall 之前放弃它的整数。它记录是失败的尝试，但从来没有重试那样的整数，避免了意外地关闭一个后来再利用的描述符号码。
 
 ## A0.3 实时绑定与嵌入式配置
 
@@ -97,7 +97,7 @@ Product，配置，Session 和清理回调执行时没有 AppHost 负责方锁�
 
 - 稳定的标识符使用小写 ASCII letters/digits + `._-`，从一个字母或数字开始，并绑定在 128 字符上；
 - 不透明查找令牌为 ASCII 令牌 - alphabet 值；Session，连续性，操作，代次，定位器，候选项和修订版本令牌从未被直接解释为文件系统操作符；
-- 操作 IDs 至少包含 22 令牌字符；相信边界薄荷至少 128 位元的，在创建者作用域中从未再使用过；
+- 操作 IDs 至少包含 22 令牌字符；相信边界签发至少 128 位元的，在创建者作用域中从未再使用过；
 - 收集是准确的不可变拖拉、绑定、无重复，并保留其调用方宣布的顺序；
 - 注册副作用端口暴露自定义的原生异步方法；校验静态检查描述符，从不执行属性或动态属性钩子；
 - 校验读作没有环境，cwd，home，文件系统，注册表，网络，时钟，随机来源或 Product 模块。

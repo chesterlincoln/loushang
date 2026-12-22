@@ -32,7 +32,7 @@ default Coding CLI / TUI / SDK -> unchanged Current path
 | `G12-R5-LEASE-OWNERSHIP` | AppService 拥有一个托管会话包装器；包装器拥有一个 AppHost 配置租约，并关闭了 AppHost Session 绑定的准确位置。借用的 Product 端口从未超过 AppHost 获得过决定权的接近。|
 | `G12-R6-ORDERED-SHUTDOWN` | 关闭第一个隔离标记新申请和 AppService 录取，然后关闭 AppService attachments/Sessions，然后关闭 AppHost Runtime，然后结清 Product 工厂架构债务。以后的阶段从不运行，但先决条件仍未解决。|
 | `G12-R7-RETRYABLE-CLEANUP` | 架构，请求，取消和关闭的失败保留了确切的负责方——特定的清理债务。关闭为幂等的可重试；取消在传播前加入被采用的清理。|
-| `G12-R8-CLIENT-ONLY-PRESENTATION` | Harnesstui 只消耗 `AppClientV1` 和协议值。AppHost 和 Coding 没有导入 Harnesstui，Harnesstui 没有导入 AppHost，AppService，Product 或 Harness。|
+| `G12-R8-CLIENT-ONLY-PRESENTATION` | Harnesstui 只消耗 `AppClientV1` 和协议值。AppHost 和 Coding 不导入 Harnesstui，Harnesstui 不导入 AppHost，AppService，Product 或 Harness。|
 | `G12-R10-SCOPE-COMPATIBILITY` | 规范 cwd 和用户家 create/resume 保存 Product，连续性，Session，作用域和作用域指纹。旧版候选项仍然是迁移需要，被 G12 拒绝，而不是路径打开。|
 | `G12-R12-NO-AUTHORITY-EXPANSION` | 通过 G12 给予 AppServer 监听器，本地 IPC，认证，守护进程连续性，Hosting 服务控制，安装托管路由，默认 profile/owner 变更，Current 删除，多客户端收购或 AppHost 崩溃恢复。|
 
@@ -47,7 +47,7 @@ default Coding CLI / TUI / SDK -> unchanged Current path
 | `loushang.coding.appservice_adapter` | 产品特有 Session 控制/投影适配器 | AppHost 路由，穆克斯注册表或进程生命周期键 |
 | `loushang.harnesstui.mux` | 客户端托管呈现和附着控制器 | 服务构造，Product/session 职责归属或 AppHost 关闭 |
 
-`apphost.application` 是一个可选的外缘，不是依赖自由的 AppHost 核心外观接口的一部分。它可能为导入 AppService 和 AppServer 的客户端契约；`apphost.__init__`，契约，目录，路由器和运行时仍为独立。具体产品注册仍保留在 Product 软件包中。这保持了常见的生命周期策略可重复使用，同时将 Product 语义保留在 AppHost 之外。
+`apphost.application` 是一个可选的外缘，不是依赖自由的 AppHost 核心外观接口的一部分。它可以导入 AppService 和 AppServer 的客户端契约；`apphost.__init__`，契约，目录，路由器和运行时仍为独立。具体产品注册仍保留在 Product 软件包中。这保持了常见的生命周期策略可重复使用，同时将 Product 语义保留在 AppHost 之外。
 
 ## 依赖方向
 
@@ -77,7 +77,7 @@ AppService 供应一个 `SessionOpenSpecV1`。Coding 解析器映射了它的作
 
 恢复，解析器则要求注入的规范目录在作用域中精确的绑定列表。它精确选择一个规范投影，其消息封装匹配 Product，连续性和 Session 标识，然后通过不透明候选项引用到 AppHost。未找到零匹配点；多个比对或任何相同的——Session 不匹配是模棱两可的和失败时拒绝操作。`MIGRATION_REQUIRED` 投影从未被 G12. 打开
 
-对于创建，解析器赋予 AppHost 一个明确的 Product，创建者作用域令牌，新鲜的操作标识，请求连续性标识和请求发现作用域。后两个字段是对 `SessionCreateRequestV1` 的可选添加，因此现有的嵌入式调用方保留了它们的契约。规范负责方在现有的创建-if-absent 意图内接收它们，薄荷和建立标识，AppHost 路由器在 Product 工厂副作用前验证生成的规范投影。附着之后，Coding 边缘在发布之前也验证了 Product，连续性，Session，作用域和作用域指纹。错配被关闭，从不重写或默默接受。
+对于创建，解析器赋予 AppHost 一个明确的 Product，创建者作用域令牌，新鲜的操作标识，请求连续性标识和请求发现作用域。后两个字段是对 `SessionCreateRequestV1` 的可选添加，因此现有的嵌入式调用方保留了它们的契约。规范负责方在现有的创建-if-absent 意图内接收它们，签发和建立标识，AppHost 路由器在 Product 工厂副作用前验证生成的规范投影。附着之后，Coding 边缘在发布之前也验证了 Product，连续性，Session，作用域和作用域指纹。错配被关闭，从不重写或静默接受。
 
 无协议值包含一个路径，提供商实现，定位器令牌，候选项引用，准入租约或 Product 运行时句柄。
 
@@ -116,7 +116,7 @@ fence application admission
   -> foreground Coding Product factory.close()
 ```
 
-如果一个先决条件阶段的出局或失败，则后期阶段不会声明成功。贴近的报告只列出了稳定的阶段和布尔。它不包含路径，提示词，事件，异常，候选项引用或 Product 天体。
+如果一个先决条件阶段的出局或失败，则后期阶段不会声明成功。贴近的报告只列出了稳定的阶段和布尔。它不包含路径，提示词，事件，异常，候选项引用或 Product 对象。
 
 ## 威胁模型
 
@@ -128,6 +128,6 @@ fence application admission
 | 目录替换重瞄准一个实时的托管会话 | AppHost live 绑定保留了获准的准确代次 |
 | AppService 关闭泄漏 Product 运行时负责方 | 托管包装器拥有租约外加精确的关闭会话决定权；命令可重试的关闭 |
 | 失败的配置绑定销毁借用的 Product 状态 | 配置租约只拥有其附着；Product 运行时仍为 AppHost 所属 |
-| 传输或守护进程决定权通过方便码到达 | AST 拒绝列表用于插座，子进程，Hosting，监听器并安装了路由 |
+| 传输或守护进程决定权通过方便码到达 | AST 拒绝列表用于套接字，子进程，Hosting，监听器并安装了路由 |
 | Harnesstui 收益 service/process 决定权 | 客户端专用导入和构造保护机制 |
 | 原始 Product 失败泄漏到客户端中 | 已存在的 G11 稳定错误映射和绑定的 G12 密报 |

@@ -43,7 +43,7 @@ G11 不为普通的会话激活 G10 Hosting 金丝雀，也不取代 G9.3 `RETAI
 | 组件 | 负责的事项 | 不得负责 |
 | --- | --- | --- |
 | `loushang.appserver.protocol` | 客户端安全值，版本，有类型的错误，严格 JSON 编解码器和模式固定 | 服务分发，Product 对象，listener/framing，生命周期 |
-| `loushang.appserver.client` | 传输仅中性 AppClient 协议 | 插座，重试，AppService 实现，Product 解析，呈现 |
+| `loushang.appserver.client` | 传输仅中性 AppClient 协议 | 套接字，重试，AppService 实现，Product 解析，呈现 |
 | `loushang.appservice` | MuxSpace 注册表，每集协调，Session 负责方，逻辑 attachments/mailboxes，附加屏障 | 传输连接，Product 策略，AppHost 或 OS 进程生命周期，UI 状态 |
 | `loushang.appservice.client` | 进程内 AppClient 语义适配器在一个注入的 AppService 上 | 序列化、监听器/分帧、Product 解析、呈现 |
 | Product 托管适配器 | 公共 Product/Harness 端口，Product 特有投影，标识消息封装保护 | munx 策略，运输，AppHost 核心变化，演示文稿 |
@@ -80,7 +80,7 @@ G11 支持明确 `create`，`list`，`read`，`attach`，`detach`，`close`，`m
 1. 锁只选择选定的 MuxSpace 聚合并捕获其 revision/members。
 2. 在曝光快照前保留附着及其定界邮箱。
 3. 对于每个成员，获取 Session 负责方的当前 snapshot/cursor。
-4. 校验成员关系修订版本不变，并在解剖上向调用方发布完整的初始化值。
+4. 校验成员关系修订版本不变，并以原子方式向调用方发布完整的初始化值。
 5. 交付保留的事件，其游标严格上大于成员返回的游标。
 
 如果没有历史，服务就会产生 `SnapshotRequired`。如果成员关系修订版本变更，它会提高 `RevisionConflict`。两者都无法被最佳部分附件隐藏。
