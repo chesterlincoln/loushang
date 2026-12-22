@@ -59,7 +59,7 @@ Hosting 适配器映射只包含一个已装入的 `ManagedWorkerLaunchRequestV1
 | 密封可执行文件并绑定 cwd | 私有保留 POSIX 描述符 | Hosting v1 request/backend 无法继承这些 Harness 描述符 | ** 不具有代表性；生产 Hosting 负责方不可用** Current 描述符路由 |
 | 进程与协议传输发布 | 单独提供给主管 | 一个原子 `ChildSessionLease` | Hosting 成功启动后更强 |
 | 进程树清理 | Current 进程宿主 | H4 平台进程负责方 | 等同契约，单独证明平台机制 |
-| 端点清理 | 由调用方负责的传输 | H4 总量在端点之前关闭进程 | Hosting 更强大，原子 |
+| 端点清理 | 传输由调用方管理 | H4 聚合组件先关闭进程，再关闭端点 | Hosting 提供更强的原子性保证 |
 | Worker 分帧与握手 | Worker 主管 | 同名 Worker 主管 | 不变 |
 | 失败词汇 | Worker/进程错误 | Hosting 开始错误映射到稳定的 Worker 绑定代码 | 兼容，原始平台文本仍然隐藏 |
 | 默认路由 | 现有设计 | 仅通过明确的带类型的选择 | Current 仍为默认 |

@@ -22,7 +22,7 @@ Index/IR v2 仅允许能力和连续性提供方使用 `in_process`，仅允许�
 
 描述符指纹绝不包含包内容摘要、已验证的修订版、Product 或作用域信息、配置覆盖层、组、证据或获准使用时的一次性随机数。因此，按内容寻址的包中可以安全地保存含该指纹的索引或声明。Host 只在发布后计算组标识。`PluginDeclarationDocument` 既不含组标识，也不含证据。这一规则避免了声明文档必须记录其所在包目录树哈希值的循环依赖。
 
-规则适用于每个软件包内部定位器，包括能力提供方工厂和处置器引用。软件包内部定位器仅是规范修订版本根相对于目录的 JSON 字符串外加在适用情况下的符号和贡献运行时执行模型标签。它包含没有内容摘要，经核实的修订版本标识，来源决定权，信任事实，Product 事实或被接受的用途标识。宿主在发布之后才将该相对定位器与 `PublishedPluginPackage`/`VerifiedRevisionHandle` 结合，并将软件包摘要附加于由宿主负责的组，候选项，证据，并解决符号视图。不含软件包字节的声明含有它的软件包树的摘要。
+此规则适用于包内的所有定位符，包括能力 Provider 的工厂和清理器引用。包内定位符只含相对于修订版根目录的规范 JSON 路径字符串，适用时还可附带符号和所贡献运行时的执行模型标签。它不包含内容摘要、已验证的修订版标识、来源权限、信任信息、Product 信息或获准使用的标识。发布之后，Host 才将相对定位符与 `PublishedPluginPackage` 和 `VerifiedRevisionHandle` 组合，并把包摘要附加到由 Host 管理的组、候选项、证据和已解析符号视图上。包内的任何内容都不得自行声明其所在包目录树的摘要。
 
 `package_source_identity` 仍然是目前作为 `PluginSourceBinding.source_identity` 和 `PluginSourceTrust.source_identity` 储存的 installation/trust 事实。PLC1B 可能会在不重写持久化锁文件字段的情况下暴露一个不太模糊的带类型的属性。它绝不能产生具有相同含义的第二个持续存在的标识。
 
@@ -338,7 +338,7 @@ evidenceFingerprint
 {"declarationFingerprint":"2fe5d856380b78228e5d3baeb5227598e19268f403c4765e12e99e2567381217","domain":"loushang.plugin-contribution-candidate/v2","evidenceFingerprint":"5555555555555555555555555555555555555555555555555555555555555555","packageContentDigest":"3333333333333333333333333333333333333333333333333333333333333333","sourceGroupFingerprint":"6666666666666666666666666666666666666666666666666666666666666666"}
 ```
 
-他们的 SHA-256 是 `bab38106e94908a0e7385da2c5576aa3ce0898348a0521aec1c83d3d8732fb3c`。
+这些内容的 SHA-256 摘要为 `bab38106e94908a0e7385da2c5576aa3ce0898348a0521aec1c83d3d8732fb3c`。
 
 ## 语义指纹 v1
 

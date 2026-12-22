@@ -119,7 +119,7 @@ Hosting 保证，当这个端口被调用和清洗。Hosting 没有声明，返�
 | restart/adoption 允许 | Product/Harness Worker 生命周期负责方 |
 | 能力代次 published/retired | 精确 Harness/领域代次负责方 |
 
-Hosting 观测结果可能是对更高层次的证据记录的投入。他们从不是其他排的替代品。
+Hosting 观测结果可作为上层证据记录的输入，但不能替代表中其他各行要求的证据。
 
 ## 状态、临时文件、日志与句柄
 

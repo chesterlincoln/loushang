@@ -14,7 +14,7 @@
 
 没有添加可合并变更决定权。特别是 Model 输入快照引用配置、挂载和注册时钟；它不发布或修复这些钟表。
 
-Session 装配根拥有已发布的模型调用关系图。它为 Session 运行时 ID 创建了一个 `RuntimeCapabilityGraphRuntime`，一个现有的绑定器和一个只读投影器。它还拥有绑定的锁，捕获的模型输入使用方以及最终的关系图处置。`SessionModelCallRuntime` 是不持有所有权的适配器：它收到一个带类型的，幂等的使用方收购端口和只读投影器。它不能计划，绑定，处置或获取关系图运行时本身。
+会话组装根负责已发布的模型调用图。它针对会话运行时 ID 创建一个 `RuntimeCapabilityGraphRuntime`、一个沿用现有实现的 Binder 和一个只读 Projector。同时，它管理绑定锁、已捕获的模型输入 Consumer，并负责最终释放调用图。`SessionModelCallRuntime` 仅作适配，不拥有调用图。它接收一个类型明确且幂等的 Consumer 获取端口和只读 Projector，不能自行规划、绑定、释放或取得图运行时。
 
 Session 也可以通过 Harness `DeferredCapabilitySlot` 保留点播 LSP 子项。Coding 代次建造了它的私有关系图和绑定器，借用 Workspace 而不处置职责归属，并供应没有第二次模型输入使用方或父级计划变更。Session 关闭在父级清理之前关闭子项；失败的子项停用为后续的关闭尝试保留了原有的候选项和父级依赖。公布的模型调用关系图仍然是上述的决定权。
 

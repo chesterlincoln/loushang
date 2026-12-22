@@ -110,7 +110,7 @@ session before_release   -> close session-owned executions
 
 它不得实施分叉过滤、审批策略或工具形状；这些规则仍保留在 `harness.multiagent.context` 中。
 
-Harness 定义了 `SessionSubagentFactory` 契约，并使用现有的 Agent Session 契约为产品提供了受限的 `AgentSessionSubagentFactory`。Product 运行时建造、模型、工具、沙箱和持久化仍然是明确的 Product 投入；残疾或缺席的绑定仍为失败时拒绝操作。共享的工厂拥有创建，圆调适和依赖有序的清理，重用现有的输入外观接口，历史安装器，结果投影器和 workspace/approval 端口。它不构建任意的 Product 本身。
+Harness 定义 `SessionSubagentFactory` 契约，并为采用现有 Agent 会话契约的 Product 提供有明确限制的 `AgentSessionSubagentFactory`。构造 Product 运行时所需的信息、模型、工具、沙箱和持久化机制仍须由 Product 显式提供。若绑定已禁用或缺失，必须拒绝操作。共享工厂负责创建、轮次适配以及按依赖顺序清理，并复用现有输入接口、历史记录安装器、结果投影器以及工作区和审批端口。它不会自行构造任意 Product。
 
 用户授权的 [子会话合并](child-session-composition.md) 取代了之前的双生产产品这个限定提取的先决条件。Coding 是目前生产的使用方；非 Coding 测试使用方验证扩展接口的构件，而非 Product 较广的采用中的声明。
 

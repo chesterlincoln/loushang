@@ -39,7 +39,7 @@ loushang.harness.tools.workspace   live Gateway and common action adapters
 
 ## 2. 范围
 
-此架构规范有效的动作由：
+本架构约束由以下主体发起、会产生副作用的动作。
 
 - 用户或 CLI 命令；
 - 根目录或子 Agent；

@@ -65,17 +65,17 @@ Windows 支持以确定方式推导包 SID，但没有公开的只读 API 可证
 - `PROC_THREAD_ATTRIBUTE_SECURITY_CAPABILITIES`，与预期的软件包 SID 和0能力 SIDs；
 - 带有 `PROCESS_CREATION_ALL_APPLICATION_PACKAGES_OPT_OUT` 的 `PROC_THREAD_ATTRIBUTE_ALL_APPLICATION_PACKAGES_POLICY`；
 - `PROC_THREAD_ATTRIBUTE_JOB_LIST` 必须指定启用关闭时终止机制的确切 Job；
-- `PROC_THREAD_ATTRIBUTE_HANDLE_LIST` 只有 Worker 端点 stdin/stdout，而由 Hosting 负责的已丢弃的 stderr 句柄。
+- `PROC_THREAD_ATTRIBUTE_HANDLE_LIST` 仅含工作进程端点的 stdin 和 stdout，以及由 Hosting 管理、用于丢弃输出的 stderr 句柄。
 
 进程被创建为暂停。Hosting 附进程负责方，验证子项令牌为 LPAC 令牌，准确为软件包 SID 和0能力，并在恢复唯一初始线程之前验证 Job 成员关系。父级侧精确属性清单是继承决定权；子项自报从不生产授权证据。验证失败在线程执行前终止并排出任务。OS 创建前的失败收到 H6 前的副作用回执；确定性的假进程创建结果接收未结算的进程回执；每个模糊的后副作用结果被围起来。
 
-不允许使用继承的环境。Hosting 验证 OS-returned `<LocalAppData>\Packages\<profile>\AC` 布局，生成宿主 `LocalAppData`，种子 `LOCALAPPDATA`，`TEMP`和以下的 `TMP`，宿主根目录因此 `CreateProcessW` 完全执行一个 AppContainer 重定向到选定的配置。`SystemRoot` 来自一个明确的 OS API。每个键和值由执行闭合指纹覆盖；`PATH`，代理变量，凭据，用户 Shell 配置，Python 变量，加载器控件和调用方提供值缺失。原生子项甲骨文只报告 boolean/categorical 结果，并限定指纹。
+禁止继承环境变量。Hosting 验证操作系统返回的 `<LocalAppData>\Packages\<profile>\AC` 布局，推导宿主侧的 `LocalAppData`，再在该宿主根目录下设置 `LOCALAPPDATA`、`TEMP` 和 `TMP`，使 `CreateProcessW` 恰好经过一次 AppContainer 重定向进入选定的配置。`SystemRoot` 通过显式调用操作系统 API 获得。执行闭包指纹覆盖所有键和值。环境中不得包含 `PATH`、代理变量、凭据、用户 Shell 配置、Python 变量、加载器控制项或调用方传入的值。原生子进程中的验证程序只报告布尔值、分类结果和长度受限的指纹。
 
-LPAC 环境包含没有注册表能力。通过 `GetAppContainerRegistryLocation(KEY_READ)`，no-CRT oracle 证明当前配置的注册表根目录甚至无法打开读取。它不会触碰环境 `HKEY_CURRENT_USER` 预定义的句柄，它不是一个有效的 LPAC 探测器。这种否认是0 -能力配置的蓄意后果，而不是刮伤存储失败。一个需要 `registryRead` 的未来 Product 运行时是不同的，严格来说是宽的配置，必须获得单独审查的策略 id，闭合，原生甲骨文和激活决策。
+LPAC 环境不具备注册表访问能力。不依赖 C 运行库的验证程序通过 `GetAppContainerRegistryLocation(KEY_READ)` 证明，即使只请求读取权限，也无法打开当前配置的注册表根键。它不访问环境中的预定义句柄 `HKEY_CURRENT_USER`，因为该句柄不适用于 LPAC 探测。拒绝访问是零能力配置的预期行为，并不表示临时存储失败。今后若某种 Product 运行时需要 `registryRead`，就必须采用权限范围严格更大的独立配置，为其单独评审策略 ID、闭包、原生验证程序和激活决定。
 
 ## 原生安全性判定依据
 
-强制 Windows AMD64 甲骨文发出一个目的建造的无-CRT 子项，并从内部证明子项：
+Windows AMD64 平台必须运行专用验证程序。它启动一个专门构建且不依赖 C 运行库的子进程，并在该子进程内部验证以下条件。
 
 - LPAC 令牌，精确的软件包 SID，0能力计数，所有应用程序软件包选择退出有效；
 - 确切的运行时闭合是 readable/executable，但不可写入或删除；

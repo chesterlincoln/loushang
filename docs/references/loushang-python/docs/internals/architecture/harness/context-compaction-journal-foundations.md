@@ -232,7 +232,7 @@ Coding 的 `SessionManager` 仍然为公众产品外观接口。它代表关系�
 
 ## 工作日志接入
 
-`loushang.harnesswork` 仍然是操作，事件，run/plan/step 投影，交付物 refs，交付提示和 Work 事件模式的负责方。它可能依赖于下 Harness 日志引擎；Harness 严禁导入 Work。
+`loushang.harnesswork` 继续负责操作、事件、运行与计划及步骤的投影、产物引用、交付提示和 Work 事件模式。它可以依赖下层的 Harness 日志引擎，但 Harness 不得导入 Work。
 
 Work 采用应：
 

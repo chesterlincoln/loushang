@@ -261,7 +261,7 @@ OEM 层不能改变 Product 密封的能力槽位，不能仅仅通过被发现�
 
 ## 能力装配
 
-本节定义词汇。绑定，冲突，依赖，决定权和生命周期规则由 [能力的变体选择与替换](../architecture/harness/capability-variation-and-replacement-boundary.md) 定义。顶级依赖方向和挂载生命周期由 [能力依赖和挂载生命周期](../architecture/harness/capability-dependency-and-mount-lifecycle.md) 决策定义。
+本节只定义术语。绑定、冲突、依赖、权限和生命周期规则由 [能力的变体选择与替换](../architecture/harness/capability-variation-and-replacement-boundary.md) 规定。顶层依赖方向和 Mount 生命周期由 [能力依赖和挂载生命周期](../architecture/harness/capability-dependency-and-mount-lifecycle.md) 决策规定。
 
 ### 能力（Capability）
 
@@ -313,7 +313,7 @@ Product 声明的绑定位置，可绑定某项能力的一个或多个实现。
 
 `RuntimeCapabilitySlot` 声明的配置解析重要和标识规则：`single`，`exclusive`，`ordered` 或 `append_only`。形状解答选择如何保留和绑定；它与解析的提供商或扩展接口应用的行为变更语义是分开的。
 
-`ordered` 形状可以提供聚合贡献或有序拦截。一个 `single` 或 `exclusive` 形状可以提供一个提供商而不暗示每个来源都被允许替换。`exclusive` 还需要一个密封的刷新边界。`append_only` 保留了在拥有总量契约允许的情况下的重复选择。
+`ordered` 形式既可用于聚合贡献，也可用于有序拦截。`single` 或 `exclusive` 形式可以提供单个 Provider，但并不意味着所有来源都可以替换它。`exclusive` 还要求刷新边界已封闭。若所属聚合契约允许重复选择，`append_only` 会保留重复项。
 
 ### 能力提供者（Capability Provider）
 

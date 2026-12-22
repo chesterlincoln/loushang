@@ -111,7 +111,7 @@ accepted
   -> committed
 ```
 
-`rejected`，`cancelled`和 `committed` 是终端操作处置。`retryable_failure` 只终止一个编号为尝试。同一 operation/request 指纹中的重试获得一个更大的尝试时代，并恢复上次证明的证据；已更改的输入是 `package_operation_identity_conflict`。请求指纹绑定命令，Product/scope，规范凭据无关来源标识，请求标识，classification/policy 修订版本，配额配置和解析环境。一旦收购赢得了它的比较和洗牌，所有后来的尝试都必须复制同样的实际交付物摘要和证据链。
+`rejected`、`cancelled` 和 `committed` 是整个操作的终态结果，`retryable_failure` 只结束一次带编号的尝试。操作和请求指纹相同的重试会取得更大的尝试纪元，并从上一次已验证的证据处继续。输入发生变化时返回 `package_operation_identity_conflict`。请求指纹绑定命令、Product 和作用域、不含凭据的规范来源标识、请求的标识、分类及策略修订号、配额配置和解析环境。一旦获取操作通过比较并交换成功提交，后续所有尝试都必须复现完全相同的实际产物摘要和证据链。
 
 - 在未信任字节输入负责方槽之前的 `accepted` 记录固定请求指纹；`classified` 记录是单曲决定权决策。
 - `acquiring` 至 `closure_verified` 只在负责方创建，私有，标识固定隔离中运行。每个归档条目在创建任何对象之前都会实现正常化和授权。

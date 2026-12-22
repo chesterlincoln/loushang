@@ -142,7 +142,7 @@ current Loushang Session format (version 3)
   -> Conversation JSONL format
 ```
 
-它没有参加会话 JSONL 读取器。1.0 之后，每个释放的会话 JSONL 版本仍可用单流解码器读取；载荷演化继续使用每个记录的 `payloadVersion`。
+它不参与 Conversation JSONL 的读取。1.0 之后，当前解码器必须能够单独读取所有已发布版本的 Conversation JSONL。载荷演进仍通过各记录的 `payloadVersion` 管理。
 
 未知的未来会话 JSONL 版本被明确拒绝，并且不能输入空会话恢复。部分尾巴可能使用文件记载的日志恢复策略，但未知的配置载荷是有效的不透明记录，可能不会由 `invalid_record="skip"` 处理。
 

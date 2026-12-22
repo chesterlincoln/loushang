@@ -227,7 +227,7 @@ AI 拥有 Provider 特有的解析和稳定的失败类别：
 - `service_unavailable`；
 - `unknown_provider_error`。
 
-HTTP 状态限制错误家族，但不会抹去一个更具体的经过验证的 Provider 分类。公用错误文本为呈现，而非策略输入。
+HTTP 状态码限定错误类别的范围，但不会覆盖已经验证且更具体的 Provider 分类。对外显示的错误文本只用于展示，不作为策略输入。
 
 ### 智能体（Agent）
 

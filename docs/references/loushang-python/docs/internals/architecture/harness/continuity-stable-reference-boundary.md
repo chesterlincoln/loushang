@@ -32,7 +32,7 @@
 
 ### 观测结果描述符
 
-迁移现有的接口需要枢机的装配元数据(领域滤波器选项和排序选项)。引用曝光一款同步财产 `observation` 归还冻结发行时间快照：
+迁移现有接口需要使用中心组件的组合元数据，包括领域筛选选项和排序选项。引用只公开一个同步属性 `observation`，返回签发时冻结的快照。
 
 ```text
 ContinuityObservationDescriptor (frozen dataclass)

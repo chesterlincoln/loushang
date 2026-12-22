@@ -27,7 +27,7 @@ HarnessTUI 展示已验证的历史、就绪状态，以及明确标为尚未发
 
 ## 目录互动工作流程
 
-`loushang.harnesstui.commands.interaction` 和 `loushang.harnesstui.selection.interaction` 拥有命令和模型目录的产品无关快照对解析工作流程。一个产品捕获一个不可变交互快照，Harnesstui 预测其通用调色板，解析器返回一个结构 `list`，`selected`，`empty`，`ambiguous` 或 `cancelled` 结果。同步和异步调色板选择器都得到支持。命令描述符仍为不透明，选定的描述符由标识返回；模型交互只消耗产品准备的 `ModelChoice` 值，并返回选定的选择而不应用它。
+`loushang.harnesstui.commands.interaction` 和 `loushang.harnesstui.selection.interaction` 负责命令及模型目录中从快照到解析结果的通用工作流，与具体产品无关。产品采集一份不可变的交互快照，Harnesstui 据此生成通用选择面板，解析器返回 `list`、`selected`、`empty`、`ambiguous` 或 `cancelled` 类型的结构化结果。面板支持同步和异步选择。命令描述符保持不透明，选中后原样返回同一个对象。模型交互只使用产品预先准备的 `ModelChoice` 值，返回选中项但不应用变更。
 
 `loushang.harnesstui.commands.source` 实现一个产品提供同步或异步命令来源进入该不可变快照。它不发现 Session 或定义命令优先；这些保留仍为产品端口和策略。
 

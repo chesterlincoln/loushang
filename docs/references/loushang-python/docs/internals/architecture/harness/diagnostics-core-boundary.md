@@ -28,7 +28,7 @@ Session、条目、工具调用、来源路径和详情字段都是不透明的�
 `loushang.harness.diagnostics.service` 拥有 `DiagnosticsService` 及其机制：
 
 - 限定值的内存中记录保留；
-- 稳定指纹代次；
+- 生成稳定的指纹；
 - 重复发生汇总；
 - 记录和结构化的查询过滤；
 - 错误报告的最后构建情况；

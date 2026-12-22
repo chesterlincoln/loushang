@@ -65,7 +65,7 @@ loushang.harness.multiagent       loushang.harness.workspace.git
 
 ## 各 Agent 的交付物隔离配置
 
-孤立的配置在不可变基座上创建一个管理好的已分离的工作树：
+隔离配置以不可变的基准提交为起点，创建一个受管理且处于分离头指针状态的工作树。
 
 ```text
 base_oid = rev-parse HEAD^{commit}

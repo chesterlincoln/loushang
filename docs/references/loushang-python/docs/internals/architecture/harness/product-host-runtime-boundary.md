@@ -47,4 +47,4 @@ Coding CLI 解决了通过 `ProductHostStreams` 注入或进程 stdio，并在�
 
 `harness.host.product_host` 可能只依赖于 Python 标准库及其同级模块 stdout 保护机制。它严禁导入 Work，Channel，Agent，AI，Coding，Method 或 TUI 软件包。
 
-运行时不得获取套接字，HTTP，WebSockets，认证，能力谈判，持久化订阅，replay/outbox 存储，会话创建，模型选择，UI 对话框或通用 RPC 命令模式。
+运行时不得承担套接字、HTTP、WebSocket、身份验证、能力协商、持久订阅、回放和发件箱存储、会话创建、模型选择、界面对话框或通用 RPC 命令模式的管理职责。
