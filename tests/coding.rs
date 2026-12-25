@@ -287,3 +287,40 @@ async fn another_write_invalidates_a_pass_even_if_not_reverted() {
     let log = Session::open(t.dir.path(), b).unwrap();
     assert_eq!(t.coding.work(&log), work);
 }
+#[tokio::test]
+async fn changed_inputs_do_not_start_and_closed_work_rejects_more_results() {
+    let mut t = fixture();
+    let c = ToolCall {
+        id: "write".into(),
+        name: "write".into(),
+        arguments: json!({"path":"source","text":"fixed"}),
+    };
+    let Request::Approval { version, .. } = t.coding.inspect(&c) else {
+        panic!()
+    };
+    std::fs::write(t.dir.path().join("project/expected"), "drift").unwrap();
+    assert!(
+        t.coding
+            .perform(&c, &version, &Cancellation::new())
+            .await
+            .unwrap()
+            .failed
+    );
+    assert_eq!(
+        std::fs::read_to_string(t.dir.path().join("project/source")).unwrap(),
+        "wrong"
+    );
+    t.finish(true);
+    assert!(
+        t.log
+            .apply(
+                "late",
+                Action::Result {
+                    call: "write".into(),
+                    content: "ok".into(),
+                    failed: false
+                }
+            )
+            .is_err()
+    );
+}

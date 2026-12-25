@@ -495,3 +495,51 @@ async fn same_inputs_repeat_the_same_failure_until_an_approved_edit() {
         }
     ));
 }
+
+#[tokio::test]
+async fn write_limit_is_inclusive_in_utf8_bytes() {
+    let mut w = fixture();
+    let full = "é".repeat(128 * 1024);
+    let plan = w.plan(write("source.txt", &full)).unwrap();
+    w.execute(plan, &Cancellation::new()).await.unwrap();
+    assert_eq!(
+        w.plan(write("source.txt", &(full.clone() + "x")))
+            .unwrap_err(),
+        Error::Limit
+    );
+    assert_eq!(w.read("source.txt").unwrap(), full);
+}
+
+#[test]
+fn identity_and_fingerprint_include_paths_grants_and_exact_command() {
+    let dir = tempfile::tempdir().unwrap();
+    for p in ["a", "b"] {
+        fs::write(dir.path().join(p), "same").unwrap()
+    }
+    let bind = |name: &str, writable, cmd: &str, sec| {
+        let w = Workspace::open(
+            dir.path(),
+            vec![Grant {
+                path: name.into(),
+                writable,
+            }],
+            Command {
+                argv: vec!["/usr/bin/test".into(), cmd.into()],
+                timeout: Duration::from_secs(sec),
+            },
+        )
+        .unwrap();
+        (w.identity().to_owned(), w.fingerprint().unwrap())
+    };
+    let base = bind("a", true, "-e", 5);
+    assert_eq!(base, bind("a", true, "-e", 5));
+    for alt in [
+        bind("b", true, "-e", 5),
+        bind("a", false, "-e", 5),
+        bind("a", true, "-f", 5),
+        bind("a", true, "-e", 6),
+    ] {
+        assert_ne!(base.0, alt.0);
+        assert_ne!(base.1, alt.1);
+    }
+}

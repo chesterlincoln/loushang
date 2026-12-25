@@ -215,6 +215,7 @@ pub enum Stage {
     Finished(Result<Stop, CallError>),
 }
 
+#[derive(Clone)]
 pub struct CallOptions {
     pub cancellation: Cancellation,
     pub timeout: Duration,

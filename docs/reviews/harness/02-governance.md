@@ -120,3 +120,29 @@ c0ad9afc351dff0d5515c3574708b2608d64cd9b67904172a32300a188dc6eb0  examples/run.r
 8e8548111889c00ae1e502138a9bd57a4033fb7b4d327df94c770d55e7de56b7  /tmp/h02-effects.rs
 19715b8d3deacec809fb6cef61f8fa960a3b7a3c9a277247cb3b2011319fb414  /tmp/h02-runtime-ok
 ```
+
+I1 DeepSeek 建议跨轮允许重复 ID。Codex 对照已确认的会话级历史去重契约保留拒绝，匹配的是 SHA256 原始完整 ID，分隔点不截断含点 ID。I2 Kimi 认可，DeepSeek 将两份示例误作一次输出。分开注明入口，补 Adapter 入参配对和历史无调用断言。I3 DeepSeek 要求避免通知旧许可，Codex 将 committed 移到新鲜性和许可检查后；存储本就原子验证。I1 和 I3 Kimi 超时，拆分复核。9 项、两个示例、Clippy 再次通过。
+
+## H02-driver 送审清单（SHA-256）
+
+```text
+d78e8363b35749201323eb58fa5f86ec9232f9cf0e835525fa4532f101038f0f  /tmp/ls-review-driver
+```
+
+## H02-notify 送审清单（SHA-256）
+
+```text
+5c9ac13f01bfd9552317bb57a577eb235b86f494975537f667a50fcb8862a161  /tmp/ls-review-notify
+```
+
+## H02-context 送审清单（SHA-256）
+
+```text
+96686c809c24f777019404c7fa9bf3957732f27dbf8e1b38d2f9c525172fa49e  /tmp/ls-review-context
+```
+
+driver 轮 DeepSeek 要求拒绝同批相同 ID。已核查 src/agent/drive.rs 在 host.commit 前对整批 seen.insert 失败直接中止，且 AI 校验阶段拒绝重复，未将同一检查重复下沉。context 与 notify 轮 DeepSeek 已确认配对、新鲜性和通知顺序。
+
+## 结论
+
+driver、notify、context 三份 Kimi 均确认。DeepSeek 检查的同批重复 ID 场景属于 Agent 与 AI 的已有前置条件，cargo test --frozen --test agent resumed_or_in_batch_duplicate_never_executes 已复跑通过。Codex 核对 9 项治理测试、run 与 governance 两份示例，三方评审无剩余阻断。[正式设计](../../design/harness/02-governance.md)记录历史策略和可信边界。

@@ -182,6 +182,9 @@ fn failure() -> Outcome {
 }
 #[async_trait::async_trait]
 impl Product for Coding {
+    fn work(&self, s: &Session) -> crate::harness::work::Work {
+        Coding::work(self, s)
+    }
     fn instructions(&self) -> String {
         let files: Vec<_> = self
             .workspace
@@ -248,9 +251,7 @@ impl Product for Coding {
         if version != format!("{}:{}", self.generation, plan.version()) || cancel.is_cancelled() {
             return Ok(failure());
         }
-        let Ok(input) = self.workspace.fingerprint() else {
-            return Ok(failure());
-        };
+        let input = plan.fingerprint().to_owned();
         let effect = match self.workspace.execute(plan, cancel).await {
             Ok(effect) => effect,
             Err(Error::Unknown) => return Err(Failure::Unresolved),

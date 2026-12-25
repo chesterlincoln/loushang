@@ -381,6 +381,15 @@ struct Author;
 #[async_trait::async_trait]
 impl Adapter for Author {
     fn prepare(&self, input: Input<'_>) -> Result<Value, CallError> {
+        if let Some(Message::Tool { id, .. }) = input.context.messages.last() {
+            assert_eq!(id, "call_11");
+            assert!(
+                matches!(&input.context.messages[input.context.messages.len()-2],Message::Assistant(reply) if reply.calls.len()==1&&reply.calls[0].id==*id&&reply.calls[0].name=="save")
+            );
+        }
+        if matches!(input.context.messages.last(),Some(Message::User(t)) if t=="history") {
+            assert!(input.context.messages.iter().all(|m|matches!(m,Message::User(_))||matches!(m,Message::Assistant(r)if r.calls.is_empty()&&r.reasoning.is_empty())));
+        }
         Ok(match input.context.messages.last() {
             Some(Message::Tool { failed, .. }) => json!(if *failed { "declined" } else { "saved" }),
             Some(Message::User(text)) if text == "history" => {

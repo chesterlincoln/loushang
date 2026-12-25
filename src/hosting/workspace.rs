@@ -275,6 +275,7 @@ impl Workspace {
             ),
         };
         Ok(Plan {
+            fingerprint: format!("{:x}", snap.version.finalize()),
             operation,
             version,
             preview: visible(&preview),
@@ -324,4 +325,35 @@ impl Workspace {
             Operation::Check => super::isolation::run(&self.command, snapshot.inputs, cancel).await,
         }
     }
+}
+
+#[cfg(test)]
+#[tokio::test]
+async fn execute_checks_size_even_on_internally_corrupted_plan() {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::write(dir.path().join("f"), "initial").unwrap();
+    let mut w = Workspace::open(
+        dir.path(),
+        vec![Grant {
+            path: "f".into(),
+            writable: true,
+        }],
+        Command {
+            argv: vec!["/usr/bin/true".into()],
+            timeout: Duration::from_secs(1),
+        },
+    )
+    .unwrap();
+    let mut p = w
+        .plan(Operation::Write {
+            path: "f".into(),
+            text: "ok".into(),
+        })
+        .unwrap();
+    p.operation = Operation::Write {
+        path: "f".into(),
+        text: "x".repeat(256 * 1024 + 1),
+    };
+    assert_eq!(w.execute(p, &Cancellation::new()).await, Err(Error::Limit));
+    assert_eq!(w.read("f").unwrap(), "initial");
 }

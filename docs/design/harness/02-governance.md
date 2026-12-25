@@ -1,6 +1,6 @@
 # H02 · 运行时治理与上下文
 
-[基准](../baseline/harness/README.md) · [总体契约](../design/01-system.md)
+[基准](../../baseline/harness/README.md) · [总体契约](../01-system.md)
 
 独立的 Rust 产品需要用同一个模型与工具循环，同时提供自己的工具、上下文与交付条件。宿主用 Session、模型与一个受信的 Product 打开 Run，提供本次输入、操作标识、事件出口与取消信号。Run 交给 Agent 驱动。嵌入者独占调用直到终态，取消仍等待返回。重复输入只返回已有序号，不触发循环。同 ID 换内容拒绝。历史重启后不会主动恢复执行。
 

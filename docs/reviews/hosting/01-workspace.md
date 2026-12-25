@@ -145,3 +145,15 @@ fs1、fs2、proc 分段 DeepSeek 确认通过。fs1 输入变更证据在 replay
 5c171e4027aac70f3d4a2adc4fe6be22634b9276b5ebe8c15964e0a94619dfb6  /tmp/w01-actions.rs
 72eddfdf27eea91efffa8839d8133d09202e8e54ab7cf3793133f0d5de9b07ce  /tmp/w01-run.txt
 ```
+
+write 轮两方根据节选认为缺少 256 KiB 限制。实际 plan 和 execute 共用 version 校验，此函数在 fs1 已审。补针对边界的多字节测试、仅测试可构造的内部损坏 Plan 及 16 项完整工作区回归，全部通过。DeepSeek 提醒特殊位和扩展属性。保留只复制普通权限位的定义并写清元数据限制。最后一个取消检查和同步提交之间没有可等待点，不能承诺已开始提交后撤销。
+
+## W01-limits 送审清单（SHA-256）
+
+```text
+cb3db5d9280ec00748a3817e3a5db90bf76c7e7a6cc2c4d98ea7dcde8c898ce0  /tmp/ls-review-limits
+```
+
+## 验收结论
+
+limits 复核中 DeepSeek 和 Kimi 都确认共用限制、多字节边界、损坏计划的拒绝与原文件不变。三方实现评审完成，16 项集成和内部损坏单测，真实工作区示例与 Clippy 通过。实际回归另加路径、权限和命令指纹验证。保留目录同步失败未在工作区单独注入、同 UID 恶意竞争不防御、无资源总额承诺。见[正式设计](../../design/hosting/01-workspace.md)。

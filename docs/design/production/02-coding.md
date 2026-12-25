@@ -1,6 +1,6 @@
 # C01 · Coding 修复方法与工作证据
 
-[产品基准](../baseline/production/README.md) · [系统约束](../design/01-system.md)
+[产品基准](../../baseline/production/README.md) · [系统约束](../01-system.md)
 
 用户选择一个仓库、可发送的文本、可编辑的子集和固定验证命令。产品作者使用 Coding 提供的工具清单和方法指导一次修复，Harness 管理执行。用户能从会话历史复核起点、修改和结论。大模型声称完成不构成工作事实。
 

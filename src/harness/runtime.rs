@@ -13,6 +13,7 @@ pub enum Start {
     Replayed(u64),
     Finished(agent::Report),
 }
+#[derive(Clone)]
 pub struct Turn {
     pub model: ai::Model,
     pub options: ai::CallOptions,

@@ -59,11 +59,16 @@ impl std::error::Error for Error {}
 
 #[derive(Debug)]
 pub struct Plan {
+    fingerprint: String,
     operation: Operation,
     version: String,
     preview: String,
 }
 impl Plan {
+    /// Exact input fingerprint captured by this plan, checked again at execution.
+    pub fn fingerprint(&self) -> &str {
+        &self.fingerprint
+    }
     pub fn version(&self) -> &str {
         &self.version
     }

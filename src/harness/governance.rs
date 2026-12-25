@@ -18,6 +18,9 @@ pub enum Request {
 }
 #[async_trait::async_trait]
 pub trait Product: Send {
+    fn work(&self, _: &Session) -> super::work::Work {
+        Default::default()
+    }
     fn instructions(&self) -> String;
     fn tools(&self) -> Vec<Tool>;
     /// Includes the method revision and all active plugin generations.
@@ -90,13 +93,13 @@ impl Run<'_> {
             .ok()
             .and_then(|s| s.first())
             .ok_or(Failure::Storage)?;
-        self.ui.committed(entry);
         if !r.fresh
             || matches!(entry.action, Action::Decide { approve: true, .. })
                 && !r.permits_execution()
         {
             return Err(Failure::Storage);
         }
+        self.ui.committed(entry);
         Ok(r.sequence)
     }
 

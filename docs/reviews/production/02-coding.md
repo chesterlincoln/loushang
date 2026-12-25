@@ -63,3 +63,39 @@ d501a4aee9650e23b008cf122caa14acdf04ccef0bf70f9990f6dde3fa930ba7  /tmp/ls-review
 ```text
 a9fcfd5b4e5efff427b24e560759742e218d3204603023c9f571c0d75d70bdf5  /tmp/ls-review-coding-user
 ```
+
+Ia 的 DeepSeek 判断 writable 为自由函数，Kimi 建议说明。实际位于 impl Workspace 内，为只读访问器。受信证据通过 Result.call 对应 Propose.call，后者保存授权计划版本，前后指纹包含工作区、命令与授权，不需要另存一份易漂移的授权副本。Ib 的 Kimi 担心再次写入后仍沿用通过。Codex 核对任一 Result 均先将 passed 置 false，补验证通过后再写不同非原文、结束和重开反例。7 项通过。Ic 两方认可示例及权限、旧授权验证。
+
+## C01-again 送审清单（SHA-256）
+
+```text
+c30c4c0afb6e1d37ed2f5051198ee245bc44e4c1ec3b667d43e7847a5be89b25  /tmp/ls-c01-stale.rs
+d69d177b80bbbdbd858d8a2d2e9d8ebea90d75b4b0980df7d4ea997e6a87b847  /tmp/ls-c01-stale.txt
+```
+
+## C01-binding 送审清单（SHA-256）
+
+```text
+ff99f00990dec2fac60ef962d451061799f98714b5b871e03c70de75580bb6a9  /tmp/c01-binding.txt
+d69d177b80bbbdbd858d8a2d2e9d8ebea90d75b4b0980df7d4ea997e6a87b847  /tmp/ls-c01-stale.txt
+```
+
+binding 轮 Kimi 确认关联，DeepSeek 要求补 plan.version 的完整构造。已复查 0e158c202 中同一版本计算路径及按 call 关联的日志。Ib DeepSeek 担心 Finish 之后仍能追加 Result，经核对会话状态机 Idle 只接受 Begin，回放同样校验。不存在可复现的违规路径。
+
+## C01-audit 送审清单（SHA-256）
+
+```text
+52c710e095bcfd5509099d8841e8ac4dbc9283fc9886a5d07296064195adfd4b  /tmp/ls-review-audit
+```
+
+audit 中 DeepSeek 确认结束后不能追加结果，但未见 binding 到 identity 的赋值。节选止于构造前。完整 src/hosting/workspace.rs 中 identity 使用 binding.finalize()，snapshot 首先纳入 self.identity，版本继续纳入 snapshot.version。补测试相同路径和授权重开身份不变，换路径、权限、参数或时限均改变身份与指纹。
+
+Kimi 同样希望看到版本与执行前指纹的精确关联。采纳改进，Plan 冻结完整输入指纹。Coding 直接用获批且执行前再验证的 Plan 中的指纹作为证据输入，避免单独查询。补审批后验收文件漂移、终态后提交结果拒绝测试。工作区和 Coding 联测 17+8 通过。
+
+## C01-snapshot 送审清单（SHA-256）
+
+```text
+60812719375f1ecbbb69e595d7ecd01bd70ffae5fc23de411944161a39001d22  /tmp/ls-review-snapshot
+```
+
+snapshot 复核后 DeepSeek 与 Kimi 均认可冻结输入、验证前漂移与日志失败处理。Codex 复核后以真实失败、实际变更、同一文件状态上的复测及正常结束为交付依据。宿主 cargo test --frozen --test coding --test workspace 共 25 项及工作区内部测试 1 项通过，coding 示例实跑通过。两轮完成，线上与各端验收另列。

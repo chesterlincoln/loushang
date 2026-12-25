@@ -7,3 +7,4 @@
 3. [Agent](agent/README.md)
 4. [Harness](harness/README.md)
 5. [领域产品与本地扩展](production/README.md)
+6. [工作区与隔离](hosting/README.md)
