@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Loushang · Coding</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script type="module" src="/app.mjs"></script>
+  </head>
+  <body>
+    <aside id="panel">
+      <div class="brand">
+        <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true">
+          <rect width="32" height="32" rx="8" fill="currentColor" />
+          <path
+            stroke="white"
+            stroke-width="3.5"
+            fill="none"
+            d="M6 23h7v-7h6V9h7"
+          /></svg
+        >Loushang
+      </div>
+      <section>
+        <h2>工作区</h2>
+        <strong id="project"></strong>
+        <div id="root"></div>
+        <h2>文件授权</h2>
+        <div id="files"></div>
+        <h2>验证命令</h2>
+        <code id="command"></code>
+        <h2>本地扩展</h2>
+        <div id="plugin"></div>
+      </section>
+      <section class="binding">
+        <h2>模型</h2>
+        <div id="model"></div>
+        <h2>会话</h2>
+        <code id="session"></code>
+      </section>
+    </aside>
+    <main>
+      <header>
+        <button
+          id="toggle"
+          aria-label="工作区详情"
+          aria-controls="panel"
+          title="工作区详情"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            width="20"
+            height="20"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            aria-hidden="true"
+          >
+            <rect x="2.5" y="4" width="19" height="16" rx="3" />
+            <path d="M9 4v16" />
+          </svg>
+        </button>
+        <b>Coding</b><span class="divider">/</span
+        ><span id="name">修复任务</span>
+        <span id="status" role="status">正在连接</span>
+      </header>
+      <div id="warning" role="alert" hidden></div>
+      <div id="feed" tabindex="0" aria-label="会话记录">
+        <div class="inner">
+          <section id="empty" hidden>
+            <svg
+              width="118"
+              height="90"
+              viewBox="0 0 118 90"
+              fill="none"
+              aria-hidden="true"
+            >
+              <path
+                d="M7 65h104M16 73h21M83 73h21"
+                stroke="currentColor"
+                opacity=".3"
+              />
+              <g transform="rotate(-9 50 40)">
+                <rect
+                  x="25"
+                  y="11"
+                  width="60"
+                  height="49"
+                  rx="6"
+                  fill="currentColor"
+                  opacity=".15"
+                />
+                <path d="M35 19h28" stroke="currentColor" />
+              </g>
+              <rect
+                x="29"
+                y="21"
+                width="62"
+                height="45"
+                rx="6"
+                class="paper"
+                stroke="currentColor"
+                stroke-width="2"
+              />
+              <path
+                d="M29 32h62M37 27h3m2 0h3"
+                stroke="currentColor"
+                stroke-width="1.8"
+              />
+              <path
+                d="m48 41-7 6 7 6m16-12 7 6-7 6m-5-15-6 18"
+                stroke="currentColor"
+                stroke-width="2.3"
+                stroke-linecap="round"
+              />
+              <circle cx="86" cy="61" r="15" fill="currentColor" />
+              <path d="m79 61 4 5 10-11" stroke="white" stroke-width="3" />
+            </svg>
+            <h1>从一个失败的测试开始</h1>
+            <p>
+              描述预期行为和当前问题。每次修改文件或运行验证命令，都需要你先确认。
+            </p>
+            <button id="sample" hidden>填入加法修复任务 ↘</button>
+          </section>
+          <div id="lines"></div>
+          <div id="draft"></div>
+        </div>
+      </div>
+      <div class="inner" id="dock">
+        <button id="latest" hidden>回到最新</button>
+        <div id="work" role="status" hidden></div>
+        <div id="approval" hidden>
+          <strong id="number"></strong>
+          <pre tabindex="0" id="preview"></pre>
+          <div class="row">
+            <button id="deny">拒绝</button
+            ><button class="primary" id="allow">批准</button>
+          </div>
+        </div>
+        <div id="composer">
+          <textarea
+            id="input"
+            rows="2"
+            placeholder="描述需要修复的问题…"
+            aria-label="任务或核实说明"
+            disabled
+          ></textarea>
+          <div class="row">
+            <small id="shortcut">Ctrl + Enter 发送</small>
+            <button id="cancel" hidden>停止</button
+            ><button id="send" class="primary" disabled>发送</button>
+          </div>
+        </div>
+        <div id="privacy"></div>
+      </div>
+    </main>
+  </body>
+</html>

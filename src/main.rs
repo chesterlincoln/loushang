@@ -1,5 +1,6 @@
 mod exercise;
 mod launcher;
+mod surface;
 mod terminal;
 use clap::Parser;
 use launcher::{Args, Mode};
@@ -33,7 +34,8 @@ async fn launch(args: Args) -> launcher::Result<bool> {
     let result = match args.mode {
         Mode::Cli => terminal::cli(owner, &info).await,
         Mode::Tui => terminal::tui(owner, &info).await,
-        _ => Err("该端尚未装配".into()),
+        Mode::Web | Mode::Gui => surface::run(owner, info, args.mode == Mode::Gui).await,
+        Mode::Sample | Mode::Models => unreachable!(),
     };
     host.shutdown().await?;
     result

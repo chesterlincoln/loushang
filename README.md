@@ -51,3 +51,20 @@ sample="$(mktemp -d)"
 - [Coding 执行与交付契约](docs/design/01-system.md) · [内存原型及运行方式](prototypes/coding/README.md)
 - [AI 目录契约](docs/design/ai/01-catalog.md) · [模型选择示例](examples/select_model.rs)
 - [模型调用与网络验证](docs/design/ai/03-transport.md) · [Agent 循环](docs/design/agent/01-loop.md)
+
+## Web 和桌面工作台
+
+使用已配置的合成目录或自己的仓库。下列示例各开一份新项目。桌面版需要 GTK3 和 WebKitGTK 4.1 及开发库，编译启用 desktop 后四种模式都可用。
+
+```sh
+cargo build --locked --features desktop
+"$bin" sample --root "$sample/browser"
+"$bin" web --exercise --root "$sample/browser" --state "$sample/state"
+# 用 Ctrl+C 停止本机 Web 服务后再执行下面两行
+"$bin" sample --root "$sample/desktop"
+"$bin" gui --exercise --root "$sample/desktop" --state "$sample/state"
+```
+
+Web 打开终端第一行的一次性私有链接，不要转发或写入共享日志。两分钟内绑定，30 分钟后失效。刷新页面需关闭服务后重新启动。桌面版使用独立窗口，Ctrl+Q 退出。输入任务后 Ctrl+Enter 发送，Esc 停止整轮任务。「拒绝」只影响当前提案。未收到确认时先检查会话与文件。重启复用原有参数，不再运行 sample。虚拟显示空白时可用 WEBKIT_DISABLE_COMPOSITING_MODE=1 启动桌面端。
+
+[两端实操与重跑说明](docs/acceptance/surfaces.md) · [工作区全面验证脚本](scripts/check-workspace.sh)。后者需要 Node.js 22+ 和桌面开发库，先运行 cargo fetch --locked，再运行 sh scripts/check-workspace.sh。
