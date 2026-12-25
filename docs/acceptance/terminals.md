@@ -30,3 +30,15 @@ python3 scripts/acceptance/tui.py
 python3 scripts/acceptance/cli.py deepseek
 python3 scripts/acceptance/cli.py moonshot
 ```
+
+## Kimi 追加排查
+
+终审后对已安装文件重新核对 SHA-256，与[安装记录](README.md)一致。向 `api.moonshot.cn` 直连查询 `GET /v1/models` 返回 200，仍能找到 `kimi-k3.1-pro`。同一凭证的 `POST /v1/chat/completions` 只发送固定问候，限制 16 个输出 token，仍返回 429，错误类型为 `exceeded_current_quota_error`。此次只做最小探测，未重新发送多轮任务。
+
+为单独检查拒绝写入后的第二次请求，在 6a8f8c8c1 的临时归档中通过公开 SDK 做了以下离线实验。该实验在 138 项回归之外，不计入 V04。
+
+1. 选取 Moonshot K3.1 Pro，用内存 Adapter 依次提供合成推理标记、编号 write1 的工具请求、空对象参数与 ToolUse 终态。调用 stream 并取得完整 Reply，追加配对的拒绝结果。
+2. 用虚构凭证对该上下文调用 HttpAdapter::prepare。原绑定保留推理标记，默认推理强度为 max，未写入温度。助手工具请求与后续拒绝结果的编号均为 write1。
+3. 对同一上下文分别准备 Moonshot 高速版和 DeepSeek V4 Pro 请求，两个请求都没有携带原模型的推理标记。三个预览均未出现凭证。未向任何服务发送这些报文。
+
+上述检查只能验证本地报文准备。服务端是否接受报文、能否在拒绝后重新提议并完成实际修复，仍待官方账户配额恢复后实测。
