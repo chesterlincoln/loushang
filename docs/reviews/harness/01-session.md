@@ -46,3 +46,64 @@ a50ba84ab07e059256b3ada2308d6604b9b28546b8a015540f0c3a1da4abe420  src/harness/mo
 ed8be9dbb30524005a9ff1e839e8e2a5e30d9e19c57e8623767777e6285d3609  tests/session.rs
 33d6e1977a7ac23a656488d66cb0883749c1fbc3e440a81d7df96f48ff357545  /tmp/ls-h01-d2.txt
 ```
+
+D3a 的 Kimi 首次超时，原快照重试完成。D3a、D3b 三方确认 API、示例、状态机和测试支持进入正式实现。采纳补批次、失败结果、绑定、重启和游标。Receipt 是提交事实，复制它不会导致库内发生执行，消费式授权也不能防止持有执行器的受信宿主重复调用。保留回执查询语义，由 H02 独占执行和检查新鲜性。
+
+## 实现自评
+
+Codex 核对版本、序号、身份、锁、异常写入与授权。受限快照提交简化原子性，接受小会话按历史长度重写的成本。9 项测试、模拟两次真实重开示例、Clippy 通过。注入原子替换失败后原实例冻结，重开记录待核实，旧许可重放为假。未覆盖断电、恶意同 UID 程序或共享网络存储。
+
+## H01-I 送审清单（SHA-256）
+
+```text
+8333dcba5ac707d4ef66ed96a39f3e7e43e577b7a640ea5ad6453a69ebc36fa6  docs/proposals/session.md
+2735d33a8dba1d9086c8c2ab789089200e3ac9d45a93800d5c102e6e19d63ef5  src/harness/mod.rs
+02d1b3d6dafae78e2c32b30f186056d5808b63d3e676dd951c2d4bc670c80fd4  src/harness/session.rs
+b1ec4833767469f0efb3c31c78bba1fcef9474febdb125bab77f88a24b3d54be  src/harness/storage.rs
+9ee8e697dfff021549457c3d69811a9b4438f8530f98db5dfe18e9a0f0fa2f09  tests/session.rs
+670a9e8061ad9fb37398cf62e54b4a8d93083ebfee2856c53fb43708e600533f  examples/session.rs
+807282535a52778127aa2223caa21159493406274111cf73e5d72c1304bc77cf  /tmp/ls-h01-i.txt
+```
+
+H01-I 的 Kimi 超时。DeepSeek 认为公开内存构造可能产生非持久许可，容量异常后不应再正常追加。Codex 认可，原型 memory 收为内部回放构造，正式公开 open 始终带独占锁、落实写盘，全部契约用真实私有目录重跑。容量失败只可追加收尾。新增目录权限、硬链接及超限后再次追加反例。11 项、示例与 Clippy 通过。按公开状态和存储分两份复核，同一源码与执行结果。存储故障实测覆盖替换失败，目录同步失败未独立注入。
+
+## H01-I2a 送审清单（SHA-256）
+
+```text
+2735d33a8dba1d9086c8c2ab789089200e3ac9d45a93800d5c102e6e19d63ef5  src/harness/mod.rs
+bbecb327978e19acadbf37bd606fa87400d70b7239d3f0fa94b48b1d8557e378  src/harness/session.rs
+3da86f1e5c37f90020d0e0d1185ac53b2b78fe8b6bdb0355402cb1a88dd1d68c  /tmp/ls-h01-state.rs
+670a9e8061ad9fb37398cf62e54b4a8d93083ebfee2856c53fb43708e600533f  examples/session.rs
+c244d76fd4d74126316c836dbf5bd3a5bb8caa3bbe4ba5056c28b3caab57e113  /tmp/ls-h01-i2.txt
+```
+
+## H01-I2b 送审清单（SHA-256）
+
+```text
+3775cecee3569f62bb294267424d293a13d03b7079d10c3ce369d7b3737c5087  docs/proposals/session.md
+b1ec4833767469f0efb3c31c78bba1fcef9474febdb125bab77f88a24b3d54be  src/harness/storage.rs
+d627ef5df2ff584a7650e8d854e818dc14db089eb67792997eb157a1d47d9458  /tmp/ls-h01-io.rs
+c244d76fd4d74126316c836dbf5bd3a5bb8caa3bbe4ba5056c28b3caab57e113  /tmp/ls-h01-i2.txt
+```
+
+I2a、I2b 的 DeepSeek 指出回拨重试、异构版本识别、重命名后同步失败未覆盖。Codex 采纳。宿主时钟仍由可信运行层提供，单次 Pending 观察过期后不可逆，重开后待批自动关闭。先读最小版本号再解码主体。以仅测试可见的开关注入同步前错误，原实例和重开后的许可均不可用。定向单测 1 项、契约 11 项、示例与 Clippy 通过。
+
+## H01-I3 送审清单（SHA-256）
+
+```text
+f798f95aa04a3dd050a5ac1e9b49360024d335bb3a16e97a3ea3f9997cd15287  /tmp/h01-i3-state.rs
+0a2169252778625ee408ff9f8ca9b35b3ba5bf07a69bce6ebe1b186034484d30  /tmp/h01-i3-save.rs
+02df0528ff2a851d921b681bdb442273634a75769a4ab1969f48cd82a0d9ffe3  /tmp/h01-i3-test.rs
+604ffa372862d605472eb91da1d1c71b6e62eaeb5955a47822ea66f26dd020e6  /tmp/ls-h01-i3.txt
+```
+
+I3 DeepSeek 指出故障注入缺少瞬时性、回拨测试未覆盖重启。Codex 核对实际重开无条件关闭 Pending，不需要另存过期标记。原逻辑未改，补模拟重开时钟回拨，在同一写者重试前撤销同步故障。受影响的三项通过。
+
+## H01-I4 送审清单（SHA-256）
+
+```text
+05186903708d94842b3e3ff5355819264b4a8e4e1073b9aa9a7e9513d878f39d  /tmp/h01-i4.rs
+825748c136056197d59222b596bc4f21f07ecf1c1081f4937de576d07867892d  /tmp/ls-h01-i4.txt
+```
+
+I2a 和 I2b 的 Kimi 均超时。需用最新实现重新核对状态机和存储，定向复核不代替完整实现评审。

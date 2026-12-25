@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "id": "inspector",
+  "capabilities": [
+    {"name": "inspect_source", "description": "查看用户已授权的源码", "operation": "read"}
+  ]
+}

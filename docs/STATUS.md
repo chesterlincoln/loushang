@@ -15,7 +15,7 @@
 | 总体设计与最小任务原型 | V04–V07 的契约预演 | [架构设计轮](reviews/system/architecture.md)通过，真实路径待集成 |
 | AI 目录、调用和协议 | V02、V03 | [参考清单](baseline/ai/README.md)，三节点两轮通过，线上范围受限 |
 | Agent、Harness 与受控工具 | V04–V06 | Agent 已通过，Harness 研发中 |
-| 方法、工作记录、插件与 Coding 装配 | V04、V07 | 待开发 |
+| 方法、工作记录、插件与 Coding 装配 | V04、V07 | 插件开发中，方法和装配待开发 |
 | AppHost、共享操作和四端体验 | V01、V08 | 待开发 |
 | 清洁安装、双厂商实测、完整回归与三方终验 | V01–V09 | 待验收 |
 
@@ -33,6 +33,9 @@
 
 ## 会话、工作区与本地扩展
 
-- [会话基准](baseline/harness/README.md) · [H01 原型](proposals/session.md) · [评审](reviews/harness/01-session.md)。运行 `cargo test --frozen --test session` 和 `cargo run --frozen --example session`，5 项及示例通过。Kimi 超时后的拆分复核进行中。
-- [工作区基准](baseline/hosting/README.md) · [W01 原型](proposals/workspace.md) · [评审](reviews/hosting/01-workspace.md)。运行 `cargo test --frozen --test workspace` 和 `cargo run --frozen --example workspace`，6 项与统一差异、模拟验证示例通过。暂不具备真实文件和命令能力。
-- [产品与扩展基准](baseline/production/README.md) · [会话内扩展](proposals/capabilities.md)。声明、选择与实际执行权限分开。
+以下节点在实现或复核中，未完成三方验收。工作区原型 88ed0e80c，审批预览补充 435cedee4。用 cargo test --frozen --test 名称 及 cargo run --frozen --example 名称 重跑对应项。
+
+- [会话基准](baseline/harness/README.md) · [H01](proposals/session.md) · [评审](reviews/harness/01-session.md)。session 真实文件锁与原子日志，11 项和示例通过，另补跨重启时钟回拨用例与替换后同步故障单测，定向通过。内存构造仅内部回放。
+- [工作区基准](baseline/hosting/README.md) · [W01](proposals/workspace.md) · [评审](reviews/hosting/01-workspace.md)。workspace 真实宿主验证 14 项、示例通过，含隔离命令先失败再通过、无网络、双流截断及取消清理。需要 Linux bubblewrap 和允许用户命名空间的环境。
+- [产品与扩展基准](baseline/production/README.md) · [P01](proposals/capabilities.md) · [评审](reviews/production/01-capabilities.md)。plugins 6 项、plugin 示例通过。真实 Coding 调用待集成。
+- [H02](proposals/governance.md) · [评审](reviews/harness/02-governance.md)。governance 7 项、示例通过，验证按完整签名和代次审批、取消与未知结果，尚未装配 Agent。

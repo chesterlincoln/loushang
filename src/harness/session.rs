@@ -1,8 +1,12 @@
-//! In-memory prototype. No serialization, locking or persistent effects.
+//! Single writer. Commit a validated transition before publishing its receipt.
 use super::*;
 use Action::*;
 
 pub struct Session {
+    disk: Option<storage::Storage>,
+    poisoned: bool,
+    full: bool,
+    expired: Option<u64>,
     binding: Binding,
     log: Vec<Entry>,
     state: State,
@@ -10,14 +14,39 @@ pub struct Session {
     queue: VecDeque<String>,
 }
 impl Session {
-    pub fn memory(binding: Binding) -> Self {
+    fn memory(binding: Binding) -> Self {
         Self {
+            disk: None,
+            poisoned: false,
+            full: false,
+            expired: None,
             binding,
             log: vec![],
             state: State::Idle,
             ids: HashSet::new(),
             queue: VecDeque::new(),
         }
+    }
+    /// Open a session in an existing private (0700) local directory.
+    /// Replay validates every transition but never reissues authority.
+    pub fn open(
+        dir: impl AsRef<std::path::Path>,
+        binding: Binding,
+    ) -> std::result::Result<Self, Error> {
+        let disk = storage::Storage::open(dir.as_ref(), &binding)?;
+        let entries = disk.load(&binding)?;
+        let mut s = Self::memory(binding);
+        for entry in entries {
+            let r = s
+                .apply(&entry.op, entry.action)
+                .map_err(|_| Error::Corrupt)?;
+            if !r.fresh || r.sequence != entry.sequence {
+                return Err(Error::Corrupt);
+            }
+        }
+        s.disk = Some(disk);
+        s.recover()?;
+        Ok(s)
     }
     pub fn binding(&self) -> &Binding {
         &self.binding
@@ -35,7 +64,10 @@ impl Session {
         Ok(())
     }
     pub fn apply(&mut self, op: &str, a: Action) -> std::result::Result<Receipt, Error> {
-        if op.is_empty() {
+        if self.poisoned {
+            return Err(Error::Io);
+        }
+        if op.is_empty() || op.len() > 256 {
             return Err(Error::Invalid);
         }
         if let Some(e) = self.log.iter().find(|e| e.op == op) {
@@ -49,23 +81,32 @@ impl Session {
                 Err(Error::Conflict)
             };
         }
+        if (self.full || self.log.len() >= 8192)
+            && !matches!(
+                a,
+                Interrupt | Resolve { .. } | Finish { .. } | Result { .. }
+            )
+        {
+            return Err(Error::Capacity);
+        }
         let sequence = self.log.len() as u64 + 1;
         let authorized = matches!(&a, Decide { approve: true, .. });
+        let mut batch = vec![];
+        let mut pop = false;
         let next = match (&self.state, &a) {
             (State::Idle, Begin { prompt }) if !prompt.trim().is_empty() => State::Running,
             (State::Running, Assistant { calls, .. }) if self.queue.is_empty() => {
-                let mut ids = self.ids.clone();
+                let mut ids = HashSet::new();
                 for id in calls {
-                    if id.is_empty() || !ids.insert(id.clone()) {
+                    if id.is_empty() || id.len() > 512 || self.ids.contains(id) || !ids.insert(id) {
                         return Err(Error::Conflict);
                     }
                 }
-                self.ids = ids;
-                self.queue.extend(calls.iter().cloned());
+                batch = calls.clone();
                 State::Running
             }
             (State::Running, Observe { call, .. }) if self.queue.front() == Some(call) => {
-                self.queue.pop_front();
+                pop = true;
                 State::Running
             }
             (
@@ -102,18 +143,21 @@ impl Session {
                     return Err(Error::State);
                 };
                 if !approve {
-                    self.queue.pop_front();
+                    pop = true;
                     State::Running
                 } else if now >= expires {
+                    self.expired = Some(*n);
                     return Err(Error::Expired);
                 } else if version != expected {
                     return Err(Error::Stale);
+                } else if self.expired == Some(*n) {
+                    return Err(Error::Expired);
                 } else {
                     State::Executing(call.clone())
                 }
             }
             (State::Executing(id), Result { call, .. }) if call == id => {
-                self.queue.pop_front();
+                pop = true;
                 State::Running
             }
             (State::Executing(id), Interrupt) => State::Unresolved(id.clone()),
@@ -126,14 +170,27 @@ impl Session {
             (State::Running | State::Pending(_), Interrupt) => State::Idle,
             _ => return Err(Error::State),
         };
-        if next == State::Idle {
-            self.queue.clear();
-        }
         self.log.push(Entry {
             sequence,
             op: op.into(),
             action: a,
         });
+        if let Some(disk) = &self.disk
+            && let Err(e) = disk.save(&self.binding, &self.log, self.log.last().map(|e| &e.action))
+        {
+            self.log.pop();
+            self.full = e == Error::Capacity;
+            self.poisoned = e != Error::Capacity;
+            return Err(e);
+        }
+        self.ids.extend(batch.iter().cloned());
+        self.queue.extend(batch);
+        if pop {
+            self.queue.pop_front();
+        }
+        if next == State::Idle {
+            self.queue.clear()
+        }
         self.state = next;
         Ok(Receipt {
             sequence,
@@ -141,4 +198,61 @@ impl Session {
             authorized,
         })
     }
+}
+
+#[cfg(test)]
+#[test]
+fn failure_after_rename_never_reissues_permission() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = tempfile::Builder::new()
+        .permissions(std::fs::Permissions::from_mode(0o700))
+        .tempdir()
+        .unwrap();
+    let binding = Binding {
+        session: "sync".into(),
+        product: "demo".into(),
+        workspace: "tmp".into(),
+        model: "offline".into(),
+    };
+    let mut s = Session::open(dir.path(), binding.clone()).unwrap();
+    s.apply(
+        "start",
+        Begin {
+            prompt: "save".into(),
+        },
+    )
+    .unwrap();
+    s.apply(
+        "reply",
+        Assistant {
+            text: String::new(),
+            calls: vec!["save".into()],
+        },
+    )
+    .unwrap();
+    s.apply(
+        "offer",
+        Propose {
+            call: "save".into(),
+            summary: "save".into(),
+            version: "one".into(),
+            expires: 100,
+        },
+    )
+    .unwrap();
+    s.disk.as_mut().unwrap().fail_sync = true;
+    let a = Decide {
+        proposal: 3,
+        approve: true,
+        version: "one".into(),
+        now: 9,
+    };
+    assert_eq!(s.apply("allow", a.clone()), Err(Error::Io));
+    s.disk.as_mut().unwrap().fail_sync = false;
+    assert_eq!(s.apply("retry", a.clone()), Err(Error::Io));
+    drop(s);
+    let mut s = Session::open(dir.path(), binding).unwrap();
+    assert_eq!(s.state(), &State::Unresolved("save".into()));
+    let r = s.apply("allow", a).unwrap();
+    assert!(!r.fresh && !r.permits_execution());
 }

@@ -1,7 +1,8 @@
 //! Trusted single-writer session core. Public clients use AppHost, never this log.
 use std::collections::{HashSet, VecDeque};
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Binding {
     pub session: String,
     pub product: String,
@@ -9,7 +10,8 @@ pub struct Binding {
     pub model: String,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
 pub enum Action {
     Begin {
         prompt: String,
@@ -64,7 +66,8 @@ pub struct Receipt {
     pub fresh: bool,
     authorized: bool,
 }
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Entry {
     pub sequence: u64,
     pub op: String,
@@ -81,6 +84,7 @@ pub enum Error {
     Stale,
     Capacity,
     Busy,
+    Denied,
     Io,
     Corrupt,
     Binding,
@@ -94,8 +98,9 @@ impl std::fmt::Display for Error {
 }
 impl std::error::Error for Error {}
 
-mod prototype;
-pub use prototype::Session;
+mod session;
+mod storage;
+pub use session::Session;
 
 impl Receipt {
     /// True only for an approval newly committed by this call.
@@ -103,3 +108,5 @@ impl Receipt {
         self.authorized
     }
 }
+pub mod governance;
+pub mod plugins;
