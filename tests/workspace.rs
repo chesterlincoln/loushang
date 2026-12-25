@@ -1,8 +1,34 @@
 use loushang::hosting::*;
 use std::time::Duration;
 
-fn fixture() -> Workspace {
-    Workspace::memory(
+use std::fs;
+struct Fixture {
+    work: Workspace,
+    dir: tempfile::TempDir,
+}
+impl std::ops::Deref for Fixture {
+    type Target = Workspace;
+    fn deref(&self) -> &Workspace {
+        &self.work
+    }
+}
+impl std::ops::DerefMut for Fixture {
+    fn deref_mut(&mut self) -> &mut Workspace {
+        &mut self.work
+    }
+}
+fn real(files: Vec<(Grant, String)>, command: Command) -> Result<Fixture, Error> {
+    let dir = tempfile::tempdir().unwrap();
+    let mut grants = vec![];
+    for (g, s) in files {
+        fs::write(dir.path().join(&g.path), s).unwrap();
+        grants.push(g);
+    }
+    let work = Workspace::open(dir.path(), grants, command)?;
+    Ok(Fixture { work, dir })
+}
+fn fixture() -> Fixture {
+    real(
         vec![
             (
                 Grant {
@@ -71,10 +97,8 @@ async fn stale_plans_cannot_write_or_verify_changed_files() {
     assert_eq!(w.execute(old, &token).await, Err(Error::Conflict));
     assert_eq!(w.execute(check, &token).await, Err(Error::Conflict));
     assert_eq!(w.read("source.txt").unwrap(), "+");
-    let verified = w
-        .execute(w.plan(Operation::Check).unwrap(), &token)
-        .await
-        .unwrap();
+    let check = w.plan(Operation::Check).unwrap();
+    let verified = w.execute(check, &token).await.unwrap();
     assert!(matches!(
         verified,
         Effect::Checked {
@@ -132,7 +156,7 @@ fn duplicate_grants_and_excessive_limits_fail() {
         )
     };
     let open = |files, sec| {
-        Workspace::memory(
+        real(
             files,
             Command {
                 argv: vec!["/usr/bin/true".into()],
@@ -197,7 +221,7 @@ fn aggregate_size_also_limits_replacements() {
         },
         String::new(),
     ));
-    let w = Workspace::memory(
+    let w = real(
         files,
         Command {
             argv: vec!["/usr/bin/cmp".into(), "f1".into(), "f2".into()],
@@ -227,4 +251,215 @@ async fn cancel_after_validation_leaves_file_untouched() {
         assert_eq!(execution.await, Err(Error::Cancelled));
     }
     assert_eq!(w.read("source.txt").unwrap(), "-");
+}
+
+#[tokio::test]
+async fn changed_content_and_links_cannot_replace_originals() {
+    use std::os::unix::fs::symlink;
+    let mut w = fixture();
+    let root = w.dir.path().to_owned();
+    let src = root.join("source.txt");
+    let old = w.plan(write("source.txt", "oops")).unwrap();
+    fs::write(&src, "external").unwrap();
+    assert_eq!(
+        w.execute(old, &Cancellation::new()).await,
+        Err(Error::Conflict)
+    );
+    assert_eq!(w.read("source.txt").unwrap(), "external");
+    fs::hard_link(&src, root.join("other")).unwrap();
+    assert_eq!(w.read("source.txt"), Err(Error::Denied));
+    fs::remove_file(&src).unwrap();
+    symlink("other", src).unwrap();
+    assert_eq!(w.read("source.txt"), Err(Error::Denied));
+    assert_eq!(fs::read_to_string(root.join("other")).unwrap(), "external");
+}
+#[test]
+fn rejects_untrusted_grants_and_directory_links() {
+    let root = tempfile::tempdir().unwrap();
+    std::os::unix::fs::symlink(root.path(), root.path().join("alias")).unwrap();
+    fs::write(root.path().join("x"), "x").unwrap();
+    for name in [
+        "alias/x",
+        "../x",
+        "./x",
+        ".env",
+        "a/../x",
+        "credentials.json",
+        "x.pem",
+        "/etc/passwd",
+        "x//x",
+    ] {
+        let result = Workspace::open(
+            root.path(),
+            vec![Grant {
+                path: name.into(),
+                writable: true,
+            }],
+            Command {
+                argv: vec!["/usr/bin/true".into()],
+                timeout: Duration::from_secs(1),
+            },
+        );
+        assert!(matches!(result, Err(Error::Denied)));
+    }
+}
+fn script(code: &str, timeout: Duration) -> Fixture {
+    real(
+        vec![(
+            Grant {
+                path: "check.py".into(),
+                writable: false,
+            },
+            code.into(),
+        )],
+        Command {
+            argv: vec![
+                "/usr/bin/python3".into(),
+                "-I".into(),
+                "-B".into(),
+                "check.py".into(),
+            ],
+            timeout,
+        },
+    )
+    .unwrap()
+}
+#[tokio::test]
+async fn isolate_files_network_environment_and_drain_both_outputs() {
+    let mut w = script(
+        r#"import os, pathlib, socket, sys, subprocess
+assert not os.path.exists('/home') and not os.path.exists('/etc/passwd')
+assert not os.path.exists('private') and sys.stdin.read() == ''
+assert not any('KEY' in k or 'TOKEN' in k or 'PROXY' in k for k in os.environ)
+assert subprocess.run(['/usr/bin/test','!','-w','check.py']).returncode == 0
+assert os.statvfs('.').f_flag & os.ST_RDONLY
+for name in ('check.py','newfile'):
+    try:
+        open(name, 'a').close()
+        raise AssertionError('writable snapshot')
+    except OSError as e:
+        assert e.errno in (13,30), e
+assert subprocess.run(['/usr/bin/test','!','-e','/root']).returncode == 0
+assert socket.socket().connect_ex(('192.0.2.1', 80)) != 0
+assert not any(row.split()[0] != 'Iface' for row in open('/proc/net/route'))
+pathlib.Path('/tmp/cache').write_text('scratch')
+pathlib.Path('/build/result').write_text('product')
+print('a'*80000)
+print('b'*90000,file=sys.stderr)"#,
+        Duration::from_secs(5),
+    );
+    fs::write(w.dir.path().join("private"), "secret").unwrap();
+    let plan = w.plan(Operation::Check).unwrap();
+    let result = w.execute(plan, &Cancellation::new()).await.unwrap();
+    let Effect::Checked {
+        status,
+        stdout,
+        stderr,
+        stdout_truncated,
+        stderr_truncated,
+    } = result
+    else {
+        panic!()
+    };
+    assert_eq!(
+        status,
+        Status::Passed,
+        "{}",
+        stderr.chars().take(500).collect::<String>()
+    );
+    assert_eq!((stdout.len(), stderr.len()), (65536, 65536));
+    assert!(stdout_truncated && stderr_truncated);
+}
+#[tokio::test]
+async fn timeout_and_cancellation_reap_children_holding_pipes() {
+    for stop in [false, true] {
+        let mut w = script(
+            "import subprocess,time\nsubprocess.Popen(['/usr/bin/sleep','20'])\ntime.sleep(20)",
+            Duration::from_secs(if stop { 10 } else { 1 }),
+        );
+        let t = Cancellation::new();
+        if stop {
+            let c = t.clone();
+            tokio::spawn(async move {
+                tokio::time::sleep(Duration::from_millis(500)).await;
+                c.cancel();
+            });
+        }
+        let plan = w.plan(Operation::Check).unwrap();
+        let effect = tokio::time::timeout(Duration::from_secs(4), w.execute(plan, &t))
+            .await
+            .unwrap()
+            .unwrap();
+        let Effect::Checked { status, .. } = effect else {
+            panic!()
+        };
+        assert_eq!(
+            status,
+            if stop {
+                Status::Cancelled
+            } else {
+                Status::Timeout
+            }
+        );
+    }
+}
+#[tokio::test]
+async fn long_diff_escapes_hidden_text_and_preserves_mode() {
+    use std::os::unix::fs::PermissionsExt;
+    let mut w = fixture();
+    let p = w.dir.path().join("source.txt");
+    fs::set_permissions(&p, fs::Permissions::from_mode(0o750)).unwrap();
+    fs::write(&p, "old\n".repeat(20000)).unwrap();
+    let text = "new\n".repeat(20000) + "last\u{feff}\u{200b}\u{2060}";
+    let plan = w.plan(write("source.txt", &text)).unwrap();
+    assert!(plan.preview().contains("+last\\u{feff}\\u{200b}\\u{2060}"));
+    assert_eq!(plan.preview().matches("-old\n").count(), 20000);
+    assert_eq!(plan.preview().matches("+new\n").count(), 20000);
+    w.execute(plan, &Cancellation::new()).await.unwrap();
+    assert_eq!(fs::metadata(p).unwrap().permissions().mode() & 0o777, 0o750);
+    assert_eq!(w.read("source.txt").unwrap(), text);
+}
+#[tokio::test]
+async fn invalid_utf8_and_normal_exit_with_child_keep_bounds() {
+    let mut w = script(
+        "import os,subprocess\nsubprocess.Popen(['/usr/bin/sleep','20'])\nos.write(1,bytes([255])*40000)",
+        Duration::from_secs(5),
+    );
+    let plan = w.plan(Operation::Check).unwrap();
+    let effect = tokio::time::timeout(
+        Duration::from_secs(4),
+        w.execute(plan, &Cancellation::new()),
+    )
+    .await
+    .unwrap()
+    .unwrap();
+    let Effect::Checked {
+        status,
+        stdout,
+        stdout_truncated,
+        ..
+    } = effect
+    else {
+        panic!()
+    };
+    assert_eq!(status, Status::Passed);
+    assert!(stdout_truncated);
+    assert!(stdout.len() <= 65536);
+}
+
+#[tokio::test]
+async fn nonprinting_format_and_variation_characters_are_explicit() {
+    let mut w = fixture();
+    let text =
+        "中文\u{180e}\u{206a}\u{206f}\u{fff9}\u{fffb}\u{e0001}\u{e007f}\u{fe0f}\u{e0100}\u{e01ef}";
+    let plan = w.plan(write("source.txt", text)).unwrap();
+    assert!(plan.preview().contains("+中文"));
+    for ch in text.chars().skip(2) {
+        assert!(
+            plan.preview().contains(&ch.escape_unicode().to_string()),
+            "{ch:?}"
+        );
+    }
+    w.execute(plan, &Cancellation::new()).await.unwrap();
+    assert_eq!(w.read("source.txt").unwrap(), text);
 }

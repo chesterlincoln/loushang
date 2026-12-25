@@ -1,25 +1,23 @@
-//! A fake command compares the two authorized files. No host process or disk I/O.
+//! Run a real verification in an isolated snapshot. Requires bubblewrap.
 use loushang::hosting::*;
 use std::time::Duration;
 
 #[tokio::main]
-async fn main() -> Result<(), Error> {
-    let mut w = Workspace::memory(
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let dir = tempfile::tempdir()?;
+    std::fs::write(dir.path().join("source.txt"), "wrong")?;
+    std::fs::write(dir.path().join("expected.txt"), "fixed")?;
+    let mut w = Workspace::open(
+        dir.path(),
         vec![
-            (
-                Grant {
-                    path: "source.txt".into(),
-                    writable: true,
-                },
-                "wrong".into(),
-            ),
-            (
-                Grant {
-                    path: "expected.txt".into(),
-                    writable: false,
-                },
-                "fixed".into(),
-            ),
+            Grant {
+                path: "source.txt".into(),
+                writable: true,
+            },
+            Grant {
+                path: "expected.txt".into(),
+                writable: false,
+            },
         ],
         Command {
             argv: vec![

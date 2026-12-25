@@ -53,3 +53,53 @@ c621d96ee69d2ac4f6a822f3c72660c52c28a3e850d88a209fe5c5aab17523e5  /tmp/ls-w01-d4
 ```
 
 Kimi D3 确认预览、身份与过期限额，建议增加启动前取消边界。D4 DeepSeek 和 Kimi 分别复核了统一差异、转义和提交前取消，均无设计阻断。采纳长预览与交互提示建议，在客户端验证。进入真实工作区和隔离实现，内存示例替换为隔离目录。
+
+## 实现自评
+
+Codex 核查文件边界、差异和摘要、命令固定和双管道回收。初测中子进程权限位提示可写，增加私有目录和输入文件只读模式，并用 statvfs 与实际打开文件、创建新文件检查只读挂载。内核可能先返回权限拒绝再检查只读标志，分别覆盖两种拒绝。宿主 11 项、示例、Clippy 通过。受信用户应只授权可发送的文本，临时快照无宿主缓存，无法提供抗同用户恶意竞争或完整资源总额保证。客户端仍需展示全部差异并处理未知结果。
+
+## W01-I 送审清单（SHA-256）
+
+```text
+c2039c698fcd093f7185b57a2167301d716a1c0966ef10fcf8feb0856e486ecf  docs/proposals/workspace.md
+917d1a72add0565b8d12e0db78f8a848a274435310b863891db5f27529ac6cb2  src/hosting/mod.rs
+5992007c92509418888fa5d7bacbdc48545eeaf120f865a18cb425e6673436ad  src/hosting/workspace.rs
+6d47020fd9793fdbdd9823b1fb82e6a498c51ef70dffc05fa8ee59d9401ba6d3  src/hosting/isolation.rs
+14c625812296d92e2fdf409bca14190f860311c83a7c9a8e36f5c7540509b6f4  tests/workspace.rs
+9ac32dd98e230274ea7f31a433bf645f0d10df5845f68da88e83008ecce918e8  examples/workspace.rs
+0bbdb9835dd26be69937c5c34d5b94e048c4c66d17777950d2b966680ac62c67  /tmp/ls-w01-i.txt
+```
+
+I 轮 Kimi 超时。DeepSeek 指出差异完整性、零宽与 BOM、无效 UTF-8 解码后字节上限。Codex 检查 similar 源码，截止时间只降低最小性。为防遗漏仍重建两个版本并拒绝不一致，补格式字符转义与解码后按字符边界二次截断。实测 2 万行完整替换、0750 保留、异常字节截断和正常退出清理子进程，13 项及示例通过。替换后目录同步的真实故障难以无侵入注入，明确保留未实测限制。按文件与进程职责拆分复审。
+
+## W01-I2a 送审清单（SHA-256）
+
+```text
+e24de108336e9c13cb251623fd0b10addf927cb0de3fb2b54051fa6b2aacd64e  src/hosting/mod.rs
+313a17561b9446a243df3a0636142fb10260bf2dbb04646b896ab9c84a442122  src/hosting/workspace.rs
+eb3d7926f322f83ae4156236d3773907f974be862e5816bf3b8f24731f9f29f0  /tmp/w01-fs-tests.rs
+9ac32dd98e230274ea7f31a433bf645f0d10df5845f68da88e83008ecce918e8  examples/workspace.rs
+7ee6d57de0bf76488d5bc34b3ae6addf5c855516af18cb28a5efaccef1364929  /tmp/ls-w01-i2.txt
+```
+
+## W01-I2b 送审清单（SHA-256）
+
+```text
+c2039c698fcd093f7185b57a2167301d716a1c0966ef10fcf8feb0856e486ecf  docs/proposals/workspace.md
+95dbe04b6fc05e53a3fd1afa8e918c4c5d12f739a077e3e7cabe0bc7347d6e9d  src/hosting/isolation.rs
+bd98513f70492f3a596afae585c7e65298d478a9ce553eee38d2c3a0b5a0f5a9  /tmp/w01-proc-tests.rs
+9ac32dd98e230274ea7f31a433bf645f0d10df5845f68da88e83008ecce918e8  examples/workspace.rs
+7ee6d57de0bf76488d5bc34b3ae6addf5c855516af18cb28a5efaccef1364929  /tmp/ls-w01-i2.txt
+```
+
+I2a DeepSeek 指出遗漏格式及变体控制符，I2b DeepSeek 认可隔离和回收。Codex 改用 Rust 标准库字符调试转义分类，补标签、变体选择及格式控制，并实测中文和文件原文保留。14 项、示例、Clippy 通过，定向复查此项变化。
+
+## W01-I3 送审清单（SHA-256）
+
+```text
+5d1b2868a3416febe7d3134b841961474e589477dbd7bea5744e3a5f96d49086  src/hosting/mod.rs
+b3ddf58994bb10f338d0388903792480fb50d8b1f9f8bdb6bbe8145216b2540a  /tmp/ls-w01-visible.rs
+676476670a20d82fe3e5005b81c7c306b6b6d45721f6fb54d7485fd0c2ba5e33  /tmp/ls-w01-i3.txt
+```
+
+I2a、I2b 的 Kimi 均超时。I3 双方确认转义修改完整，正式实现轮仍需补齐文件和隔离复核。

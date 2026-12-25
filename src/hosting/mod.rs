@@ -74,8 +74,9 @@ impl Plan {
         &self.operation
     }
 }
-mod prototype;
-pub use prototype::Workspace;
+mod isolation;
+mod workspace;
+pub use workspace::Workspace;
 
 /// Keep diff lines but neutralize terminal controls and bidi overrides.
 fn visible(s: &str) -> String {
@@ -83,10 +84,7 @@ fn visible(s: &str) -> String {
     for c in s.chars() {
         if c == '\\' {
             result.push_str("\\\\");
-        } else if c != '\n'
-            && (c.is_control()
-                || matches!(c,'\u{061c}'|'\u{200e}'|'\u{200f}'|'\u{2028}'|'\u{2029}'|'\u{202a}'..='\u{202e}'|'\u{2066}'..='\u{2069}'))
-        {
+        } else if c != '\n' && (c.is_control() || c.escape_debug().len() > 2) {
             result.extend(c.escape_unicode());
         } else {
             result.push(c);
