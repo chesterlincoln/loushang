@@ -1,4 +1,5 @@
 """Throwaway caller to check one round of the proposed text profile."""
+
 import json
 from pathlib import Path
 import subprocess
@@ -10,12 +11,24 @@ def sample(p, question):
     def rpc(method, **kw):
         return json.dumps(dict(jsonrpc="2.0", method=method, **kw)) + "\n"
 
-    messages = (rpc("initialize", id=1, params={"protocolVersion": "2025-06-18"})
-                + rpc("notifications/initialized")
-                + rpc("tools/list", id=2)
-                + rpc("tools/call", id=3, params={"name": p["tool"], "arguments": {"question": question}}))
-    output = subprocess.check_output([p["command"], *p["args"]], cwd=p["cwd"],
-                                     env={p["key_env"]: "lab"}, input=messages, text=True, timeout=4)
+    messages = (
+        rpc("initialize", id=1, params={"protocolVersion": "2025-06-18"})
+        + rpc("notifications/initialized")
+        + rpc("tools/list", id=2)
+        + rpc(
+            "tools/call",
+            id=3,
+            params={"name": p["tool"], "arguments": {"question": question}},
+        )
+    )
+    output = subprocess.check_output(
+        [p["command"], *p["args"]],
+        cwd=p["cwd"],
+        env={p["key_env"]: "lab-fixture-123"},
+        input=messages,
+        text=True,
+        timeout=4,
+    )
     replies = [json.loads(line) for line in output.splitlines()]
     assert [m["id"] for m in replies] == [1, 2, 3]
     r = replies[2]["result"]

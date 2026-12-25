@@ -9,5 +9,5 @@ profile=$(python3 prototypes/mcp/example.py)
 d=$(mktemp -d)
 bin=target/debug/loushang
 "$bin" sample --root "$d/project"
-LAB_API_KEY=lab "$bin" cli --mcp "$profile" --root "$d/project" --state "$d/state" --read addition.py --check /usr/bin/true
+LAB_API_KEY=lab-fixture-123 "$bin" cli --mcp "$profile" --root "$d/project" --state "$d/state" --read addition.py --check /usr/bin/true
 ```

@@ -29,7 +29,7 @@ pub enum Mode {
 #[command(
     version,
     about = "Loushang · 选择已授权的文件，逐次批准修改和验证",
-    after_help = "示例  loushang sample --root /tmp/my-repair\n      loushang cli --root /tmp/my-repair --exercise\n真实模型  loushang cli --model 完整标识 --edit addition.py --read test_addition.py --check /usr/bin/python3 -B test_addition.py"
+    after_help = "示例  loushang sample --root /tmp/my-repair\n      loushang cli --root /tmp/my-repair --exercise\n真实模型  loushang cli --mcp /绝对路径/服务.json --edit addition.py --read test_addition.py --check /usr/bin/python3 -B test_addition.py"
 )]
 pub struct Args {
     #[arg(value_enum)]
@@ -40,6 +40,9 @@ pub struct Args {
     /// 模型选择器。用 models 列出
     #[arg(long)]
     model: Option<String>,
+    /// 受信任的 MCP 问答服务配置，须在工作区外使用绝对路径
+    #[arg(long, conflicts_with_all=["model","exercise"])]
+    mcp: Option<PathBuf>,
     /// 用本地练习响应完成合成任务，不联网
     #[arg(long,conflicts_with_all=["model","edit","read","check"])]
     exercise: bool,
@@ -135,7 +138,7 @@ pub fn open(a: &Args) -> Result<(App, Info)> {
                 "-B".into(),
                 "test_addition.py".into(),
             ],
-            "deepseek:deepseek-v4-pro",
+            Some("deepseek:deepseek-v4-pro"),
         )
     } else {
         if a.check.is_empty() || a.read.is_empty() && a.edit.is_empty() {
@@ -148,17 +151,26 @@ pub fn open(a: &Args) -> Result<(App, Info)> {
             a.read.clone(),
             a.edit.clone(),
             a.check.clone(),
-            a.model
-                .as_deref()
-                .ok_or("请用 --model 选择模型，或运行 loushang models")?,
+            a.model.as_deref(),
         )
     };
-    let model = Catalog::builtin()?.resolve(selector)?.clone();
+    let (mcp, model) = match &a.mcp {
+        Some(path) => {
+            let (p, m) = crate::mcp::Profile::load(path, &a.root)?;
+            (Some(p), m)
+        }
+        None => (
+            None,
+            Catalog::builtin()?
+                .resolve(selector.ok_or("请用 --mcp 指定服务配置，或用 --model 选择模型")?)?
+                .clone(),
+        ),
+    };
     if !model.capabilities().tool_use {
         return Err("此模型仅支持对话，请选择支持工具的模型".into());
     }
     let mut key_hint = String::new();
-    if !a.exercise {
+    if !a.exercise && mcp.is_none() {
         match model.authentication() {
             Authentication::ApiKey { variables, .. } => {
                 if !variables
@@ -255,6 +267,8 @@ pub fn open(a: &Args) -> Result<(App, Info)> {
         session,
         model: if a.exercise {
             "本地练习 · 离线".into()
+        } else if let Some(p) = &mcp {
+            p.description()
         } else {
             format!("{} · {}{}", model.id(), model.base_url(), key_hint)
         },
@@ -277,7 +291,11 @@ pub fn open(a: &Args) -> Result<(App, Info)> {
     };
     let mut turn = Turn::new(model);
     turn.include_history = a.history;
-    if a.exercise {
+    if let Some(p) = mcp {
+        turn.options = CallOptions::with_adapter(p);
+        turn.options.timeout = Duration::from_secs(180);
+        turn.options.idle_timeout = turn.options.timeout;
+    } else if a.exercise {
         turn.options = CallOptions::with_adapter(super::exercise::Local);
     }
     Ok((

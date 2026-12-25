@@ -1,14 +1,16 @@
-"""Exercise the actual CLI on a fresh synthetic repository, optionally with one real provider."""
+"""Exercise the actual CLI on a fresh synthetic repository, optionally with one real MCP server."""
 
 from pathlib import Path
 import argparse
+import sys
+import json
 import subprocess
 import tempfile
 import pexpect
 import difflib
 
 parser = argparse.ArgumentParser()
-parser.add_argument("mode", choices=["exercise", "deepseek", "moonshot"])
+parser.add_argument("mode", choices=["exercise", "deepseek", "kimi"])
 parser.add_argument("--binary", default="target/debug/loushang")
 args = parser.parse_args()
 binary = str(Path(args.binary).resolve())
@@ -25,13 +27,20 @@ command = ["cli", "--state", str(state), "--root", str(root)]
 if args.mode == "exercise":
     command += ["--exercise"]
 else:
-    model = {
-        "deepseek": "deepseek:openai-completions:deepseek-v4-pro",
-        "moonshot": "moonshot:openai-completions:kimi-k3.1-pro",
-    }[args.mode]
+    profile = home / "mcp.json"
+    subprocess.run(
+        [
+            sys.executable,
+            Path(__file__).resolve().parents[1] / "mcp_profile.py",
+            args.mode,
+            profile,
+        ],
+        check=True,
+    )
+    settings = json.loads(profile.read_text())
     command += [
-        "--model",
-        model,
+        "--mcp",
+        str(profile),
         "--read",
         "test_addition.py",
         "--edit",
@@ -45,7 +54,7 @@ else:
 
 def run():
     return pexpect.spawn(
-        binary, command, encoding="utf8", timeout=145, echo=False, cwd=str(home)
+        binary, command, encoding="utf8", timeout=400, echo=False, cwd=str(home)
     )
 
 
@@ -60,6 +69,9 @@ with (home / "terminal.txt").open("w") as log:
     c = run()
     c.logfile_read = log
     c.expect("输入任务")
+    if args.mode != "exercise":
+        assert "MCP " + args.mode + "/ask_" + args.mode in c.before
+        assert settings["model"] in c.before
     if args.mode == "exercise":
         c.sendline("慢响应")
         c.expect("处理中")
@@ -105,10 +117,13 @@ with (home / "terminal.txt").open("w") as log:
                 c.sendline(":no " + item)
                 c.expect("已拒绝")
                 assert src.read_text() == original
+                refused_preview = proposal.strip()
                 refused = True
                 print("write declined; unchanged", flush=True)
             else:
                 assert checks > 0 and "+    return a + b" in proposal
+                assert proposal.strip() == refused_preview
+                assert src.read_text() == original
                 c.sendline(":yes " + item)
                 print("write approved", flush=True)
         else:
@@ -121,10 +136,32 @@ with (home / "terminal.txt").open("w") as log:
     if rc != 0:
         raise SystemExit(f"{args.mode} 任务未完成，详见 {home}/terminal.txt")
     assert checks >= 2 and refused
+    log.flush()
+    if args.mode != "exercise":
+        record = (home / "terminal.txt").read_text()
+        assert (
+            record.count("MCP " + args.mode + "/ask_" + args.mode + " · 提议 read") == 2
+        )
+        assert (
+            "读取  def add(a, b)" in record
+            and "读取  from addition import add" in record
+        )
+        assert record.count("执行结果  已写入") == 1
+        assert record.count("审批  已拒绝") == 1
+        assert (
+            record.index("AssertionError: expected 5")
+            < record.index("审批  已拒绝")
+            < record.index("执行结果  已写入")
+            < record.index("2 checks passed")
+        )
+        assert "AssertionError: expected 5" in record and "2 checks passed" in record
+    snapshot = {path.name: path.read_bytes() for path in state.glob("*.json")}
+    assert snapshot
     c = run()
     c.logfile_read = log
     c.expect("修复已验证", timeout=10)
     assert close(c) == 0
+    assert snapshot == {path.name: path.read_bytes() for path in state.glob("*.json")}
 assert test.read_bytes() == expected
 assert src.read_text() == original.replace("a - b", "a + b")
 diff = "".join(

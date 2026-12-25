@@ -1,5 +1,6 @@
 mod exercise;
 mod launcher;
+mod mcp;
 mod surface;
 mod terminal;
 use clap::Parser;
