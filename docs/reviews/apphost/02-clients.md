@@ -45,3 +45,11 @@ b4667e51ced64e5e416ca30cdce140d2f0d6da44b43bfac80be08f005202d2c5  /tmp/ls-review
 ```
 
 launch2 两方均确认基础 URL、路径、目录和独立复跑通过。tty 的 DeepSeek 无阻断，Kimi 只对与 launcher 相同的 FAIL 字样存疑，按 launch2 复验关闭。已补 CLI EOF、错误序号及非零退出、TUI Ctrl+C 实操。
+
+## U01-exercise 送审清单（SHA-256）
+
+```text
+415a9a117fcf40171a5df737ed44b62977f5b13cc57598dd188f2bde780a4e9f  /tmp/ls-review-exercise
+```
+
+screen 与 exercise 两方均认可终端清理、粘贴、连接中断、拒绝重申和独立复跑。Codex 核对练习仅从 addition.py 读取来产生固定调用，测试授权另由实际命令使用。真实 DeepSeek 的两个读取见日志。极小终端、复杂组合输入、慢响应窗口后的长时间观察留作后续。两轮完成，证据见[验收](../../acceptance/terminals.md)。

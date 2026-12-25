@@ -16,7 +16,7 @@
 | AI 目录、调用和协议 | V02、V03 | [参考清单](baseline/ai/README.md)，三节点两轮通过，线上范围受限 |
 | Agent、Harness 与受控工具 | V04–V06 | 两轮通过，受控命令需 Linux 用户命名空间 |
 | 方法、工作记录、插件与 Coding 装配 | V04、V07 | 两轮通过，真实仓库联测 25 项通过 |
-| AppHost、共享操作和四端体验 | V01、V08 | 宿主通过，终端复核中，图形端原型验证 |
+| AppHost、共享操作和四端体验 | V01、V08 | 宿主与终端两轮通过，图形端实现验收中 |
 | 清洁安装、双厂商实测、完整回归与三方终验 | V01–V09 | 待验收 |
 
 ## 当前节点
@@ -44,8 +44,8 @@
 - [Coding](design/production/02-coding.md) · [方法与履约评审](reviews/production/02-coding.md)。实际工作区、会话、插件、隔离验证与方法初次组合，cargo test --test coding 及示例已运行。追加二次编辑反例，冻结计划输入，三方复核通过。
 - [宿主基准](baseline/apphost/README.md) · [应用操作](design/apphost/01-service.md) · [评审](reviews/apphost/01-service.md)。真实异步服务 8 项、示例与 Clippy 通过，覆盖关停、接管、重复和恢复。两轮完成。
 - H02 当前已接入唯一 Agent 循环，governance 9 项及 governance、run 示例通过，两轮评审完成。W01 两轮评审通过，17 项集成和 1 项单测通过，含同输入复验、旧计划拒绝和指纹绑定。
-- Linux 客户端准备使用 clap、crossterm、hyper 及可选 desktop 特性 GTK3/WebKitGTK。cargo check --locked --lib --features desktop 已在本机验证依赖可构建，尚未验证真实客户端。
+- Linux 客户端准备使用 clap、crossterm、hyper 及可选 desktop 特性 GTK3/WebKitGTK。cargo check --locked --lib --features desktop 已在本机验证依赖可构建，终端已实操，桌面实操另验。
 
 ## 终端与图形工作台
 
-W01、H02、C01 复核 a744dc362，A01 实现 bb4ecacd3。U01 真实终端、启动器、合成练习和测试 51813bdd1，见[操作证据](acceptance/terminals.md)与[评审记录](reviews/apphost/02-clients.md)。U02 图形交互原型已运行 Chrome 340px 检查，见[评审](reviews/apphost/03-web.md)。V04 仍缺 Kimi 官方调用成功证据。下一步验证图形端、清洁安装、最终回归及整体验收。
+W01、H02、C01 复核 a744dc362，A01 实现 bb4ecacd3。U01 真实终端、启动器、合成练习和测试 51813bdd1，见[操作证据](acceptance/terminals.md)与[评审记录](reviews/apphost/02-clients.md)。U02 图形交互原型 bf671423a 已运行 Chrome 340px 检查，见[评审](reviews/apphost/03-web.md)。V04 仍缺 Kimi 官方调用成功证据。下一步验证图形端、清洁安装、最终回归及整体验收。
