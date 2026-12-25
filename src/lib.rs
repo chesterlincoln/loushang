@@ -3,3 +3,5 @@
 
 pub mod agent;
 pub mod ai;
+pub mod harness;
+pub mod hosting;

@@ -23,10 +23,16 @@
 
 - 里程碑起点 `591b54c08`。总体设计与 [Coding 内存原型](../prototypes/coding/README.md)通过三方设计轮，5 个断言场景及示例通过，真实执行和持久化另验。
 - [AI 01](design/ai/01-catalog.md) 实现 `c02de7383`、[AI 02](design/ai/02-invocation.md) 实现 `799219193`，两轮完成。44 项目录、选择与扩展 V02 通过。
-- [AI 03](design/ai/03-transport.md) 原型 `9662b610f`，正式实现两轮完成。运行 `sh scripts/check-ai.sh`，共 61 项通过，覆盖三协议完整与流式回环、取消断开、工具往返、错误与限额。运行五个示例入口，其中 live 不带参数。远程 CI 尚未执行。
+- [AI 03](design/ai/03-transport.md) 原型 `9662b610f`，正式实现 `bfd8de606` 两轮完成。运行 `sh scripts/check-ai.sh`，共 61 项通过，覆盖三协议完整与流式回环、取消断开、工具往返、错误与限额。运行五个示例入口，其中 live 不带参数。远程 CI 尚未执行。
 - [Agent](design/agent/01-loop.md) 原型 `24cd370f9`，正式实现 `dbe4d0f25`，两轮完成。`cargo test --frozen --test agent` 10 项和 `cargo run --frozen --example agent` 通过。
 - 下一步为 H01 日志与 W01 工作区、受控进程，再组合审批、插件、方法和 Coding。四端、清洁安装、全部集成及最终验收仍未完成。
 
 ## 真实模型限制
 
 - 仅在固定合成提示上运行流式探测。DeepSeek V4 Pro 首次收到 OK，增量与结果一致。Kimi K3.1 Pro 使用 Moonshot 官方端点，列模型成功且存在该 ID，生成请求为 429，exceeded_current_quota_error，提示余额不足。缩短输出预算和宿主网络复核没解决。不更换凭证目的地。此项及 V04 两次完整 Coding 闭环均未通过，不能用评审结果抵扣。
+
+## 会话、工作区与本地扩展
+
+- [会话基准](baseline/harness/README.md) · [H01 原型](proposals/session.md) · [评审](reviews/harness/01-session.md)。运行 `cargo test --frozen --test session` 和 `cargo run --frozen --example session`，5 项及示例通过。Kimi 超时后的拆分复核进行中。
+- [工作区基准](baseline/hosting/README.md) · [W01 原型](proposals/workspace.md) · [评审](reviews/hosting/01-workspace.md)。运行 `cargo test --frozen --test workspace` 和 `cargo run --frozen --example workspace`，6 项与统一差异、模拟验证示例通过。暂不具备真实文件和命令能力。
+- [产品与扩展基准](baseline/production/README.md) · [会话内扩展](proposals/capabilities.md)。声明、选择与实际执行权限分开。

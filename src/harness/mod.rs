@@ -1,0 +1,105 @@
+//! Trusted single-writer session core. Public clients use AppHost, never this log.
+use std::collections::{HashSet, VecDeque};
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Binding {
+    pub session: String,
+    pub product: String,
+    pub workspace: String,
+    pub model: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Action {
+    Begin {
+        prompt: String,
+    },
+    Assistant {
+        text: String,
+        calls: Vec<String>,
+    },
+    Observe {
+        call: String,
+        content: String,
+        failed: bool,
+    },
+    Propose {
+        call: String,
+        summary: String,
+        version: String,
+        expires: u64,
+    },
+    Decide {
+        proposal: u64,
+        approve: bool,
+        version: String,
+        now: u64,
+    },
+    Result {
+        call: String,
+        content: String,
+        failed: bool,
+    },
+    Finish {
+        success: bool,
+        reason: String,
+    },
+    Interrupt,
+    Resolve {
+        note: String,
+    },
+}
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum State {
+    Idle,
+    Running,
+    Pending(u64),
+    Executing(String),
+    Unresolved(String),
+}
+
+#[derive(Debug, PartialEq, Eq, Clone, Copy)]
+pub struct Receipt {
+    pub sequence: u64,
+    pub fresh: bool,
+    authorized: bool,
+}
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Entry {
+    pub sequence: u64,
+    pub op: String,
+    pub action: Action,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum Error {
+    Conflict,
+    Invalid,
+    State,
+    Expired,
+    Stale,
+    Capacity,
+    Busy,
+    Io,
+    Corrupt,
+    Binding,
+    Version,
+}
+
+impl std::fmt::Display for Error {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "session {self:?}")
+    }
+}
+impl std::error::Error for Error {}
+
+mod prototype;
+pub use prototype::Session;
+
+impl Receipt {
+    /// True only for an approval newly committed by this call.
+    pub fn permits_execution(&self) -> bool {
+        self.authorized
+    }
+}
