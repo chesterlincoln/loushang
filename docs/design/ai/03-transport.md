@@ -31,13 +31,8 @@ HttpAdapter 是单一绑定的发送端，构造时封闭实际模型、协议�
 
 ## 使用和验证
 
-先运行 `cargo fetch --locked`，Linux 安装 OpenSSL 开发库及 pkg-config，执行 `sh scripts/check-ai.sh`。其中 preview 只显示请求的字段名，live 无参数时只说明用法。指定完整的内置模型 ID 后，live 才会发送固定的合成问候并产生 API 费用，不读取项目文件。举例：
+先运行 `cargo fetch --locked`，Linux 安装 OpenSSL 开发库及 pkg-config，执行 `sh scripts/check-ai.sh`。其中 preview 只显示请求的字段名，live 无参数时只说明用法。研发与验收只运行无参数的 live 示例。带模型参数的 live 会直接调用服务商，不得用于本项目研发或真实验收。V04 的模型入口按 [MCP 要求](../../V1.md#线上核验目标)装配。
 
-```sh
-cargo run --example live -- deepseek:openai-completions:deepseek-v4-pro
-cargo run --example live -- moonshot:openai-completions:kimi-k3.1-pro
-```
-
-使用各自端点指定的 DEEPSEEK_API_KEY、MOONSHOT_API_KEY。不要把密钥写入命令参数、示例、日志或版本库。外部绑定通过 HttpAdapter::api_key 或 HttpAdapter::bearer 显式提供凭证。生产传输仅支持 HTTPS，不使用环境代理。计费不足和临时速率限制目前同属 Unavailable，排查时核对账户配额。调用者可通过 [API 示例](../../../examples/live.rs) 和[协议预览](../../../examples/preview.rs)对照使用。
+不要把密钥写入命令参数、示例、日志或版本库。外部绑定通过 HttpAdapter::api_key 或 HttpAdapter::bearer 显式提供凭证。生产传输仅支持 HTTPS，不使用环境代理。计费不足和临时速率限制目前同属 Unavailable，排查时核对账户配额。调用者可通过 [API 示例](../../../examples/live.rs) 和[协议预览](../../../examples/preview.rs)对照使用。
 
 [评审与验证](../../reviews/ai/03-transport.md)涵盖受控 HTTP 服务。尚未线上验证所有厂商的私有推理开关、缓存、结构化能力、OAuth 账户及图片输入。未实现厂商的账户管理和自动登录。

@@ -4,12 +4,12 @@
 
 ## 恢复入口
 
-先读 [AGENTS.md](../AGENTS.md) 和[基线 1.0](V1.md)。执行 `git status --short --branch` 和 `git log -1 --oneline` 核实工作区。起点 dd67b07ea，开发分支 rust/main，按授权本地提交，不推送。保留既有未跟踪的 .loushang/，不读取或提交。最终安装及完整回归对应程序 6a8f8c8c1。随后的归档提交仅更新文档、证据和桌面缩放验收脚本。
+先读 [AGENTS.md](../AGENTS.md) 和[基线 1.1](V1.md)。执行 `git status --short --branch` 和 `git log -1 --oneline` 核实工作区。起点 dd67b07ea，开发分支 rust/main，按授权本地提交，不推送。保留既有未跟踪的 .loushang/，不读取或提交。最近安装及完整回归对应程序 6a8f8c8c1。随后的归档提交仅更新文档、证据和桌面缩放验收脚本。
 
-- V01–V03、V05–V08 在[约定范围](V1.md)通过。V09 工程检查与三方终审已执行，放行取决于 V04。远程 CI 未运行。
-- V04 已有 [DeepSeek 真实修复](acceptance/deepseek-installed.txt)。[Kimi 官方调用](acceptance/kimi-installed.txt)在任何工具执行前失败，文件未变。官方最小生成请求返回 429 exceeded_current_quota_error。目标模型仍可列出，账户需要可用额度。Kimi 评审调用不计入产品验收。
+- V01–V03、V05–V08 已有通过证据。V09 已有工程检查和 1.0 终审记录，待 1.1 的 V04 完成后复审。远程 CI 未运行。
+- V04 按[新版要求](V1.md#线上核验目标)走 MCP。DeepSeek 与 Kimi 的 MCP 文本问答连通性已确认，两条 Rust Coding 路径均待实测。旧版 [DeepSeek](acceptance/deepseek-installed.txt) 与 [Kimi](acceptance/kimi-installed.txt) 走官方直连，仅保留历史记录，无需等待官方账户充值。
 - 程序位于本机 target/v1-linux-x86_64/loushang。先用 `target/v1-linux-x86_64/loushang models` 复查，缺失时按[构建步骤](acceptance/README.md)安装。须使用支持用户命名空间的 Linux 主机。
-- 额度恢复后运行 `python3 scripts/acceptance/cli.py moonshot --binary target/v1-linux-x86_64/loushang`，再以输出目录下的 project 运行 [check.py](../scripts/acceptance/check.py)。按 V04 核实审批、文件、断言和重开记录，更新终审。不得用离线脚本或单一厂商替代。
+- 下一步验证 Rust 产品经 MCP 进行多轮工具交互的能力。当前两个 MCP 工具提供文本问答，现有 `cli.py` 的线上模式仍走直连，不用于 1.1。接通后分别用新副本执行 V04，运行 [check.py](../scripts/acceptance/check.py) 独立核验，再更新终审。
 
 ## 里程碑
 

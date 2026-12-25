@@ -1,4 +1,6 @@
-# V04、V08 · 终端和真实模型
+# V08 终端实操与基线 1.0 直连历史
+
+线上记录仅适用于旧版本。当前 V04 见[验收报告](README.md)。
 
 Linux x86_64，采用 [V1 的统一场景](../V1.md)。日志来自独立临时目录，替换目录与会话名，去除行尾空白。TUI 只摘录关键屏。每次启动时创建新样本，重开操作复用该次会话。未发送项目源代码。运行要求见[使用说明](../../README.md)。
 
@@ -22,13 +24,11 @@ Linux x86_64，采用 [V1 的统一场景](../V1.md)。日志来自独立临时�
 
 ## 重跑
 
-先从根目录 cargo build --frozen，安装 Python 3、pexpect 和 tmux。以下脚本打印证据目录，末两条使用对应官方 API 并计费。检查单次输出用 python3 scripts/acceptance/check.py 证据目录/project。
+先从根目录 cargo build --frozen，安装 Python 3、pexpect 和 tmux。以下脚本打印证据目录，仅复跑离线终端场景。检查单次输出用 python3 scripts/acceptance/check.py 证据目录/project。
 
 ```sh
 python3 scripts/acceptance/cli.py exercise
 python3 scripts/acceptance/tui.py
-python3 scripts/acceptance/cli.py deepseek
-python3 scripts/acceptance/cli.py moonshot
 ```
 
 ## Kimi 追加排查
@@ -41,4 +41,4 @@ python3 scripts/acceptance/cli.py moonshot
 2. 用虚构凭证对该上下文调用 HttpAdapter::prepare。原绑定保留推理标记，默认推理强度为 max，未写入温度。助手工具请求与后续拒绝结果的编号均为 write1。
 3. 对同一上下文分别准备 Moonshot 高速版和 DeepSeek V4 Pro 请求，两个请求都没有携带原模型的推理标记。三个预览均未出现凭证。未向任何服务发送这些报文。
 
-上述检查只能验证本地报文准备。服务端是否接受报文、能否在拒绝后重新提议并完成实际修复，仍待官方账户配额恢复后实测。
+上述检查只能验证本地报文准备。基线 1.1 已取消对官方直连额度的依赖。
