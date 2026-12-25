@@ -1,0 +1,73 @@
+//! A single model/tool loop. Persistence and policy belong to the host.
+use crate::ai::{self, Cancellation};
+
+pub struct Sample {
+    pub model: ai::Model,
+    pub context: ai::Context,
+    pub options: ai::CallOptions,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Limits {
+    pub turns: u16,
+    pub tools: u16,
+}
+impl Default for Limits {
+    fn default() -> Self {
+        Self {
+            turns: 16,
+            tools: 32,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Control {
+    Continue,
+    Stop,
+}
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum Failure {
+    Storage,
+    Unresolved,
+    Policy,
+    Duplicate,
+    Cancelled,
+    Model(ai::CallError),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Exit {
+    Complete,
+    Truncated,
+    Budget,
+    Stopped,
+    Failed(Failure),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Report {
+    pub turns: u16,
+    pub tools: u16,
+    pub exit: Exit,
+}
+
+#[async_trait::async_trait]
+pub trait Host: Send {
+    /// Return a snapshot containing only previously committed messages.
+    async fn prepare(&mut self, turn: u16) -> Result<Sample, Failure>;
+    /// Display only. This callback may not pause the stream or execute tools.
+    fn display(&mut self, _event: ai::Event) {}
+    /// Atomically reject IDs already used in this session before any execution.
+    async fn commit(&mut self, reply: &ai::Reply) -> Result<(), Failure>;
+    /// Return Continue only once a result (including refusal) has been committed.
+    async fn execute(
+        &mut self,
+        call: &ai::ToolCall,
+        cancel: &Cancellation,
+    ) -> Result<Control, Failure>;
+}
+
+mod prototype;
+pub use prototype::run;
