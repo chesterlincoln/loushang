@@ -33,9 +33,9 @@
 
 ## 会话、工作区与本地扩展
 
-以下节点在实现或复核中，未完成三方验收。工作区原型 88ed0e80c，审批预览补充 435cedee4。用 cargo test --frozen --test 名称 及 cargo run --frozen --example 名称 重跑对应项。
+按各节点评审记录区分已完成和复核中。工作区原型 88ed0e80c，审批预览补充 435cedee4。用 cargo test --frozen --test 名称 及 cargo run --frozen --example 名称 重跑对应项。
 
-- [会话基准](baseline/harness/README.md) · [H01](proposals/session.md) · [评审](reviews/harness/01-session.md)。session 真实文件锁与原子日志，11 项和示例通过，另补跨重启时钟回拨用例与替换后同步故障单测，定向通过。内存构造仅内部回放。
+- [会话基准](baseline/harness/README.md) · [H01](design/harness/01-session.md) · [评审](reviews/harness/01-session.md)。e82402e17，三方两轮完成。session 真实文件锁与原子日志 12 项、替换后同步故障单测和示例通过。内存构造仅内部回放。
 - [工作区基准](baseline/hosting/README.md) · [W01](proposals/workspace.md) · [评审](reviews/hosting/01-workspace.md)。workspace 真实宿主验证 14 项、示例通过，含隔离命令先失败再通过、无网络、双流截断及取消清理。需要 Linux bubblewrap 和允许用户命名空间的环境。
-- [产品与扩展基准](baseline/production/README.md) · [P01](proposals/capabilities.md) · [评审](reviews/production/01-capabilities.md)。plugins 6 项、plugin 示例通过。真实 Coding 调用待集成。
+- [产品与扩展基准](baseline/production/README.md) · [P01](design/production/01-capabilities.md) · [评审](reviews/production/01-capabilities.md)。e82402e17，三方两轮完成。plugins 6 项、plugin 示例通过。真实 Coding 调用待集成。
 - [H02](proposals/governance.md) · [评审](reviews/harness/02-governance.md)。governance 7 项、示例通过，验证按完整签名和代次审批、取消与未知结果，尚未装配 Agent。

@@ -33,3 +33,23 @@ Codex 核查真实声明读取、输入边界、稳定版本及激活语义。�
 ```
 
 I 轮 DeepSeek 同意当前实现，建议补硬链接与容量边界。Kimi 首轮和原快照重试均超时，需补齐实现评审。
+
+## 正式实现拆分复核
+
+Codex 对照提交 c602b21e9 的 hosting、e82402e17 的 harness 与 plugins 复查职责。针对超时，将同一实现按职责拆分，源码、测试与示例节选移除空行与行首缩进，附各模块真实日志要点。每份按实际内容记录摘要。原型与正式实现范围仍分开。额外复核未改变用户交付条件。
+
+## P01-R-manifest 送审清单（SHA-256）
+
+```text
+e83e8c424b8290db39051eaf750dc76b69f62f69ee651725943f86f7097da3a2  /tmp/ls-review-manifest
+```
+
+## P01-R-plugins 送审清单（SHA-256）
+
+```text
+f1b4b969b64c2d30a1b9c5e2055e069c5777f939036c523648beebba08dc657e  /tmp/ls-review-plugins
+```
+
+## 结论
+
+manifest 轮 Kimi 确认文件、摘要与声明边界，DeepSeek 认为缺少路由实现和其余测试。拆分的 plugins 轮已完整附上所缺路由、生命周期和测试，DeepSeek 确认，Kimi 首次超时后按原快照复核确认。结合首轮 DeepSeek 的全量审查，代码与测试均已覆盖，三方无剩余阻断。操作许可不是执行许可，用户确认与实际调用另验。见[正式设计](../../design/production/01-capabilities.md)。

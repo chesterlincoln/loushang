@@ -5,3 +5,5 @@
 1. [Coding 的执行与交付契约](01-system.md) · [架构评审](../reviews/system/architecture.md)
 2. [AI SDK](ai/README.md)
 3. [Agent](agent/README.md)
+4. [Harness](harness/README.md)
+5. [领域产品与本地扩展](production/README.md)
