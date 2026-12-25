@@ -28,3 +28,8 @@
 ### 目录正式实现
 
 已用编译时目录替换三项内存数据。定向验证命令 `cargo test --offline --lib ai::catalog::audit`（2 项）、`cargo test --offline --test catalog`（11 项）以及 `cargo clippy --offline --lib --tests --examples -- -D warnings` 均通过。运行 [select_model](../examples/select_model.rs) 和 [extend_catalog](../examples/extend_catalog.rs)，可列 44 项、诊断歧义、精确恢复；追加一项后仍保留原快照。AI01-I2a、I2b 三方均通过，V02 节点完成（实现 c02de7383）。AI 02 调用与结果进入原型阶段。
+
+### AI 02 调用与结果
+
+[原型设计](proposals/ai-invocation.md) · [评审](reviews/ai/02-invocation.md)。定向 `cargo test --offline --test invocation`、`cargo run --offline --example stream`、`cargo clippy --offline --test invocation --example stream -- -D warnings` 已跑通 10 项原型测试、流式问候和结构化语言识别。D3 的失败用量缺失已复现并修复。网络与实际并发尚未验证。已整理后续[网络协议](proposals/ai-transport.md)、[Agent 现状](baseline/agent/README.md)与[循环草案](proposals/agent-loop.md)。
+D4 定向复审三方通过，开始正式运行时实现。

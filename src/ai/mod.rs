@@ -1,7 +1,10 @@
-//! 离线发现模型。目录查询不读取密钥、不发起网络请求。
+//! 模型发现与调用。目录查询不读取密钥、不发起网络请求。
 mod catalog;
 
 pub use catalog::{
     Authentication, Capabilities, Catalog, CatalogError, Defaults, Modality, Model, ModelId,
     Pricing, Protocol,
 };
+
+mod invoke;
+pub use invoke::*;
