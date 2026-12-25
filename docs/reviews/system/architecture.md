@@ -36,3 +36,23 @@ eeeb261b6d718f74783da2f98036c2f43c9c60271863afbc2a12181e534edd5f  prototypes/cod
 518242d9563db54df89b31089097250ef2d39a30b05fea592f54b25df12ea09a  prototypes/coding/session.rs
 b043f2ea5dd898259c071fb2bec3ca6c493ca8f5f3147dec38a587e5a959b32c  /tmp/loushang-a1.log
 ```
+
+## A1 复验
+
+DeepSeek 对四项架构修订认可，指出未知结果无出口会阻断恢复。Kimi 本轮请求超时，本轮未完成。Codex 保留单文件内存原型的范围，新增对未知结果单独追加核实或放弃的操作，原历史不变，必须重新申请才可继续。更换后 5 项测试及两条示例路径通过。重送全部原型与关键边界。
+
+## A2 送审清单（SHA-256）
+
+```text
+053075d88b7b407da2c4e983920d830b4f6274f90bf8dff56e4d9e7c3c63aa00  docs/proposals/system.md
+cdb3e336b7c9368941a723095ef595de8329aa153dec9b68bc5f12954e7567e4  prototypes/coding/README.md
+e164bbe0af446de36f9be162dde4ef05b6e8f251bcf3aa9fa9c86e2b0801c562  prototypes/coding/main.rs
+e172c1b0b9f3555436a1f8fbee02022f112cb69c30ec2a17bfd92fd68c30d213  prototypes/coding/session.rs
+c2b0be097723ce270099088b1eca8761cb4a61c71aa28b19a82b3b77991d85df  /tmp/loushang-a2.log
+```
+
+## A2 结论
+
+DeepSeek 和 Kimi 独立确认审批、隔离、声明式插件、崩溃语义和未知结果处理的设计无剩余阻断。Codex 复验 5 项测试和两条示例路径通过。三方同意进入逐包研发。正式设计收录于[系统契约](../../design/01-system.md)，移除标题中的候选标识，内容保持与 A2 相同。
+
+保留共同指出的实现门槛。实际文件版本竞态、进程隔离与回收、插件更新、重启幂等、跨端接管和持久化故障仍须分别在所属模块复验。内存演示仅通过了设计轮，系统实现与最终三方验收尚未完成。
