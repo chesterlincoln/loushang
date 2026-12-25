@@ -2,6 +2,7 @@
 
 面向复杂工作的组织、运行、治理与交付。Rust V1 从软件研发场景开始，目标是让用户能审阅执行计划、控制工具权限、恢复中断的会话，并用实际差异和测试结果验收工作。
 
+- [V1 验收报告与剩余限制](docs/acceptance/README.md) · [图形端实操截图](docs/acceptance/surfaces.md)
 - [研发进度与验证入口](docs/STATUS.md)
 - [V1 目标与验收清单](docs/V1.md)
 - [Rust 设计](docs/design/README.md)
@@ -26,7 +27,7 @@ sample="$(mktemp -d)"
 
 ## 连接模型和自己的仓库
 
-`loushang models` 无需凭证，列出内置目录的 44 个绑定、协议、基础 URL 和工具支持。模型身份为 provider:endpoint:model。产品使用支持工具与环境变量 API Key 的绑定。需要外部令牌的绑定通过 [AI SDK](docs/design/ai/README.md) 使用。该目录对照 [Python 能力基准](docs/baseline/ai/README.md)，各端点实测状态见[验收记录](docs/acceptance/terminals.md)。
+`loushang models` 无需凭证，列出内置目录的 44 个绑定、协议、基础 URL 和工具支持。模型身份为 provider:endpoint:model。产品使用支持工具与环境变量 API Key 的绑定。需要外部令牌的绑定通过 [AI SDK](docs/design/ai/README.md) 使用。该目录对照 [Python 能力基准](docs/baseline/ai/README.md)，各端点实测状态见[验收记录](docs/acceptance/README.md#逐端点核对)。
 
 选择可发送给服务商的文件和测试输出，先自行检查敏感信息。以新建合成项目为例，通过安全的环境配置提供 DEEPSEEK_API_KEY，或配置 MOONSHOT_API_KEY 并换用 moonshot:openai-completions:kimi-k3.1-pro。发送任务会产生实际 API 费用。
 

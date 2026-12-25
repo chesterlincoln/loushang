@@ -122,3 +122,21 @@ refresh 和 render 的 Kimi 确认可进入下一阶段，DeepSeek 提出节选�
 ```
 
 lock2 两方确认慢读在途授权失效、空响应且无副作用。focus 中 DeepSeek 已认可焦点和预览，询问 follow 来源、取消授权和核实重开。web/app.mjs 中有 let follow = true，controls 设置 cancel.disabled = !s.stop，tests/apphost.rs 第 17 行断言观察者取消被拒。启动和焦点实测无异常。丢失回执的实机故障注入用 send，resolve 的持久效果经主机测试独立确认，未声称实际丢弃 resolve 的网络包。
+
+focus 的 Kimi 同样质疑 follow 未声明。该节选在 function info 前截断，未展示文件第 56 行已声明的 let follow = true。正式 Web 在页面异常时现会直接判定失败，复跑没有异常。journey 与 website 的 DeepSeek 认可使用流程。Kimi 要求逐图核实和更小窗口实操。采纳，见验收记录。桌面测试增加窗口几何断言与操作超时，Chrome 检查 340×650、320×520 与 130% 缩放下的焦点和批准。
+
+## U02-screenproof 送审清单（SHA-256）
+
+```text
+0b752123b3635d07f55cce1d401167f35d33eecc619e2a119d55d3c5d82cd13f  /tmp/ls-review-screenproof
+```
+
+Codex 实际查看桌面 16 个状态与浏览器关键截图。首次缩放截图与原图相同，脚本由固定等待改为等待代表侧栏的像素变化及还原，再跑全程，确认缩放后 301 像素宽。两个桌面实例均在不同临时项目独立复跑通过，状态与截图见验收记录。
+
+## U02-deskproof 送审清单（SHA-256）
+
+```text
+430ac066b2526913a268396a879f3a5bc37eda8fe59cb24fbec773d250eabe2d  /tmp/ls-review-deskproof
+```
+
+screenproof 和 deskproof 均由 DeepSeek、Kimi 独立复核，确认 follow 声明、取消失权、窄屏回归和桌面核图依据。Codex 对照两份报告与实际截图，关闭阻断。桌面截图来自本地 desktop 构建 44fa7b1a7b524273b8016dea1531c44ce354b08c5f66474cbf6ef10a32188734，清洁安装另见[汇总](../../acceptance/README.md)。视觉评审由 Codex 直接查看截图，两方取得代码、步骤和逐图核对结论，未直接查看二进制图片。自动化像素定位依赖环境，物理屏、读屏器及跨桌面主题适配留待后续。U02 两轮完成。

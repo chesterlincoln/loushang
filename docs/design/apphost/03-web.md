@@ -1,6 +1,6 @@
 # U02 · Web 与桌面工作台
 
-[来源](../baseline/apphost/README.md) · [验收](../V1.md)
+[来源](../../baseline/apphost/README.md) · [验收](../../V1.md)
 
 Linux 用户通过与 cli 相同的参数运行 web 或 gui，看到本机项目、文件权限、固定命令、模型及将要发送的内容。页面只能操作这个已绑定的 Coding 会话。桌面是独立窗口，Web 是浏览器标签，二者共享呈现与操作。桌面不提供原生脚本桥、外部导航、下载或弹窗。
 
@@ -20,7 +20,7 @@ Linux 用户通过与 cli 相同的参数运行 web 或 gui，看到本机项目
 
 ## 公开入口与运行约束
 
-Web 和桌面入口示例见[使用说明](../../README.md)。页面动作投影复用[交互原型](../../prototypes/surface/README.md)，正式版以 Client 为唯一服务，见[应用操作](../design/apphost/01-service.md)与[实操](../acceptance/surfaces.md)。启动后 Ctrl+C 关闭 Web，Ctrl+Q 关闭桌面。会话有效期为绝对 30 分钟。过期拒绝新 API 调用，取消在途任务，已经提交的写入仍须查实际结果。窗口失联时不默认批准任何事。重启时必须重新绑定。
+Web 和桌面入口示例见[使用说明](../../../README.md)。页面动作投影复用[交互原型](../../../prototypes/surface/README.md)，正式版以 Client 为唯一服务，见[应用操作](01-service.md)与[实操](../../acceptance/surfaces.md)。启动后 Ctrl+C 关闭 Web，Ctrl+Q 关闭桌面。会话有效期为绝对 30 分钟。过期拒绝新 API 调用，取消在途任务，已经提交的写入仍须查实际结果。窗口失联时不默认批准任何事。重启时必须重新绑定。
 
 v1 使用精确 Host 与 Origin。绑定体为 code，返回 token。后续 Authorization 为 Bearer 加空格与 token。请求体内 op 选择操作，view 接收 after，send 接收 id 和 text，approve 接收 id 和 allow，resolve 接收 text，cancel 无参数。写应答只表示受理，真实执行状态通过 view 追读。未授权返回 403，状态冲突返回 409，无效输入返回 400。到期和 403 均不能作为操作没有生效的证明。实体上限 128 KiB，连接上限 16，每连接一次请求，超时 12 秒。应用操作串行，慢调用不持有授权锁。单机信任范围内的短时协议不承诺跨产品版本远程兼容。
 

@@ -3,3 +3,5 @@
 - [应用操作](01-service.md) · [评审](../../reviews/apphost/01-service.md) · [公开示例](../../../examples/apphost.rs) · [契约测试](../../../tests/apphost.rs)
 
 - [启动与终端](02-clients.md) · [评审](../../reviews/apphost/02-clients.md) · [公开示例](../../../examples/client.rs) · [契约测试](../../../tests/client.rs)
+
+- [Web 与桌面工作台](03-web.md) · [评审](../../reviews/apphost/03-web.md) · [图形端验证](../../acceptance/surfaces.md)

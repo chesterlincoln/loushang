@@ -33,3 +33,29 @@ sh scripts/acceptance/desktop.sh
 ```
 
 准入测试包括跨源、错误 Host、重复头、单次启动码、凭证互用、未知字段、超大请求和旧审批。到期边界和 RPC 正忙时撤权在 cargo test --bin loushang 中使用受控时钟边界验证，未实际等待 30 分钟。
+
+## 6a8f8c8c1 逐图核对
+
+Codex 核对真实测试截图和脚本断言。只记录实际可见状态，脚本发现页面异常或 HTTP 错误状态会失败。Chrome 合成会话已重新执行，脚本退出 0。
+
+| Web 证据 | 预期与核对结果 |
+| --- | --- |
+| [深色首屏](screens/web-dark.png) | 左侧限定两个文件、固定验证命令，底部为本地练习输入，中央有任务示例。可达 |
+| [审批](screens/web-review.png) | 原断言错误可见，下方有第 17 项提案、完整差异和两个不同动作。没有覆盖 |
+| [340×650](screens/web-narrow.png) | 侧栏收起，预览获得焦点，按钮与差异可见。打开侧栏再 Esc 收起，双击拒绝后文件未改 |
+| [320×520](screens/web-short.png) | 前次已拒绝和新提案 #20 分开显示。预览有独立滚动区，两个按钮和停止均可达。放大至 130% 时视口仅显示局部，按 End 阅读，Tab 依次确认焦点在拒绝和批准，Enter 批准写入，再按同样方式批准复测。恢复原比例后滚动并点击回到最新，缩放下未依赖鼠标坐标 |
+| [完成](screens/web-verified.png) | 实测脚本报告 2 checks passed，结论区显示基线 #15、复测 #26，发送框空白 |
+
+### 桌面逐图核对
+
+Codex 逐图核对，窗口几何为 (0,0) 1160×800，窄屏为 465×630，截图取虚拟屏原窗口区域，窄屏右侧黑色是未占用的虚拟屏。固定环境两次完整运行均退出 0。核对第一份时发现 zoom 与 check 图相同，增加侧栏确实变宽并还原的条件后重新跑完整流程。下表仅 zoom 使用第二次同版本程序复验截图，两次均在独立合成副本中核验文件。最初 cargo test 还会生成不含 desktop 的本地二进制，已用带 desktop 特性的二进制复验。
+
+| 桌面证据 | 核图结论 |
+| --- | --- |
+| [intro](screens/desktop-intro.png) · [generating](screens/desktop-generating.png) · [stopped](screens/desktop-stopped.png) | 初始焦点在输入框。提交 #1 后显示处理中和停止按钮；Esc 后显示已停止，#2 为取消记录，可再输入 |
+| [before-disconnect](screens/desktop-before-disconnect.png) · [recovered](screens/desktop-recovered.png) | 提案 #7 有批准和拒绝。重开 #7 只读，#8 上次运行中断，无批准按钮 |
+| [focus](screens/desktop-focus.png) · [check](screens/desktop-check.png) | 长文本输入后焦点在发送按钮。发送后预览 #13 获得焦点，固定命令与输入清晰 |
+| [zoom](screens/desktop-zoom.png) · [narrow](screens/desktop-narrow.png) · [restored](screens/desktop-restored.png) | 放大时侧栏由约 274 增至 301 像素。缩窄时收起侧栏，命令换行且两个审批动作可见。还原后仍待同一项 #13 |
+| [diff](screens/desktop-diff.png) · [resubmit](screens/desktop-resubmit.png) | 可见原始失败及 #17 的减号变加号。#18 已拒绝，下一次提案为 #20，脚本检查原文件未改 |
+| [retest](screens/desktop-retest.png) · [verified](screens/desktop-verified.png) | 双击批准后 #21、#22 分别为批准和写入记录，#24 仍等待独立决定。批准后 #26 确认两条断言通过 |
+| [scroll](screens/desktop-scroll.png) · [reopened](screens/desktop-reopened.png) | 上滚可见实际写入差异和回到最新。重开后显示就绪及原始基线 #15、复测 #26，无新执行 |

@@ -126,10 +126,16 @@ try:
     snap("focus")
     click(1051, 732)
     pending("check")
+    # Wait for a real layout change, not just key delivery.
+    def wider(img):
+        return img.getpixel((285, 100)) == img.getpixel((5, 100))
+
+    assert not wider(snap())
     key("ctrl+equal")
-    time.sleep(0.5)
+    wait(wider)
     snap("zoom")
     key("ctrl+0")
+    wait(lambda img: not wider(img))
     xd("windowsize", window, 465, 630)
     time.sleep(0.5)
     snap("narrow")
