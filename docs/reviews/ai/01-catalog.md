@@ -79,3 +79,7 @@ f52929a4e81c50ddd8da8c0da4889d28a8ca371cf857ccd6116771adeed0fc16  tests/catalog.
 b7d7bd79b7c342ce0d78cb5f68242244b3f030eaf101a3c9e160d3ad6c6cff87  /tmp/ls-cat-review.log
 7069dd92ceaa86d9b1e5e9fa8ee2de39366423729c7db48a13e4e9aab0d7fd52  /tmp/ls-cat-index.txt
 ```
+
+## 实现结论
+
+AI01-I2a 和 I2b 的代码提交为 `c02de7383`。DeepSeek 确认排序、不可变追加、认证隔离和逐条核验有效，建议源或加载逻辑变更时重新运行全量覆盖。Kimi 复核了歧义处理、拒绝继承内置凭证、完整字段比对和负例，建议干净 CI 重跑、增加模糊输入。Codex 同意，CI 纳入固定数据一致性检查。随机模糊测试与每条路线穷举同一非法输入延期，已有逐字段正例和各类非法输入的确定性反例。三方通过 V02，范围限定为离线目录与扩展。见[正式设计](../../design/ai/01-catalog.md)。

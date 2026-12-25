@@ -15,4 +15,4 @@
 ## 早期研发
 
 - [Coding 执行与交付契约](docs/design/01-system.md) · [内存原型及运行方式](prototypes/coding/README.md)
-- [AI 目录契约](docs/proposals/ai-catalog.md) · [模型选择示例](examples/select_model.rs)
+- [AI 目录契约](docs/design/ai/01-catalog.md) · [模型选择示例](examples/select_model.rs)

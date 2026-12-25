@@ -3,3 +3,4 @@
 本目录收录已确认的 Rust 版设计。各项设计引用对应的 [Python 版参考文档](../references/README.md)，说明适用范围、关键约束和必要的设计取舍。
 
 1. [Coding 的执行与交付契约](01-system.md) · [架构评审](../reviews/system/architecture.md)
+2. [AI SDK](ai/README.md)
