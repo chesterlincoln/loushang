@@ -42,6 +42,6 @@
 ## 跨层装配
 
 - [Coding](design/production/02-coding.md) · [方法与履约评审](reviews/production/02-coding.md)。实际工作区、会话、插件、隔离验证与方法初次组合，cargo test --test coding 及示例已运行。追加二次编辑反例，冻结计划输入，三方复核通过。
-- [宿主基准](baseline/apphost/README.md) · [应用操作](proposals/apphost.md) · [评审](reviews/apphost/01-service.md)。3 项原型测试、示例通过。下一步替换为异步运行服务。
+- [宿主基准](baseline/apphost/README.md) · [应用操作](design/apphost/01-service.md) · [评审](reviews/apphost/01-service.md)。真实异步服务 8 项、示例与 Clippy 通过，覆盖关停、接管、重复和恢复。两轮完成。
 - H02 当前已接入唯一 Agent 循环，governance 9 项及 governance、run 示例通过，两轮评审完成。W01 两轮评审通过，17 项集成和 1 项单测通过，含同输入复验、旧计划拒绝和指纹绑定。
 - Linux 客户端准备使用 clap、crossterm、hyper 及可选 desktop 特性 GTK3/WebKitGTK。cargo check --locked --lib --features desktop 已在本机验证依赖可构建，尚未验证真实客户端。

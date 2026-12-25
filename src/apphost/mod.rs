@@ -9,6 +9,7 @@ pub enum Phase {
     Pending(u64),
     Stopping,
     Unresolved,
+    Fault,
     Closed,
 }
 #[derive(Clone, Debug)]
@@ -26,6 +27,7 @@ pub struct View {
     pub draft: String,
     pub status: String,
     pub owner: bool,
+    pub work: crate::harness::work::Work,
 }
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 #[non_exhaustive]
@@ -44,8 +46,8 @@ impl std::fmt::Display for Error {
     }
 }
 impl std::error::Error for Error {}
-mod prototype;
-use prototype::Inner;
+mod service;
+use service::Inner;
 
 pub struct App {
     inner: Arc<Mutex<Inner>>,
@@ -67,7 +69,7 @@ impl App {
     }
     pub fn take_control(&self) -> Result<Client, Error> {
         let mut inner = lock(&self.inner)?;
-        if inner.phase == Phase::Closed {
+        if inner.closing || inner.phase == Phase::Closed {
             return Err(Error::Closed);
         }
         inner.stop();
@@ -81,7 +83,7 @@ impl App {
 impl Client {
     fn owner(&self) -> Result<MutexGuard<'_, Inner>, Error> {
         let state = lock(&self.inner)?;
-        if state.phase == Phase::Closed {
+        if state.closing || state.phase == Phase::Closed {
             return Err(Error::Closed);
         }
         if self.writer != Some(state.writer) {
@@ -107,7 +109,8 @@ impl Client {
             draft: s.draft.clone(),
             status: s.status.clone(),
             preview: s.preview.clone(),
-            owner: Some(s.writer) == self.writer,
+            owner: !s.closing && Some(s.writer) == self.writer,
+            work: s.work(),
         })
     }
     pub fn cancel(&self) -> Result<(), Error> {
