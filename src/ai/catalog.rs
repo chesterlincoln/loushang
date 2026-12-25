@@ -157,7 +157,7 @@ pub struct Model {
     base_url: String,
     upstream: String,
     auth: Authentication,
-    transport: Option<load::Transport>,
+    pub(in crate::ai) transport: Option<load::Transport>,
 }
 
 impl fmt::Debug for Model {

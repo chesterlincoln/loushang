@@ -5,7 +5,9 @@ echo 'f5eebb35ebab4d8f3811124af0ca83cccbb7f5dea4efc26162b92160ef0d6247  data/mod
 cargo fmt --all -- --check
 cargo clippy --frozen --lib --tests --examples -- -D warnings
 cargo test --frozen --lib ai::
-cargo test --frozen --test catalog --test invocation --test lifecycle
+cargo test --frozen --test catalog --test invocation --test lifecycle --test routes
 cargo run --frozen --example select_model
 cargo run --frozen --example extend_catalog
 cargo run --frozen --example stream
+cargo run --frozen --example preview
+cargo run --frozen --example live

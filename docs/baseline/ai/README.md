@@ -28,5 +28,5 @@
 ## 调用和线路的核对项
 
 - `core-provider-adapter-contract-matrix.md` 将每次请求的记录和整次调用结果区分开。实现仅在首次准备成功后启动调用，预检失败无通知。消费端主动放弃是取消。AI 对传输失败的重试不构成对远端请求去重的保证。
-- [Chat Completions](https://developers.openai.com/api/reference/resources/chat) 的流式用量可在独立尾块到达。[DeepSeek](https://api-docs.deepseek.com/api/create-chat-completion/) 和 [Kimi](https://platform.kimi.com/docs/api/chat) 有独立推理内容。Kimi 当前文档要求在工具往返中保留同轮助手推理，上游 Moonshot 端点的 assistantReasoningContent 为 false。Rust 保留目录原值，在 Kimi 的同厂家同模型工具往返按公开协议保留所需内容，禁止跨绑定复用推理。线上行为须实测。
+- [Chat Completions](https://developers.openai.com/api/reference/resources/chat) 的流式用量可在独立尾块到达。[DeepSeek](https://api-docs.deepseek.com/api/create-chat-completion/) 和 [Kimi](https://platform.kimi.com/docs/api/chat) 有独立推理内容。Kimi 当前文档要求在工具往返中保留同轮助手推理，上游 Moonshot 端点的 assistantReasoningContent 默认值为 false，模型级声明会将其覆盖为 true。Rust 按合并后的选项在同模型工具往返中保留所需内容，禁止跨绑定复用推理。线上行为须实测。
 - [Responses](https://developers.openai.com/api/reference/resources/responses/streaming-events) 分开发出调用参数片段及整个响应完成事件，需要区分工具输出项与实际调用标识。[Anthropic Messages](https://platform.claude.com/docs/en/build-with-claude/streaming) 按内容块索引发送工具输入片段，以消息事件结束。数据必须按完整事件而非 TCP 分包解码。三套协议分别用断流与正常结束作对照。

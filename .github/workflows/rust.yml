@@ -17,3 +17,5 @@ jobs:
       - run: rustup component add clippy rustfmt
       - run: cargo fetch --locked
       - run: sh scripts/check-ai.sh
+      - run: cargo test --frozen --test agent
+      - run: cargo run --frozen --example agent

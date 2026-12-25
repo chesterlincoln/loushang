@@ -103,6 +103,7 @@ struct State {
 
 /// Borrowed by one send future. An adapter must propagate emission errors.
 pub struct Output {
+    prepared: Arc<Value>,
     state: tokio::sync::Mutex<State>,
     events: mpsc::Sender<Event>,
     receipt: Arc<Receipt>,
@@ -110,6 +111,9 @@ pub struct Output {
 }
 
 impl Output {
+    pub(in crate::ai) fn is_frozen(&self, body: &Value) -> bool {
+        std::ptr::eq(self.prepared.as_ref(), body)
+    }
     pub async fn emit(&self, part: Part) -> Result<(), CallError> {
         let mut state = self.state.lock().await;
         if let Some(err) = &state.failed {
@@ -177,7 +181,7 @@ impl Invocation {
 
     async fn drive(
         self,
-        mut body: Value,
+        mut body: Arc<Value>,
         mut deadline: Instant,
         receipt: Arc<Receipt>,
         events: mpsc::Sender<Event>,
@@ -189,7 +193,7 @@ impl Invocation {
                 receipt.attempt.store(attempt, Ordering::Release);
                 receipt.log(Stage::Preparing);
                 deadline = Instant::now() + self.opts.timeout;
-                body = self.prepare()?;
+                body = Arc::new(self.prepare()?);
             }
             if self.opts.cancellation.is_cancelled() {
                 return Err(CallError::Cancelled);
@@ -216,6 +220,7 @@ impl Invocation {
                 return Err(CallError::Timeout);
             }
             let output = Output {
+                prepared: body.clone(),
                 state: tokio::sync::Mutex::new(State {
                     assembly: Assembly::default(),
                     failed: None,
@@ -261,7 +266,10 @@ fn start(
     }
     let runtime = tokio::runtime::Handle::try_current().map_err(|_| CallError::Unsupported)?;
     let checks = validate::options(model, &mut ctx, &opts, streaming, schema.as_ref())?;
-    let adapter = opts.adapter.clone().ok_or(CallError::Unsupported)?;
+    let adapter: Arc<dyn Adapter> = match opts.adapter.clone() {
+        Some(a) => a,
+        None => Arc::new(crate::ai::HttpAdapter::from_env(model)?),
+    };
     let receipt = Arc::new(Receipt {
         id: uuid::Uuid::new_v4().to_string(),
         attempt: AtomicU16::new(1),
@@ -280,7 +288,7 @@ fn start(
         checks,
         adapter,
     };
-    let body = call.prepare()?;
+    let body = Arc::new(call.prepare()?);
     let (tx, events) = mpsc::channel(16);
     receipt.log(Stage::Preparing);
     let observer = Some(receipt.clone());

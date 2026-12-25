@@ -180,3 +180,106 @@ fn protocol_tools_headers_and_output_modes_for_every_route() {
     }
     assert_eq!(totals, [18, 16, 10]);
 }
+
+#[test]
+fn requested_options_are_mapped_or_refused() {
+    let c = Catalog::builtin().unwrap();
+    for id in [
+        "deepseek:deepseek-v4-pro",
+        "dashscope:qwen4-max",
+        "minimax:MiniMax-M3",
+    ] {
+        let m = c.resolve(id).unwrap();
+        let a = HttpAdapter::api_key(m, "dummy").unwrap();
+        let mut context = Context::user("ping");
+        context.system = Some("policy".into());
+        context.tools.push(Tool {
+            name: "read".into(),
+            description: "view".into(),
+            parameters: serde_json::json!({"type":"object"}),
+        });
+        let prepare = |g: &Generation| {
+            a.prepare(Request {
+                model: m,
+                context: &context,
+                streaming: false,
+                generation: g,
+                schema: None,
+            })
+        };
+        let mut g = Generation {
+            tool_choice: ToolChoice::Named("read".into()),
+            ..Default::default()
+        };
+        let p = prepare(&g).unwrap();
+        let b = &p["body"];
+        if m.protocol() != Protocol::AnthropicMessages {
+            assert_eq!(b["store"], false);
+        }
+        match m.protocol() {
+            Protocol::OpenAiCompletions => {
+                assert_eq!(b["messages"][0]["role"], "system");
+                assert_eq!(b["messages"][1]["role"], "user");
+                assert_eq!(b["tool_choice"]["function"]["name"], "read");
+                g.reasoning = Reasoning::Effort("high".into());
+                assert_eq!(prepare(&g).unwrap()["body"]["reasoning_effort"], "high");
+                g.cache_retention = Some(CacheRetention::Long);
+                assert_eq!(prepare(&g), Err(CallError::Unsupported));
+            }
+            Protocol::OpenAiResponses => {
+                assert_eq!(b["instructions"], "policy");
+                assert_eq!(b["tool_choice"]["name"], "read");
+                g.cache_key = Some("scope".into());
+                assert_eq!(prepare(&g).unwrap()["body"]["prompt_cache_key"], "scope");
+            }
+            Protocol::AnthropicMessages => {
+                assert_eq!(b["system"], "policy");
+                assert!(b.get("store").is_none());
+                assert_eq!(b["tool_choice"]["name"], "read");
+                g.cache_retention = Some(CacheRetention::Short);
+                assert_eq!(
+                    prepare(&g).unwrap()["body"]["messages"][0]["content"][0]["cache_control"]["ttl"],
+                    "5m"
+                );
+                g.cache_retention = Some(CacheRetention::Long);
+                assert_eq!(prepare(&g), Err(CallError::Unsupported));
+            }
+            _ => unreachable!(),
+        }
+    }
+}
+
+#[test]
+fn both_cache_durations_use_the_last_content_block() {
+    let c = Catalog::builtin().unwrap();
+    let m = c
+        .models()
+        .find(|m| m.id().provider() == "anthropic")
+        .unwrap();
+    let a = HttpAdapter::api_key(m, "dummy").unwrap();
+    for (retention, ttl) in [(CacheRetention::Short, "5m"), (CacheRetention::Long, "1h")] {
+        let mut context = Context::user("first");
+        context.messages.push(Message::User("last".into()));
+        let generation = Generation {
+            cache_retention: Some(retention),
+            ..Default::default()
+        };
+        let p = a
+            .prepare(Request {
+                model: m,
+                context: &context,
+                streaming: true,
+                generation: &generation,
+                schema: None,
+            })
+            .unwrap();
+        let b = &p["body"];
+        assert!(b.get("cache_control").is_none());
+        assert!(
+            b["messages"][0]["content"][0]
+                .get("cache_control")
+                .is_none()
+        );
+        assert_eq!(b["messages"][1]["content"][0]["cache_control"]["ttl"], ttl);
+    }
+}

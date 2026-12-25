@@ -16,3 +16,4 @@
 
 - [Coding 执行与交付契约](docs/design/01-system.md) · [内存原型及运行方式](prototypes/coding/README.md)
 - [AI 目录契约](docs/design/ai/01-catalog.md) · [模型选择示例](examples/select_model.rs)
+- [模型调用与网络验证](docs/design/ai/03-transport.md) · [Agent 循环](docs/design/agent/01-loop.md)
