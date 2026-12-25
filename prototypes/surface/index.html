@@ -1,0 +1,51 @@
+<!doctype html><html lang="zh"><meta charset="utf-8">
+<title>工作台交互原型</title>
+<style>
+body{max-width:650px;margin:5vw;font:17px system-ui;color:#18312d}
+button,input{padding:10px;margin:3px;max-width:90%}pre{white-space:pre-wrap}
+:focus-visible{outline:3px solid teal}</style>
+<h2>工作台 · 演示</h2><p>仅修改 sum.py，使用本地替身</p>
+<p role="status"></p><div id="history"></div><pre></pre>
+<button id="deny">拒绝</button><button id="yes">批准</button>
+<button id="stop">停止</button><hr>
+<input aria-label="任务" placeholder="描述修复任务"><button id="send">发送</button>
+<button id="network">切换网络</button><button id="lost">模拟响应丢失</button>
+<script type="module">
+import {actions,message,decision} from '../../web/actions.mjs'
+import {fake} from './fake.mjs'
+const $=s=>document.querySelector(s)
+const rpc=fake()
+let online=true, view=await rpc({op:'view'}), busy=false, lost=false, timer
+function show(){
+ const s=actions(view,online,busy)
+ $('p[role]').textContent=!online?'断线，核对记录':busy?'正在提交':view.status||view.phase
+ $('pre').textContent=s.offer?view.preview:''
+ $('#send').disabled=!s.compose
+ $('#stop').disabled=!s.stop
+ for (const id of ['#yes','#deny']) {
+   $(id).disabled=!s.offer
+   $(id).onclick=e=>{if(e.detail<2) submit(decision(s,s.offer,id==='#yes'))}
+ }
+ $('#send').onclick=()=>submit(message(s,$('input').value,crypto.randomUUID()))
+}
+async function submit(req){
+ if(!req||busy||!online)return
+ clearTimeout(timer)
+ busy=true;show()
+ try {
+ const next=await rpc({...req,after:view.cursor})
+ if(lost) {lost=false; throw Error('offline')}
+ view=next
+ $('#history').textContent+=view.lines.join(' ')+' '
+ } catch {online=false} finally {busy=false;show()}
+ if(['running','stopping'].includes(view.phase)) timer=setTimeout(()=>submit({op:'tick'}),120)
+}
+$('#stop').onclick=()=>submit({op:'cancel'})
+$('#lost').onclick=()=>{lost=true}
+$('#network').onclick=()=>{online=!online;show();if(online)submit({op:'view'})}
+document.onkeydown=e=>{
+ if(e.key==='Enter'&&e.ctrlKey)$('#send').click()
+ if(e.key==='Escape')$('#stop').click()
+}
+show()
+</script></html>
