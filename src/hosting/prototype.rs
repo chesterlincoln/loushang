@@ -102,6 +102,10 @@ impl Workspace {
         if current.version != plan.version {
             return Err(Error::Conflict);
         }
+        tokio::task::yield_now().await;
+        if cancel.is_cancelled() {
+            return Err(Error::Cancelled);
+        }
         match current.operation {
             Operation::Write { path, text } => {
                 let dst = self.files.get_mut(&path).ok_or(Error::Denied)?;

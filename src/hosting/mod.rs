@@ -84,7 +84,8 @@ fn visible(s: &str) -> String {
         if c == '\\' {
             result.push_str("\\\\");
         } else if c != '\n'
-            && (c.is_control() || matches!(c,'\u{202a}'..='\u{202e}'|'\u{2066}'..='\u{2069}'))
+            && (c.is_control()
+                || matches!(c,'\u{061c}'|'\u{200e}'|'\u{200f}'|'\u{2028}'|'\u{2029}'|'\u{202a}'..='\u{202e}'|'\u{2066}'..='\u{2069}'))
         {
             result.extend(c.escape_unicode());
         } else {

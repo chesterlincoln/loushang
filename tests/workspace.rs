@@ -207,3 +207,24 @@ fn aggregate_size_also_limits_replacements() {
     .unwrap();
     assert_eq!(w.plan(write("extra", "x")).unwrap_err(), Error::Limit);
 }
+
+#[tokio::test]
+async fn cancel_after_validation_leaves_file_untouched() {
+    let mut w = fixture();
+    let text = "\u{061c}\u{200e}\u{200f}\u{202a}\u{202b}\u{202c}\u{202d}\u{202e}\u{2066}\u{2067}\u{2068}\u{2069}";
+    let plan = w.plan(write("source.txt", text)).unwrap();
+    for c in text.chars() {
+        assert!(!plan.preview().contains(c));
+    }
+    let token = Cancellation::new();
+    {
+        let execution = w.execute(plan, &token);
+        tokio::pin!(execution);
+        tokio::select! {biased;
+            _=&mut execution=>panic!("no precommit checkpoint"),
+            _=std::future::ready(())=>token.cancel(),
+        }
+        assert_eq!(execution.await, Err(Error::Cancelled));
+    }
+    assert_eq!(w.read("source.txt").unwrap(), "-");
+}

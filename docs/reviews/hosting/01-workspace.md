@@ -39,3 +39,17 @@ dc74f72bf2441a40fbd97156c19dd00848ffd309972f0b83439134f9cb17dc50  src/hosting/pr
 550cf82076219ae8adc238d459f131bcff0b1fa31f09852f668c75d421f889c1  examples/workspace.rs
 82c23cfd223cbee92613c6ac378684aec88b627704c93c994a37f3f38f5f985a  /tmp/ls-w01-d3.txt
 ```
+
+D3 的 DeepSeek 提醒双向控制字符和检查后取消窗口。Codex 补充阿拉伯字母标记及方向标记，提交前让出调度并复查取消。七项、示例和 Clippy 通过。授权只绑定当前工作区，消费同步写入开始后仍按实际结果记录。磁盘和进程另验。
+
+## W01-D4 送审清单（SHA-256）
+
+```text
+cd80b735bcfdbe75ea6b438cb3cee079d4164d07627ed5951386349d365322f8  src/hosting/mod.rs
+eccb71baab2788d7c3f6e68561333daf0093dc4dc1eeedbdc93f6db39af41879  src/hosting/prototype.rs
+7deaae93f6667c21506ee6352455b662db42ded61ec1fb7b2481596e8f198b17  tests/workspace.rs
+550cf82076219ae8adc238d459f131bcff0b1fa31f09852f668c75d421f889c1  examples/workspace.rs
+c621d96ee69d2ac4f6a822f3c72660c52c28a3e850d88a209fe5c5aab17523e5  /tmp/ls-w01-d4.txt
+```
+
+Kimi D3 确认预览、身份与过期限额，建议增加启动前取消边界。D4 DeepSeek 和 Kimi 分别复核了统一差异、转义和提交前取消，均无设计阻断。采纳长预览与交互提示建议，在客户端验证。进入真实工作区和隔离实现，内存示例替换为隔离目录。
