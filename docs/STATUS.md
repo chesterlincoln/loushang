@@ -31,7 +31,7 @@
 
 ### AI 02 调用与结果
 
-[调用契约](design/ai/02-invocation.md) · [评审](reviews/ai/02-invocation.md)。定向 `cargo test --offline --test invocation`、`cargo run --offline --example stream`、`cargo clippy --offline --test invocation --example stream -- -D warnings` 已跑通 10 项原型测试、流式问候和结构化语言识别。D3 的失败用量缺失已复现并修复。网络与实际并发尚未验证。已整理后续[网络协议](proposals/ai-transport.md)、[Agent 现状](baseline/agent/README.md)与[循环草案](proposals/agent-loop.md)。
+[调用契约](design/ai/02-invocation.md) · [评审](reviews/ai/02-invocation.md)。定向 `cargo test --offline --test invocation`、`cargo run --offline --example stream`、`cargo clippy --offline --test invocation --example stream -- -D warnings` 已跑通 10 项原型测试、流式问候和结构化语言识别。D3 的失败用量缺失已复现并修复。网络与实际并发尚未验证。已整理后续[网络协议](proposals/ai-transport.md)、[Agent 现状](baseline/agent/README.md)与[循环契约](design/agent/01-loop.md)。
 D4 定向复审三方通过，开始正式运行时实现。
 
 原型提交 `63be62e99`。正式运行时已替换替身。运行 `sh scripts/check-ai.sh`，锁定依赖，目录 2+11 项、调用 18 项、生命周期 5 项和三个示例均通过，含定向 Clippy、格式和数据哈希检查。新增 GitHub Actions 工作流尚未远程运行。AI02-Ia 至 Ic 分组进行实现评审。
@@ -40,6 +40,6 @@ D4 定向复审三方通过，开始正式运行时实现。
 
 - AI 02 已修复准备完成时取消的通知和缓存量缺失时成本误报。独立源副本定向验证 41 项，通过。费用断言增强后再运行 invocation 21 项通过。
 - [AI 03 传输](proposals/ai-transport.md)原型提交 `9662b610f`。[设计轮](reviews/ai/03-transport.md)通过，正式实现已有 7 个回环及协议测试和 4 个公开路由测试通过。凭证不会发往回环，使用虚构令牌。以实现轮复核为准。
-- [Agent](proposals/agent-loop.md)原型提交 `24cd370f9`，设计轮通过。正式实现已跑 6 项测试和 agent 示例，记录待归档。
+- [Agent](design/agent/01-loop.md)原型提交 `24cd370f9`，设计轮通过。正式实现已跑 10 项测试和 agent 示例，[三方评审](reviews/agent/01-loop.md)已完成。
 - 仅在固定合成提示上运行流式探测。DeepSeek V4 Pro 首次收到 OK，增量与结果一致。Kimi K3.1 Pro 使用 Moonshot 官方端点，列模型成功且存在该 ID，生成请求为 429，exceeded_current_quota_error，提示余额不足。缩短输出预算和宿主网络复核没解决。不更换凭证目的地。此项及 V04 两次完整 Coding 闭环均未通过，不能用评审结果抵扣。
-AI 02 的 Ia、Ib、Ic 与修订复核均已完成。正式调用层两轮通过，V03 还需网络协议复审。
+AI 02 提交 `799219193`。Ia、Ib、Ic 与修订复核均已完成。正式调用层两轮通过，V03 还需网络协议复审。

@@ -69,5 +69,5 @@ pub trait Host: Send {
     ) -> Result<Control, Failure>;
 }
 
-mod prototype;
-pub use prototype::run;
+mod drive;
+pub use drive::run;
