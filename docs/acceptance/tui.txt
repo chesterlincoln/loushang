@@ -1,0 +1,246 @@
+LOUSHANG /   Coding     <session>
+Loushang · Coding   <session>
+模型  本地练习 · 离线
+目录  <sample>/project
+文件  可提议修改 addition.py  只读 test_addition.py
+验证  ["/usr/bin/python3", "-B", "test_addition.py"]
+扩展  未选取
+仅处理合成练习。输入“修复加法”开始，输入“慢响应”测试取消。
+#1 我  慢响应
+
+#2 停止  Failed(Cancelled)
+
+#3 我  断开
+
+#4 助手  练习 · 请求 read
+
+#5 读取  def add(a, b):
+    return a - b
+
+#6 助手  练习 · 请求 verify
+
+#7 请核对  repair.v1 · verify
+只读验证 ["/usr/bin/python3", "-B", "test_addition.py"]，输入 ["addition.py", "test_addition.py"]，限时 15s
+，无网络，输出各限 64 KiB，临时区和构建区各 64 MiB，不回写仓库
+
+#8 停止  上次运行中断
+
+就绪
+输入任务 · :quit 退出
+>
+Enter 提交   Esc 取消   PgUp/PgDn 滚动   Ctrl+C 退出
+
+LOUSHANG /   Coding     <session>
+Loushang · Coding   <session>
+模型  本地练习 · 离线
+目录  <sample>/project
+文件  可提议修改 addition.py  只读 test_addition.py
+验证  ["/usr/bin/python3", "-B", "test_addition.py"]
+扩展  未选取
+仅处理合成练习。输入“修复加法”开始，输入“慢响应”测试取消。
+#1 我  慢响应
+
+#2 停止  Failed(Cancelled)
+
+#3 我  断开
+
+#4 助手  练习 · 请求 read
+
+#5 读取  def add(a, b):
+    return a - b
+
+#6 助手  练习 · 请求 verify
+
+#7 请核对  repair.v1 · verify
+只读验证 ["/usr/bin/python3", "-B", "test_addition.py"]，输入 ["addition.py", "test_addition.py"]，限时 15s
+，无网络，输出各限 64 KiB，临时区和构建区各 64 MiB，不回写仓库
+
+#8 停止  上次运行中断
+
+就绪
+输入任务 · :quit 退出
+>
+Enter 提交   Esc 取消   PgUp/PgDn 滚动   Ctrl+C 退出
+
+LOUSHANG /   Coding     <session>
+#4 助手  练习 · 请求 read
+
+#5 读取  def add(a, b):
+    return a - b
+
+#6 助手  练习 · 请求 verify
+
+#7 请核对  repair.v1 · verify
+只读验证 ["/usr/bin/python3", "-B", "test_addition.py"]，输入 ["addition.py", "test_addition.py"]，限时 15s
+，无网络，输出各限 64 KiB，临时区和构建区各 64 MiB，不回写仓库
+
+#8 停止  上次运行中断
+
+#9 我  修复加法，拒绝后再申请一次
+
+#10 助手  练习 · 请求 read
+
+#11 读取  def add(a, b):
+    return a - b
+
+#12 助手  练习 · 请求 verify
+
+#13 请核对  repair.v1 · verify
+只读验证 ["/usr/bin/python3", "-B", "test_addition.py"]，输入 ["addition.py", "test_addition.py"]，限时 15s
+，无网络，输出各限 64 KiB，临时区和构建区各 64 MiB，不回写仓库
+请核对本次操作
+核对提案 #13 后输入 :yes 13 批准或 :no 13 拒绝
+>
+Enter 提交   Esc 取消   PgUp/PgDn 滚动   Ctrl+C 退出
+
+LOUSHANG /   Coding     work-42ece216c27629
+
+#12 助手  练习 · 请求 verify
+
+#13 请核对  repair.v1 · verify
+只读验证 ["/usr/bin/python3", "-B", "test_add
+ition.py"]，输入 ["addition.py", "test_additi
+on.py"]，限时 15s，无网络，输出各限 64 KiB，
+临时区和构建区各 64 MiB，不回写仓库
+请核对本次操作
+核对提案 #13 后输入 :yes 13 批准或 :no 13 拒
+> :yes 13
+Enter 提交   Esc 取消   PgUp/PgDn 滚动   Ctrl
+
+LOUSHANG /   Coding     work-42ece216c27629
+
+#12 助手  练习 · 请求 verify
+
+#13 请核对  repair.v1 · verify
+只读验证 ["/usr/bin/python3", "-B", "test_add
+ition.py"]，输入 ["addition.py", "test_additi
+on.py"]，限时 15s，无网络，输出各限 64 KiB，
+临时区和构建区各 64 MiB，不回写仓库
+请核对本次操作
+操作未受理 · application Stale，请查看当前状
+> :yes 999
+Enter 提交   Esc 取消   PgUp/PgDn 滚动   Ctrl
+
+LOUSHANG /   Coding     <session>
+
+#16 助手  练习 · 请求 write
+
+#17 请核对  repair.v1 · write
+只替换 addition.py，上限 256 KiB
+--- a/addition.py
++++ b/addition.py
+@@ -1,2 +1,2 @@
+ def add(a, b):
+-    return a - b
++    return a + b
+
+#18 审批  已拒绝
+
+#19 助手  练习 · 请求 write
+
+#20 请核对  repair.v1 · write
+只替换 addition.py，上限 256 KiB
+--- a/addition.py
++++ b/addition.py
+@@ -1,2 +1,2 @@
+ def add(a, b):
+-    return a - b
++    return a + b
+
+请核对本次操作
+核对提案 #20 后输入 :yes 20 批准或 :no 20 拒绝
+>
+Enter 提交   Esc 取消   PgUp/PgDn 滚动   Ctrl+C 退出
+
+LOUSHANG /   Coding     <session>
+#17 请核对  repair.v1 · write
+只替换 addition.py，上限 256 KiB
+--- a/addition.py
++++ b/addition.py
+@@ -1,2 +1,2 @@
+ def add(a, b):
+-    return a - b
++    return a + b
+
+#18 审批  已拒绝
+
+#19 助手  练习 · 请求 write
+
+#20 请核对  repair.v1 · write
+只替换 addition.py，上限 256 KiB
+--- a/addition.py
++++ b/addition.py
+@@ -1,2 +1,2 @@
+ def add(a, b):
+-    return a - b
++    return a + b
+
+#21 审批  已批准
+
+#22 执行结果  已写入
+本轮已结束  修复已验证 · 基线 #15 · 复测 #26
+输入任务 · :quit 退出
+>
+Enter 提交   Esc 取消   PgUp/PgDn 滚动   Ctrl+C 退出
+
+LOUSHANG /   Coding     <session>
+只替换 addition.py，上限 256 KiB
+--- a/addition.py
++++ b/addition.py
+@@ -1,2 +1,2 @@
+ def add(a, b):
+-    return a - b
++    return a + b
+
+#23 助手  练习 · 请求 verify
+
+#24 请核对  repair.v1 · verify
+只读验证 ["/usr/bin/python3", "-B", "test_addition.py"]，输入 ["addition.py", "test_addition.py"]，限时 15s
+，无网络，输出各限 64 KiB，临时区和构建区各 64 MiB，不回写仓库
+
+#25 审批  已批准
+
+#26 执行结果  Passed
+stdout
+2 checks passed
+
+stderr
+
+#27 助手  原有两个断言均已通过。请复核 addition.py 的差异。
+
+#28 结束  Complete
+就绪  修复已验证 · 基线 #15 · 复测 #26
+输入任务 · :quit 退出
+>
+Enter 提交   Esc 取消   PgUp/PgDn 滚动   Ctrl+C 退出
+
+LOUSHANG /   Coding     <session>
+只替换 addition.py，上限 256 KiB
+--- a/addition.py
++++ b/addition.py
+@@ -1,2 +1,2 @@
+ def add(a, b):
+-    return a - b
++    return a + b
+
+#23 助手  练习 · 请求 verify
+
+#24 请核对  repair.v1 · verify
+只读验证 ["/usr/bin/python3", "-B", "test_addition.py"]，输入 ["addition.py", "test_addition.py"]，限时 15s
+，无网络，输出各限 64 KiB，临时区和构建区各 64 MiB，不回写仓库
+
+#25 审批  已批准
+
+#26 执行结果  Passed
+stdout
+2 checks passed
+
+stderr
+
+#27 助手  原有两个断言均已通过。请复核 addition.py 的差异。
+
+#28 结束  Complete
+就绪  修复已验证 · 基线 #15 · 复测 #26
+输入任务 · :quit 退出
+>
+Enter 提交   Esc 取消   PgUp/PgDn 滚动   Ctrl+C 退出
