@@ -37,3 +37,45 @@ Kimi 初次请求超时，不能据此判定通过。再次对修订后的设计
 ## 设计结论
 
 DeepSeek 与 Kimi 均确认修订版无本阶段阻断。Codex 同意进入白盒。正式实现要保证所有入口排序和身份校验一致，测试删除端点后不可改道、大小写敏感、重复声明与来源隔离。采纳稳定协议名称、示例成功路径与可诊断的失败。按工具链兼容性确定最低版本，不从单个标准库方法推断工程所需版本。
+
+## 实现自评
+
+- 产品、外部使用者。选择和扩展示例已实际运行，原始目录不受追加影响。目录只描述已知能力，不能替代协议与在线验证。
+- 架构与 Rust。不可变快照、明确凭证来源、精确身份和加载失败边界符合目标。静态源数据以 `d4ada1d11:data/models.json` 为准。外部输入单独解析，不能设置隐式环境凭证。底层 HTTP 仍须在调用节点落实来源检查、禁重定向等规则。
+- 测试。定向 Clippy、10 项测试及两个示例通过。测试直接对照内置目录的每项身份、地址、协议、名称、窗口、工具、币种和推理默认值。尚未以此证明线上模型服务或协议适配。
+
+## AI01-I 送审清单（SHA-256）
+
+```text
+0bf9834aa8079715c75fddd9cc5b97929d95731cd64a9854a052982836ad6b7e  docs/proposals/ai-catalog.md
+87cbca735244cc7d650751c5e5dc892b10d9ecbf679d77a00f0c41079f68bc75  Cargo.toml
+008a26c9896c413d1457552e8fafe74d9ac314ddffeb94ea49736d0128f8cadb  src/ai/mod.rs
+4ea36b05a1bed97df1292dd5d890b4d29f5503058cf9c5a7c7859aad46e25971  src/ai/catalog.rs
+9318af6599e2a70aad7b211f8602a86ac502b6d6f4f9957d8efaff3fe3f745b8  src/ai/catalog/load.rs
+9dd0e34d58cd5b3797fc330d1ded68116f747182840b7886fb99ff91086820da  data/lab.json
+a5279f766af3c614809bc8f70ed6b9eeb744ea0a3f027f2e3776256843f8f355  tests/catalog.rs
+8930255371ad3fde47234bafecb23a13abdbf8607db1ec97be69458796aa6b08  examples/select_model.rs
+edc348d0d83daf5b21095bc40a59922004ebc6f450fa47c5a4090d298b0ef2ba  examples/extend_catalog.rs
+67ccfdcfde922f411c9f4effe57843eac2eb5472992f788e3bff20b37dff715a  /tmp/ls-cat-impl.log
+```
+
+DeepSeek 要求补充可核对的完整目录投影及字段、失败原子性反例。Kimi 超时，首份实现评审未通过。Codex 增补全量比对，按快照 44 条逐一核对功能、默认值、凭证来源、各项价格、头和协议覆盖，新增重复项、空目录、无效能力、协议参数越界的检查。定向复验 11 项公开测试、2 项内部测试、两个示例和 Clippy 均通过。按职责分别送审，合并后再判定节点。
+
+## AI01-I2a 送审清单（SHA-256）
+
+```text
+37d526eb66a780e29ee2ecfa03050e8c9035bbc499980b566cd495dc3777ba48  src/ai/catalog.rs
+1195e02d2ed138c6290ce8b2a6fe7f8b40ec4e2a774cddc09eb081ac523f15ed  src/ai/catalog/load.rs
+9dd0e34d58cd5b3797fc330d1ded68116f747182840b7886fb99ff91086820da  data/lab.json
+8930255371ad3fde47234bafecb23a13abdbf8607db1ec97be69458796aa6b08  examples/select_model.rs
+edc348d0d83daf5b21095bc40a59922004ebc6f450fa47c5a4090d298b0ef2ba  examples/extend_catalog.rs
+```
+
+## AI01-I2b 送审清单（SHA-256）
+
+```text
+d6a69135d50253a09659ba5707d8a2cf3c1a28c4c681bd33d10eae9c140e0153  src/ai/catalog/audit.rs
+f52929a4e81c50ddd8da8c0da4889d28a8ca371cf857ccd6116771adeed0fc16  tests/catalog.rs
+b7d7bd79b7c342ce0d78cb5f68242244b3f030eaf101a3c9e160d3ad6c6cff87  /tmp/ls-cat-review.log
+7069dd92ceaa86d9b1e5e9fa8ee2de39366423729c7db48a13e4e9aab0d7fd52  /tmp/ls-cat-index.txt
+```

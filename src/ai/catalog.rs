@@ -1,15 +1,32 @@
-//! Prototype: one immutable in-memory snapshot, no network or credentials.
-use std::{fmt, str::FromStr};
+//! Immutable snapshots keep existing choices stable while new sources are loaded.
+mod load;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+use serde::Deserialize;
+use std::{fmt, str::FromStr, sync::OnceLock};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "kebab-case")]
 #[non_exhaustive]
 pub enum Protocol {
+    #[serde(rename = "openai-completions")]
     OpenAiCompletions,
+    #[serde(rename = "openai-responses")]
     OpenAiResponses,
     AnthropicMessages,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+impl fmt::Display for Protocol {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            Self::OpenAiCompletions => "openai-completions",
+            Self::OpenAiResponses => "openai-responses",
+            Self::AnthropicMessages => "anthropic-messages",
+        })
+    }
+}
+
+/// Stable, case-sensitive provider:endpoint:model identity. Never stores a shorthand.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct ModelId {
     provider: String,
     endpoint: String,
@@ -65,20 +82,91 @@ impl FromStr for ModelId {
     }
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Copy, Deserialize, Eq, PartialEq)]
+#[serde(rename_all = "lowercase")]
+#[non_exhaustive]
+pub enum Modality {
+    Text,
+    Image,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[non_exhaustive]
 pub struct Capabilities {
     pub context_window: u64,
+    pub max_tokens: Option<u64>,
     pub stream: bool,
     pub tool_use: bool,
+    pub input: Vec<Modality>,
+    pub output: Vec<Modality>,
+    pub reasoning: bool,
+    #[serde(default)]
+    pub reasoning_required: bool,
+    #[serde(default)]
+    pub reasoning_efforts: Vec<String>,
+    pub structured_output: bool,
+    pub attachment: bool,
+    pub temperature: bool,
+    pub provider_compaction: Option<Protocol>,
 }
 
-#[derive(Debug, Clone)]
+/// Published rates per million tokens. Missing rates do not imply free usage.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[non_exhaustive]
+pub struct Pricing {
+    pub currency: String,
+    pub input: f64,
+    pub output: f64,
+    pub cache_read: Option<f64>,
+    pub cache_write: Option<f64>,
+}
+
+#[derive(Debug, Default, Clone, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[non_exhaustive]
+pub struct Defaults {
+    #[serde(alias = "maxTokens")]
+    pub max_output_tokens: Option<u64>,
+    pub reasoning_effort: Option<String>,
+}
+
+/// Only names of credential sources, never the credentials themselves.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum Authentication {
+    ApiKey {
+        variables: Vec<String>,
+        header: String,
+        prefix: String,
+    },
+    OAuthBearer,
+    Explicit,
+}
+
+/// An immutable route with resolved model-specific defaults.
+#[derive(Clone)]
 pub struct Model {
     id: ModelId,
     protocol: Protocol,
     display_name: String,
     capabilities: Capabilities,
+    defaults: Defaults,
+    pricing: Option<Pricing>,
+    base_url: String,
+    upstream: String,
+    auth: Authentication,
+    transport: Option<load::Transport>,
+}
+
+impl fmt::Debug for Model {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Model")
+            .field("id", &self.id)
+            .field("protocol", &self.protocol)
+            .finish_non_exhaustive()
+    }
 }
 
 impl Model {
@@ -94,6 +182,25 @@ impl Model {
     pub fn protocol(&self) -> Protocol {
         self.protocol
     }
+    pub fn defaults(&self) -> &Defaults {
+        &self.defaults
+    }
+    pub fn pricing(&self) -> Option<&Pricing> {
+        self.pricing.as_ref()
+    }
+    pub fn authentication(&self) -> &Authentication {
+        &self.auth
+    }
+    pub fn upstream_id(&self) -> &str {
+        &self.upstream
+    }
+    /// Declared URL. A runtime override needs independent authorization.
+    pub fn base_url(&self) -> &str {
+        &self.base_url
+    }
+    pub fn is_builtin(&self) -> bool {
+        self.transport.is_some()
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -103,6 +210,9 @@ pub enum CatalogError {
     NotFound,
     Ambiguous(Vec<ModelId>),
     InvalidCatalog,
+    Duplicate(ModelId),
+    EndpointConflict,
+    InvalidData { line: usize, column: usize },
 }
 
 impl fmt::Display for CatalogError {
@@ -110,97 +220,101 @@ impl fmt::Display for CatalogError {
         match self {
             Self::InvalidSelector => f.write_str("模型标识格式错误"),
             Self::NotFound => f.write_str("目录中没有此模型绑定"),
-            Self::Ambiguous(options) => {
-                write!(f, "匹配到 {} 个端点，请使用完整模型标识", options.len())
+            Self::Ambiguous(ids) => write!(f, "匹配到 {} 个端点，请使用完整模型标识", ids.len()),
+            Self::InvalidCatalog => f.write_str("目录中存在无效的模型或端点声明"),
+            Self::Duplicate(id) => write!(f, "重复的模型绑定 {id}"),
+            Self::EndpointConflict => f.write_str("不能覆盖已有端点的来源、地址或协议"),
+            Self::InvalidData { line, column } => {
+                write!(f, "目录格式错误（行 {line}，列 {column}）")
             }
-            Self::InvalidCatalog => f.write_str("模型目录无效"),
         }
     }
 }
-
 impl std::error::Error for CatalogError {}
 
-pub struct Catalog(Vec<Model>);
+#[derive(Clone, Debug)]
+pub struct Catalog(std::sync::Arc<[Model]>);
 
 impl Catalog {
+    /// Compiled-in catalog. Querying it never reads the environment.
     pub fn builtin() -> Result<Self, CatalogError> {
-        use Protocol::*;
-        let rows = [
-            (
-                "deepseek",
-                "openai-completions",
-                "deepseek-v4-pro",
-                OpenAiCompletions,
-            ),
-            (
-                "kimi-code",
-                "kimi-code-anthropic",
-                "kimi-for-coding",
-                AnthropicMessages,
-            ),
-            (
-                "kimi-code",
-                "kimi-code-openai",
-                "kimi-for-coding",
-                OpenAiCompletions,
-            ),
-        ];
-        let mut models: Vec<_> = rows
-            .into_iter()
-            .rev()
-            .map(|(p, e, m, protocol)| Model {
-                id: ModelId {
-                    provider: p.into(),
-                    endpoint: e.into(),
-                    model: m.into(),
-                },
-                protocol,
-                display_name: m.into(),
-                capabilities: Capabilities {
-                    context_window: 1000000,
-                    stream: true,
-                    tool_use: true,
-                },
-            })
-            .collect();
-        models.sort_by(|a, b| a.id.cmp(&b.id));
-        Ok(Self(models))
+        static BUILTIN: OnceLock<Result<Catalog, CatalogError>> = OnceLock::new();
+        BUILTIN.get_or_init(load::builtin).clone()
     }
 
-    pub fn models(&self) -> impl Iterator<Item = &Model> {
+    /// Validate a standalone, untrusted catalog. Requires explicit credentials at call time.
+    pub fn from_json(input: &str) -> Result<Self, CatalogError> {
+        Self::snapshot(load::external(input)?)
+    }
+
+    /// Return a new snapshot or fail atomically, leaving every previous lookup unchanged.
+    pub fn with_json(&self, input: &str) -> Result<Self, CatalogError> {
+        let mut models = self.0.to_vec();
+        models.extend(load::external(input)?);
+        Self::snapshot(models)
+    }
+
+    fn snapshot(mut models: Vec<Model>) -> Result<Self, CatalogError> {
+        if models.is_empty() {
+            return Err(CatalogError::InvalidCatalog);
+        }
+        models.sort_by(|a, b| a.id.cmp(&b.id));
+        for pair in models.windows(2) {
+            let (a, b) = (&pair[0], &pair[1]);
+            if a.id == b.id {
+                return Err(CatalogError::Duplicate(b.id.clone()));
+            }
+            if a.id.provider == b.id.provider
+                && a.id.endpoint == b.id.endpoint
+                && (a.protocol != b.protocol
+                    || a.base_url != b.base_url
+                    || a.is_builtin() != b.is_builtin())
+            {
+                return Err(CatalogError::EndpointConflict);
+            }
+        }
+        Ok(Self(models.into()))
+    }
+
+    /// Ascending by provider, endpoint, model (case-sensitive).
+    pub fn models(&self) -> impl ExactSizeIterator<Item = &Model> {
         self.0.iter()
     }
 
+    /// Restore saved state only by exact identity.
     pub fn get(&self, id: &ModelId) -> Result<&Model, CatalogError> {
-        self.models()
-            .find(|m| m.id == *id)
-            .ok_or(CatalogError::NotFound)
+        self.0
+            .binary_search_by(|m| m.id.cmp(id))
+            .map(|index| &self.0[index])
+            .map_err(|_| CatalogError::NotFound)
     }
 
+    /// Accept an exact ID or a unique provider:model or provider/model.
     pub fn resolve(&self, selector: &str) -> Result<&Model, CatalogError> {
-        let fields: Vec<_> = selector.split([':', '/']).collect();
-        if fields.iter().any(|s| !valid_id(s)) {
+        if selector.matches(':').count() >= 2 {
+            return self.get(&selector.parse()?);
+        }
+        let (provider, model) = selector
+            .split_once([':', '/'])
+            .ok_or(CatalogError::InvalidSelector)?;
+        if !valid_id(provider) || !valid_id(model) {
             return Err(CatalogError::InvalidSelector);
         }
-        let (provider, endpoint, model) = match fields.as_slice() {
-            [p, m] => (*p, None, *m),
-            [p, e, m] if !selector.contains('/') => (*p, Some(*e), *m),
-            _ => return Err(CatalogError::InvalidSelector),
-        };
-        let found: Vec<_> = self
+        let mut matches = self
             .models()
-            .filter(|m| {
-                m.id.provider == provider
-                    && m.id.model == model
-                    && endpoint.is_none_or(|e| m.id.endpoint == e)
-            })
+            .filter(|m| m.id.provider == provider && m.id.model == model);
+        let first = matches.next().ok_or(CatalogError::NotFound)?;
+        let Some(second) = matches.next() else {
+            return Ok(first);
+        };
+        let candidates = [first, second]
+            .into_iter()
+            .chain(matches)
+            .map(|m| m.id.clone())
             .collect();
-        match found.as_slice() {
-            [] => Err(CatalogError::NotFound),
-            [only] => Ok(*only),
-            _ => Err(CatalogError::Ambiguous(
-                found.iter().map(|m| m.id.clone()).collect(),
-            )),
-        }
+        Err(CatalogError::Ambiguous(candidates))
     }
 }
+
+#[cfg(test)]
+mod audit;

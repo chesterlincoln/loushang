@@ -1,0 +1,13 @@
+{
+  "bindings": [{
+    "id": "lab:west:writer",
+    "baseUrl": "https://inference.example.org/v1",
+    "protocol": "openai-completions",
+    "displayName": "Writer",
+    "capabilities": {
+      "contextWindow": 8192, "input": ["text"], "output": ["text"],
+      "stream": true, "toolUse": true, "reasoning": false,
+      "structuredOutput": false, "attachment": false, "temperature": true
+    }
+  }]
+}

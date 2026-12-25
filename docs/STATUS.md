@@ -13,7 +13,7 @@
 | 阶段 | 验收 | 状态 |
 | --- | --- | --- |
 | 总体设计与最小任务原型 | V04–V07 的契约预演 | [架构设计轮](reviews/system/architecture.md)通过，真实路径待集成 |
-| AI 目录、调用和协议 | V02、V03 | [参考清单](baseline/ai/README.md)已整理，尚未实现 |
+| AI 目录、调用和协议 | V02、V03 | [参考清单](baseline/ai/README.md)，目录实现复核中 |
 | Agent、Harness 与受控工具 | V04–V06 | 待开发 |
 | 方法、工作记录、插件与 Coding 装配 | V04、V07 | 待开发 |
 | AppHost、共享操作和四端体验 | V01、V08 | 待开发 |
@@ -22,5 +22,9 @@
 ## 当前节点
 
 - 基线起点提交 `591b54c08`。总体契约及 [Coding 内存原型](../prototypes/coding/README.md)已完成 A0 初审，A1 的 Kimi 请求超时，A2 三方复核通过。按原型说明运行，5 个断言场景及示例通过，未验证持久化与真实执行。
-- [AI 01 目录与身份](proposals/ai-catalog.md)黑盒设计三方复审已通过。[评审记录](reviews/ai/01-catalog.md)。首轮发现解析与排序缺口，补充后 `cargo test --test catalog` 4 项通过。已运行 `select_model` 筛选、简写、歧义及精确重试，Clippy 针对上述目标通过。示例使用内存替身，不代表 44 个绑定已接通。下一步进入正式目录实现和第二轮评审。
+- [AI 01 目录与身份](proposals/ai-catalog.md)黑盒设计三方复审已通过。[评审记录](reviews/ai/01-catalog.md)。首轮发现解析与排序缺口，补充后 `cargo test --test catalog` 4 项通过。已运行 `select_model` 筛选、简写、歧义及精确重试，Clippy 针对上述目标通过。示例使用内存替身，不代表 44 个绑定已接通。原型提交 `d4ada1d11`。
 - 进度以实测为准，V01–V09 均未最终通过。用户明确按最终版 Goal 自主推进，避免再次询问。每个大模块做集成，全部完成后做全面验证。
+
+### 目录正式实现
+
+已用编译时目录替换三项内存数据。定向验证命令 `cargo test --offline --lib ai::catalog::audit`（2 项）、`cargo test --offline --test catalog`（11 项）以及 `cargo clippy --offline --lib --tests --examples -- -D warnings` 均通过。运行 [select_model](../examples/select_model.rs) 和 [extend_catalog](../examples/extend_catalog.rs)，可列 44 项、诊断歧义、精确恢复；追加一项后仍保留原快照。AI01-I2a、I2b 正在做第二轮复核，等待合并结论后再验收。后续进入 AI 02 调用与结果原型。

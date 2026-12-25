@@ -1,4 +1,4 @@
-//! cargo run --example select_model -- kimi-code/kimi-for-coding
+//! cargo run --example select_model -- kimi-code:kimi-code-anthropic:kimi-for-coding
 use loushang::ai::{Catalog, CatalogError};
 use std::process::ExitCode;
 
@@ -16,7 +16,7 @@ fn main() -> ExitCode {
             .filter(|m| m.capabilities().tool_use && m.capabilities().stream)
         {
             println!(
-                "{}  {}  {:?}  {}",
+                "{}  {}  {}  {}",
                 model.id(),
                 model.display_name(),
                 model.protocol(),

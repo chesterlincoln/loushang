@@ -5,3 +5,8 @@ edition = "2024"
 publish = false
 description = "Loushang 工作运行与交付系统"
 license = "Apache-2.0"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+url = "2"
