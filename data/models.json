@@ -1,0 +1,1999 @@
+{
+  "providers": {
+    "baidu-qianfan": {
+      "displayName": "Baidu Qianfan",
+      "website": "https://cloud.baidu.com/product/qianfan",
+      "auth": {
+        "kind": "apiKey",
+        "apiKeyEnvs": [
+          "QIANFAN_API_KEY",
+          "BAIDU_QIANFAN_API_KEY"
+        ],
+        "header": "Authorization",
+        "prefix": "Bearer "
+      },
+      "endpoints": {
+        "openai-completions-cn": {
+          "displayName": "Baidu Qianfan Chat Completions (China)",
+          "api": "openai-completions",
+          "baseUrl": "https://qianfan.baidubce.com/v2",
+          "region": "cn",
+          "preferred": true,
+          "docs": "https://cloud.baidu.com/doc/qianfan-api/s/3m7of64lb",
+          "models": {
+            "ernie-5.1": {
+              "displayName": "ERNIE 5.1",
+              "family": "ernie",
+              "alias": "default-chat",
+              "lastUpdated": "2026-05-08",
+              "defaults": {
+                "maxOutputTokens": 4096
+              },
+              "capabilities": {
+                "contextWindow": 131072,
+                "maxTokens": 65536,
+                "input": [
+                  "text"
+                ],
+                "output": [
+                  "text"
+                ],
+                "reasoning": true,
+                "stream": true,
+                "toolUse": true,
+                "structuredOutput": true,
+                "attachment": false,
+                "temperature": true
+              },
+              "pricing": {
+                "currency": "CNY",
+                "input": 4,
+                "output": 18
+              }
+            },
+            "ernie-5.5-flash-preview": {
+              "displayName": "ERNIE 5.5 Flash Preview",
+              "family": "ernie",
+              "alias": "fast-chat",
+              "defaults": {
+                "maxOutputTokens": 16384
+              },
+              "capabilities": {
+                "contextWindow": 1000000,
+                "maxTokens": 1000000,
+                "input": [
+                  "text"
+                ],
+                "output": [
+                  "text"
+                ],
+                "reasoning": true,
+                "stream": true,
+                "toolUse": true,
+                "structuredOutput": true,
+                "attachment": false,
+                "temperature": true,
+                "reasoningEfforts": [],
+                "reasoningRequired": true
+              }
+            },
+            "ernie-light-dt-1.0": {
+              "displayName": "ERNIE Light DT 1.0",
+              "family": "ernie",
+              "alias": "balanced-chat",
+              "defaults": {
+                "maxOutputTokens": 16384,
+                "reasoningEffort": "max"
+              },
+              "capabilities": {
+                "contextWindow": 1000000,
+                "maxTokens": 131072,
+                "input": [
+                  "text"
+                ],
+                "output": [
+                  "text"
+                ],
+                "reasoning": true,
+                "stream": true,
+                "toolUse": true,
+                "structuredOutput": true,
+                "attachment": false,
+                "temperature": true,
+                "reasoningEfforts": [
+                  "low",
+                  "high",
+                  "max"
+                ],
+                "reasoningRequired": false
+              },
+              "adapter": {
+                "reasoningFormat": "deepseek",
+                "reasoningEffort": true
+              }
+            }
+          },
+          "adapter": {
+            "store": false,
+            "developerRole": false,
+            "streamingUsage": true,
+            "reasoningEffort": false,
+            "strictSchema": false,
+            "maxOutputTokensField": "max_tokens"
+          }
+        }
+      }
+    },
+    "dashscope": {
+      "displayName": "Alibaba Cloud DashScope",
+      "website": "https://dashscope.aliyun.com",
+      "auth": {
+        "kind": "apiKey",
+        "apiKeyEnv": "DASHSCOPE_API_KEY",
+        "header": "Authorization",
+        "prefix": "Bearer "
+      },
+      "endpoints": {
+        "openai-responses": {
+          "displayName": "DashScope Responses API (China North 2, Beijing)",
+          "api": "openai-responses",
+          "baseUrl": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+          "region": "cn",
+          "preferred": true,
+          "docs": "https://help.aliyun.com/zh/model-studio/qwen-api-via-openai-responses",
+          "models": {
+            "qwen4-max": {
+              "displayName": "Qwen4 Max",
+              "family": "qwen-max",
+              "alias": "qwen-main",
+              "defaults": {
+                "maxOutputTokens": 32000,
+                "reasoningEffort": "high"
+              },
+              "capabilities": {
+                "contextWindow": 1000000,
+                "input": [
+                  "text",
+                  "image"
+                ],
+                "output": [
+                  "text"
+                ],
+                "reasoning": true,
+                "stream": true,
+                "toolUse": true,
+                "structuredOutput": true,
+                "attachment": false,
+                "temperature": true,
+                "maxTokens": 262144,
+                "reasoningEfforts": [
+                  "none",
+                  "low",
+                  "high",
+                  "xhigh"
+                ]
+              },
+              "pricing": {
+                "currency": "CNY",
+                "input": 10,
+                "output": 30
+              }
+            },
+            "qwen3.7-plus": {
+              "displayName": "Qwen3.7 Plus",
+              "family": "qwen-plus",
+              "alias": "qwen-balanced",
+              "defaults": {
+                "maxOutputTokens": 32000
+              },
+              "capabilities": {
+                "contextWindow": 1000000,
+                "input": [
+                  "text",
+                  "image"
+                ],
+                "output": [
+                  "text"
+                ],
+                "reasoning": true,
+                "stream": true,
+                "toolUse": true,
+                "structuredOutput": true,
+                "attachment": false,
+                "temperature": true,
+                "reasoningRequired": false
+              },
+              "pricing": {
+                "currency": "CNY",
+                "input": 2,
+                "output": 8
+              }
+            },
+            "qwen3.8-flash": {
+              "displayName": "Qwen3.8 Flash",
+              "family": "qwen-flash",
+              "alias": "qwen-fast",
+              "defaults": {
+                "maxOutputTokens": 32000,
+                "reasoningEffort": "xhigh"
+              },
+              "capabilities": {
+                "contextWindow": 1000000,
+                "input": [
+                  "text",
+                  "image"
+                ],
+                "output": [
+                  "text"
+                ],
+                "reasoning": true,
+                "stream": true,
+                "toolUse": true,
+                "structuredOutput": true,
+                "attachment": false,
+                "temperature": true,
+                "maxTokens": 131072,
+                "reasoningEfforts": [
+                  "none",
+                  "low",
+                  "medium",
+                  "xhigh"
+                ]
+              },
+              "pricing": {
+                "currency": "CNY",
+                "input": 0.8,
+                "output": 2.7,
+                "cacheRead": 0.1
+              }
+            },
+            "qwen3.8-max": {
+              "displayName": "Qwen3.8 Max",
+              "family": "qwen-max",
+              "defaults": {
+                "maxOutputTokens": 32000,
+                "reasoningEffort": "xhigh"
+              },
+              "capabilities": {
+                "contextWindow": 1000000,
+                "input": [
+                  "text",
+                  "image"
+                ],
+                "output": [
+                  "text"
+                ],
+                "reasoning": true,
+                "stream": true,
+                "toolUse": true,
+                "structuredOutput": true,
+                "attachment": false,
+                "temperature": true,
+                "maxTokens": 131072,
+                "reasoningEfforts": [
+                  "none",
+                  "low",
+                  "medium",
+                  "xhigh"
+                ]
+              },
+              "pricing": {
+                "currency": "CNY",
+                "input": 12,
+                "output": 36,
+                "cacheRead": 1.5
+              }
+            }
+          },
+          "adapter": {
+            "developerRole": true,
+            "promptCacheKey": true
+          }
+        }
+      }
+    },
+    "deepseek": {
+      "displayName": "DeepSeek",
+      "website": "https://api-docs.deepseek.com",
+      "auth": {
+        "kind": "apiKey",
+        "apiKeyEnv": "DEEPSEEK_API_KEY",
+        "header": "Authorization",
+        "prefix": "Bearer "
+      },
+      "endpoints": {
+        "openai-completions": {
+          "displayName": "DeepSeek OpenAI-compatible Chat Completions",
+          "api": "openai-completions",
+          "baseUrl": "https://api.deepseek.com",
+          "preferred": true,
+          "docs": "https://api-docs.deepseek.com/",
+          "models": {
+            "deepseek-flash": {
+              "displayName": "DeepSeek V4.1 Flash",
+              "family": "deepseek-v4.1",
+              "alias": "fast-chat",
+              "capabilities": {
+                "contextWindow": 1048576,
+                "maxTokens": 393216,
+                "input": [
+                  "text",
+                  "image"
+                ],
+                "output": [
+                  "text"
+                ],
+                "reasoning": true,
+                "reasoningEfforts": [
+                  "low",
+                  "high",
+                  "max"
+                ],
+                "stream": true,
+                "toolUse": true,
+                "structuredOutput": true,
+                "attachment": false,
+                "temperature": true,
+                "reasoningRequired": false
+              },
+              "pricing": {
+                "currency": "USD",
+                "input": 0.3,
+                "output": 1.2,
+                "cacheRead": 0.006
+              }
+            },
+            "deepseek-v4-pro": {
+              "displayName": "DeepSeek V4 Pro",
+              "family": "deepseek-v4",
+              "alias": "default-chat",
+              "capabilities": {
+                "contextWindow": 1000000,
+                "maxTokens": 384000,
+                "input": [
+                  "text"
+                ],
+                "output": [
+                  "text"
+                ],
+                "reasoning": true,
+                "reasoningEfforts": [
+                  "low",
+                  "high",
+                  "max"
+                ],
+                "stream": true,
+                "toolUse": true,
+                "structuredOutput": true,
+                "attachment": false,
+                "temperature": true,
+                "reasoningRequired": false
+              },
+              "pricing": {
+                "currency": "USD",
+                "input": 0.435,
+                "output": 0.87,
+                "cacheRead": 0.003625
+              }
+            }
+          },
+          "adapter": {
+            "store": false,
+            "developerRole": false,
+            "streamingUsage": true,
+            "reasoningEffort": true,
+            "strictSchema": true,
+            "maxOutputTokensField": "max_tokens",
+            "assistantReasoningContent": true,
+            "reasoningFormat": "deepseek"
+          }
+        }
+      }
+    },
+    "minimax": {
+      "displayName": "MiniMax",
+      "website": "https://platform.minimax.io",
+      "auth": {
+        "kind": "apiKey",
+        "apiKeyEnv": "MINIMAX_API_KEY",
+        "header": "x-api-key",
+        "prefix": ""
+      },
+      "endpoints": {
+        "anthropic-messages": {
+          "displayName": "MiniMax Anthropic-compatible Messages",
+          "api": "anthropic-messages",
+          "baseUrl": "https://api.minimax.io/anthropic",
+          "preferred": true,
+          "docs": "https://platform.minimax.io/docs/api-reference/api-overview",
+          "adapter": {
+            "longCacheRetention": false
+          },
+          "models": {
+            "MiniMax-M3": {
+              "displayName": "MiniMax-M3",
+              "family": "MiniMax-M3",
+              "alias": "default-chat",
+              "capabilities": {
+                "contextWindow": 1000000,
+                "input": [
+                  "text",
+                  "image"
+                ],
+                "output": [
+                  "text"
+                ],
+                "reasoning": true,
+                "stream": true,
+                "toolUse": true,
+                "structuredOutput": false,
+                "attachment": false,
+                "temperature": false,
+                "reasoningEfforts": [],
+                "reasoningRequired": false
+              },
+              "adapter": {
+                "thinkingMode": "adaptive"
+              },
+              "pricing": {
+                "currency": "USD",
+                "input": 0.3,
+                "output": 1.2,
+                "cacheRead": 0.06
+              }
+            },
+            "MiniMax-M3.1-Flash": {
+              "displayName": "MiniMax M3.1 Flash",
+              "family": "MiniMax-M3.1",
+              "alias": "balanced-chat",
+              "capabilities": {
+                "contextWindow": 1000000,
+                "input": [
+                  "text",
+                  "image"
+                ],
+                "output": [
+                  "text"
+                ],
+                "reasoning": true,
+                "stream": true,
+                "toolUse": true,
+                "structuredOutput": false,
+                "attachment": false,
+                "temperature": false,
+                "reasoningEfforts": [
+                  "low",
+                  "medium",
+                  "high",
+                  "xhigh",
+                  "max"
+                ],
+                "reasoningRequired": true
+              },
+              "adapter": {
+                "thinkingMode": "adaptive"
+              },
+              "defaults": {
+                "reasoningEffort": "max",
+                "maxTokens": 32000
+              },
+              "pricing": {
+                "currency": "USD",
+                "input": 0.15,
+                "output": 0.6,
+                "cacheRead": 0.015
+              }
+            },
+            "MiniMax-M4": {
+              "displayName": "MiniMax M4",
+              "family": "MiniMax-M4",
+              "capabilities": {
+                "contextWindow": 1000000,
+                "input": [
+                  "text",
+                  "image"
+                ],
+                "output": [
+                  "text"
+                ],
+                "reasoning": true,
+                "stream": true,
+                "toolUse": true,
+                "structuredOutput": false,
+                "attachment": false,
+                "temperature": false,
+                "reasoningEfforts": [
+                  "low",
+                  "medium",
+                  "high",
+                  "xhigh",
+                  "max"
+                ],
+                "reasoningRequired": true
+              },
+              "adapter": {
+                "thinkingMode": "adaptive"
+              },
+              "defaults": {
+                "reasoningEffort": "max",
+                "maxTokens": 32000
+              },
+              "pricing": {
+                "currency": "USD",
+                "input": 0.8,
+                "output": 3.1,
+                "cacheRead": 0.05
+              }
+            }
+          }
+        }
+      }
+    },
+    "moonshot": {
+      "displayName": "Moonshot AI",
+      "website": "https://platform.kimi.ai",
+      "auth": {
+        "kind": "apiKey",
+        "apiKeyEnv": "MOONSHOT_API_KEY",
+        "header": "Authorization",
+        "prefix": "Bearer "
+      },
+      "endpoints": {
+        "openai-completions": {
+          "displayName": "Moonshot OpenAI-compatible Chat Completions",
+          "api": "openai-completions",
+          "baseUrl": "https://api.moonshot.cn/v1",
+          "preferred": true,
+          "docs": "https://platform.kimi.ai/docs/api-reference",
+          "models": {
+            "kimi-k3.1-pro": {
+              "displayName": "Kimi K3.1 Pro",
+              "family": "kimi-k3.1",
+              "defaults": {
+                "maxOutputTokens": 32768,
+                "reasoningEffort": "max"
+              },
+              "capabilities": {
+                "contextWindow": 1048576,
+                "input": [
+                  "text",
+                  "image"
+                ],
+                "output": [
+                  "text"
+                ],
+                "reasoning": true,
+                "reasoningEfforts": [
+                  "low",
+                  "high",
+                  "max"
+                ],
+                "stream": true,
+                "toolUse": true,
+                "structuredOutput": true,
+                "attachment": false,
+                "temperature": false,
+                "reasoningRequired": true
+              },
+              "adapter": {
+                "reasoningEffort": true,
+                "assistantReasoningContent": true,
+                "reasoningFormat": "openai"
+              },
+              "alias": "default-chat"
+            },
+            "kimi-k3.1-pro-highspeed": {
+              "displayName": "Kimi K3.1 Pro Highspeed",
+              "family": "kimi-k3.1",
+              "defaults": {
+                "maxOutputTokens": 32768,
+                "reasoningEffort": "max"
+              },
+              "capabilities": {
+                "contextWindow": 1048576,
+                "input": [
+                  "text",
+                  "image"
+                ],
+                "output": [
+                  "text"
+                ],
+                "reasoning": true,
+                "reasoningEfforts": [
+                  "low",
+                  "high",
+                  "max"
+                ],
+                "stream": true,
+                "toolUse": true,
+                "structuredOutput": true,
+                "attachment": false,
+                "temperature": false,
+                "reasoningRequired": true
+              },
+              "adapter": {
+                "reasoningEffort": true,
+                "assistantReasoningContent": true,
+                "reasoningFormat": "openai"
+              },
+              "alias": "default-coding"
+            }
+          },
+          "adapter": {
+            "store": false,
+            "developerRole": false,
+            "streamingUsage": true,
+            "reasoningEffort": false,
+            "strictSchema": false,
+            "maxOutputTokensField": "max_tokens",
+            "assistantReasoningContent": false,
+            "reasoningFormat": "moonshot"
+          }
+        }
+      }
+    },
+    "kimi-code": {
+      "displayName": "Kimi Code",
+      "website": "https://www.kimi.com/code",
+      "auth": {
+        "kind": "apiKey",
+        "apiKeyEnv": "KIMI_CODE_API_KEY",
+        "header": "Authorization",
+        "prefix": "Bearer "
+      },
+      "endpoints": {
+        "kimi-code-openai": {
+          "displayName": "Kimi Code OpenAI Completions",
+          "api": "openai-completions",
+          "baseUrl": "https://api.kimi.com/coding/v1",
+          "region": "cn",
+          "lane": "coding",
+          "docs": "https://www.kimi.com/code/docs/en/third-party-tools/other-coding-agents",
+          "models": {
+            "kimi-for-coding": {
+              "displayName": "Kimi Code K2.8 Preview",
+              "family": "kimi-coding",
+              "alias": "balanced-coding",
+              "defaults": {
+                "maxOutputTokens": 32768,
+                "reasoningEffort": "max"
+              },
+              "capabilities": {
+                "contextWindow": 1048576,
+                "input": [
+                  "text",
+                  "image"
+                ],
+                "output": [
+                  "text"
+                ],
+                "reasoning": true,
+                "reasoningEfforts": [
+                  "low",
+                  "high",
+                  "max"
+                ],
+                "stream": true,
+                "toolUse": true,
+                "structuredOutput": true,
+                "attachment": false,
+                "temperature": false,
+                "reasoningRequired": false
+              },
+              "adapter": {
+                "streamingUsage": true,
+                "reasoningEffort": true,
+                "strictSchema": true,
+                "reasoningFormat": "openai",
+                "assistantReasoningContent": true
+              }
+            },
+            "k3.1-pro": {
+              "displayName": "Kimi Code K3.1 Pro",
+              "family": "kimi-k3.1",
+              "defaults": {
+                "maxOutputTokens": 32768,
+                "reasoningEffort": "high"
+              },
+              "capabilities": {
+                "contextWindow": 1048576,
+                "input": [
+                  "text",
+                  "image"
+                ],
+                "output": [
+                  "text"
+                ],
+                "reasoning": true,
+                "reasoningEfforts": [
+                  "low",
+                  "high",
+                  "max"
+                ],
+                "stream": true,
+                "toolUse": true,
+                "structuredOutput": true,
+                "attachment": false,
+                "temperature": false,
+                "reasoningRequired": true
+              },
+              "adapter": {
+                "reasoningEffort": true,
+                "maxOutputTokensField": "max_completion_tokens",
+                "assistantReasoningContent": true,
+                "reasoningFormat": "openai"
+              },
+              "alias": "default-coding"
+            },
+            "k3.1-pro-highspeed": {
+              "displayName": "Kimi Code K3.1 Pro Highspeed",
+              "family": "kimi-k3.1",
+              "defaults": {
+                "maxOutputTokens": 32768,
+                "reasoningEffort": "high"
+              },
+              "capabilities": {
+                "contextWindow": 1048576,
+                "input": [
+                  "text",
+                  "image"
+                ],
+                "output": [
+                  "text"
+                ],
+                "reasoning": true,
+                "reasoningEfforts": [
+                  "low",
+                  "high",
+                  "max"
+                ],
+                "stream": true,
+                "toolUse": true,
+                "structuredOutput": true,
+                "attachment": false,
+                "temperature": false,
+                "reasoningRequired": true
+              },
+              "adapter": {
+                "reasoningEffort": true,
+                "maxOutputTokensField": "max_completion_tokens",
+                "assistantReasoningContent": true,
+                "reasoningFormat": "openai"
+              }
+            }
+          },
+          "adapter": {
+            "reasoningFormat": "moonshot",
+            "developerRole": false
+          }
+        },
+        "kimi-code-anthropic": {
+          "displayName": "Kimi Code Anthropic Messages",
+          "api": "anthropic-messages",
+          "baseUrl": "https://api.kimi.com/coding",
+          "baseUrlEnv": "MOONSHOT_ANTHROPIC_MESSAGES_URL",
+          "region": "cn",
+          "lane": "coding",
+          "preferred": true,
+          "docs": "https://www.kimi.com/code/docs/en/",
+          "models": {
+            "kimi-for-coding": {
+              "displayName": "Kimi Code K2.8 Preview",
+              "family": "kimi-coding",
+              "alias": "balanced-coding",
+              "defaults": {
+                "maxOutputTokens": 32768,
+                "reasoningEffort": "max"
+              },
+              "capabilities": {
+                "contextWindow": 1048576,
+                "input": [
+                  "text",
+                  "image"
+                ],
+                "output": [
+                  "text"
+                ],
+                "reasoning": true,
+                "reasoningEfforts": [
+                  "low",
+                  "high",
+                  "max"
+                ],
+                "stream": true,
+                "toolUse": true,
+                "structuredOutput": false,
+                "attachment": false,
+                "temperature": false,
+                "reasoningRequired": false
+              },
+              "adapter": {
+                "thinkingMode": "adaptive"
+              }
+            },
+            "k3.1-pro": {
+              "displayName": "Kimi Code K3.1 Pro",
+              "family": "kimi-k3.1",
+              "defaults": {
+                "maxOutputTokens": 32768,
+                "reasoningEffort": "high"
+              },
+              "capabilities": {
+                "contextWindow": 1048576,
+                "input": [
+                  "text",
+                  "image"
+                ],
+                "output": [
+                  "text"
+                ],
+                "reasoning": true,
+                "reasoningEfforts": [
+                  "low",
+                  "high",
+                  "max"
+                ],
+                "stream": true,
+                "toolUse": true,
+                "structuredOutput": false,
+                "attachment": false,
+                "temperature": false,
+                "reasoningRequired": true
+              },
+              "adapter": {
+                "thinkingMode": "adaptive"
+              },
+              "alias": "default-coding"
+            },
+            "k3.1-pro-highspeed": {
+              "displayName": "Kimi Code K3.1 Pro Highspeed",
+              "family": "kimi-k3.1",
+              "defaults": {
+                "maxOutputTokens": 32768,
+                "reasoningEffort": "high"
+              },
+              "capabilities": {
+                "contextWindow": 1048576,
+                "input": [
+                  "text",
+                  "image"
+                ],
+                "output": [
+                  "text"
+                ],
+                "reasoning": true,
+                "reasoningEfforts": [
+                  "low",
+                  "high",
+                  "max"
+                ],
+                "stream": true,
+                "toolUse": true,
+                "structuredOutput": false,
+                "attachment": false,
+                "temperature": false,
+                "reasoningRequired": true
+              },
+              "adapter": {
+                "thinkingMode": "adaptive"
+              }
+            }
+          },
+          "adapter": {
+            "longCacheRetention": false
+          }
+        }
+      }
+    },
+    "openai": {
+      "displayName": "OpenAI",
+      "website": "https://platform.openai.com",
+      "endpoints": {
+        "openai-responses": {
+          "displayName": "OpenAI Responses API",
+          "api": "openai-responses",
+          "baseUrl": "https://api.openai.com/v1",
+          "preferred": true,
+          "docs": "https://developers.openai.com/api/reference/resources/responses/methods/create",
+          "auth": {
+            "kind": "apiKey",
+            "apiKeyEnv": "OPENAI_API_KEY",
+            "header": "Authorization",
+            "prefix": "Bearer "
+          },
+          "models": {
+            "gpt-6.3-astra": {
+              "displayName": "GPT-6.3 Astra",
+              "family": "gpt-6.3",
+              "knowledge": "2026-05-18",
+              "defaults": {
+                "maxOutputTokens": 32000,
+                "reasoningEffort": "medium"
+              },
+              "capabilities": {
+                "contextWindow": 1050000,
+                "maxTokens": 128000,
+                "input": [
+                  "text",
+                  "image"
+                ],
+                "output": [
+                  "text"
+                ],
+                "reasoning": true,
+                "reasoningEfforts": [
+                  "low",
+                  "medium",
+                  "high",
+                  "xhigh",
+                  "max"
+                ],
+                "stream": true,
+                "toolUse": true,
+                "structuredOutput": true,
+                "attachment": false,
+                "temperature": false,
+                "providerCompaction": "openai-responses",
+                "reasoningRequired": true
+              },
+              "lastUpdated": "2026-12-11",
+              "pricing": {
+                "currency": "USD",
+                "input": 8,
+                "output": 40,
+                "cacheRead": 0.4,
+                "cacheWrite": 10
+              }
+            },
+            "gpt-6.2-astra": {
+              "displayName": "GPT-6.2 Astra",
+              "family": "gpt-6.2",
+              "defaults": {
+                "maxOutputTokens": 32000,
+                "reasoningEffort": "medium"
+              },
+              "capabilities": {
+                "contextWindow": 1050000,
+                "maxTokens": 128000,
+                "input": [
+                  "text",
+                  "image"
+                ],
+                "output": [
+                  "text"
+                ],
+                "reasoning": true,
+                "reasoningEfforts": [
+                  "low",
+                  "medium",
+                  "high",
+                  "xhigh",
+                  "max"
+                ],
+                "stream": true,
+                "toolUse": true,
+                "structuredOutput": true,
+                "attachment": false,
+                "temperature": false,
+                "providerCompaction": "openai-responses",
+                "reasoningRequired": true
+              },
+              "lastUpdated": "2026-11-17",
+              "pricing": {
+                "currency": "USD",
+                "input": 8,
+                "output": 40,
+                "cacheRead": 0.4,
+                "cacheWrite": 10
+              }
+            },
+            "gpt-6.2-sol": {
+              "displayName": "GPT-6.2 Sol",
+              "family": "gpt-6.2",
+              "defaults": {
+                "maxOutputTokens": 32000,
+                "reasoningEffort": "medium"
+              },
+              "capabilities": {
+                "contextWindow": 1050000,
+                "maxTokens": 128000,
+                "input": [
+                  "text",
+                  "image"
+                ],
+                "output": [
+                  "text"
+                ],
+                "reasoning": true,
+                "reasoningEfforts": [
+                  "low",
+                  "medium",
+                  "high",
+                  "xhigh",
+                  "max"
+                ],
+                "stream": true,
+                "toolUse": true,
+                "structuredOutput": true,
+                "attachment": false,
+                "temperature": false,
+                "providerCompaction": "openai-responses",
+                "reasoningRequired": true
+              },
+              "lastUpdated": "2026-11-17",
+              "pricing": {
+                "currency": "USD",
+                "input": 2,
+                "output": 10,
+                "cacheRead": 0.1,
+                "cacheWrite": 2.5
+              }
+            },
+            "gpt-6.1-terra": {
+              "displayName": "GPT-6.1 Terra",
+              "family": "gpt-6.1",
+              "knowledge": "2026-06-01",
+              "defaults": {
+                "maxOutputTokens": 32000,
+                "reasoningEffort": "medium"
+              },
+              "capabilities": {
+                "contextWindow": 1050000,
+                "maxTokens": 128000,
+                "input": [
+                  "text",
+                  "image"
+                ],
+                "output": [
+                  "text"
+                ],
+                "reasoning": true,
+                "reasoningEfforts": [
+                  "none",
+                  "low",
+                  "medium",
+                  "high",
+                  "xhigh",
+                  "max"
+                ],
+                "stream": true,
+                "toolUse": true,
+                "structuredOutput": true,
+                "attachment": false,
+                "temperature": false,
+                "providerCompaction": "openai-responses"
+              },
+              "pricing": {
+                "currency": "USD",
+                "input": 1,
+                "output": 5,
+                "cacheRead": 0.05
+              }
+            },
+            "gpt-6-luna": {
+              "displayName": "GPT-6 Luna",
+              "family": "gpt-6",
+              "knowledge": "2026-05-18",
+              "defaults": {
+                "maxOutputTokens": 32000,
+                "reasoningEffort": "medium"
+              },
+              "capabilities": {
+                "contextWindow": 1050000,
+                "maxTokens": 128000,
+                "input": [
+                  "text",
+                  "image"
+                ],
+                "output": [
+                  "text"
+                ],
+                "reasoning": true,
+                "reasoningEfforts": [
+                  "none",
+                  "low",
+                  "medium",
+                  "high",
+                  "xhigh",
+                  "max"
+                ],
+                "stream": true,
+                "toolUse": true,
+                "structuredOutput": true,
+                "attachment": false,
+                "temperature": false,
+                "providerCompaction": "openai-responses"
+              },
+              "pricing": {
+                "currency": "USD",
+                "input": 0.1,
+                "output": 0.5,
+                "cacheRead": 0.01
+              }
+            }
+          },
+          "adapter": {
+            "developerRole": true
+          }
+        },
+        "coding-responses": {
+          "displayName": "OpenAI Responses Coding Endpoint",
+          "api": "openai-responses",
+          "baseUrl": "https://chatgpt.com/backend-api/codex",
+          "region": "global",
+          "auth": {
+            "kind": "oauth",
+            "header": "Authorization",
+            "prefix": "Bearer "
+          },
+          "headers": {
+            "originator": "loushang",
+            "OpenAI-Beta": "responses=experimental"
+          },
+          "models": {
+            "gpt-6.3-astra": {
+              "displayName": "GPT-6.3 Astra oauth",
+              "family": "gpt-6.3",
+              "knowledge": "2026-05-18",
+              "defaults": {
+                "maxOutputTokens": 32000,
+                "reasoningEffort": "low"
+              },
+              "capabilities": {
+                "contextWindow": 272000,
+                "maxTokens": 128000,
+                "input": [
+                  "text",
+                  "image"
+                ],
+                "output": [
+                  "text"
+                ],
+                "reasoning": true,
+                "reasoningEfforts": [
+                  "low",
+                  "medium",
+                  "high",
+                  "xhigh",
+                  "max"
+                ],
+                "stream": true,
+                "toolUse": true,
+                "structuredOutput": true,
+                "attachment": false,
+                "temperature": false,
+                "reasoningRequired": true
+              },
+              "lastUpdated": "2026-12-11"
+            },
+            "gpt-6.2-astra": {
+              "displayName": "GPT-6.2 Astra oauth",
+              "family": "gpt-6.2",
+              "defaults": {
+                "maxOutputTokens": 32000,
+                "reasoningEffort": "medium"
+              },
+              "capabilities": {
+                "contextWindow": 1050000,
+                "maxTokens": 128000,
+                "input": [
+                  "text",
+                  "image"
+                ],
+                "output": [
+                  "text"
+                ],
+                "reasoning": true,
+                "reasoningEfforts": [
+                  "low",
+                  "medium",
+                  "high",
+                  "xhigh",
+                  "max"
+                ],
+                "stream": true,
+                "toolUse": true,
+                "structuredOutput": true,
+                "attachment": false,
+                "temperature": false,
+                "reasoningRequired": true
+              },
+              "lastUpdated": "2026-11-17"
+            },
+            "gpt-6.2-sol": {
+              "displayName": "GPT-6.2 Sol oauth",
+              "family": "gpt-6.2",
+              "defaults": {
+                "maxOutputTokens": 32000,
+                "reasoningEffort": "medium"
+              },
+              "capabilities": {
+                "contextWindow": 1050000,
+                "maxTokens": 128000,
+                "input": [
+                  "text",
+                  "image"
+                ],
+                "output": [
+                  "text"
+                ],
+                "reasoning": true,
+                "reasoningEfforts": [
+                  "low",
+                  "medium",
+                  "high",
+                  "xhigh",
+                  "max"
+                ],
+                "stream": true,
+                "toolUse": true,
+                "structuredOutput": true,
+                "attachment": false,
+                "temperature": false,
+                "reasoningRequired": true
+              },
+              "lastUpdated": "2026-11-17"
+            },
+            "gpt-6.1-terra": {
+              "displayName": "GPT-6.1 Terra oauth",
+              "family": "gpt-6.1",
+              "defaults": {
+                "maxOutputTokens": 32000,
+                "reasoningEffort": "medium"
+              },
+              "capabilities": {
+                "contextWindow": 1050000,
+                "maxTokens": 128000,
+                "input": [
+                  "text",
+                  "image"
+                ],
+                "output": [
+                  "text"
+                ],
+                "reasoning": true,
+                "reasoningEfforts": [
+                  "none",
+                  "low",
+                  "medium",
+                  "high",
+                  "xhigh",
+                  "max"
+                ],
+                "stream": true,
+                "toolUse": true,
+                "structuredOutput": true,
+                "attachment": false,
+                "temperature": false
+              }
+            },
+            "gpt-6-luna": {
+              "displayName": "GPT-6 Luna oauth",
+              "family": "gpt-6",
+              "defaults": {
+                "maxOutputTokens": 32000,
+                "reasoningEffort": "medium"
+              },
+              "capabilities": {
+                "contextWindow": 1050000,
+                "maxTokens": 128000,
+                "input": [
+                  "text",
+                  "image"
+                ],
+                "output": [
+                  "text"
+                ],
+                "reasoning": true,
+                "reasoningEfforts": [
+                  "none",
+                  "low",
+                  "medium",
+                  "high",
+                  "xhigh",
+                  "max"
+                ],
+                "stream": true,
+                "toolUse": true,
+                "structuredOutput": true,
+                "attachment": false,
+                "temperature": false
+              }
+            }
+          },
+          "adapter": {
+            "developerRole": true,
+            "maxOutputTokens": false,
+            "promptCacheKey": false,
+            "longCacheRetention": false
+          }
+        }
+      }
+    },
+    "stepfun": {
+      "displayName": "StepFun",
+      "website": "https://platform.stepfun.ai",
+      "auth": {
+        "kind": "apiKey",
+        "apiKeyEnvs": [
+          "STEP_API_KEY",
+          "STEPFUN_API_KEY"
+        ],
+        "header": "Authorization",
+        "prefix": "Bearer "
+      },
+      "endpoints": {
+        "openai-completions": {
+          "displayName": "StepFun OpenAI-compatible Chat Completions",
+          "api": "openai-completions",
+          "baseUrl": "https://api.stepfun.ai/v1",
+          "preferred": true,
+          "docs": "https://platform.stepfun.ai/docs/en/api-reference/chat/chat-completion-create",
+          "models": {
+            "step-3.7-flash": {
+              "displayName": "Step 3.7 Flash",
+              "family": "step-3",
+              "alias": "fast-chat",
+              "lastUpdated": "2026-05-29",
+              "defaults": {
+                "maxOutputTokens": 4096,
+                "reasoningEffort": "medium"
+              },
+              "capabilities": {
+                "contextWindow": 262144,
+                "input": [
+                  "text",
+                  "image"
+                ],
+                "output": [
+                  "text"
+                ],
+                "reasoning": true,
+                "reasoningEfforts": [
+                  "low",
+                  "medium",
+                  "high"
+                ],
+                "stream": true,
+                "toolUse": true,
+                "structuredOutput": true,
+                "attachment": false,
+                "temperature": true
+              },
+              "pricing": {
+                "currency": "USD",
+                "input": 0.2,
+                "output": 1.15,
+                "cacheRead": 0.04
+              }
+            },
+            "step-5-preview": {
+              "displayName": "Step 5 Preview",
+              "family": "step-5",
+              "alias": "default-chat",
+              "defaults": {
+                "maxOutputTokens": 4096,
+                "reasoningEffort": "medium"
+              },
+              "capabilities": {
+                "contextWindow": 1048576,
+                "input": [
+                  "text",
+                  "image"
+                ],
+                "output": [
+                  "text"
+                ],
+                "reasoning": true,
+                "reasoningEfforts": [
+                  "low",
+                  "medium",
+                  "high"
+                ],
+                "stream": true,
+                "toolUse": true,
+                "structuredOutput": true,
+                "attachment": false,
+                "temperature": true,
+                "maxTokens": 65536
+              }
+            }
+          },
+          "adapter": {
+            "store": false,
+            "developerRole": false,
+            "streamingUsage": true,
+            "reasoningEffort": true,
+            "strictSchema": false,
+            "maxOutputTokensField": "max_tokens"
+          }
+        }
+      }
+    },
+    "tencent-hunyuan": {
+      "displayName": "Tencent Hunyuan",
+      "website": "https://cloud.tencent.com/product/hunyuan",
+      "auth": {
+        "kind": "apiKey",
+        "apiKeyEnv": "HUNYUAN_API_KEY",
+        "header": "Authorization",
+        "prefix": "Bearer "
+      },
+      "endpoints": {
+        "openai-responses": {
+          "displayName": "Tencent Hunyuan TokenHub Responses API",
+          "api": "openai-responses",
+          "baseUrl": "https://tokenhub.tencentmaas.com/v1",
+          "region": "cn",
+          "preferred": true,
+          "docs": "https://cloud.tencent.com/document/product/1823/132252",
+          "models": {
+            "hy4": {
+              "displayName": "Hy4",
+              "family": "hy4",
+              "alias": "default-chat",
+              "defaults": {
+                "maxOutputTokens": 16384,
+                "reasoningEffort": "high"
+              },
+              "capabilities": {
+                "contextWindow": 1000000,
+                "maxTokens": 65536,
+                "input": [
+                  "text",
+                  "image"
+                ],
+                "output": [
+                  "text"
+                ],
+                "reasoning": true,
+                "stream": true,
+                "toolUse": true,
+                "structuredOutput": true,
+                "attachment": false,
+                "temperature": true,
+                "reasoningEfforts": [
+                  "none",
+                  "high"
+                ]
+              },
+              "pricing": {
+                "currency": "CNY",
+                "input": 6,
+                "output": 18,
+                "cacheRead": 0.3
+              }
+            },
+            "hy4-flash": {
+              "displayName": "Hy4 Flash",
+              "family": "hy4",
+              "alias": "fast-chat",
+              "defaults": {
+                "maxOutputTokens": 16384,
+                "reasoningEffort": "high"
+              },
+              "capabilities": {
+                "contextWindow": 1000000,
+                "maxTokens": 65536,
+                "input": [
+                  "text",
+                  "image"
+                ],
+                "output": [
+                  "text"
+                ],
+                "reasoning": true,
+                "stream": true,
+                "toolUse": true,
+                "structuredOutput": true,
+                "attachment": false,
+                "temperature": true,
+                "reasoningEfforts": [
+                  "none",
+                  "high"
+                ]
+              },
+              "pricing": {
+                "currency": "CNY",
+                "input": 0.5,
+                "output": 2,
+                "cacheRead": 0.02
+              }
+            }
+          },
+          "adapter": {
+            "developerRole": false,
+            "promptCacheKey": false,
+            "longCacheRetention": false
+          }
+        }
+      }
+    },
+    "volcano-ark": {
+      "displayName": "Volcano Ark",
+      "website": "https://www.volcengine.com/product/ark",
+      "auth": {
+        "kind": "apiKey",
+        "apiKeyEnv": "ARK_API_KEY",
+        "header": "Authorization",
+        "prefix": "Bearer "
+      },
+      "endpoints": {
+        "openai-completions-cn-beijing": {
+          "displayName": "Volcano Ark Chat Completions (China North, Beijing)",
+          "api": "openai-completions",
+          "baseUrl": "https://ark.cn-beijing.volces.com/api/v3",
+          "region": "cn-beijing",
+          "preferred": true,
+          "docs": "https://www.volcengine.com/docs/82379/1330310",
+          "models": {
+            "doubao-seed-evolving": {
+              "displayName": "Doubao Seed Evolving",
+              "family": "doubao-seed-evolving",
+              "alias": "default-coding",
+              "capabilities": {
+                "contextWindow": 1048576,
+                "maxTokens": 262144,
+                "input": [
+                  "text",
+                  "image"
+                ],
+                "output": [
+                  "text"
+                ],
+                "reasoning": true,
+                "stream": true,
+                "toolUse": true,
+                "structuredOutput": true,
+                "attachment": false,
+                "temperature": true,
+                "reasoningEfforts": [
+                  "none",
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "pricing": {
+                "currency": "CNY",
+                "input": 6,
+                "output": 30,
+                "cacheRead": 1.2
+              },
+              "defaults": {
+                "reasoningEffort": "high",
+                "maxOutputTokens": 4096
+              }
+            },
+            "doubao-seed-2-1-pro-260915": {
+              "displayName": "Doubao Seed 2.1 Pro",
+              "family": "doubao-seed-2.1",
+              "alias": "default-chat",
+              "capabilities": {
+                "contextWindow": 1048576,
+                "maxTokens": 262144,
+                "input": [
+                  "text",
+                  "image"
+                ],
+                "output": [
+                  "text"
+                ],
+                "reasoning": true,
+                "stream": true,
+                "toolUse": true,
+                "structuredOutput": true,
+                "attachment": false,
+                "temperature": true,
+                "reasoningEfforts": [
+                  "none",
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "defaults": {
+                "reasoningEffort": "high",
+                "maxOutputTokens": 4096
+              },
+              "pricing": {
+                "currency": "CNY",
+                "input": 6,
+                "output": 30,
+                "cacheRead": 1.2
+              }
+            },
+            "doubao-seed-2-1-lite-260915": {
+              "displayName": "Doubao Seed 2.1 Lite",
+              "family": "doubao-seed-2.1",
+              "alias": "fast-chat",
+              "capabilities": {
+                "contextWindow": 1048576,
+                "maxTokens": 262144,
+                "input": [
+                  "text",
+                  "image"
+                ],
+                "output": [
+                  "text"
+                ],
+                "reasoning": true,
+                "stream": true,
+                "toolUse": true,
+                "structuredOutput": true,
+                "attachment": false,
+                "temperature": true,
+                "reasoningEfforts": [
+                  "none",
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              "defaults": {
+                "reasoningEffort": "high",
+                "maxOutputTokens": 4096
+              },
+              "pricing": {
+                "currency": "CNY",
+                "input": 0.8,
+                "output": 2.7,
+                "cacheRead": 0.16
+              }
+            }
+          },
+          "adapter": {
+            "store": false,
+            "developerRole": false,
+            "reasoningEffort": true,
+            "strictSchema": false,
+            "maxOutputTokensField": "max_tokens"
+          }
+        }
+      }
+    },
+    "zai": {
+      "displayName": "Z.AI",
+      "website": "https://docs.z.ai",
+      "auth": {
+        "kind": "apiKey",
+        "apiKeyEnv": "ZAI_API_KEY",
+        "header": "Authorization",
+        "prefix": "Bearer "
+      },
+      "endpoints": {
+        "openai-completions": {
+          "displayName": "Z.AI OpenAI-compatible Chat Completions",
+          "api": "openai-completions",
+          "baseUrl": "https://api.z.ai/api/paas/v4/",
+          "preferred": true,
+          "docs": "https://docs.z.ai/guides/overview/quick-start",
+          "models": {
+            "glm-5.3": {
+              "displayName": "GLM-5.3",
+              "family": "glm-5",
+              "alias": "default-chat",
+              "defaults": {
+                "maxOutputTokens": 32000,
+                "reasoningEffort": "max"
+              },
+              "capabilities": {
+                "contextWindow": 1000000,
+                "maxTokens": 131072,
+                "input": [
+                  "text"
+                ],
+                "output": [
+                  "text"
+                ],
+                "reasoning": true,
+                "stream": true,
+                "toolUse": true,
+                "structuredOutput": true,
+                "attachment": false,
+                "temperature": true,
+                "reasoningEfforts": [
+                  "low",
+                  "high",
+                  "max"
+                ],
+                "reasoningRequired": true
+              },
+              "pricing": {
+                "currency": "USD",
+                "input": 1.4,
+                "output": 4.4,
+                "cacheRead": 0.26
+              }
+            },
+            "glm-5.3-flash": {
+              "displayName": "GLM-5.3 Flash",
+              "family": "glm-5",
+              "alias": "balanced-chat",
+              "defaults": {
+                "maxOutputTokens": 32000,
+                "reasoningEffort": "max"
+              },
+              "capabilities": {
+                "contextWindow": 1000000,
+                "maxTokens": 131072,
+                "input": [
+                  "text",
+                  "image"
+                ],
+                "output": [
+                  "text"
+                ],
+                "reasoning": true,
+                "stream": true,
+                "toolUse": true,
+                "structuredOutput": true,
+                "attachment": false,
+                "temperature": true,
+                "reasoningEfforts": [
+                  "low",
+                  "high",
+                  "max"
+                ],
+                "reasoningRequired": true
+              },
+              "pricing": {
+                "currency": "USD",
+                "input": 0.15,
+                "output": 0.5,
+                "cacheRead": 0.03
+              }
+            },
+            "glm-5.3-flashx": {
+              "displayName": "GLM-5.3 FlashX",
+              "family": "glm-5",
+              "alias": "fast-chat",
+              "defaults": {
+                "maxOutputTokens": 32000,
+                "reasoningEffort": "max"
+              },
+              "capabilities": {
+                "contextWindow": 1000000,
+                "maxTokens": 131072,
+                "input": [
+                  "text",
+                  "image"
+                ],
+                "output": [
+                  "text"
+                ],
+                "reasoning": true,
+                "stream": true,
+                "toolUse": true,
+                "structuredOutput": true,
+                "attachment": false,
+                "temperature": true,
+                "reasoningEfforts": [
+                  "low",
+                  "high",
+                  "max"
+                ],
+                "reasoningRequired": true
+              },
+              "pricing": {
+                "currency": "USD",
+                "input": 0.37,
+                "output": 1.25,
+                "cacheRead": 0.075
+              }
+            }
+          },
+          "adapter": {
+            "store": false,
+            "developerRole": false,
+            "streamingUsage": true,
+            "reasoningEffort": true,
+            "strictSchema": false,
+            "maxOutputTokensField": "max_tokens",
+            "assistantReasoningContent": true,
+            "reasoningFormat": "openai"
+          }
+        }
+      }
+    },
+    "anthropic": {
+      "displayName": "Anthropic",
+      "website": "https://docs.anthropic.com",
+      "auth": {
+        "kind": "apiKey",
+        "apiKeyEnv": "ANTHROPIC_API_KEY",
+        "header": "x-api-key",
+        "prefix": ""
+      },
+      "endpoints": {
+        "anthropic-messages": {
+          "displayName": "Anthropic Messages API",
+          "api": "anthropic-messages",
+          "baseUrl": "https://api.anthropic.com",
+          "headers": {
+            "anthropic-version": "2023-06-01"
+          },
+          "preferred": true,
+          "docs": "https://docs.anthropic.com/en/api/messages",
+          "models": {
+            "claude-fable-5-2": {
+              "displayName": "Claude Fable 5.2",
+              "family": "claude-fable-5-2",
+              "defaults": {
+                "maxTokens": 32000,
+                "reasoningEffort": "high"
+              },
+              "capabilities": {
+                "contextWindow": 1000000,
+                "maxTokens": 128000,
+                "input": [
+                  "text",
+                  "image"
+                ],
+                "output": [
+                  "text"
+                ],
+                "reasoning": true,
+                "reasoningEfforts": [
+                  "low",
+                  "medium",
+                  "high",
+                  "xhigh",
+                  "max"
+                ],
+                "stream": true,
+                "toolUse": true,
+                "structuredOutput": false,
+                "attachment": false,
+                "temperature": false,
+                "reasoningRequired": true
+              },
+              "adapter": {
+                "thinkingMode": "adaptive"
+              },
+              "pricing": {
+                "currency": "USD",
+                "input": 8,
+                "output": 40,
+                "cacheRead": 0.8,
+                "cacheWrite": 10
+              }
+            },
+            "claude-opus-5-5": {
+              "displayName": "Claude Opus 5.5",
+              "family": "claude-opus-5-5",
+              "defaults": {
+                "maxTokens": 32000,
+                "reasoningEffort": "medium"
+              },
+              "capabilities": {
+                "contextWindow": 1000000,
+                "maxTokens": 128000,
+                "input": [
+                  "text",
+                  "image"
+                ],
+                "output": [
+                  "text"
+                ],
+                "reasoning": true,
+                "reasoningEfforts": [
+                  "low",
+                  "medium",
+                  "high",
+                  "xhigh",
+                  "max"
+                ],
+                "stream": true,
+                "toolUse": true,
+                "structuredOutput": false,
+                "attachment": false,
+                "temperature": false,
+                "reasoningRequired": true
+              },
+              "adapter": {
+                "thinkingMode": "adaptive"
+              },
+              "pricing": {
+                "currency": "USD",
+                "input": 4,
+                "output": 20,
+                "cacheRead": 0.4,
+                "cacheWrite": 5
+              }
+            },
+            "claude-sonnet-5-5": {
+              "displayName": "Claude Sonnet 5.5",
+              "family": "claude-sonnet-5-5",
+              "defaults": {
+                "maxTokens": 32000,
+                "reasoningEffort": "high"
+              },
+              "capabilities": {
+                "contextWindow": 1000000,
+                "maxTokens": 128000,
+                "input": [
+                  "text",
+                  "image"
+                ],
+                "output": [
+                  "text"
+                ],
+                "reasoning": true,
+                "reasoningEfforts": [
+                  "low",
+                  "medium",
+                  "high",
+                  "xhigh",
+                  "max"
+                ],
+                "stream": true,
+                "toolUse": true,
+                "structuredOutput": false,
+                "attachment": false,
+                "temperature": false
+              },
+              "adapter": {
+                "thinkingMode": "adaptive"
+              },
+              "pricing": {
+                "currency": "USD",
+                "input": 2,
+                "output": 10,
+                "cacheRead": 0.2,
+                "cacheWrite": 2.5
+              }
+            },
+            "claude-haiku-5-5": {
+              "displayName": "Claude Haiku 5.5",
+              "family": "claude-haiku-5-5",
+              "defaults": {
+                "maxTokens": 32000,
+                "reasoningEffort": "medium"
+              },
+              "capabilities": {
+                "contextWindow": 1000000,
+                "maxTokens": 128000,
+                "input": [
+                  "text",
+                  "image"
+                ],
+                "output": [
+                  "text"
+                ],
+                "reasoning": true,
+                "reasoningEfforts": [
+                  "low",
+                  "medium",
+                  "high",
+                  "xhigh",
+                  "max"
+                ],
+                "stream": true,
+                "toolUse": true,
+                "structuredOutput": false,
+                "attachment": false,
+                "temperature": false
+              },
+              "adapter": {
+                "thinkingMode": "adaptive"
+              },
+              "pricing": {
+                "currency": "USD",
+                "input": 0.1,
+                "output": 0.5,
+                "cacheRead": 0.01,
+                "cacheWrite": 0.125
+              }
+            }
+          },
+          "adapter": {
+            "fineGrainedTools": true,
+            "interleavedThinking": true,
+            "longCacheRetention": true
+          }
+        }
+      }
+    }
+  }
+}

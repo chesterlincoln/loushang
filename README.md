@@ -7,3 +7,12 @@
 - [Rust 设计](docs/design/README.md)
 - [上游分析](docs/baseline/system/README.md) · [Python 版参考资料](docs/references/README.md)
 - [开发工作规范](AGENTS.md)
+
+## 来源与归属
+
+本项目包含北京楼上星链软件开发有限责任公司开发的软件和文档。见 [LICENSE](LICENSE)、[NOTICE](NOTICE) 和[模型数据来源](data/README.md)。
+
+## 早期研发
+
+- [Coding 执行与交付契约](docs/design/01-system.md) · [内存原型及运行方式](prototypes/coding/README.md)
+- [AI 目录契约](docs/proposals/ai-catalog.md) · [模型选择示例](examples/select_model.rs)

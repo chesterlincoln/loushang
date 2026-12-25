@@ -1,0 +1,7 @@
+[package]
+name = "loushang"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "Loushang 工作运行与交付系统"
+license = "Apache-2.0"
