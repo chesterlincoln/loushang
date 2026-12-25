@@ -31,7 +31,9 @@ window = None
 
 
 def xd(*args):
-    return subprocess.check_output(["xdotool", *map(str, args)], text=True).strip()
+    return subprocess.check_output(
+        ["xdotool", *map(str, args)], text=True, timeout=12
+    ).strip()
 
 
 def key(k):
@@ -77,6 +79,10 @@ def start(name):
         0
     ]
     xd("windowfocus", window)
+    geometry = xd("getwindowgeometry", "--shell", window)
+    assert all(
+        v in geometry.splitlines() for v in ["X=0", "Y=0", "WIDTH=1160", "HEIGHT=800"]
+    )
     wait(lambda img: solid(img, 24, 12, 56))
     time.sleep(0.9)
     snap(name)

@@ -123,6 +123,7 @@ function render(next) {
   el('work').hidden = !next.work
   el('work').classList.toggle('verified', next.verified)
   el('work').textContent = next.work
+  const newOffer = next.proposal && view.proposal !== next.proposal
   if (view.proposal !== next.proposal) {
     if (view.proposal) el('line-' + view.proposal).hidden = false
     const id = next.proposal
@@ -149,6 +150,10 @@ function render(next) {
   }
   view = next
   controls()
+  if (newOffer) {
+    if (narrow.matches) panel(false)
+    el('preview').focus()
+  }
   if (follow) bottom()
   if (first && next.phase === 'idle') el('input').focus({ preventScroll: true })
 }
@@ -192,7 +197,8 @@ function update(req) {
       if (!token || (error instanceof Rejected && error.message === '403')) {
         end = true
         online = false
-        issue = '链接已用、失效或缺失。请关闭并重新启动应用，使用新链接。'
+        issue =
+          '链接已用、失效或缺失。请重启应用并核对记录，已提交的操作可能已执行。'
       } else if (
         error instanceof Rejected &&
         ['400', '409'].includes(error.message)

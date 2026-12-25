@@ -100,3 +100,25 @@ lock 的两方认为仅手工占用互斥锁不能证明慢请求回收。采纳
 ```
 
 dto 两方通过。保留对异常 DTO、拒绝重定向和故障数据的后续覆盖。当前桌面验证覆盖真实主窗口和正常导航，外部导航有代码限制，未逐一构造实机下载与跨站跳转。
+
+## U02-website 送审清单（SHA-256）
+
+```text
+4f09898e6870231c49202d510dfff5dc7b37573fecaa1b0a7c4e4df447f648ee  /tmp/ls-review-website
+```
+
+## U02-journey 送审清单（SHA-256）
+
+```text
+20cd45d991caf06b4d88dae220e8e6b8e69b5d4c2897249141e73cb2b597bdd0  /tmp/ls-review-journey
+```
+
+refresh 和 render 的 Kimi 确认可进入下一阶段，DeepSeek 提出节选未含初始化、动作门禁，以及空预览、焦点、丢失核实回执覆盖。初始化和门禁实际存在，补发相应片段。采纳空预览禁用、窄屏收到提案时关闭详情、预览聚焦和读屏提示。Chrome 340px 主动打开详情后确认焦点转移，取消、双击和重开复跑通过。核实状态通过应用宿主测试补重启后重复说明拒绝与唯一记录；没有向图形端注入成功状态。
+
+## U02-focus 送审清单（SHA-256）
+
+```text
+9cbb2f1457243266349028c4a4521e8c2c40b9f1344513535f4667ee0c75af00  /tmp/ls-review-focus
+```
+
+lock2 两方确认慢读在途授权失效、空响应且无副作用。focus 中 DeepSeek 已认可焦点和预览，询问 follow 来源、取消授权和核实重开。web/app.mjs 中有 let follow = true，controls 设置 cancel.disabled = !s.stop，tests/apphost.rs 第 17 行断言观察者取消被拒。启动和焦点实测无异常。丢失回执的实机故障注入用 send，resolve 的持久效果经主机测试独立确认，未声称实际丢弃 resolve 的网络包。

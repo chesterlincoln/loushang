@@ -129,8 +129,8 @@
         <button id="latest" hidden>回到最新</button>
         <div id="work" role="status" hidden></div>
         <div id="approval" hidden>
-          <strong id="number"></strong>
-          <pre tabindex="0" id="preview"></pre>
+          <strong id="number" aria-live="polite"></strong>
+          <pre tabindex="0" id="preview" aria-labelledby="number"></pre>
           <div class="row">
             <button id="deny">拒绝</button
             ><button class="primary" id="allow">批准</button>

@@ -55,3 +55,9 @@ const unknown=await api({op:'unknown'})
 await assert.rejects(api({op:'send',id:'e'}))
 assert.equal((await api(message(actions(unknown,true,false),'已查','x'))).status,'已核实')
 console.log('PASS blank, offline, busy, observer, stale across offers, reject, history, resolve, cancellation, stop, fault')
+
+for(const preview of ['', '  ', null]) {
+  const empty=actions({...pending,preview},true,false)
+  assert.equal(decision(empty,7,true),null)
+}
+console.log('PASS no approval without a readable preview')

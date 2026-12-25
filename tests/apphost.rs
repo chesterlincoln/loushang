@@ -357,6 +357,20 @@ async fn unresolved_requires_one_owner_note_and_no_old_approval() {
     assert_eq!(v.phase, Phase::Idle);
     assert_eq!(v.lines.iter().filter(|l| l.kind == "resolved").count(), 1);
     app.shutdown().await.unwrap();
+    // A client that lost the acknowledgement must only discover the existing record.
+    let app = open(dir.path());
+    let c = app.take_control().unwrap();
+    assert_eq!(c.resolve("checked"), Err(Error::Stale));
+    assert_eq!(
+        c.view(0)
+            .unwrap()
+            .lines
+            .iter()
+            .filter(|l| l.kind == "resolved" && l.text == "checked")
+            .count(),
+        1
+    );
+    app.shutdown().await.unwrap();
 }
 
 #[tokio::test]

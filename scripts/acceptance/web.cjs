@@ -13,6 +13,7 @@ execFileSync(bin, ['sample', '--root', root])
 const source = () => fs.readFileSync(join(root, 'addition.py'), 'utf8')
 const original = source()
 let child, browser, page
+const errors = []
 async function start() {
   child = spawn(
     bin,
@@ -28,9 +29,9 @@ async function start() {
     locale: 'zh-CN',
   })
   page.setDefaultTimeout(7000)
-  page.on('pageerror', (e) => console.error(e.message))
+  page.on('pageerror', (e) => errors.push(e.message))
   page.on('response', (r) => {
-    if (r.status() >= 400) console.log(new URL(r.url()).pathname, r.status())
+    if (r.status() >= 400) errors.push([new URL(r.url()).pathname, r.status()])
   })
   await page.goto(first.trim())
   await page.getByText('本地练习', { exact: false }).first().waitFor()
@@ -91,6 +92,11 @@ async function test() {
       ' <img onerror=throw>',
   )
   await text('操作结果不明')
+  await page.setViewportSize({ width: 340, height: 650 })
+  await click('工作区详情')
+  await page.waitForFunction(() => document.activeElement.id === 'preview')
+  assert.ok(await page.locator('#panel').isHidden())
+  await page.setViewportSize({ width: 1220, height: 830 })
   await button('批准').waitFor()
   assert.ok(dropped)
   await page.unroute('**/v1/rpc')
@@ -112,19 +118,42 @@ async function test() {
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   )
+  await click('工作区详情')
+  assert.ok(await page.locator('#panel').isVisible())
+  await page.keyboard.press('Escape')
+  assert.ok(await page.locator('#panel').isHidden())
   await button('拒绝').dblclick()
   await text('已拒绝')
   await button('批准').waitFor()
   assert.equal(source(), original)
-  await page.setViewportSize({ width: 1220, height: 830 })
-  await page.keyboard.press('Tab')
-  assert.ok(await page.evaluate(() => document.activeElement !== document.body))
-  await click('批准')
-  await text('已写入')
-  await button('批准').waitFor()
-  await click('批准')
+  await page.setViewportSize({ width: 320, height: 520 })
+  await page.locator('#allow:enabled').waitFor()
+  await shot('short')
+  const zoom = await page.context().newCDPSession(page)
+  await zoom.send('Emulation.setPageScaleFactor', { pageScaleFactor: 1.3 })
+  for (const outcome of ['已写入', '修复已验证']) {
+    await page.locator('#allow:enabled').waitFor()
+    assert.equal(
+      await page.evaluate(() => document.activeElement.id),
+      'preview',
+    )
+    await page.keyboard.press('End')
+    await page.keyboard.press('Tab')
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'deny')
+    await page.keyboard.press('Tab')
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'allow')
+    if (outcome === '已写入') await shot('zoom')
+    await page.keyboard.press('Enter')
+    await text(outcome)
+  }
   await text('修复已验证')
   await text('2 checks passed')
+  await zoom.send('Emulation.setPageScaleFactor', { pageScaleFactor: 1 })
+  await page.mouse.move(108, 142)
+  await page.mouse.wheel(0, -800)
+  await button('回到最新').click()
+  await zoom.send('Emulation.setPageScaleFactor', { pageScaleFactor: 1 })
+  await page.setViewportSize({ width: 1220, height: 830 })
   await page.waitForTimeout(300)
   assert.equal(await input().inputValue(), '')
   await shot('verified')
@@ -143,6 +172,7 @@ async function test() {
   execFileSync('python3', [join(__dirname, 'check.py'), root], {
     stdio: 'inherit',
   })
+  assert.deepEqual(errors, [])
   console.log('PASS web')
 }
 test()

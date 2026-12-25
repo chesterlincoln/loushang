@@ -1,6 +1,7 @@
 #!/bin/sh
 # Use a dedicated display and clipboard. Only synthetic workspaces.
 set -eu
+export PYTHONDONTWRITEBYTECODE=1
 export GDK_BACKEND=x11 GSETTINGS_BACKEND=memory GIO_USE_VFS=local
 export WEBKIT_DISABLE_COMPOSITING_MODE=1 LIBGL_ALWAYS_SOFTWARE=1
 XDG_RUNTIME_DIR=$(mktemp -d)
