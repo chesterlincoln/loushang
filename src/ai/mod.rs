@@ -8,3 +8,6 @@ pub use catalog::{
 
 mod invoke;
 pub use invoke::*;
+
+mod http;
+pub use http::HttpAdapter;
