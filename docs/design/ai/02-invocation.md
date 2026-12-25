@@ -1,6 +1,6 @@
 # AI 02 · 从一次真实请求反推调用契约
 
-依据[能力清单](../baseline/ai/README.md)和同版本 `architecture/ai/ARD-001-async-public-streaming-surface.md`、`loushang-ai-streaming-semantics.md`。以独立 Rust 应用、Agent 循环、四端显示层作为直接及间接消费者。此稿用于黑盒论证。
+依据[能力清单](../../baseline/ai/README.md)和同版本 `architecture/ai/ARD-001-async-public-streaming-surface.md`、`loushang-ai-streaming-semantics.md`。以独立 Rust 应用、Agent 循环、四端显示层作为直接及间接消费者。适用于 Linux 与启用计时器的 Tokio 异步运行时。
 
 ## 三个调用方
 
@@ -30,7 +30,7 @@
 | 模型回答截断、结构化结果不符合约束 | 可区分长度限制与验证失败，保留诊断 |
 | 末块只有用量 | 最终消息包含该用量，缺价格时成本为未知 |
 
-下一步以公开调用原型验证三个用法和反例，在接口确认后再选择内部实现。
+运行 cargo run --example stream 验证流式与结构化调用。cargo test --test invocation --test lifecycle 覆盖错误、取消与重试。
 
 ## 对调用者的承诺
 
@@ -50,3 +50,16 @@
 对照上游 core-provider-adapter-contract-matrix.md，Recorder 可选实现 finished。每次启动后仅在全部尝试结束时同步通知一次调用 ID、尝试次数、停因或错误类别和已知用量。显式取消或丢弃流会停止生产，未完成调用以取消收尾。预检失败尚未启动，无结果通知。通知端必须快速返回且不可重入，不能改变原结果。宿主需可靠持久化时在收到最终结果后自行提交。
 
 启动边界是首次 prepare 成功后、首次记录之前。预检取消、无适配器、输入拒绝或首次准备失败直接返回，无结果通知。流生产完毕与调用者确认终态分开。调用者以 finish 取走结果时通知一次，提前丢弃未确认的流或在确认前取消，按取消通知一次，即使有已缓冲内容。完整与结构化入口内部完成确认，结构化校验错误先于终态通知。消费未完成即释放会通知运行时回收传输，不能由此推断远端未收到请求。Trace 的 Finished 同样仅在确认或放弃时产生。
+
+## 内部实现决策
+
+预检与首次准备在启动前完成，验证工具签名、输出 schema、选项与消息配对。发起端持有唯一确认权，后台任务持有发送和装配状态。每次尝试使用独立装配器，输出通过有界队列发送，空闲时间按有效块刷新。超时或收到取消时丢弃同一任务内的传输 future。流的 finish 消费所有剩余事件并等待生产者，Drop 中止任务。二者共用一次性通知，并通过独立的短锁获得最后已知用量。结构化校验在生产结果中完成。所有同步适配代码、工具 schema 与回调视为受信调用方提供，外部返回值不可信。
+
+
+## 使用说明
+
+先按[目录契约](01-catalog.md)选定模型。普通调用提供模型、Context::user 和 CallOptions。需要工具时增加 Context.tools，将成功后的 Reply 转成 Message，再按调用 ID 添加每一条 Message::Tool。无配对结果不得送模型。使用者可以只读取 Event::Text，也可以跳过展示直接等待 finish。工具片段仅供展示，只有完整 Reply 中的 calls 才通过 AI 校验。执行前还必须经业务授权。
+
+完整示例见 [stream](../../../examples/stream.rs)。出错时区分 InvalidInput、Unsupported、Authentication、Unavailable、Recording、IdleTimeout、Timeout、Cancelled、Protocol、Limit、InvalidOutput 和 Truncated。仅在未输出时自动重试暂时故障。默认尝试一次，单次上限 120 秒，空闲 30 秒。默认严格配对。缺少任一计价所需用量时费用为未知，显式零用量不要求该项单价。缓存输入和未缓存输入分开计价。
+
+[两轮评审记录](../../reviews/ai/02-invocation.md)

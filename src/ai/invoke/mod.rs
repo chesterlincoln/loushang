@@ -1,4 +1,4 @@
-//! Asynchronous call surface. The design prototype uses deterministic adapters.
+//! Transport-independent asynchronous calls, validated messages and bounded streams.
 use super::{Model, ModelId};
 use serde_json::Value;
 use std::sync::Arc;
@@ -65,6 +65,7 @@ pub enum Stop {
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
+/// Partial snapshots. Present fields replace previous totals. Output includes reasoning.
 pub struct Usage {
     pub input: Option<u64>,
     pub output: Option<u64>,
@@ -283,11 +284,19 @@ pub trait Adapter: Send + Sync {
     async fn send(&self, prepared: &Value, out: &Output) -> Result<(), CallError>;
 }
 
-mod prototype;
-pub use prototype::{Output, ReplyStream, complete, complete_structured, stream};
+mod assemble;
+mod runtime;
+mod validate;
+pub use runtime::{Output, ReplyStream, complete, complete_structured, stream};
 
 impl From<Reply> for Message {
     fn from(reply: Reply) -> Self {
         Self::Assistant(Box::new(reply))
     }
+}
+
+// Only structured requests populate value. Validation precedes outcome notification.
+struct Answer {
+    reply: Reply,
+    value: Value,
 }

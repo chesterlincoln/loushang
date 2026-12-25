@@ -269,3 +269,327 @@ async fn early_drop_has_one_cancelled_outcome() {
     assert_eq!(entries.len(), 1);
     assert_eq!(entries[0].0, Err(CallError::Cancelled));
 }
+fn with_tools() -> Context {
+    let mut ctx = Context::user("read files");
+    ctx.tools.push(Tool{
+        name:"read".into(),description:"read".into(),
+        parameters:json!({"type":"object","properties":{"file":{"type":"string"}},"required":["file"]})
+    });
+    ctx
+}
+fn call(index: u32, id: &str) -> Part {
+    Part::ToolStart {
+        index,
+        id: id.into(),
+        name: "read".into(),
+    }
+}
+fn arg(index: u32, fragment: &str) -> Part {
+    Part::Arguments {
+        index,
+        fragment: fragment.into(),
+    }
+}
+fn scripted(parts: Vec<Part>) -> CallOptions {
+    CallOptions::with_adapter(Script(parts))
+}
+
+#[tokio::test]
+async fn interleaved_calls_are_ordered_and_repair_is_explicit() {
+    let opts = scripted(vec![
+        call(0, "a"),
+        arg(0, r#"{"file":"#),
+        call(1, "b"),
+        arg(1, r#"{"file":"b.txt"}"#),
+        arg(0, r#""a.txt"}"#),
+        Part::End(Stop::ToolUse),
+    ]);
+    let m = model();
+    let mut history = with_tools();
+    let reply = complete(&m, history.clone(), opts).await.unwrap();
+    assert_eq!(reply.calls[0].arguments["file"], "a.txt");
+    assert_eq!(reply.calls[1].arguments["file"], "b.txt");
+    history.messages.push(reply.into());
+    history.messages.push(Message::Tool {
+        id: "a".into(),
+        content: "A".into(),
+        failed: false,
+    });
+    assert_eq!(
+        complete(&m, history.clone(), CallOptions::with_adapter(NoSend)).await,
+        Err(CallError::InvalidInput)
+    );
+    let mut repair = words();
+    repair.pairing = Pairing::DropUnpaired;
+    assert_eq!(
+        complete(&m, history.clone(), repair).await.unwrap().repairs,
+        1
+    );
+    history.messages.push(Message::Tool {
+        id: "b".into(),
+        content: "B".into(),
+        failed: false,
+    });
+    assert_eq!(
+        complete(&m, history.clone(), words())
+            .await
+            .unwrap()
+            .repairs,
+        0
+    );
+    history
+        .messages
+        .push(history.messages.last().unwrap().clone());
+    assert_eq!(
+        complete(&m, history, CallOptions::with_adapter(NoSend)).await,
+        Err(CallError::InvalidInput)
+    );
+}
+
+#[tokio::test]
+async fn incomplete_untrusted_tools_and_extra_parts_never_succeed() {
+    let end = Part::End(Stop::ToolUse);
+    let good = arg(0, r#"{"file":"ok"}"#);
+    for parts in [
+        vec![call(0, "a"), arg(0, "{"), end.clone()],
+        vec![call(0, "a"), arg(0, "[]"), end.clone()],
+        vec![call(0, "a"), arg(0, "{}"), end.clone()],
+        vec![
+            call(0, "a"),
+            good.clone(),
+            call(1, "a"),
+            arg(1, r#"{"file":"x"}"#),
+            end.clone(),
+        ],
+        vec![call(0, "a"), good.clone(), end.clone(), end.clone()],
+        vec![call(0, "a"), good, end, Part::Text("after".into())],
+    ] {
+        assert_eq!(
+            complete(&model(), with_tools(), scripted(parts)).await,
+            Err(CallError::Protocol)
+        );
+    }
+}
+
+#[tokio::test]
+async fn length_retains_text_but_never_exposes_calls_or_structured_success() {
+    let partial = scripted(vec![
+        Part::Text("start".into()),
+        call(0, "a"),
+        arg(0, "{"),
+        Part::End(Stop::Length),
+    ]);
+    let answer = complete(&model(), with_tools(), partial).await.unwrap();
+    assert_eq!(answer.stop, Stop::Length);
+    assert!(answer.calls.is_empty());
+    assert_eq!(answer.text, "start");
+    let opts = scripted(vec![Part::Text("{}".into()), Part::End(Stop::Length)]);
+    assert_eq!(
+        complete_structured(
+            &model(),
+            Context::user("data"),
+            json!({"type":"object"}),
+            opts
+        )
+        .await
+        .err(),
+        Some(CallError::Truncated)
+    );
+}
+
+#[tokio::test]
+async fn usage_snapshots_count_reasoning_once_and_handle_missing_price() {
+    for writes in [0, 5] {
+        let opts = scripted(vec![
+            Part::Usage(Usage {
+                input: Some(10),
+                cache_read: Some(1),
+                ..Default::default()
+            }),
+            Part::Usage(Usage {
+                output: Some(2),
+                input: Some(10),
+                reasoning: Some(1),
+                ..Default::default()
+            }),
+            Part::Reasoning("private".into()),
+            Part::Text("x".into()),
+            Part::Usage(Usage {
+                output: Some(5),
+                reasoning: Some(2),
+                cache_write: Some(writes),
+                ..Default::default()
+            }),
+            Part::End(Stop::Complete),
+        ]);
+        let r = complete(&model(), Context::user("hi"), opts).await.unwrap();
+        assert_eq!(r.usage.input, Some(10));
+        assert_eq!(r.usage.reasoning, Some(2));
+        assert_eq!(r.usage.output, Some(5));
+        assert_eq!(r.reasoning, "private");
+        if writes == 0 {
+            let cost = r.cost.unwrap();
+            assert_eq!(cost.currency, "USD");
+            assert!((cost.total - (10. * 0.435 + 0.003625 + 5. * 0.87) / 1e6).abs() < 1e-14);
+        } else {
+            assert!(r.cost.is_none());
+        }
+    }
+}
+
+#[tokio::test]
+async fn complete_works_without_streaming_and_unsupported_inputs_fail_closed() {
+    let offline = include_str!("../data/lab.json").replace("\"stream\": true", "\"stream\": false");
+    let c = Catalog::from_json(&offline).unwrap();
+    let m = c.resolve("lab:west:writer").unwrap();
+    let ctx = Context::user("hi");
+    assert_eq!(
+        complete(m, ctx.clone(), words()).await.unwrap().text,
+        "南京"
+    );
+    assert_eq!(
+        stream(m, ctx.clone(), CallOptions::with_adapter(NoSend))
+            .await
+            .err(),
+        Some(CallError::Unsupported)
+    );
+    let mut opts = CallOptions::with_adapter(NoSend);
+    opts.generation.reasoning = Reasoning::Enabled;
+    assert_eq!(complete(m, ctx, opts).await, Err(CallError::Unsupported));
+    let mut ctx = Context::user("see");
+    ctx.messages.push(Message::UserContent(vec![Content::Image {
+        media_type: "image/png".into(),
+        bytes: vec![1],
+    }]));
+    assert_eq!(
+        complete(m, ctx, CallOptions::with_adapter(NoSend)).await,
+        Err(CallError::Unsupported)
+    );
+}
+
+#[tokio::test]
+async fn usage_before_abrupt_eof_is_retained_in_outcome() {
+    let audit = std::sync::Arc::new(Outcomes::default());
+    let mut opts = scripted(vec![Part::Usage(Usage {
+        output: Some(3),
+        ..Default::default()
+    })]);
+    opts.recorder = Some(audit.clone());
+    assert_eq!(
+        complete(&model(), Context::user("hi"), opts).await,
+        Err(CallError::Protocol)
+    );
+    assert_eq!(
+        *audit.0.lock().unwrap(),
+        [(Err(CallError::Protocol), Some(3))]
+    );
+}
+
+#[tokio::test]
+async fn finish_without_polling_any_events_and_byte_limit() {
+    let mut parts = vec![Part::Text("a".into()); 256];
+    parts.push(Part::End(Stop::Complete));
+    let r = stream(&model(), Context::user("hi"), scripted(parts))
+        .await
+        .unwrap()
+        .finish()
+        .await
+        .unwrap();
+    assert_eq!(r.text, "a".repeat(256));
+    let opts = scripted(vec![
+        Part::Text("a".repeat(1024 * 1024 + 1)),
+        Part::End(Stop::Complete),
+    ]);
+    assert_eq!(
+        complete(&model(), Context::user("hi"), opts).await,
+        Err(CallError::Limit)
+    );
+}
+
+struct InvalidAdapter;
+#[async_trait::async_trait]
+impl Adapter for InvalidAdapter {
+    fn prepare(&self, _: Request<'_>) -> Result<Value, CallError> {
+        Err(CallError::Unsupported)
+    }
+    async fn send(&self, _: &Value, _: &Output) -> Result<(), CallError> {
+        panic!("invalid request")
+    }
+}
+#[tokio::test]
+async fn prepare_rejection_does_not_start_call() {
+    let audit = std::sync::Arc::new(Outcomes::default());
+    let mut opts = CallOptions::with_adapter(InvalidAdapter);
+    opts.recorder = Some(audit.clone());
+    assert_eq!(
+        complete(&model(), Context::user("hi"), opts).await,
+        Err(CallError::Unsupported)
+    );
+    assert!(audit.0.lock().unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn reject_too_many_calls_or_oversize_arguments() {
+    let batch = (0..129).map(|i| call(i, &format!("id{i}"))).collect();
+    for parts in [
+        batch,
+        vec![call(0, "a"), arg(0, &" ".repeat(256 * 1024 + 1))],
+    ] {
+        assert_eq!(
+            complete(&model(), with_tools(), scripted(parts)).await,
+            Err(CallError::Limit)
+        );
+    }
+}
+
+#[tokio::test]
+async fn repeated_history_call_ids_are_invalid_even_in_repair_mode() {
+    let mut history = with_tools();
+    let reply = complete(
+        &model(),
+        history.clone(),
+        scripted(vec![
+            call(0, "a"),
+            arg(0, r#"{"file":"a"}"#),
+            Part::End(Stop::ToolUse),
+        ]),
+    )
+    .await
+    .unwrap();
+    history.messages.push(reply.clone().into());
+    history.messages.push(reply.into());
+    let mut options = CallOptions::with_adapter(NoSend);
+    options.pairing = Pairing::DropUnpaired;
+    assert_eq!(
+        complete(&model(), history, options).await,
+        Err(CallError::InvalidInput)
+    );
+}
+
+#[tokio::test]
+async fn unknown_cache_usage_is_distinct_from_zero() {
+    for read in [None, Some(0)] {
+        for write in [None, Some(0), Some(1)] {
+            let opts = scripted(vec![
+                Part::Text("x".into()),
+                Part::Usage(Usage {
+                    input: Some(2),
+                    output: Some(1),
+                    cache_read: read,
+                    cache_write: write,
+                    ..Default::default()
+                }),
+                Part::End(Stop::Complete),
+            ]);
+            let reply = complete(&model(), Context::user("hi"), opts).await.unwrap();
+            if read == Some(0) && write == Some(0) {
+                let c = reply.cost.unwrap();
+                assert_eq!(c.cache_read, 0.);
+                assert_eq!(c.cache_write, 0.);
+                assert!((c.total - (2. * 0.435 + 0.87) / 1e6).abs() < 1e-14);
+            } else {
+                assert!(reply.cost.is_none());
+            }
+        }
+    }
+}

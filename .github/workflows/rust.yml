@@ -1,0 +1,19 @@
+name: Rust
+on:
+  push:
+    branches: [rust/main]
+  pull_request:
+    branches: [rust/main]
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: rustup component add clippy rustfmt
+      - run: cargo fetch --locked
+      - run: sh scripts/check-ai.sh

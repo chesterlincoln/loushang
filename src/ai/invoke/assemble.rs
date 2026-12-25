@@ -1,0 +1,202 @@
+use super::validate::Checks;
+use super::*;
+use crate::ai::{Modality, Pricing};
+use CallError::{Limit, Protocol};
+use std::collections::BTreeMap;
+
+#[derive(Default)]
+pub(super) struct Assembly {
+    text: String,
+    reasoning: String,
+    images: Vec<Content>,
+    pending: BTreeMap<u32, Pending>,
+    pub usage: Usage,
+    stop: Option<Stop>,
+    size: usize,
+    pub count: usize,
+}
+struct Pending {
+    id: String,
+    name: String,
+    arguments: String,
+}
+
+impl Assembly {
+    pub fn push(&mut self, part: Part) -> Result<Option<Event>, CallError> {
+        if self.stop.is_some() {
+            return Err(Protocol);
+        }
+        let len = match &part {
+            Part::Text(s) | Part::Reasoning(s) | Part::Arguments { fragment: s, .. } => s.len(),
+            Part::ToolStart { id, name, .. } => id.len() + name.len(),
+            Part::Image(Content::Image { bytes, media_type }) => bytes.len() + media_type.len(),
+            Part::Image(_) => return Err(Protocol),
+            Part::Usage(_) | Part::End(_) => 0,
+        };
+        self.count += 1;
+        self.size += len;
+        if len > 1024 * 1024 || self.size > 8 * 1024 * 1024 || self.count > 65536 {
+            return Err(Limit);
+        }
+        let event = match part {
+            Part::Text(s) => {
+                self.text.push_str(&s);
+                Event::Text(s)
+            }
+            Part::Reasoning(s) => {
+                self.reasoning.push_str(&s);
+                Event::Reasoning(s)
+            }
+            Part::Image(content) => {
+                self.images.push(content.clone());
+                Event::Image(content)
+            }
+            Part::Usage(u) => {
+                self.usage.merge(u);
+                Event::Usage(self.usage.clone())
+            }
+            Part::ToolStart { id, name, index } => {
+                if self.pending.len() >= 128 {
+                    return Err(Limit);
+                }
+                if id.trim().is_empty()
+                    || id.chars().any(char::is_control)
+                    || self.pending.contains_key(&index)
+                    || self.pending.values().any(|p| p.id == id)
+                {
+                    return Err(Protocol);
+                }
+                self.pending.insert(
+                    index,
+                    Pending {
+                        id,
+                        name,
+                        arguments: String::new(),
+                    },
+                );
+                return Ok(None);
+            }
+            Part::Arguments { index, fragment } => {
+                let p = self.pending.get_mut(&index).ok_or(Protocol)?;
+                if p.arguments.len() + fragment.len() > 256 * 1024 {
+                    return Err(Limit);
+                }
+                p.arguments.push_str(&fragment);
+                Event::ToolFragment {
+                    index,
+                    arguments: fragment,
+                }
+            }
+            Part::End(stop) => {
+                self.stop = Some(stop);
+                return Ok(None);
+            }
+        };
+        Ok(Some(event))
+    }
+    pub fn finish(
+        self,
+        model: &Model,
+        checks: &Checks,
+        g: &Generation,
+    ) -> Result<Answer, CallError> {
+        let stop = self.stop.ok_or(Protocol)?;
+        let mut calls = vec![];
+        if stop != Stop::Length {
+            if (stop == Stop::ToolUse) == self.pending.is_empty() {
+                return Err(Protocol);
+            }
+            if matches!(g.tool_choice, ToolChoice::Required | ToolChoice::Named(_))
+                && self.pending.is_empty()
+            {
+                return Err(Protocol);
+            }
+            for p in self.pending.into_values() {
+                if matches!(&g.tool_choice,ToolChoice::Named(n) if n!=&p.name)
+                    || g.tool_choice == ToolChoice::None
+                {
+                    return Err(Protocol);
+                }
+                let validator = checks.tools.get(&p.name).ok_or(Protocol)?;
+                let arguments: Value = serde_json::from_str(&p.arguments).map_err(|_| Protocol)?;
+                if !arguments.is_object() || !validator.is_valid(&arguments) {
+                    return Err(Protocol);
+                }
+                calls.push(ToolCall {
+                    id: p.id,
+                    name: p.name,
+                    arguments,
+                });
+            }
+        }
+        let value = if let Some(validator) = &checks.output {
+            if stop == Stop::Length {
+                return Err(CallError::Truncated);
+            }
+            if stop != Stop::Complete {
+                return Err(CallError::InvalidOutput);
+            }
+            let v = serde_json::from_str(&self.text).map_err(|_| CallError::InvalidOutput)?;
+            if !validator.is_valid(&v) {
+                return Err(CallError::InvalidOutput);
+            }
+            v
+        } else {
+            Value::Null
+        };
+        let caps = model.capabilities();
+        if (!self.images.is_empty() && !caps.output.contains(&Modality::Image))
+            || (!self.text.is_empty() && !caps.output.contains(&Modality::Text))
+        {
+            return Err(Protocol);
+        }
+        Ok(Answer {
+            value,
+            reply: Reply {
+                model: model.id().clone(),
+                text: self.text,
+                reasoning: self.reasoning,
+                calls,
+                stop,
+                cost: model.pricing().and_then(|p| self.usage.cost(p)),
+                usage: self.usage,
+                repairs: checks.repairs,
+                images: self.images,
+            },
+        })
+    }
+}
+
+impl Usage {
+    fn merge(&mut self, other: Self) {
+        self.input = other.input.or(self.input);
+        self.output = other.output.or(self.output);
+        self.reasoning = other.reasoning.or(self.reasoning);
+        self.cache_read = other.cache_read.or(self.cache_read);
+        self.cache_write = other.cache_write.or(self.cache_write);
+        self.total = other.total.or(self.total);
+    }
+
+    fn cost(&self, pricing: &Pricing) -> Option<Cost> {
+        fn cache(n: Option<u64>, price: Option<f64>) -> Option<f64> {
+            match n {
+                None => None,
+                Some(0) => Some(0.),
+                Some(n) => Some(n as f64 * price? / 1e6),
+            }
+        }
+        let input = self.input? as f64 * pricing.input / 1e6;
+        let output = self.output? as f64 * pricing.output / 1e6;
+        let cache_read = cache(self.cache_read, pricing.cache_read)?;
+        let cache_write = cache(self.cache_write, pricing.cache_write)?;
+        let total = input + output + cache_read + cache_write;
+        total.is_finite().then(|| Cost {
+            currency: pricing.currency.clone(),
+            input,
+            output,
+            cache_read,
+            cache_write,
+            total,
+        })
+    }
+}
