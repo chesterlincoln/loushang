@@ -130,6 +130,9 @@ impl Workspace {
     pub fn identity(&self) -> &str {
         &self.identity
     }
+    pub fn writable(&self, path: &str) -> bool {
+        self.grants.get(path) == Some(&true)
+    }
     pub fn files(&self) -> impl Iterator<Item = &str> {
         self.grants.keys().map(String::as_str)
     }

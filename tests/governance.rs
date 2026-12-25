@@ -370,3 +370,140 @@ async fn drift_or_invalid_ttl_closes_current_turn() {
         assert_eq!(s.state(), &State::Idle);
     }
 }
+
+use loushang::{
+    agent::Exit,
+    ai::{Adapter, CallError, CallOptions, Catalog, Message, Output, Part, Request as Input, Stop},
+};
+use serde_json::{Value, json};
+
+struct Author;
+#[async_trait::async_trait]
+impl Adapter for Author {
+    fn prepare(&self, input: Input<'_>) -> Result<Value, CallError> {
+        Ok(match input.context.messages.last() {
+            Some(Message::Tool { failed, .. }) => json!(if *failed { "declined" } else { "saved" }),
+            Some(Message::User(text)) if text == "history" => {
+                json!(format!("{} messages", input.context.messages.len()))
+            }
+            _ => Value::Null,
+        })
+    }
+    async fn send(&self, v: &Value, out: &Output) -> Result<(), CallError> {
+        if let Some(text) = v.as_str() {
+            out.emit(Part::Text(text.into())).await?;
+            return out.emit(Part::End(Stop::Complete)).await;
+        }
+        out.emit(Part::ToolStart {
+            index: 0,
+            id: "call_11".into(),
+            name: "save".into(),
+        })
+        .await?;
+        out.emit(Part::Arguments {
+            index: 0,
+            fragment: "{}".into(),
+        })
+        .await?;
+        out.emit(Part::End(Stop::ToolUse)).await
+    }
+}
+fn turn() -> Turn {
+    let mut t = Turn::new(
+        Catalog::builtin()
+            .unwrap()
+            .resolve("deepseek:deepseek-v4-pro")
+            .unwrap()
+            .clone(),
+    );
+    t.options = CallOptions::with_adapter(Author);
+    t
+}
+#[tokio::test]
+async fn real_driver_reopens_without_replay_and_only_resends_authorized_pairs() {
+    let (other, mut notes, mut ui, _, dir) = fixture();
+    let mut b = other.binding().clone();
+    b.model = turn().model.id().to_string();
+    b.session = "actual".into();
+    let mut log = Session::open(dir.path(), b.clone()).unwrap();
+    let mut r = Run {
+        session: &mut log,
+        product: &mut notes,
+        ui: &mut ui,
+        approval_timeout: Duration::from_secs(30),
+    };
+    assert!(
+        matches!(r.start("a","save",turn()).await,Ok(Start::Finished(report)) if report.exit==Exit::Complete&&report.tools==1)
+    );
+    assert_eq!(notes.writes, 1);
+    drop(log);
+    let mut log = Session::open(dir.path(), b).unwrap();
+    let mut r = Run {
+        session: &mut log,
+        product: &mut notes,
+        ui: &mut ui,
+        approval_timeout: Duration::from_secs(30),
+    };
+    assert!(matches!(
+        r.start("a", "save", turn()).await,
+        Ok(Start::Replayed(1))
+    ));
+    assert!(matches!(
+        r.start("a", "change", turn()).await,
+        Err(Failure::Duplicate)
+    ));
+    assert!(
+        matches!(r.start("b","save",turn()).await,Ok(Start::Finished(report)) if report.exit==Exit::Failed(Failure::Duplicate))
+    );
+    let mut authorized = turn();
+    authorized.include_history = true;
+    r.start("c", "history", authorized).await.unwrap();
+    r.start("d", "history", turn()).await.unwrap();
+    let texts: Vec<_> = log
+        .since(0)
+        .unwrap()
+        .iter()
+        .filter_map(|e| match &e.action {
+            Action::Assistant { text, calls } if calls.is_empty() => Some(text.as_str()),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(texts, ["saved", "3 messages", "1 messages"]);
+    assert_eq!(notes.writes, 1);
+}
+#[tokio::test]
+async fn model_binding_failure_precedes_begin_and_denial_reaches_next_sampling() {
+    let (other, mut notes, mut ui, _, dir) = fixture();
+    ui.choice = Some(false);
+    let mut b = other.binding().clone();
+    b.model = turn().model.id().to_string();
+    b.session = "deny".into();
+    let mut log = Session::open(dir.path(), b).unwrap();
+    let mut r = Run {
+        session: &mut log,
+        product: &mut notes,
+        ui: &mut ui,
+        approval_timeout: Duration::from_secs(30),
+    };
+    let mut wrong = turn();
+    wrong.model = Catalog::builtin()
+        .unwrap()
+        .resolve("moonshot:kimi-k3.1-pro")
+        .unwrap()
+        .clone();
+    assert!(matches!(
+        r.start("a", "save", wrong).await,
+        Err(Failure::Policy)
+    ));
+    assert!(r.session.since(0).unwrap().is_empty());
+    assert!(
+        matches!(r.start("a","save",turn()).await,Ok(Start::Finished(report)) if report.exit==Exit::Complete)
+    );
+    assert!(
+        log.since(0)
+            .unwrap()
+            .iter()
+            .any(|e| matches!(&e.action,Action::Assistant{text,..} if text=="declined"))
+    );
+    assert_eq!(notes.writes, 0);
+}

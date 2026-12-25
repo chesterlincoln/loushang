@@ -103,3 +103,45 @@ b3ddf58994bb10f338d0388903792480fb50d8b1f9f8bdb6bbe8145216b2540a  /tmp/ls-w01-vi
 ```
 
 I2a、I2b 的 Kimi 均超时。I3 双方确认转义修改完整，正式实现轮仍需补齐文件和隔离复核。
+
+## 正式实现拆分复核
+
+Codex 对照提交 c602b21e9 的 hosting、e82402e17 的 harness 与 plugins 复查职责。针对超时，将同一实现按职责拆分，源码、测试与示例节选移除空行与行首缩进，附各模块真实日志要点。每份按实际内容记录摘要。原型与正式实现范围仍分开。额外复核未改变用户交付条件。
+
+## W01-R-fs1 送审清单（SHA-256）
+
+```text
+550a340e6a8fd8627735351bc9ad320fa4f3766c33568a7471db8a26f57b9e8f  /tmp/ls-review-fs1
+```
+
+## W01-R-fs2 送审清单（SHA-256）
+
+```text
+bf6ebf2b8fdfc317ce8e57c4bf1af7eab4603557ed7bf32dc0394d9e7f77e482  /tmp/ls-review-fs2
+```
+
+fs1 的 Kimi 要求解释同样命令为何产生不同验证结果。上一份节选只有 Failed 和 Passed，缺失中间的编辑输出。Codex 补充实测：同输入连续两个相同版本的计划均失败，指纹不变；批准替换后指纹变化，旧计划 Conflict，新计划成功。附完整示例输出。
+
+## W01-replay 送审清单（SHA-256）
+
+```text
+11ca6402a8a291198075b6b2dcef702172eb1f820445a440083dd70004ee6db8  /tmp/ls-w01-proof.rs
+72eddfdf27eea91efffa8839d8133d09202e8e54ab7cf3793133f0d5de9b07ce  /tmp/w01-run.txt
+9ac32dd98e230274ea7f31a433bf645f0d10df5845f68da88e83008ecce918e8  examples/workspace.rs
+676476670a20d82fe3e5005b81c7c306b6b6d45721f6fb54d7485fd0c2ba5e33  /tmp/ls-w01-i3.txt
+```
+
+## W01-R-proc 送审清单（SHA-256）
+
+```text
+11df02bc47da7ec8fa96b2f30dd42dd81df18ffe7fa9ef66e99f4ee376bb2a73  /tmp/ls-review-proc
+```
+
+fs1、fs2、proc 分段 DeepSeek 确认通过。fs1 输入变更证据在 replay 节点由三方确认。proc 的 Kimi 重试确认隔离与管道关闭，fs2 两次超时，单独核查剩余计划和写入实现。writable 为授予标志的只读查询，无授权更改。控制字符预览与示例已有单独复核结论。
+
+## W01-write 送审清单（SHA-256）
+
+```text
+5c171e4027aac70f3d4a2adc4fe6be22634b9276b5ebe8c15964e0a94619dfb6  /tmp/w01-actions.rs
+72eddfdf27eea91efffa8839d8133d09202e8e54ab7cf3793133f0d5de9b07ce  /tmp/w01-run.txt
+```

@@ -79,7 +79,7 @@ pub struct Run<'a> {
     pub approval_timeout: Duration,
 }
 impl Run<'_> {
-    fn append(&mut self, a: Action) -> Result<u64, Failure> {
+    pub(super) fn append(&mut self, a: Action) -> Result<u64, Failure> {
         let r = self
             .session
             .apply(&uuid::Uuid::new_v4().to_string(), a)
@@ -250,3 +250,4 @@ impl Run<'_> {
         Ok(out)
     }
 }
+pub use super::runtime::{Start, Turn};

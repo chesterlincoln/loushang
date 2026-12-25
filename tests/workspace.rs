@@ -463,3 +463,35 @@ async fn nonprinting_format_and_variation_characters_are_explicit() {
     w.execute(plan, &Cancellation::new()).await.unwrap();
     assert_eq!(w.read("source.txt").unwrap(), text);
 }
+
+#[tokio::test]
+async fn same_inputs_repeat_the_same_failure_until_an_approved_edit() {
+    let mut w = fixture();
+    let t = Cancellation::new();
+    let before = w.fingerprint().unwrap();
+    let old = w.plan(Operation::Check).unwrap();
+    for _ in 0..2 {
+        let p = w.plan(Operation::Check).unwrap();
+        assert_eq!(p.version(), old.version());
+        assert!(matches!(
+            w.execute(p, &t).await.unwrap(),
+            Effect::Checked {
+                status: Status::Failed,
+                ..
+            }
+        ));
+        assert_eq!(before, w.fingerprint().unwrap());
+    }
+    let edit = w.plan(write("source.txt", "+")).unwrap();
+    w.execute(edit, &t).await.unwrap();
+    assert_ne!(before, w.fingerprint().unwrap());
+    assert_eq!(w.execute(old, &t).await, Err(Error::Conflict));
+    let new = w.plan(Operation::Check).unwrap();
+    assert!(matches!(
+        w.execute(new, &t).await.unwrap(),
+        Effect::Checked {
+            status: Status::Passed,
+            ..
+        }
+    ));
+}

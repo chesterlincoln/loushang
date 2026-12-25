@@ -39,3 +39,10 @@
 - [工作区基准](baseline/hosting/README.md) · [W01](proposals/workspace.md) · [评审](reviews/hosting/01-workspace.md)。workspace 真实宿主验证 14 项、示例通过，含隔离命令先失败再通过、无网络、双流截断及取消清理。需要 Linux bubblewrap 和允许用户命名空间的环境。
 - [产品与扩展基准](baseline/production/README.md) · [P01](design/production/01-capabilities.md) · [评审](reviews/production/01-capabilities.md)。e82402e17，三方两轮完成。plugins 6 项、plugin 示例通过。真实 Coding 调用待集成。
 - [H02](proposals/governance.md) · [评审](reviews/harness/02-governance.md)。governance 7 项、示例通过，验证按完整签名和代次审批、取消与未知结果，尚未装配 Agent。
+
+## 跨层装配
+
+- [Coding](proposals/coding.md) · [方法与履约评审](reviews/production/02-coding.md)。实际工作区、会话、插件、隔离验证与方法初次组合，cargo test --test coding 及示例已运行。追加二次编辑反例，正式复核中。
+- [宿主基准](baseline/apphost/README.md) · [应用操作](proposals/apphost.md) · [评审](reviews/apphost/01-service.md)。3 项原型测试、示例通过。下一步替换为异步运行服务。
+- H02 当前已接入唯一 Agent 循环，governance 9 项及 governance、run 示例通过，正式复核中。W01 已补同输入复验与旧计划拒绝，实际共 15 项。
+- Linux 客户端准备使用 clap、crossterm、hyper 及可选 desktop 特性 GTK3/WebKitGTK。cargo check --locked --lib --features desktop 已在本机验证依赖可构建，尚未验证真实客户端。

@@ -56,3 +56,67 @@ e8cddeaf3ad8a2ae2a6c8122cc9c3456eb910b947311e886fb13c886c01c8c5f  /tmp/ls-h02-te
 9c37b283dfcf48023e7c92391f977ae7d83b7e459e528e5a6c83bc0524f3edc3  examples/governance.rs
 fbd6ab4a741b4a2aed4759b90a38229b68fc84695e11b99b10781091876d2756  /tmp/ls-h02-d4.txt
 ```
+
+D3、D4a Kimi 超时。D4b DeepSeek 和 Kimi 确认原型测试与示例符合范围。D4a DeepSeek 建议异 ID 终止当前轮，及根据 perform 的错误类型推断未生效。Codex 复核后保留契约。不同 ID 无权使正确请求失效，substituted_calls 测试明确覆盖。执行意图后不能从错误名推断外部副作用。确定的工具失败包括取消返回 failed=true，Err 表示没有可信结果，宁可核实。补充边界说明重新送审。
+
+## H02-D5 送审清单（SHA-256）
+
+```text
+4fdcd528d5828c28cf044081260c9fbdcf61aabce966e89362aefd6570c5efbf  /tmp/h02-clarified.md
+91a1fda9cbc1cb4ddfa0b4a67e71d0ba031f4a2ade6c4b4a8439f979bb0aced3  /tmp/ls-h02-policy.rs
+fbd6ab4a741b4a2aed4759b90a38229b68fc84695e11b99b10781091876d2756  /tmp/ls-h02-d4.txt
+```
+
+D5 DeepSeek 判断不同 ID 会落入统一关闭分支。Codex 检查源代码的 return 与测试实测，异 ID 直接从 handle 返回，未执行下方的 Finish。替代请求被拒绝后正确请求可达审批并在断线后关闭，记录序号为 3、4。代码未改，提供原控制流、同版用例和执行输出核实。
+
+## H02-ID 送审清单（SHA-256）
+
+```text
+385ffe2a228426793465161b83c7b52d2053331eb39da20fce601681ef6ccd71  /tmp/ls-h02-id.rs
+fbd6ab4a741b4a2aed4759b90a38229b68fc84695e11b99b10781091876d2756  /tmp/ls-h02-d4.txt
+```
+
+ID 定向复核两方均核实错误 ID 不会关闭正确请求。Kimi 认可该行为，DeepSeek 主张改成关闭。Codex 按非当前 ID 无权关闭当前请求的既定规则保留，当前调用才接收终态。D5 Kimi 超时，按身份检查与提交时序拆分原材料。
+
+## H02-D6a 送审清单（SHA-256）
+
+```text
+dd95631b1f69e7d79ef3a0ae2527f4343037c0832adf9ef228b99d26634955b4  /tmp/h02-id-src
+d7eec1dd7336f8f354387866a548e4dfeab182f36d98e03fd1b25e4912efc41b  /tmp/h02-ok.txt
+```
+
+## H02-D6b 送审清单（SHA-256）
+
+```text
+13518d84020e35ac9b0c9f4bb7ba5671aff1fbd62bb75d0026e76a62b492af2d  /tmp/h02-confirm-src
+4fdcd528d5828c28cf044081260c9fbdcf61aabce966e89362aefd6570c5efbf  /tmp/h02-clarified.md
+d7eec1dd7336f8f354387866a548e4dfeab182f36d98e03fd1b25e4912efc41b  /tmp/h02-ok.txt
+```
+
+D6a 和 D6b 两方分别确认 ID、签名、代次、取消、提交与故障行为，无剩余设计阻断。Codex 同意进入正式循环装配。补当前拒绝及断线后不再执行的实际验证。
+
+## 实现自评
+
+Codex 确认模型绑定在 Begin 前核对、历史按需加入、拒绝作为失败结果回传、授权及工具返回先持久化再继续。9 项和两个示例及 Clippy 通过。重复原始 ID 跨重启拒绝，如厂商复用 ID 会显式中止。历史为可选摘录，令牌超限仍由提供方或应用策略决定。复用已审单项治理，按调度、时序与消费者分段审。
+
+## H02-I1 送审清单（SHA-256）
+
+```text
+b20716ed2c7b9024712d582e193cedb9471ec4b53533c88d9441156b4cc1b6d0  /tmp/h02-runtime.rs
+19715b8d3deacec809fb6cef61f8fa960a3b7a3c9a277247cb3b2011319fb414  /tmp/h02-runtime-ok
+```
+
+## H02-I2 送审清单（SHA-256）
+
+```text
+925104a904681232a2b82173afbfce9851efd5eeaecc99fd5f83ca15df0db591  /tmp/h02-runtime-tests.rs
+c0ad9afc351dff0d5515c3574708b2608d64cd9b67904172a32300a188dc6eb0  examples/run.rs
+19715b8d3deacec809fb6cef61f8fa960a3b7a3c9a277247cb3b2011319fb414  /tmp/h02-runtime-ok
+```
+
+## H02-I3 送审清单（SHA-256）
+
+```text
+8e8548111889c00ae1e502138a9bd57a4033fb7b4d327df94c770d55e7de56b7  /tmp/h02-effects.rs
+19715b8d3deacec809fb6cef61f8fa960a3b7a3c9a277247cb3b2011319fb414  /tmp/h02-runtime-ok
+```
