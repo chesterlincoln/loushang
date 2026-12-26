@@ -3,6 +3,8 @@
 //! Treat even omitted items and their identifiers as sensitive.
 use std::collections::HashSet;
 
+pub mod reduction;
+
 #[derive(Debug, PartialEq, Eq)]
 pub enum Error {
     InvalidBudget,
