@@ -2,7 +2,7 @@
 use super::trusted;
 use serde_json::{Value, json};
 
-fn fixture() -> Value {
+pub(super) fn fixture() -> Value {
     let declaration: Value =
         serde_json::from_str(include_str!("../../../../data/route.json")).unwrap();
     let caps = &declaration["bindings"][0]["capabilities"];

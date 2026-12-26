@@ -28,13 +28,32 @@ struct Binding {
     defaults: Defaults,
 }
 
-// Missing means unspecified. Explicit null, empty or malformed labels are errors.
-fn endpoint_label<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<String>, D::Error> {
-    let label = String::deserialize(d)?;
-    if !valid_id(&label) {
-        return Err(serde::de::Error::custom("invalid endpoint label"));
+// Validate inside the JSON visitor while the deserializer still points at
+// the string. Delaying the error until the surrounding map can shift its line.
+struct CheckedText(fn(&str) -> bool);
+
+impl serde::de::Visitor<'_> for CheckedText {
+    type Value = String;
+
+    fn expecting(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("a valid catalog label")
     }
-    Ok(Some(label))
+
+    fn visit_str<E: serde::de::Error>(self, value: &str) -> Result<String, E> {
+        if (self.0)(value) {
+            Ok(value.to_owned())
+        } else {
+            Err(E::custom("invalid catalog label"))
+        }
+    }
+}
+
+fn endpoint_label<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<String>, D::Error> {
+    d.deserialize_str(CheckedText(valid_id)).map(Some)
+}
+
+fn description<'de, D: serde::Deserializer<'de>>(d: D) -> Result<(), D::Error> {
+    d.deserialize_str(CheckedText(valid_label)).map(drop)
 }
 
 fn parse<T: serde::de::DeserializeOwned>(data: &str) -> Result<T, CatalogError> {
@@ -122,9 +141,17 @@ impl Defaults {
     }
 }
 
+fn repeats<T: Eq + std::hash::Hash>(items: &[T]) -> bool {
+    let mut seen = std::collections::HashSet::new();
+    items.iter().any(|item| !seen.insert(item))
+}
+
 impl Model {
     fn validated(self) -> Result<Self, CatalogError> {
         let cap = &self.capabilities;
+        if repeats(&cap.input) || repeats(&cap.output) || repeats(&cap.reasoning_efforts) {
+            return Err(Invalid);
+        }
         self.defaults.validate_fields()?;
         let limit = cap.max_tokens.unwrap_or(cap.context_window);
         let window = self.defaults.context_window.unwrap_or(cap.context_window);
@@ -251,20 +278,32 @@ impl Credentials {
 }
 
 #[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 struct Builtin {
     #[serde(deserialize_with = "unique")]
     providers: BTreeMap<String, Provider>,
 }
 #[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 struct Provider {
+    #[serde(default, rename = "displayName", deserialize_with = "description")]
+    _name: (),
+    #[serde(default, rename = "website", deserialize_with = "description")]
+    _website: (),
     #[serde(default, deserialize_with = "present")]
     auth: Option<Credentials>,
     #[serde(deserialize_with = "unique")]
     endpoints: BTreeMap<String, Endpoint>,
 }
 #[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct Endpoint {
+    #[serde(default, rename = "displayName", deserialize_with = "description")]
+    _name: (),
+    #[serde(default, rename = "docs", deserialize_with = "description")]
+    _docs: (),
+    #[serde(default, rename = "preferred", deserialize_with = "present")]
+    _preferred: Option<bool>,
     #[serde(default)]
     defaults: Defaults,
     api: Protocol,
@@ -273,6 +312,7 @@ struct Endpoint {
     region: Option<String>,
     #[serde(default, deserialize_with = "endpoint_label")]
     lane: Option<String>,
+    #[serde(default, deserialize_with = "present")]
     base_url_env: Option<String>,
     #[serde(default, deserialize_with = "present")]
     auth: Option<Credentials>,
@@ -284,8 +324,16 @@ struct Endpoint {
     models: BTreeMap<String, Entry>,
 }
 #[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct Entry {
+    #[serde(default, rename = "family", deserialize_with = "description")]
+    _family: (),
+    #[serde(default, rename = "knowledge", deserialize_with = "description")]
+    _knowledge: (),
+    #[serde(default, rename = "alias", deserialize_with = "description")]
+    _alias: (),
+    #[serde(default, rename = "lastUpdated", deserialize_with = "description")]
+    _updated: (),
     #[serde(default, deserialize_with = "present")]
     upstream_id: Option<String>,
     #[serde(default, deserialize_with = "present")]
@@ -309,7 +357,10 @@ pub(in crate::ai) struct Transport {
 impl Transport {
     pub(super) fn validate(&self, api: Protocol) -> Result<(), CatalogError> {
         use Protocol::*;
-        if self.base_url_env.as_deref().is_some_and(|s| !valid_id(s))
+        if self.base_url_env.as_deref().is_some_and(|s| !env_name(s))
+            || self.headers.values().any(|v| {
+                v.is_empty() || v.trim() != v || !v.bytes().all(|b| (32..=126).contains(&b))
+            })
             || self.headers.keys().any(|k| {
                 !matches!(
                     k.as_str(),
@@ -358,12 +409,18 @@ fn trusted(input: &str) -> Result<Catalog, CatalogError> {
     let data: Builtin = parse(input)?;
     let mut models = Vec::new();
     for (provider, p) in data.providers {
+        if p.endpoints.is_empty() {
+            return Err(Invalid);
+        }
         let provider_auth = p
             .auth
             .map(Credentials::parse)
             .transpose()?
             .unwrap_or(Authentication::Explicit);
         for (endpoint, e) in p.endpoints {
+            if e.models.is_empty() {
+                return Err(Invalid);
+            }
             e.defaults.validate_fields()?;
             let override_auth = e.auth.map(Credentials::parse).transpose()?;
             let endpoint_auth = override_auth.as_ref().unwrap_or(&provider_auth);
@@ -413,3 +470,6 @@ mod auth_tests;
 
 #[cfg(test)]
 mod default_tests;
+
+#[cfg(test)]
+mod validation_tests;

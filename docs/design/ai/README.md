@@ -11,3 +11,4 @@
 - [历史推理来源](06-history.md) · [离线准备示例](../../../examples/history_binding.rs)
 - [内置认证声明](07-auth.md) · [离线认证查询](../../../examples/authentication.rs)
 - [生效默认值与上游名称](08-defaults.md) · [覆盖参数示例](../../../examples/model_defaults.rs)
+- [目录校验与候选发布](09-validation.md) · [扩展示例](../../../examples/extend_catalog.rs)

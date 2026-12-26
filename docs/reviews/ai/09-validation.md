@@ -1,0 +1,138 @@
+# AI09 · 严格校验与目录覆盖
+
+## 设计自评
+
+使用 AI08-I2 的 src/ai 快照和来自 [lane/gui 的固定目录](../../baseline/ai/validation.md)。Codex 独立检查声明、错误及更新行为，旧加载器和完整源码隔离副本均重现 7 种内部误接收，外部另有 3 种列表重复。未改动主仓库程序。内存预检与公共候选目录实验通过 16 项目录内部测试、11 项原目录测试、2 项新增外部测试。扩展调用示例显示已有 45 项的快照拒绝下一份无效声明，原选择仍能查到。
+
+自评同意该黑盒范围。原型按通用对象做键名实验，重复键依旧由原有强类型解码保证。只在测试编译内为内置数据预检，外部路径确实调用公开加载。通用对象可能先丢掉重复键，按前缀逐个查重在大输入上成本高，不能用作正式实现。正式阶段应在已有受信与外部两条强类型路径复用约束，补充元数据类型、重复键、空分支、受保护头、错误类别与有效配置不变的实测。后续仍需跨项审查与实际宿主联调。
+
+DeepSeek 未通过 D1。端点标签虽然在 AI05 定义，但本次材料未明示其行为。补充引用、有效字段及同来源一致性。采纳对定位承诺不清的意见。解析错误已有行列，语义错误、跨模型冲突无 JSON 坐标。用可见错误、异常行为测试和完整 44 条审计补齐证据。原型须核实描述字段和非法输入，不将其自动视作实现通过。
+
+Kimi 同意设计方向，指出错误类型、定位和 null 契约还需严格证据。采纳其结构化示例、失败分类、空值、描述与全量核对建议。D1 总体未通过。原始记录在 R2/reviews.zip 的同名目录下。主仓库基准为 54574166d。
+
+```text
+deepseek | 2026-12-26 01:43:59 UTC | 2026-12-26 01:44:41 UTC | returned
+kimi | 2026-12-26 01:43:59 UTC | 2026-12-26 01:46:24 UTC | returned
+e19c58bae5b8f8b7e2467873df48272539e5fbe36d242e99150e75d02b2e1d73  docs/baseline/ai/validation.md
+a0caabeaf7b6f73f80fa93164f99ef3ed9bfc7fc72b7effef0da66541380241a  docs/proposals/ai-validation.md
+e972e9ee896720ee8bef93eea29e49dc5f968c58ec41692dff494157e2231581  src/ai/catalog/load.rs
+5fe6707a9c15a5c50dd9401c9bc8a4137889811910f9ef827478c65b8831cee8  request.txt
+329f9a28aab8d9e47a09b80a3bac8b36929fdcef14cf00240b6b98a5e0b61f3a  deepseek.md
+613ba77bf81aad877c2e563271a7bb1329c3f89364480eec5b91dc53344c0b6a  kimi.md
+8f69ae4c1aeb2a7ddb58587d1add5c55d34ec95fffcbe71b9ac0c771b0b9a3a3  results.txt
+6d6f3425b0daed73de3098d2705025f6b767b34594485304045b0972325c3b57  patch.diff
+c24fc0fca355238ce703075c6ebef9aacd0960d517ad037f5e07c1458084b7b4  before.log
+b47707c3bd581d77e29261c7adfa5d6d9ef762cb2cd17808fe4da80553aff0dc  more.log
+b762567cc66d67e0acf418221512ca5d6d839f4a4c784a03a49c40ff7726c3d9  isolated.sha256
+f15c2bdde88b7d64176201874f07d0a3211fcab80449997025a6389ddc16a12d  catalog_inputs.rs
+681b15b91e7adaed201b087493c0166489e20c559bcacc521fba432b555b96c4  negative.rs
+995275e9e872b0d7944d7357cffc38fd9e0643a580ba6b15facd317f0d0bda1a  example.rs
+3e24e3bb2cd71654a0191b0717bc98b5797e2834174d69a3e1880565cbd7f769  red.log
+18ef2a177cd24d4fa6ff454c6f99be9947a80045c13b7eab7583de40d00f0fd3  inputs.log
+```
+
+## D2 自评
+
+Codex 明确解析位置是输入行及字节列，内容与跨字段冲突不承诺行列。补全 region 与 lane、五个允许 null 的位置、协议提示分类，以及失败后保留已选对象的示例。元数据和空分支补测在旧实验中先失败 2 项。修订的隔离原型按独立输入结构预检，正式版须合并回已有装载器。实跑目录内部 19、catalog 11、catalog_inputs 5、endpoint_details 5 项均通过。示例用结构化数据构造错误，实际显示 19 行 17 列。自评通过本次黑盒设计，未计入生产实现通过。
+
+DeepSeek 判定 D2 不通过，理由是内置预检没有在普通构建的公开入口生效。正式实现要在设计通过后进行，因此先按相同公开契约构造可独立编译的临时原型。在隔离目录植入 upsteamId 拼写错误，普通库由外部测试调用 Catalog::builtin，D2 仍成功加载，确认仅用内部测试不足。D3 将独立预检接到临时普通库，在固定合成输入上继续复验。主仓库不引入双重解析。
+
+Kimi 也不通过 D2，要求非测试路径、release 构建、三类外部入口、Unicode 描述、非法标签、价格错误分型与全量字段证据。D2 整体未通过。复核 AI04 已有公开入口，但旧证据没有聚焦本次重复列表，决定补直接测试。
+
+```text
+deepseek | 2026-12-26 01:47:22 UTC | 2026-12-26 01:47:45 UTC | returned
+kimi | 2026-12-26 01:47:22 UTC | 2026-12-26 01:49:53 UTC | returned
+e19c58bae5b8f8b7e2467873df48272539e5fbe36d242e99150e75d02b2e1d73  docs/baseline/ai/validation.md
+5130e203d1f18d26a03af976707416d3f0a6c752ffe9c3d34a32f1da1b0607f8  docs/proposals/ai-validation.md
+931d8321a8b5fabf6e726765d78849d215927e05ec620c3754095bd944c39b6e  request.txt
+6f8785a80a41ccf967be5742f908df78861efca4402919242983522a230f1642  deepseek.md
+fbe61e7867ffbe8ffcddbeb0c67f8f99f196d80577989b99b5a2fb2a7c500bc0  kimi.md
+3c9b11cc62bc9f5df192762b31a524066d4dece5f9b49d1e0f7f59ca851f936f  results.txt
+3848f9b4b8255633226ad3c20714c3aae2793d42acfe2b8d14227a794c4b7cb7  patch.diff
+b76bb847d287769b97c338085ae1ede4347827f520e5837c6bfbee0929a43746  before.log
+b47707c3bd581d77e29261c7adfa5d6d9ef762cb2cd17808fe4da80553aff0dc  more.log
+c62bac0f42e87baf0eace78db6a745831912cb18917fce9fadb78e91bed5e897  isolated.sha256
+523f86532f5e69876958c6d3657bd0285660d00893824133b85a766ddc021151  paths.txt
+42ffce68f118d1e735719b3be31d450ea1f08e3a64020a8b7936f44b8d8e6a26  catalog_inputs.rs
+afd3424cea3a06620f4b8052964d1a5a9b788cf1e11840da3d118f80b447e295  example.rs
+4f9ca98a27a4b4e1007feab67ddf5ba1dda76b5355ca11100a02273a83e6d4d8  compiled_invalid.rs
+85737af2a45be07c2bd2ca0819dad28f1c8e7d7d0d806ac64358ff8dbe4c2fd1  invalid.py
+91ad4162454f6ff3f7062d3bbe22f8c2320b5438be99f9c64c87a70d2042d900  invalid.sha256
+a6d666f28513518ab25b06b2776cb4de82be8e74a86df287cb45bc49808ba2c6  compiled-red.log
+```
+
+## D3 重新核实
+
+D2 的普通构建反例使用在副本中仅改一处的内置文件，摘要见 invalid.sha256。首先用独立强类型预检在普通构建复现了拒绝与旧选择保留，49 项通过，但仍有双重解析。弃用这版，临时原型调整为内置树单次强类型解码，不向使用者暴露可信装载入口。测试精确断言重复列表在 from_json、with_json、两种层级输入都失败，非法价格与解析错误分类不同，空值仅用于已约定字段。
+
+首次 release 核对有 19 项通过、1 项失败。错误出现在最后一个 region 值为空字符串的情况，原输入第 61 行，报告的却是第 62 行。原因是读完字符串后才产生校验错误，解析器到下一层结构才补坐标。原型改为在读字符串的访问器里检查，保持原测试对相同行号的要求。10 个 region 与 lane 值复验均准确。
+
+D3 自评通过设计。原始目录在隔离副本 release 构建下 20 项内部、31 项外部测试通过，extend_catalog 示例展示保留旧模型及带行列的拒绝。替换为已固定摘要的恶意拼写样本后，普通库外部调用再次拒绝错误，单独显式目录仍可正常使用。测试和示例全部用 --frozen。现有原型查重的线性前缀扫描需要在正式代码中改进，清理描述字段处理，不改变契约。尚未进行正式实现审查。
+
+D3 三方明确通过设计。DeepSeek 与 Kimi 要求正式版本改善查重性能，复验每类入口、两种构建及完整快照操作。保留拒绝重复字段的能力，清理的是实现中的重复代码。此前 debug 的 unwrap_err 在预检仅编译入测试库的 D2 上失败。使用与 D3 同一 release 目录及输入，替换回 54574166d 的装载器也复现失败。正式版须再以两种构建和完全相同输入对照，排除缓存和构建模式因素。SYS 与 AI 依赖隔离须联查。
+
+```text
+deepseek | 2026-12-26 01:53:14 UTC | 2026-12-26 01:54:14 UTC | returned
+kimi | 2026-12-26 01:53:14 UTC | 2026-12-26 01:54:56 UTC | returned
+e19c58bae5b8f8b7e2467873df48272539e5fbe36d242e99150e75d02b2e1d73  docs/baseline/ai/validation.md
+5130e203d1f18d26a03af976707416d3f0a6c752ffe9c3d34a32f1da1b0607f8  docs/proposals/ai-validation.md
+7dad5b9341db0e9f2e0c6bfe7380ff0e549b9a61c16f68553859997a0101c8da  request.txt
+dc2fabd96f961592f3f3a15bed4ffc206b576996b403e4919ce0370db271cf26  deepseek.md
+d95de97e7de376a8881dcbdb0e7676e23be4f308f77e20110e8923728bdbadc9  kimi.md
+eec74583ed90242272620ce11b94bc357fb64e23a3f9dad5124ec751d16f4a33  results.txt
+98ccd159e25ed661ace04615c0fda35affb554db3224638f61129a9808d120b3  patch.diff
+c8d6362e9460d5fdd51dd56515f0c69137665c4c1956209c2d6633cbcf7153c3  isolated.sha256
+b8a22b1fc7c19af9cabb5195acb7e67428cf888f569b7e80acc4784cb0370e57  paths.txt
+93b807fb5f4cfa5df9bbe621105acdb9ba57a90c82fc660ff5b334ccc3f0b46c  loader.txt
+5192d4a049f9368090623ae9debeca66c3c46732bf758555c81dc8dc1e6a2d88  matrix.txt
+3f877110708995b129084a5310b738b66a66105ee58436e07b9ca9ec78920921  catalog_inputs.rs
+afd3424cea3a06620f4b8052964d1a5a9b788cf1e11840da3d118f80b447e295  example.rs
+4f9ca98a27a4b4e1007feab67ddf5ba1dda76b5355ca11100a02273a83e6d4d8  compiled_invalid.rs
+85737af2a45be07c2bd2ca0819dad28f1c8e7d7d0d806ac64358ff8dbe4c2fd1  invalid.py
+91ad4162454f6ff3f7062d3bbe22f8c2320b5438be99f9c64c87a70d2042d900  invalid.sha256
+2c16c56afa32cdd2f7293c1c2bd1807d91cb4d8704d278be1593b446902e4052  more.log
+8599121dbd37e47572687a4cffdb24e57ad4836a9c2e0d0c7876e83cd20c085f  integration.log
+49a14d603500cdca8698168e40ae899a36684b15ae9b1de85fbcbf309b20cbd8  position.log
+bb8a3a93e6c87b50646cecef6ea23f9a10f3552f9fb933b1f989da6dff31dbb8  position2.log
+642ee2307e48c5bc5d9ec1a0559a428a550ef2f683d5441053fa6fccbf575962  release.log
+0fae2c81870704ca1cd118c386ddba80f96fc759f476701163f68a24c381eb71  release-red.log
+```
+
+## I1 自评
+
+基准 54574166d。Codex 检查生产装载器的每条入口、强类型元数据检查、动态名称唯一性、错误分型及投影结果。临时线性前缀扫描改为 HashSet，保留原输入次序。原型只用来读取描述的字段在正式版验证后即丢弃。调用者不增加必填字段。使用扩展示例可见拒绝及原选择仍可用。
+
+同一隔离目录将内置文件和测试逐个核对摘要，使用旧加载器时 debug 与 release 的外部集成用例都因意外加载成功而失败。故障原因是旧解析形状忽略拼错键，D2 的测试钩子无法覆盖普通使用者。用本版 src/ai 重编译，同样的两种构建均通过，首次和再次查询都拒绝，显式单独装载可用。恢复并校验原始目录，再以 release 通过 20 项内部和 31 项外部测试、运行示例。原工作区与单独 AI 工程各复验同一批 128 项测试、10 个示例入口。主工作区通过 Clippy 和格式，独立工程仍有 SYS 的上层专用恢复构造器警告。自评通过校验范围，不能据此宣称独立发行或整个 P01 完成。
+
+I1 三方明确通过。DeepSeek 与 Kimi 分别确认普通构建可拒绝错误内置目录、完整快照不受无效更新影响，位置、价格、模态重复与信任边界符合 D3。D1、D2 的阻断已由明确契约、普通构建和同输入对照关闭。当前范围不覆盖实际取密发送、用量计费、跨工作区授权、完整 SDK 与 SYS 联合验收。AI01 原审查的覆盖须在包级进行合并核对。未将跨节点问题作为本次通过的证据。归档 R2/reviews.zip 含各阶段送审原文和回复，提交前复核文件与差异摘要。
+
+```text
+deepseek | 2026-12-26 01:57:20 UTC | 2026-12-26 01:58:10 UTC | returned
+kimi | 2026-12-26 01:57:20 UTC | 2026-12-26 01:59:04 UTC | returned
+e19c58bae5b8f8b7e2467873df48272539e5fbe36d242e99150e75d02b2e1d73  docs/baseline/ai/validation.md
+d715dd8c5552a3eefc365bc877e217ff90db471f7779af18060f6a159436f25d  docs/design/ai/09-validation.md
+8b35b0602d59c00ab3d34585c87e55f52b9fa1f0dc92fd49162e5455e5d5e41d  src/ai/catalog.rs
+2cbf48584d8ce83426e56c4d49834350f9f463155de03c2ff6233c66723efabd  src/ai/catalog/load.rs
+a5e254a26de31e4ed9bea5eb959d829fe0c7966994e0ac99138d1dd7a808465f  src/ai/catalog/load/default_tests.rs
+3a402bbeb0e3b11a748d6df1adc7b9c0db98d218b55a3ace9402b21a0e4cbe09  src/ai/catalog/load/validation_tests.rs
+afd3424cea3a06620f4b8052964d1a5a9b788cf1e11840da3d118f80b447e295  examples/extend_catalog.rs
+a6e69b36544a5d7d2db0b40d3911520ce4ba864c653ff8d7d62d5449940b3ad6  scripts/check-ai.sh
+3f877110708995b129084a5310b738b66a66105ee58436e07b9ca9ec78920921  tests/catalog_inputs.rs
+eaa17092e9d98dc40128b15e10ee51db7b1edc9618af07838b4b12fdb5628d1c  request.txt
+f675d21ba0a2ff3e0414f9d239cf81120dc7e7b7d431ba8647e43e356d1951cd  deepseek.md
+0665d939b47ef4c55824a7a99ff4e328031dfd94a561ea7b608dfdcf4b965413  kimi.md
+7510c089318c421e3dcd9740e961b2e1189d81d7ec5f7490daa05398ce691e54  results.txt
+0747a6363d745032b1a3f2d6c8c8c9f679f9f943d860a927d11b0ee2a4cb7f42  patch.diff
+8afeec8e1bc8a105064a91e064f594777f3530abff1ec126ab93e5368f258368  paths.txt
+5da7e7b823e2d383e7f359037b4e043b486181250c12d35943a952fb98eca9a1  summary.txt
+5192d4a049f9368090623ae9debeca66c3c46732bf758555c81dc8dc1e6a2d88  matrix.txt
+d97c21fab241623c503ca7eb39fecd3f96ed458ba3f299a3ad24de0606ac8158  old-debug.log
+d72e330d671c5353efa21f9d65cc00a7d79ebf74cc05eac5bf2157a6d1d5863d  debug.log
+d0684ab7513b54fda9f13a5856e0713f1f78f4e82b9ef7bab7a79b85f6374621  integration.log
+e96df2e69435808295057dbb4f2592fe0dc9c2eaa992c06bd90f9e5491450ed6  release.log
+85737af2a45be07c2bd2ca0819dad28f1c8e7d7d0d806ac64358ff8dbe4c2fd1  invalid.py
+4f9ca98a27a4b4e1007feab67ddf5ba1dda76b5355ca11100a02273a83e6d4d8  compiled_invalid.rs
+91ad4162454f6ff3f7062d3bbe22f8c2320b5438be99f9c64c87a70d2042d900  invalid.sha256
+c754c95b5ea550b3153818059cfdcfaceb37fff3975b4c7eadc42981a95e7569  ai-only.sh
+064efbd9fa4cd7b638d55c736e1ea8ab30a622e8b9bbd42a9976dc813a7b329a  ai-only.log
+```
