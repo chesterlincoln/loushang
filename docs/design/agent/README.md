@@ -3,3 +3,4 @@
 1. [唯一执行循环](01-loop.md) · [测试与评审](../../reviews/agent/01-loop.md)
 2. [公开示例](../../../examples/agent.rs) · [契约测试](../../../tests/agent.rs)
 3. [取消与收尾](02-cancellation.md) · [撤回示例](../../../examples/agent_cancel.rs) · [契约测试](../../../tests/agent_cancel.rs) · [R2 评审](../../reviews/agent/r2-loop.md)
+4. [连续输入与续接](03-inputs.md) · [示例](../../../examples/agent_inputs.rs) · [评审](../../reviews/agent/inputs.md)

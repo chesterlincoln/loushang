@@ -4,12 +4,32 @@ use std::collections::HashSet;
 /// Drive a run until its terminal report. Signal cancellation and keep polling
 /// so the host can reap active tools and commit their actual outcome.
 pub async fn run(host: &mut dyn Host, limits: Limits, cancel: Cancellation) -> Report {
+    start(host, limits, cancel, Boundary::Initial).await
+}
+
+/// Resume only after a confirmed final assistant reply. Reconcile outstanding
+/// effects first. With a positive budget and no new input this returns Complete
+/// with zero turns. Use [run] instead if input is already committed and pending.
+pub async fn continue_after_reply(
+    host: &mut dyn Host,
+    limits: Limits,
+    cancel: Cancellation,
+) -> Report {
+    start(host, limits, cancel, Boundary::AfterReply).await
+}
+
+async fn start(
+    host: &mut dyn Host,
+    limits: Limits,
+    cancel: Cancellation,
+    boundary: Boundary,
+) -> Report {
     let mut report = Report {
         turns: 0,
         tools: 0,
         exit: Exit::Budget,
     };
-    report.exit = drive(host, limits, &cancel, &mut report)
+    report.exit = drive(host, limits, &cancel, &mut report, boundary)
         .await
         .unwrap_or_else(Exit::Failed);
     report
@@ -23,15 +43,52 @@ fn check(cancel: &Cancellation) -> Result<(), Failure> {
     }
 }
 
+#[derive(Clone, Copy)]
+enum Boundary {
+    Initial,
+    AfterTools,
+    AfterReply,
+}
+
+impl Boundary {
+    async fn ready(self, host: &mut dyn Host, cancel: &Cancellation) -> Result<bool, Failure> {
+        let notice = deliver(host, InputKind::Mailbox, cancel).await?;
+        if matches!(self, Self::Initial) {
+            return Ok(true);
+        }
+        // Check steering even when a notice arrived. Only an otherwise idle
+        // run can take a follow-up, never an outstanding tool result.
+        let steering = deliver(host, InputKind::Steering, cancel).await?;
+        if matches!(self, Self::AfterTools) || notice || steering {
+            return Ok(true);
+        }
+        deliver(host, InputKind::FollowUp, cancel).await
+    }
+}
+
+async fn deliver(
+    host: &mut dyn Host,
+    kind: InputKind,
+    cancel: &Cancellation,
+) -> Result<bool, Failure> {
+    check(cancel)?;
+    let committed = host.accept_input(kind, cancel).await?;
+    check(cancel)?;
+    Ok(committed)
+}
+
 async fn drive(
     host: &mut dyn Host,
     limits: Limits,
     cancel: &Cancellation,
     report: &mut Report,
+    mut boundary: Boundary,
 ) -> Result<Exit, Failure> {
     let mut seen = HashSet::new();
     for turn in 1..=limits.turns {
-        check(cancel)?;
+        if !boundary.ready(host, cancel).await? {
+            return Ok(Exit::Complete);
+        }
         let mut sample = host.prepare(turn).await?;
         check(cancel)?;
         for message in &sample.context.messages {
@@ -64,9 +121,15 @@ async fn drive(
         check(&local)?;
         host.commit(&reply).await?;
         match reply.stop {
-            ai::Stop::Complete => return Ok(Exit::Complete),
+            ai::Stop::Complete => {
+                if turn == limits.turns || cancel.is_cancelled() {
+                    return Ok(Exit::Complete);
+                }
+                boundary = Boundary::AfterReply;
+            }
             ai::Stop::Length => return Ok(Exit::Truncated),
             ai::Stop::ToolUse => {
+                boundary = Boundary::AfterTools;
                 for call in &reply.calls {
                     check(cancel)?;
                     report.tools += 1;
