@@ -76,6 +76,7 @@ impl Inner {
                 (if *success { "finish" } else { "stop" }, reason.clone())
             }
             Action::Interrupt => ("stop", "上次运行中断".into()),
+            Action::Rename { name, .. } => ("title", name.clone()),
             Action::Resolve { note } | Action::Note { note } => ("note", note.clone()),
             Action::Settled {
                 decision, outcome, ..

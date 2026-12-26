@@ -23,8 +23,13 @@ pub struct SessionSummary {
     revision: u64,
     state: State,
     legacy: bool,
+    title: Option<String>,
 }
 impl SessionSummary {
+    /// The last recorded title, if any. Escape before displaying.
+    pub fn title(&self) -> Option<&str> {
+        self.title.as_deref()
+    }
     pub fn binding(&self) -> &Binding {
         &self.binding
     }
@@ -95,6 +100,7 @@ impl SessionDirectory {
             identity: self.identity.clone(),
             fingerprint,
             revision: s.revision(),
+            title: s.title().map(str::to_owned),
             binding: s.binding,
             state: s.state,
             legacy,

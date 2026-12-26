@@ -13,3 +13,5 @@
 - [原执行方确认中断结果](06-settlement.md) · [评审](../../reviews/harness/settlement.md) · [示例](../../../examples/session.rs)
 
 - [发现与选择](07-discovery.md) · [评审](../../reviews/harness/discovery.md) · [示例](../../../examples/session_picker.rs) · [契约测试](../../../tests/discovery.rs)
+
+- [标题操作](08-naming.md) · [评审](../../reviews/harness/naming.md) · [示例](../../../examples/session_name.rs) · [契约测试](../../../tests/session_name.rs)

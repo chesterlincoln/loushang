@@ -531,3 +531,27 @@ async fn concurrent_delivery_has_one_effect() {
     assert_eq!(gate.count.load(std::sync::atomic::Ordering::SeqCst), 1);
     app.shutdown().await.unwrap();
 }
+
+#[tokio::test]
+async fn reopening_projects_the_title_as_metadata_without_accepting_input() {
+    let (dir, host) = fixture();
+    host.shutdown().await.unwrap();
+    let index = loushang::harness::SessionDirectory::scan(dir.path()).unwrap();
+    let original = index.summary("demo").unwrap();
+    let mut session = Session::open(dir.path(), original.binding().clone()).unwrap();
+    let receipt = session
+        .rename("name/1", original.revision(), "  <笔记>  ")
+        .unwrap();
+    drop(session);
+    let reopened = open(dir.path());
+    let observer = reopened.observer();
+    let view = observer.view(original.revision()).unwrap();
+    assert_eq!(view.phase, Phase::Idle);
+    assert_eq!(view.cursor, receipt.sequence);
+    assert_eq!(view.lines.len(), 1);
+    assert_eq!(view.lines[0].kind, "title");
+    assert_eq!(view.lines[0].text, "<笔记>");
+    assert!(view.preview.is_none());
+    assert!(observer.view(receipt.sequence).unwrap().lines.is_empty());
+    reopened.shutdown().await.unwrap();
+}

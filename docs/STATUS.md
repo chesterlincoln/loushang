@@ -10,6 +10,8 @@
 
 查找旧历史时可用 [H04](reviews/harness/discovery.md) 在受信目录中找回绑定并核对原文。两轮通过，修正枚举权限错误后主仓 59 项、隔离 62 项通过，另验非特权只读目录和无 procfs 预览。选择本身不授权接管。
 
+[H05 会话标题](reviews/harness/naming.md) 两轮通过。主仓 91 项、独立 68 项及额外 3 项边界补验通过。AppHost 可从历史重建标题，写入口与四端操作待验。
+
 [PL02](reviews/plugins/assembly.md) 两轮通过。主仓 37 项，独立工程 39 项，另复验原件丢失后继续使用旧路由和整组卸载。当前范围为静态声明。
 
 按[覆盖清单](reviews/coverage.md)推进。[SYS](reviews/system/r2.md)已通过七组分层与[续接协议](design/03-continuation.md)两轮评审。十一项公共约束测试与独立示例通过。真实会话、工作记录、在途接管与制品仍须在后续包验证。[P01.1 身份和离线查询](reviews/ai/r2-identity.md)、[AI04 显式分层目录](reviews/ai/04-layers.md)各自通过两轮三方评审。[AI05 区域与通道](reviews/ai/05-endpoint.md)和[AI06 历史推理](reviews/ai/06-history.md)均已完成两轮三方评审。P01.1d 的[内置认证优先级](reviews/ai/07-auth.md)两轮通过。[AI08 生效默认值和上游名称](reviews/ai/08-defaults.md)两轮通过。[AI09 声明校验](reviews/ai/09-validation.md)两轮通过。历史对象在 AI26 联合核对，协议和凭证的回环证据见下。跨账号和工作区的授权切换及历史隔离待 P03、P07 与 P08 联调。

@@ -13,6 +13,11 @@ pub struct Binding {
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub enum Action {
+    /// Title change recorded by Session::rename. Not a model message.
+    Rename {
+        expected: u64,
+        name: String,
+    },
     Begin {
         prompt: String,
     },

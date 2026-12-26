@@ -3,6 +3,7 @@ use super::*;
 use Action::*;
 use std::collections::HashMap;
 
+mod naming;
 mod settlement;
 pub use settlement::{Confirmation, Execution};
 pub struct Session {
@@ -105,7 +106,7 @@ impl Session {
         Ok(())
     }
     pub fn apply(&mut self, op: &str, a: Action) -> std::result::Result<Receipt, Error> {
-        if matches!(a, Settled { .. } | Resolve { .. }) {
+        if matches!(a, Rename { .. } | Settled { .. } | Resolve { .. }) {
             self.verify_owner()?;
             return Err(Error::Denied);
         }
@@ -146,6 +147,15 @@ impl Session {
         let mut batch = vec![];
         let mut pop = false;
         let next = match (&self.state, &a) {
+            (State::Idle, Rename { expected, name }) => {
+                if *expected != sequence - 1 {
+                    return Err(Error::Stale);
+                }
+                if !naming::valid(name) {
+                    return Err(Error::Invalid);
+                }
+                State::Idle
+            }
             (State::Idle, Begin { prompt }) if !prompt.trim().is_empty() => State::Running,
             (State::Running, Assistant { calls, .. }) if self.queue.is_empty() => {
                 let mut ids = HashSet::new();

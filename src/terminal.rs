@@ -45,6 +45,7 @@ fn lines(v: &View, streamed: &str) -> String {
             "failed" => "未通过",
             "result" => "执行结果",
             "stop" => "停止",
+            "title" => "会话标题",
             "note" => "用户备注",
             "settled" => "执行方确认",
             _ => "结束",

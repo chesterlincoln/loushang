@@ -246,7 +246,7 @@ fn invalid_version_corruption_missing_log_and_invalid_names() {
     for (body, err) in [
         (data.replace("\"format\":1", "\"format\":2"), Error::Version),
         (data.replace("write", "wipe"), Error::Corrupt),
-        (r#"{"format":3,"unknown":[]}"#.into(), Error::Version),
+        (r#"{"format":4,"unknown":[]}"#.into(), Error::Version),
         ("{".into(), Error::Corrupt),
     ] {
         fs::write(&path, body).unwrap();
@@ -318,6 +318,7 @@ fn full_session_only_accepts_closeout() {
         Err(Error::Capacity)
     );
     assert_eq!(s.apply("small", reply(1)), Err(Error::Capacity));
+    assert_eq!(s.rename("title", 1, "title"), Err(Error::Capacity));
     s.apply(
         "stop",
         Finish {
@@ -674,7 +675,8 @@ fn losing_the_writer_prevents_claim_and_even_repeating_acknowledgements() {
     let (dir, mut s, exec) = issued();
     s.recover().unwrap();
     let evidence = exec.confirm(Disposition::Failed);
-    s.reconcile("done", &evidence).unwrap();
+    let last = s.reconcile("done", &evidence).unwrap();
     std::fs::rename(dir.path().join("s.json"), dir.path().join("old")).unwrap();
     assert_eq!(s.reconcile("done", &evidence), Err(Error::Io));
+    assert_eq!(s.rename("title", last.sequence, "title"), Err(Error::Io));
 }

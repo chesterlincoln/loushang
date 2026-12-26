@@ -109,15 +109,17 @@ fn decode(file: File, b: &Binding) -> Result<Vec<Entry>, Error> {
     parse(&read_log(&file)?, b)
 }
 
+// Choose the oldest representation that preserves all committed semantics.
 fn format(entries: &[Entry]) -> u32 {
-    if entries
-        .iter()
-        .any(|e| matches!(e.action, Action::Note { .. } | Action::Settled { .. }))
-    {
-        2
-    } else {
-        1
+    let mut format = 1;
+    for entry in entries {
+        match entry.action {
+            Action::Rename { .. } => return 3,
+            Action::Note { .. } | Action::Settled { .. } => format = 2,
+            _ => {}
+        }
     }
+    format
 }
 fn parse(bytes: &[u8], b: &Binding) -> Result<Vec<Entry>, Error> {
     parse_log(bytes, Some(b)).map(|(_, entries)| entries)
@@ -129,12 +131,12 @@ fn parse_log(bytes: &[u8], expected: Option<&Binding>) -> Result<(Binding, Vec<E
         format: u32,
     }
     let header: Header = serde_json::from_slice(bytes).map_err(|_| Error::Corrupt)?;
-    if !matches!(header.format, 1 | 2) {
+    if !matches!(header.format, 1..=3) {
         return Err(Error::Version);
     }
     let log: Log = serde_json::from_slice(bytes).map_err(|_| Error::Corrupt)?;
     if log.format != format(&log.entries)
-        || (log.format == 2
+        || (log.format >= 2
             && log
                 .entries
                 .iter()

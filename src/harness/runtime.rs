@@ -254,5 +254,15 @@ mod excerpt_tests {
             })
             .collect();
         assert_eq!(history(&log), expected);
+        let expected_revision = log.len() as u64;
+        log.push(Entry {
+            sequence: expected_revision + 1,
+            op: "metadata".into(),
+            action: Action::Rename {
+                expected: expected_revision,
+                name: "private title".into(),
+            },
+        });
+        assert_eq!(history(&log), expected);
     }
 }

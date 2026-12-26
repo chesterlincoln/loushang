@@ -23,6 +23,7 @@ const labels = {
   result: '执行结果',
   finish: '本轮结束',
   stop: '停止',
+  title: '会话标题',
   note: '用户备注',
   settled: '执行方确认',
 }
