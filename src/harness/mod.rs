@@ -98,9 +98,16 @@ impl std::fmt::Display for Error {
 }
 impl std::error::Error for Error {}
 
+mod inspection;
 mod session;
 mod storage;
+pub use inspection::SessionSnapshot;
 pub use session::Session;
+
+fn after(entries: &[Entry], cursor: u64) -> Result<&[Entry], Error> {
+    let start = usize::try_from(cursor).map_err(|_| Error::Invalid)?;
+    entries.get(start..).ok_or(Error::Invalid)
+}
 
 impl Receipt {
     /// True only for an approval newly committed by this call.

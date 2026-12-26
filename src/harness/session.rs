@@ -35,6 +35,23 @@ impl Session {
     ) -> std::result::Result<Self, Error> {
         let disk = storage::Storage::open(dir.as_ref(), &binding)?;
         let entries = disk.load(&binding)?;
+        let mut s = Self::replay(binding, entries)?;
+        s.disk = Some(disk);
+        s.recover()?;
+        Ok(s)
+    }
+    pub(super) fn snapshot(
+        binding: Binding,
+        entries: Vec<Entry>,
+    ) -> std::result::Result<SessionSnapshot, Error> {
+        let s = Self::replay(binding, entries)?;
+        Ok(SessionSnapshot {
+            binding: s.binding,
+            state: s.state,
+            entries: s.log,
+        })
+    }
+    fn replay(binding: Binding, entries: Vec<Entry>) -> std::result::Result<Self, Error> {
         let mut s = Self::memory(binding);
         for entry in entries {
             let r = s
@@ -44,8 +61,6 @@ impl Session {
                 return Err(Error::Corrupt);
             }
         }
-        s.disk = Some(disk);
-        s.recover()?;
         Ok(s)
     }
     pub fn binding(&self) -> &Binding {
@@ -55,7 +70,7 @@ impl Session {
         &self.state
     }
     pub fn since(&self, cursor: u64) -> std::result::Result<&[Entry], Error> {
-        self.log.get(cursor as usize..).ok_or(Error::Invalid)
+        after(&self.log, cursor)
     }
     pub fn recover(&mut self) -> std::result::Result<(), Error> {
         if !matches!(self.state, State::Idle | State::Unresolved(_)) {

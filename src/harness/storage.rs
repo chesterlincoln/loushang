@@ -1,5 +1,9 @@
 //! The on-disk format is private. UI messages must never be decoded as this type.
 use super::{Action, Binding, Entry, Error};
+use rustix::{
+    fs::{AtFlags, CWD, FileType, Mode, OFlags, ResolveFlags, openat, openat2, statat},
+    io::Errno,
+};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::{
@@ -32,6 +36,10 @@ pub(super) struct Storage {
 }
 fn safe(file: &File, dir: bool) -> Result<(), Error> {
     let m = file.metadata().map_err(|_| Error::Io)?;
+    // A reader may already hold the old inode of an atomic replacement.
+    if !dir && m.is_file() && m.nlink() == 0 {
+        return Err(Error::Busy);
+    }
     if m.uid() != rustix::process::getuid().as_raw()
         || m.mode() & 0o077 != 0
         || if dir {
@@ -45,28 +53,136 @@ fn safe(file: &File, dir: bool) -> Result<(), Error> {
     Ok(())
 }
 fn options() -> OpenOptions {
-    use rustix::fs::OFlags;
     let mut o = OpenOptions::new();
     o.read(true)
         .custom_flags((OFlags::NOFOLLOW | OFlags::NONBLOCK).bits() as i32);
     o
 }
+fn validate(b: &Binding) -> Result<(), Error> {
+    if !(1..=96).contains(&b.session.len())
+        || !b
+            .session
+            .bytes()
+            .all(|c| c.is_ascii_alphanumeric() || b"-_".contains(&c))
+        || [&b.product, &b.model, &b.workspace]
+            .iter()
+            .any(|s| s.trim().is_empty() || s.len() > 4096)
+    {
+        return Err(Error::Binding);
+    }
+    Ok(())
+}
+
+fn directory(path: &Path, b: &Binding) -> Result<(File, PathBuf), Error> {
+    validate(b)?;
+    let dir = options().open(path).map_err(|_| Error::Denied)?;
+    safe(&dir, true)?;
+    let base = PathBuf::from(format!("/proc/self/fd/{}", dir.as_raw_fd()));
+    Ok((dir, base))
+}
+
+fn decode(file: File, b: &Binding) -> Result<Vec<Entry>, Error> {
+    safe(&file, false)?;
+    let mut bytes = Vec::new();
+    file.take(LIMIT as u64 + 1)
+        .read_to_end(&mut bytes)
+        .map_err(|_| Error::Io)?;
+    if bytes.len() > LIMIT {
+        return Err(Error::Capacity);
+    }
+    #[derive(Deserialize)]
+    struct Header {
+        format: u32,
+    }
+    let header: Header = serde_json::from_slice(&bytes).map_err(|_| Error::Corrupt)?;
+    if header.format != 1 {
+        return Err(Error::Version);
+    }
+    let log: Log = serde_json::from_slice(&bytes).map_err(|_| Error::Corrupt)?;
+    if log.binding.as_ref() != b {
+        return Err(Error::Binding);
+    }
+    if log.digest != checksum(b, log.entries.as_ref())? {
+        return Err(Error::Corrupt);
+    }
+    Ok(log.entries.into_owned())
+}
+
+fn read_error(e: Errno) -> Error {
+    match e {
+        Errno::ACCESS
+        | Errno::PERM
+        | Errno::LOOP
+        | Errno::NOTDIR
+        | Errno::NOENT
+        | Errno::NAMETOOLONG
+        | Errno::INVAL => Error::Denied,
+        _ => Error::Io,
+    }
+}
+
+fn read_root(path: &Path, b: &Binding) -> Result<File, Error> {
+    validate(b)?;
+    let dir = File::from(
+        openat2(
+            CWD,
+            path,
+            OFlags::CLOEXEC | OFlags::RDONLY | OFlags::DIRECTORY,
+            Mode::empty(),
+            ResolveFlags::NO_SYMLINKS,
+        )
+        .map_err(read_error)?,
+    );
+    safe(&dir, true)?;
+    Ok(dir)
+}
+
+// Use only a validated single name relative to the pinned directory.
+// Thus ENOENT can only mean the child is absent, even without procfs.
+fn existing(dir: &File, name: &str) -> Result<Option<File>, Error> {
+    match statat(dir, name, AtFlags::SYMLINK_NOFOLLOW) {
+        Ok(m) if FileType::from_raw_mode(m.st_mode) != FileType::RegularFile => {
+            return Err(Error::Denied);
+        }
+        Ok(_) => (),
+        Err(Errno::NOENT) => return Ok(None),
+        Err(e) => return Err(read_error(e)),
+    }
+    let flags = OFlags::RDONLY | OFlags::CLOEXEC | OFlags::NOFOLLOW | OFlags::NONBLOCK;
+    match openat(dir, name, flags, Mode::empty()) {
+        Ok(fd) => Ok(Some(File::from(fd))),
+        Err(Errno::NOENT) => Ok(None),
+        Err(e) => Err(read_error(e)),
+    }
+}
+
+pub(super) fn inspect(path: &Path, b: &Binding) -> Result<Option<Vec<Entry>>, Error> {
+    let dir = read_root(path, b)?;
+    let name = format!("{}.json", b.session);
+    match existing(&dir, &name)? {
+        Some(file) => decode(file, b).map(Some),
+        None => after_missing(&dir, &name, b)?
+            .map(|file| decode(file, b))
+            .transpose(),
+    }
+}
+
+fn after_missing(dir: &File, name: &str, b: &Binding) -> Result<Option<File>, Error> {
+    let Some(marker) = existing(dir, &format!("{}.lock", b.session))? else {
+        return Ok(None);
+    };
+    safe(&marker, false)?;
+    if marker.metadata().map_err(|_| Error::Io)?.len() == 0 {
+        return Err(Error::Busy);
+    }
+    // The writer publishes the log before marking. An initial miss can
+    // overlap creation, so only a second miss is corruption.
+    existing(dir, name)?.map(Some).ok_or(Error::Corrupt)
+}
+
 impl Storage {
     pub(super) fn open(path: &Path, b: &Binding) -> Result<Self, Error> {
-        if !(1..=96).contains(&b.session.len())
-            || !b
-                .session
-                .bytes()
-                .all(|c| c.is_ascii_alphanumeric() || b"-_".contains(&c))
-            || [&b.product, &b.model, &b.workspace]
-                .iter()
-                .any(|s| s.trim().is_empty() || s.len() > 4096)
-        {
-            return Err(Error::Binding);
-        }
-        let dir = options().open(path).map_err(|_| Error::Denied)?;
-        safe(&dir, true)?;
-        let base = PathBuf::from(format!("/proc/self/fd/{}", dir.as_raw_fd()));
+        let (dir, base) = directory(path, b)?;
         let lock = options()
             .write(true)
             .create(true)
@@ -100,31 +216,9 @@ impl Storage {
             }
             Err(_) => return Err(Error::Io),
         };
-        safe(&file, false)?;
-        let mut bytes = Vec::new();
-        file.take(LIMIT as u64 + 1)
-            .read_to_end(&mut bytes)
-            .map_err(|_| Error::Io)?;
-        if bytes.len() > LIMIT {
-            return Err(Error::Capacity);
-        }
-        #[derive(Deserialize)]
-        struct Header {
-            format: u32,
-        }
-        let header: Header = serde_json::from_slice(&bytes).map_err(|_| Error::Corrupt)?;
-        if header.format != 1 {
-            return Err(Error::Version);
-        }
-        let log: Log = serde_json::from_slice(&bytes).map_err(|_| Error::Corrupt)?;
-        if log.binding.as_ref() != b {
-            return Err(Error::Binding);
-        }
-        if log.digest != checksum(b, log.entries.as_ref())? {
-            return Err(Error::Corrupt);
-        }
+        let entries = decode(file, b)?;
         self.mark()?;
-        Ok(log.entries.into_owned())
+        Ok(entries)
     }
     fn mark(&self) -> Result<(), Error> {
         if self.lock.metadata().map_err(|_| Error::Io)?.len() == 0 {
@@ -174,4 +268,130 @@ fn checksum(b: &Binding, entries: &[Entry]) -> Result<String, Error> {
     let mut hash = Sha256::new();
     serde_json::to_writer(&mut hash, &(b, entries)).map_err(|_| Error::Io)?;
     Ok(format!("{:x}", hash.finalize()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::harness::Session;
+    use std::{borrow::Cow, fs};
+
+    fn fixture() -> (tempfile::TempDir, Binding) {
+        let dir = tempfile::Builder::new()
+            .permissions(std::os::unix::fs::PermissionsExt::from_mode(0o700))
+            .tempdir()
+            .unwrap();
+        let binding = Binding {
+            session: "reader".into(),
+            workspace: "local".into(),
+            product: "notes".into(),
+            model: "offline".into(),
+        };
+        (dir, binding)
+    }
+
+    #[test]
+    fn inspection_distinguishes_root_rejection_from_system_errors() {
+        for e in [
+            Errno::ACCESS,
+            Errno::PERM,
+            Errno::NOENT,
+            Errno::NOTDIR,
+            Errno::LOOP,
+        ] {
+            assert_eq!(read_error(e), Error::Denied);
+        }
+        for e in [Errno::IO, Errno::MFILE, Errno::NFILE, Errno::NOSYS] {
+            assert_eq!(read_error(e), Error::Io);
+        }
+    }
+
+    #[test]
+    fn initial_miss_can_race_a_completed_creation() {
+        let (home, binding) = fixture();
+        let base = read_root(home.path(), &binding).unwrap();
+        let log = "reader.json";
+        assert!(existing(&base, log).unwrap().is_none());
+        let mut writer = Session::open(home.path(), binding.clone()).unwrap();
+        let first = after_missing(&base, log, &binding).unwrap().unwrap();
+        assert_eq!(first.metadata().unwrap().nlink(), 1);
+        writer
+            .apply(
+                "1",
+                Action::Begin {
+                    prompt: "draft".into(),
+                },
+            )
+            .unwrap();
+        assert_eq!(decode(first, &binding), Err(Error::Busy));
+        let second = after_missing(&base, log, &binding).unwrap().unwrap();
+        assert_eq!(decode(second, &binding).unwrap(), writer.since(0).unwrap());
+    }
+
+    #[test]
+    fn inspection_checks_format_and_replays_even_with_a_matching_digest() {
+        let (home, binding) = fixture();
+        drop(Session::open(home.path(), binding.clone()).unwrap());
+        let file = home.path().join("reader.json");
+        let first = Entry {
+            sequence: 1,
+            op: "begin".into(),
+            action: Action::Begin {
+                prompt: "draft".into(),
+            },
+        };
+        for (format, entries, error) in [
+            (2, vec![], Error::Version),
+            (
+                1,
+                vec![
+                    first.clone(),
+                    Entry {
+                        sequence: 2,
+                        action: Action::Interrupt,
+                        ..first.clone()
+                    },
+                ],
+                Error::Corrupt,
+            ),
+            (
+                1,
+                vec![Entry {
+                    sequence: 2,
+                    ..first.clone()
+                }],
+                Error::Corrupt,
+            ),
+            (
+                1,
+                vec![Entry {
+                    action: Action::Interrupt,
+                    ..first.clone()
+                }],
+                Error::Corrupt,
+            ),
+            (
+                1,
+                vec![
+                    first.clone(),
+                    Entry {
+                        sequence: 2,
+                        ..first
+                    },
+                ],
+                Error::Corrupt,
+            ),
+        ] {
+            let bytes = serde_json::to_vec(&Log {
+                format,
+                digest: checksum(&binding, &entries).unwrap(),
+                binding: Cow::Borrowed(&binding),
+                entries: Cow::Borrowed(&entries),
+            })
+            .unwrap();
+            fs::write(&file, &bytes).unwrap();
+            assert_eq!(Session::inspect(home.path(), &binding).err(), Some(error));
+            assert_eq!(fs::read(&file).unwrap(), bytes);
+        }
+    }
 }
