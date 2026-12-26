@@ -65,6 +65,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
         tokio::time::sleep(Duration::from_millis(20)).await
     }
+    assert_eq!(reader.view(cursor)?.phase, Phase::Idle);
+    assert_eq!(std::fs::read_to_string(root.path().join("note"))?, "draft");
     host.shutdown().await?;
     Ok(())
 }
