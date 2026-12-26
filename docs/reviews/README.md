@@ -57,6 +57,7 @@
 | [PL06 Skill 扫描](plugins/skill-scan.md) | D1 独立原型范围、资源上限与复杂度 | 两份外评、其余高分函数和正式复验 |
 | [PL07 Skill 选择](plugins/skill-selection.md) | D2 三套构建的同根绑定、预览和拒绝，局部复杂度复算 | 两份外评、正式装配和真实代次验证 |
 | [PL08 索引换代](plugins/generation.md) | D1 旧查询收尾、撤下与释放 | 两份外评、票据主体、真实装载与异步清理 |
+| [PL09 技能刷新](plugins/skill-walk.md) | D2 目录复核、超额时停止和旧组保护 | 两份外评、真实宿主权限与 PL07 汇合 |
 | [HW07 单工作索引](harnesswork/index-quality.md) | D2 深表、截点、分组核对和变异归因 | 两份外评、独立覆盖与最大合法历史 |
 | [HW08 工作来源](harnesswork/source-binding.md) | D2 全部交接、原始 Begin 与取样顺序 | 两份外评、宿主原关联持久化、混合报告和真实恢复 |
 | [CP01 工具整组切换](production/publish.md) | D1 真实读取、超限保留原表、换代收回旧批准 | 两份外评、真实授权、命令与写入 |
