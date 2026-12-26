@@ -35,6 +35,7 @@
 | [AI35 响应恢复](ai/response-matrix.md) | D2 三协议断流后区分新旧提案 | 两份外评、并行与真实传输验收 |
 | [AI36 同流交错](ai/message-frames.md) | D2 正文、推理、工具分片与两类断流 | 两份外评、AI31 语义汇合及实际路由 |
 | [AI37 交错确认](ai/response-events.md) | D2 三种身份、交错片段和整批拒绝 | 两份外评、首个错误帧、语义汇合和真实路由 |
+| [AI38 控制事件](ai/control-frames.md) | D1 组合核对保活、进度、标注与工具预览 | 两份外评、已登记身份错位与同版联调 |
 | [AG06 工具批](agent/tool-batch.md) | D2 分开历史去重、宿主拒绝、传输未知和缺失终态 | 两份外评、正式消费和持久化交接 |
 | [AG07 准备时停止](agent/prepare-cancellation.md) | D1 核对可唤醒与独立等待、错误优先和资源释放 | 两份外评、正式示例和消费者复验 |
 | [AG08 连续输入](agent/continuous-delivery.md) | D1 隔离宿主的续接、竞争、角色和错误 | 两份外评、持久会话、真实邮箱与单侧取消 |
