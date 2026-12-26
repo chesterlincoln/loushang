@@ -31,6 +31,7 @@
 | [AI31 事件边界](ai/event-decoding.md) | D3 在隔离 SDK 修正控制帧夹带输出和标注身份 | 新版两份外评、正式实现和质量复测 |
 | [AI32 回环接收期限](ai/loopback.md) | D2 接收等待、截断、超限与重试收尾 | 两份外评、与 AI30 汇合和正式测试 |
 | [AI33 内置绑定](ai/provider-readiness.md) | D1 核对 44 条绑定与 1,460 格离线请求 | 两份外评、实际出站、认证及真实响应 |
+| [AI34 回调前授权](ai/attempt-guard.md) | D2 受信下游重试、撤销与在途计数 | 两份外评、真实传输、录制与身份装配 |
 | [AG06 工具批](agent/tool-batch.md) | D2 分开历史去重、宿主拒绝、传输未知和缺失终态 | 两份外评、正式消费和持久化交接 |
 | [AG07 准备时停止](agent/prepare-cancellation.md) | D1 核对可唤醒与独立等待、错误优先和资源释放 | 两份外评、正式示例和消费者复验 |
 | [AG08 连续输入](agent/continuous-delivery.md) | D1 隔离宿主的续接、竞争、角色和错误 | 两份外评、持久会话、真实邮箱与单侧取消 |
@@ -44,6 +45,7 @@
 | [HR08 持久记录](harness/receipt-storage.md) | D3 同步、可信位置、构建隔离与写入和活动体积 | 两份外评、真实存储故障和会话替换 |
 | [HR09 追加与接管](harness/input-commit.md) | D4 单条本地提交、持锁核对已知前缀、拒绝补写标记及写锁释放 | 两份外评、迁移、真实投影与发送 |
 | [HA02 会话配对](harness/pairing-policy.md) | D1 直接调用时拒绝冲突配置、原号重试和历史重开 | 两份外评、应用装配和写者治理 |
+| [HA03 指定历史摘录](harness/history-authority.md) | D3 本地授权、错票与路由漂移、未知交付 | 两份外评、正式重试保护、持久授权与四端 |
 | [HOST08 已写现场](hosting/write-proof.md) | D5 单文件首次冲突及后续读取失败 | 新版两份外评、写者互斥和 Coding 消费 |
 | [HOST09 私有状态](hosting/private-state.md) | D6 整组保留根、在途撤权、回收与交付前复核 | 新版两份外评、真实部署和持久恢复 |
 | [HOST11 协作保存](hosting/write-lock.md) | D2 受信目录内的冲突、限额和锁释放 | 两份外评、非协作编辑保全和真实双会话 |
