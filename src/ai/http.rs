@@ -15,9 +15,54 @@ pub struct HttpAdapter {
     model: Model,
     endpoint: String,
     auth: (HeaderName, HeaderValue),
+    account: Option<HeaderValue>,
+    request_id: Option<HeaderValue>,
+}
+
+fn opaque_id(value: &str) -> Option<HeaderValue> {
+    if !(1..=128).contains(&value.len())
+        || !value
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'-' | b'_'))
+    {
+        return None;
+    }
+    let mut header = HeaderValue::from_str(value).ok()?;
+    header.set_sensitive(true);
+    Some(header)
 }
 
 impl HttpAdapter {
+    /// Bind an already authorized account and token to the built-in OpenAI coding route.
+    /// The host must verify account ownership and isolate history before constructing this adapter.
+    pub fn bearer_with_account(
+        model: &Model,
+        token: impl Into<String>,
+        account_id: &str,
+    ) -> Result<Self, CallError> {
+        if model.source() != ModelSource::Builtin
+            || model.protocol() != Protocol::OpenAiResponses
+            || model.id().provider() != "openai"
+            || model.id().endpoint() != "coding-responses"
+            || !matches!(model.authentication(), Authentication::OAuthBearer)
+        {
+            return Err(Auth);
+        }
+        let mut adapter = Self::bearer(model, token)?;
+        adapter.account = Some(opaque_id(account_id).ok_or(Auth)?);
+        Ok(adapter)
+    }
+
+    /// Bind X-Request-ID for one logical call. Reusing the adapter repeats this ID.
+    /// This is transport metadata, not an idempotency guarantee.
+    pub fn with_request_id(mut self, id: &str) -> Result<Self, CallError> {
+        if self.request_id.is_some() {
+            return Err(CallError::InvalidInput);
+        }
+        self.request_id = Some(opaque_id(id).ok_or(CallError::InvalidInput)?);
+        Ok(self)
+    }
+
     pub fn api_key(model: &Model, key: impl Into<String>) -> Result<Self, CallError> {
         Self::new(model, key.into(), false)
     }
@@ -80,6 +125,8 @@ impl HttpAdapter {
             model: model.clone(),
             endpoint,
             auth,
+            account: None,
+            request_id: None,
         })
     }
 
@@ -149,6 +196,12 @@ impl Adapter for HttpAdapter {
             .post(&self.endpoint)
             .header(CONTENT_TYPE, "application/json")
             .header(self.auth.0.clone(), self.auth.1.clone());
+        if let Some(value) = &self.account {
+            request = request.header("chatgpt-account-id", value.clone());
+        }
+        if let Some(value) = &self.request_id {
+            request = request.header("x-request-id", value.clone());
+        }
         for (key, value) in headers.as_object().ok_or(Invalid)? {
             if !matches!(
                 key.as_str(),

@@ -5,7 +5,7 @@ echo 'f5eebb35ebab4d8f3811124af0ca83cccbb7f5dea4efc26162b92160ef0d6247  data/mod
 cargo fmt --all -- --check
 cargo clippy --frozen --lib --tests --examples -- -D warnings
 cargo test --frozen --lib ai::
-cargo test --frozen --test catalog --test catalog_inputs --test identity_r2 --test endpoint_details --test catalog_composition --test model_layers --test model_defaults --test controls --test history_binding --test excerpts --test preflight --test response_media --test response_json --test tool_events --test response_receipt --test usage_queue --test request_preflight --test invocation --test lifecycle --test deadlines --test observe --test usage --test retry --test outbound --test routes
+cargo test --frozen --test catalog --test catalog_inputs --test identity_r2 --test endpoint_details --test catalog_composition --test model_layers --test model_defaults --test controls --test history_binding --test excerpts --test preflight --test response_media --test response_json --test tool_events --test response_receipt --test usage_queue --test request_preflight --test invocation --test lifecycle --test deadlines --test observe --test usage --test retry --test outbound --test request_headers --test routes
 cargo run --frozen --example select_model
 cargo run --frozen --example extend_catalog
 cargo run --frozen --example model_layers
@@ -30,4 +30,5 @@ cargo run --frozen --example response_receipt
 cargo run --frozen --example stop_reason
 cargo run --frozen --example interrupted_stream
 cargo run --frozen --example outbound
+cargo run --frozen --example request_headers
 cargo run --frozen --example live

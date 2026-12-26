@@ -64,49 +64,51 @@ fn server(
     let path = url::Url::parse(&a.endpoint).unwrap();
     a.endpoint = format!("http://{}{}", listener.local_addr().unwrap(), path.path());
     let status = status.to_string();
-    let handle = thread::spawn(move || {
-        let (mut conn, _) = listener.accept().unwrap();
-        conn.set_read_timeout(Some(Duration::from_secs(3))).unwrap();
-        let mut request = Vec::new();
-        let mut ch = [0u8; 1];
-        while !request.ends_with(b"\r\n\r\n") {
-            conn.read_exact(&mut ch).unwrap();
-            request.push(ch[0]);
-            assert!(request.len() < 32768);
-        }
-        let raw = String::from_utf8(request).unwrap();
-        let headers = raw
-            .lines()
-            .map(|line| match line.split_once(": ") {
-                Some((key, value)) => format!("{}: {value}", key.to_ascii_lowercase()),
-                None => line.to_owned(),
-            })
-            .collect::<Vec<_>>()
-            .join("\n");
-        let n = headers
-            .lines()
-            .find_map(|s| s.strip_prefix("content-length: "))
-            .unwrap()
-            .parse()
-            .unwrap();
-        let mut body = vec![0; n];
-        conn.read_exact(&mut body).unwrap();
-        let head = format!(
-            "HTTP/1.1 {status}\r\nConnection: close\r\nContent-Length: {}\r\n\r\n",
-            data.len()
-        );
-        conn.write_all(head.as_bytes()).unwrap();
-        for chunk in data
-            .as_bytes()
-            .chunks(if data.len() > 65536 { 65536 } else { 7 })
-        {
-            if conn.write_all(chunk).is_err() {
-                break;
-            }
-        }
-        (headers, body)
-    });
+    let handle = thread::spawn(move || serve_once(&listener, &status, &data));
     (a, handle)
+}
+
+fn serve_once(listener: &TcpListener, status: &str, data: &str) -> (String, Vec<u8>) {
+    let (mut conn, _) = listener.accept().unwrap();
+    conn.set_read_timeout(Some(Duration::from_secs(3))).unwrap();
+    let mut request = Vec::new();
+    let mut ch = [0u8; 1];
+    while !request.ends_with(b"\r\n\r\n") {
+        conn.read_exact(&mut ch).unwrap();
+        request.push(ch[0]);
+        assert!(request.len() < 32768);
+    }
+    let raw = String::from_utf8(request).unwrap();
+    let headers = raw
+        .lines()
+        .map(|line| match line.split_once(": ") {
+            Some((key, value)) => format!("{}: {value}", key.to_ascii_lowercase()),
+            None => line.to_owned(),
+        })
+        .collect::<Vec<_>>()
+        .join("\n");
+    let n = headers
+        .lines()
+        .find_map(|s| s.strip_prefix("content-length: "))
+        .unwrap()
+        .parse()
+        .unwrap();
+    let mut body = vec![0; n];
+    conn.read_exact(&mut body).unwrap();
+    let head = format!(
+        "HTTP/1.1 {status}\r\nConnection: close\r\nContent-Length: {}\r\n\r\n",
+        data.len()
+    );
+    conn.write_all(head.as_bytes()).unwrap();
+    for chunk in data
+        .as_bytes()
+        .chunks(if data.len() > 65536 { 65536 } else { 7 })
+    {
+        if conn.write_all(chunk).is_err() {
+            break;
+        }
+    }
+    (headers, body)
 }
 
 fn tool_result(api: Protocol, stream: bool) -> String {
@@ -601,6 +603,7 @@ async fn excerpts_reach_the_wire_in_order_without_assistant_metadata() {
 mod chat_messages;
 mod frames;
 mod outbound;
+mod request_headers;
 mod response_json;
 mod responses;
 mod retry;

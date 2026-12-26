@@ -172,6 +172,8 @@ async fn structured_constraints_reach_every_supported_route() {
         let b = &preview["body"];
         assert_eq!(bytes, serde_json::to_vec(b).unwrap());
         if m.protocol() == Responses {
+            assert_eq!(b["text"]["format"]["type"], "json_schema");
+            assert_eq!(b["text"]["format"]["strict"], true);
             assert_eq!(b["text"]["format"]["schema"], schema);
         } else if source["providers"][m.id().provider()]["endpoints"][m.id().endpoint()]["adapter"]
             ["strictSchema"]

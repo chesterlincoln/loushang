@@ -27,3 +27,4 @@
 - [Chat 和 Messages 结束契约](22-chat-messages.md) · [处理截断和候选工具](../../../examples/stop_reason.rs)
 - [出站请求与凭证](23-outbound.md) · [检查工具流选项](../../../examples/outbound.rs)
 - [流式帧与字节上限](24-sse.md) · [处置中断](../../../examples/interrupted_stream.rs)
+- [账号与调用关联](25-request-headers.md) · [离线绑定](../../../examples/request_headers.rs)
