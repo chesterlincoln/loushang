@@ -475,3 +475,102 @@ async fn reusing_a_cancelled_sampling_signal_does_not_start_another_request() {
     assert_eq!(host.attempts, ["item0"]);
     assert_eq!(host.messages.len(), 2);
 }
+
+#[tokio::test]
+async fn observe_a_refusal_without_exposing_arguments_or_confusing_it_with_success() {
+    use Phase::*;
+    let mut store = Store {
+        batch: 2,
+        ..Default::default()
+    };
+    let (task, mut reader) = observe(
+        &mut store,
+        Limits::default(),
+        Cancellation::new(),
+        EntryPoint::Run,
+    );
+    assert_eq!(reader.snapshot().phase, Ready);
+    let report = task.await;
+    let mut phases = vec![];
+    let mut sequence = 0;
+    while let Some(event) = reader.next().await {
+        assert_eq!(sequence, event.sequence);
+        sequence += 1;
+        let text = format!("{event:?}");
+        for hidden in ["已拒绝", "item0", "item1", "denied", "task", "request"] {
+            assert!(!text.contains(hidden));
+        }
+        if event.phase != Preview {
+            phases.push((event.turns, event.tools, event.phase));
+        }
+    }
+    assert_eq!(
+        phases,
+        [
+            (0, 0, Ready),
+            (0, 0, Started),
+            (0, 0, Preparing),
+            (1, 0, Sampling),
+            (1, 0, ReplyCommitted(Stop::ToolUse)),
+            (1, 1, ToolDispatched),
+            (1, 1, ToolReturned(Ok(Control::Continue))),
+            (1, 2, ToolDispatched),
+            (1, 2, ToolReturned(Ok(Control::Continue))),
+            (1, 2, Preparing),
+            (2, 2, Sampling),
+            (2, 2, ReplyCommitted(Stop::Complete)),
+            (2, 2, Finished(Exit::Complete))
+        ]
+    );
+    assert_eq!(
+        report,
+        Report {
+            turns: 2,
+            tools: 2,
+            exit: Exit::Complete
+        }
+    );
+    assert!(
+        store
+            .messages
+            .iter()
+            .any(|m| matches!(m, Message::Tool { failed: true, .. }))
+    );
+    assert!(reader.next().await.is_none());
+}
+
+#[tokio::test]
+async fn different_runs_do_not_share_exit_or_tool_state() {
+    let mut broken = Store {
+        uncertain: true,
+        batch: 2,
+        ..Default::default()
+    };
+    let mut ok = Store::default();
+    let (check, mut log) = observe(
+        &mut broken,
+        Limits::default(),
+        Cancellation::new(),
+        EntryPoint::Run,
+    );
+    let (other, independent) = observe(
+        &mut ok,
+        Limits::default(),
+        Cancellation::new(),
+        EntryPoint::Run,
+    );
+    let (failure, success) = tokio::join!(check, other);
+    assert_eq!(success.exit, Exit::Complete);
+    assert_eq!(independent.snapshot().phase, Phase::Finished(success.exit));
+    assert_eq!(failure.exit, Exit::Failed(Failure::Unresolved));
+    assert_eq!(broken.attempts, ["item0"]);
+    let mut phases = vec![];
+    while let Some(p) = log.next().await {
+        phases.push(p.phase);
+    }
+    assert!(phases.ends_with(&[
+        Phase::ToolDispatched,
+        Phase::ToolReturned(Err(Failure::Unresolved)),
+        Phase::Finished(failure.exit)
+    ]));
+}

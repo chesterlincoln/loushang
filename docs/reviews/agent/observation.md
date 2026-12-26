@@ -1,0 +1,113 @@
+# AG03 · 只读观察运行
+
+[基准与缺口](../../baseline/agent/observation.md) · [观察契约](../../proposals/agent-observation.md)
+
+沿用 AG02 的独立工程，先运行三项新增工具和交付用例及单独观察示例，随后把观察示例合入 agent 的 --observe 模式，保留原输出。独立测试作者 /root/agent_boundary_tests 只依公开契约另写十项测试，首次运行 9/10，Clone 用例漏计 Finished，改为显式核对六条事件与计数后 10/10，再由集成人复跑。此作者不担任评审。原型以有界内存队列验证操作，正式版需进一步复核同步、资源和计数单一来源。
+
+## AG03-D1
+
+基准 134aa6a80。Codex 自评通过。只读进度与授权分离。只保留阶段与计数，序号可见漏读，丢弃执行方和取消返回有不同结果。保留两个入口的单一循环。隔离工程严格 Clippy、48 项测试和四个示例入口均通过。正式版优化索引，并复核中断清理。
+
+```text
+Codex /root/ag03_d1_a，基准 134aa6a80。UTC 开始 2026-12-26 04:47:00。
+UTC 完成 2026-12-26 04:47:26。
+评审者 /root/agent_d1_host_i1_b，UTC 开始 2026-12-26T04:47:39Z，完成 2026-12-26T04:48:00Z。
+0c1b87425ef6aa03e9dbdae75c53ca230e5988c17cee70e621b89494df8f56c0  docs/baseline/agent/observation.md
+2db188f58e333f36ad4d92390523b7e432dcb36e0791a52e6c7abdfc7b2ce247  docs/proposals/agent-observation.md
+2490673073ac4c9d3658157b87c1d2aaedbd3a0d033b6acf26b65d25c0b9239b  request.txt
+9be41938a1dd4ecc26ad953dee1670c58462cb4df6b3b885249d5b930ab41b99  agent-a.md
+dfae542112aae119cc85572993cb8477b9cc4f3a407e843430828c6d7813f9f0  agent-b.md
+cd31d6155dcc2e1925e8442f70a1171fb53c8c206b93096f0b4f0fdc0724c8c8  results.txt
+84b6d653d3af2424020c69436158ec41dfff4a1c2c5e5f36eb705948f871a45c  prototype.rs
+628eabafe474943b634063881573db5c0f2c6d3feae4320491dd80e1decf001b  inputs.rs
+e03f7f388ca2b2ff8457e0f3ef5ce518af59eb05c6e5fcf35b0ca02f719deba4  example.rs
+c1f294cc0b83da20430043dd6b204b722aa013815293f588babea77488d24da4  fixture.rs
+abeebc21406a1b26ae934021ed0a3bbcc9f61a9883b0c198bc4cab31f4aeb503  isolated.sha256
+a5f05e2afffb2ce83ac41cb003012e707bdb8e82f5a0347aeb31e4e7c09fbb25  first.log
+fc664aad60aa3ea56ef608ce0109cd8a0c163f6c3bab753053d68ef484c433b3  before.log
+8b18e1b115599a1c844384abae56f24e161b90fb5c88ce843466719a710b088c  module.log
+```
+
+设计 D1 三方通过。A 和 B 同时建议核对嵌套错误、再验第二项取消时先返回未知再终止，并避免快照之后回放旧事件造成界面倒退。实现轮附上 AI 的错误定义，补公开反例和快照使用说明。首轮只验证观察边界，不替代工具授权或运行恢复。
+
+## AG03-I1
+
+基准 134aa6a80。Codex 自评通过。观察状态按实际采样和工具报告计数，快照领先时按序号略过旧事件。附上当前 CallError 定义，未带输入内容。第二项取消并返回未决时如实通知后终止，不派发第三项。两工程各 49 项及四个示例入口通过。另验治理、会话和 AppHost 29 项。CLI、持久层和工具内部进度留上层联调。
+
+```text
+Codex `/root/m01_d1_ag03_i1_a`，UTC 开始 2026-12-26T04:50:12Z。分段读完 request.txt 第 1–4426 行，无中断，实算 SHA-256 为 `3bfdaf50e826495ed7404d96d49d93ef98de93a351111968ef839fdd7220f434`。校验词 Progress49，结束标识 [END AG03-I1]。
+UTC 完成 2026-12-26T04:50:42Z。
+Codex agent `/root/m01_d1_ag03_i1_b`，开始 2026-12-26 04:50:19 UTC。实算 request.txt SHA-256 为 `3bfdaf50e826495ed7404d96d49d93ef98de93a351111968ef839fdd7220f434`。分段读完全部 4426 行，无中断。校验词 Progress49，末行 [END AG03-I1]。仅核对所附运行记录。
+完成 2026-12-26 04:50:57 UTC。
+0c1b87425ef6aa03e9dbdae75c53ca230e5988c17cee70e621b89494df8f56c0  docs/baseline/agent/observation.md
+2db188f58e333f36ad4d92390523b7e432dcb36e0791a52e6c7abdfc7b2ce247  docs/proposals/agent-observation.md
+36d3b3e829225e1f8a45386eae3e8217644ffa0666a124dc50d2c4b5c71d9a9e  src/agent/mod.rs
+fc4ae9ec15cd4795828ae21ea66ec0c65b9dd74fb6d9b41c09a4cda9771e46ae  src/agent/drive.rs
+26667f76152343b2149f8b97bd1ab3a22c4d428dcbf774c4ae8b47d38ffeed4b  src/agent/monitor.rs
+c1f294cc0b83da20430043dd6b204b722aa013815293f588babea77488d24da4  tests/agent_monitor.rs
+b17cd3f572771092d2689df54898b9deda0e8176aede61bcd74dae1f82686c98  tests/agent.rs
+0e4c6d7a93577e2f2536ff3ea2d5878dfa9b058e6d738002285230dd063ef518  tests/agent_inputs.rs
+dd99abefc098af133ddd96e0ea70902d003b47c72c12a55f0300617b61deae2f  examples/agent.rs
+508a518769b6666f80485257e4315c94329abf9220a6c5b05fe8f058837947da  tests/agent_boundaries.rs
+7870821dbbf1497b2db13d7269f2e061b93e3685b68c90b85f399a9963444f4a  Cargo.toml
+989fc61198b6158f0e7c4932bc4edeee7b3853ce1e4c5d2a8e46bca1360ed762  docs/design/agent/04-observation.md
+f83eb3c09b7d436ba36c10626e65f3b9cbb643186fed0160d6b7dae7a8c500eb  docs/design/agent/README.md
+3bfdaf50e826495ed7404d96d49d93ef98de93a351111968ef839fdd7220f434  request.txt
+e89da406a6f843315a5248e1017e7a66de6e7433b9a07fa9e3591d235f7bfb6a  agent-a.md
+f6bb5a38ade9a19dc9d5d3d5af93406d03dc683cc9f2f85f592aeb827824e89c  agent-b.md
+b9acded5623127de708d383b1cb51d9d850b6936489c7521bc0b51d0da6b5734  results.txt
+26667f76152343b2149f8b97bd1ab3a22c4d428dcbf774c4ae8b47d38ffeed4b  prototype.rs
+fc4ae9ec15cd4795828ae21ea66ec0c65b9dd74fb6d9b41c09a4cda9771e46ae  inputs.rs
+dd99abefc098af133ddd96e0ea70902d003b47c72c12a55f0300617b61deae2f  example.rs
+c1f294cc0b83da20430043dd6b204b722aa013815293f588babea77488d24da4  fixture.rs
+023903f752b08d4e4684360e520b8669082def562a950725a0c0818661e92ff1  isolated.sha256
+1d7ff85ec41dcac44488fb28e605b91618c359d30fe3c809f8db25554408e598  module.log
+315d1473f8bf025b3a5c5f8a63da4f15c78c4594c2c094ee13d7f3b0e9e30d4a  ai-only.log
+c8ea7d6143fa8a1057dc2b2e9c4b70d1c404133675b09a5a27e65e5ecfc68df1  integration.log
+```
+
+I1 未通过。两方均指出材料缺少正式设计 04-observation.md 正文，重复提供了 03-inputs.md。I1 中主工程和隔离工程的 Cargo.toml 摘要未标明归属。采纳两方建议并回到同轮复审。补齐独立构建清单、锁文件及正式设计，送审前按正文核对清单。按 A、B 建议先限距离再转 usize，增加非流式与跨线程观察者测试。真实支持平台仍为 Linux x86_64。
+
+## AG03-I2
+
+基准 134aa6a80。Codex 自评通过。核实 04-observation.md 和错误分类，先截取有界索引再转换。补非流式与跨任务待读者关闭的回归，主工程和独立工程各 50 项和四个示例入口通过。I1 的宿主验证仅用作兼容性旁证，默认入口未启用观察，未重新运行该组。
+
+```text
+Codex `/root/ag03_i2_a` · 基准 `134aa6a80`
+UTC 开始 2026-12-26T04:51:43Z，完成 2026-12-26T04:52:18Z
+Codex `/root/ag03_i2_b`，UTC 开始 2026-12-26 04:52:56，完成 2026-12-26 04:53:26。
+0c1b87425ef6aa03e9dbdae75c53ca230e5988c17cee70e621b89494df8f56c0  docs/baseline/agent/observation.md
+2db188f58e333f36ad4d92390523b7e432dcb36e0791a52e6c7abdfc7b2ce247  docs/proposals/agent-observation.md
+36d3b3e829225e1f8a45386eae3e8217644ffa0666a124dc50d2c4b5c71d9a9e  src/agent/mod.rs
+fc4ae9ec15cd4795828ae21ea66ec0c65b9dd74fb6d9b41c09a4cda9771e46ae  src/agent/drive.rs
+41e860e590b8cffaaaf376fbb04eabc874a94e43dd4c3c25b890f6e17a002fb2  src/agent/monitor.rs
+c1f294cc0b83da20430043dd6b204b722aa013815293f588babea77488d24da4  tests/agent_monitor.rs
+b17cd3f572771092d2689df54898b9deda0e8176aede61bcd74dae1f82686c98  tests/agent.rs
+0e4c6d7a93577e2f2536ff3ea2d5878dfa9b058e6d738002285230dd063ef518  tests/agent_inputs.rs
+dd99abefc098af133ddd96e0ea70902d003b47c72c12a55f0300617b61deae2f  examples/agent.rs
+508a518769b6666f80485257e4315c94329abf9220a6c5b05fe8f058837947da  tests/agent_boundaries.rs
+3c1ea09cc9e3f10e6574b5058204ccdd9d42f0cfa7ff7d48aeb440170c024542  tests/agent_cancel.rs
+7870821dbbf1497b2db13d7269f2e061b93e3685b68c90b85f399a9963444f4a  Cargo.toml
+989fc61198b6158f0e7c4932bc4edeee7b3853ce1e4c5d2a8e46bca1360ed762  docs/design/agent/04-observation.md
+f83eb3c09b7d436ba36c10626e65f3b9cbb643186fed0160d6b7dae7a8c500eb  docs/design/agent/README.md
+0347a7d555443d82b546d56290151d5345733513ad7758642e114bbc7515c764  request.txt
+8823ab11b410025595bb91cab0add6a9fd97562aabad0c8781ef1f842bc9d747  agent-a.md
+5d5cb8d8580580b3c7761ff77c91d490de76eed349007894cd2dc5bcb0e63c98  agent-b.md
+026b737b99ad2466907292f6fdee4753b3890ecef1ad700cc3d217427429cab3  results.txt
+41e860e590b8cffaaaf376fbb04eabc874a94e43dd4c3c25b890f6e17a002fb2  prototype.rs
+fc4ae9ec15cd4795828ae21ea66ec0c65b9dd74fb6d9b41c09a4cda9771e46ae  inputs.rs
+dd99abefc098af133ddd96e0ea70902d003b47c72c12a55f0300617b61deae2f  example.rs
+c1f294cc0b83da20430043dd6b204b722aa013815293f588babea77488d24da4  fixture.rs
+5b611bd539731e58b9ec6cf5aa93049ecce4d044605866ebe82e6d9138dfccca  isolated.sha256
+873cc8f8d8cff76f77f3382da99b376231c1796e84f7092d59ff3bc50d3cda5b  module.log
+7d9a7a876ebb8fa956b799aa05a7573561400b40e073d078062ad0c02c50ade6  ai-only.log
+c8ea7d6143fa8a1057dc2b2e9c4b70d1c404133675b09a5a27e65e5ecfc68df1  integration.log
+0164cf78ffd65636713ec86c806a995c4df565329edc217f4a5b36ff7ed80134  fixture.py
+```
+
+A、B 分别完成全卷校验与五视角评审，均明确通过。两方认可观察者不掌握内容、授权或取消能力，单循环和有限历史语义成立。采纳 A 对等待读取时序、B 对提交中断的补验建议。在同一独立工程单独运行下列附加测试。先轮询到 Pending 再启动非流式驱动，能唤醒等待者并关闭。另在提交回调已进入但未返回时丢弃驱动，只得到 Abandoned，没有提交确认。2 项均通过。B 提示宿主输出和观察输出可交错，展示按 sequence，既有正式设计已要求按序号刷新去重。具体客户端在 P07、P08 验证。归档附加检查不改变送审实现。
+
+```text
+9d47c94fe81a638a5d69489ff727b921919d4974c44060bce28f4bee1b5c65e9  more.rs
+d159fcc914afc8f42d33392813e16418b9e1603682dc63b90d40147e844a65f7  extra-check.log
+```

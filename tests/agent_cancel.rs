@@ -237,3 +237,49 @@ async fn confirmed_recording_failure_precedes_later_cancellation() {
     assert_eq!(host.service.starts.load(SeqCst), 0);
     assert_eq!(host.commits, 0);
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn non_streaming_run_closes_a_waiting_observer_without_a_preview() {
+    let mut host = Session {
+        plain: true,
+        ..Default::default()
+    };
+    let (task, mut observer) = loushang::agent::observe(
+        &mut host,
+        Limits::default(),
+        Cancellation::new(),
+        EntryPoint::Run,
+    );
+    let (tx, rx) = tokio::sync::oneshot::channel();
+    let reader = tokio::spawn(async move {
+        let first = observer.next().await.unwrap();
+        assert_eq!(first.phase, Phase::Ready);
+        tx.send(()).unwrap();
+        let mut phases = vec![];
+        while let Some(event) = observer.next().await {
+            phases.push(event.phase);
+        }
+        (phases, observer.snapshot())
+    });
+    rx.await.unwrap();
+    let report = task.await;
+    let (phases, last) = timeout(Duration::from_secs(5), reader)
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        phases,
+        [
+            Phase::Started,
+            Phase::Preparing,
+            Phase::Sampling,
+            Phase::ReplyCommitted(Stop::Complete),
+            Phase::Finished(Exit::Complete)
+        ]
+    );
+    assert_eq!(
+        (last.turns, last.tools, last.phase),
+        (report.turns, report.tools, Phase::Finished(report.exit))
+    );
+    assert_eq!(host.commits, 1);
+}

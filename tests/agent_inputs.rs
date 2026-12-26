@@ -610,3 +610,31 @@ async fn one_steering_delivery_commits_multiple_messages_in_order_for_one_sample
         ]
     ));
 }
+
+#[tokio::test]
+async fn observation_marks_inputs_only_after_delivery_even_on_a_later_error() {
+    use loushang::agent::{EntryPoint, Phase, observe};
+    let mut host = Client::new([Response::Text]);
+    host.pending = vec![
+        (1, Mailbox, Delivery::Store("notice")),
+        (1, Steering, Delivery::FailWhileCancelling),
+    ];
+    let (task, mut reader) = observe(
+        &mut host,
+        Limits::default(),
+        Cancellation::new(),
+        EntryPoint::Run,
+    );
+    let report = task.await;
+    assert_eq!(report.exit, Exit::Failed(Failure::Storage));
+    let mut phases = vec![];
+    while let Some(event) = reader.next().await {
+        phases.push(event.phase);
+    }
+    assert!(phases.ends_with(&[
+        Phase::ReplyCommitted(Stop::Complete),
+        Phase::InputCommitted(Mailbox),
+        Phase::Finished(report.exit)
+    ]));
+    assert!(!phases.contains(&Phase::InputCommitted(Steering)));
+}

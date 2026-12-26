@@ -1,4 +1,4 @@
-//! Offline consumer: return a local opening time to a two-turn assistant.
+//! 离线查询开门时间。添加 --observe 将运行进度交给只读观察者。
 use loushang::{
     agent::{self, Control, Failure, Sample},
     ai::*,
@@ -51,7 +51,26 @@ async fn main() {
         parameters: json!({"type":"object","additionalProperties":false}),
     });
     let mut desk = Desk { history };
-    let report = agent::run(&mut desk, agent::Limits::default(), Cancellation::new()).await;
+    let report = if std::env::args_os().skip(1).any(|arg| arg == "--observe") {
+        let (task, reader) = agent::observe(
+            &mut desk,
+            agent::Limits::default(),
+            Cancellation::new(),
+            agent::EntryPoint::Run,
+        );
+        let (report, final_state) = tokio::join!(task, show_progress(reader));
+        assert_eq!(
+            final_state.phase,
+            agent::Phase::Finished(report.exit.clone())
+        );
+        assert_eq!(
+            (final_state.turns, final_state.tools),
+            (report.turns, report.tools)
+        );
+        report
+    } else {
+        agent::run(&mut desk, agent::Limits::default(), Cancellation::new()).await
+    };
     assert_eq!(
         report,
         agent::Report {
@@ -64,6 +83,24 @@ async fn main() {
         matches!(desk.history.messages.last(),Some(Message::Assistant(r)) if r.text=="图书馆 09:00 开门。")
     );
     println!("{report:?}");
+}
+
+async fn show_progress(mut reader: agent::RunMonitor) -> agent::Progress {
+    let mut expected = 0;
+    while let Some(item) = reader.next().await {
+        if item.sequence < expected {
+            continue; // 快照已经包含这个阶段。
+        }
+        if item.sequence > expected {
+            let latest = reader.snapshot();
+            println!("部分通知已过期，当前状态 {latest:?}");
+            expected = latest.sequence + 1;
+            continue;
+        }
+        expected = item.sequence + 1;
+        println!("#{} {:?}", item.sequence, item.phase);
+    }
+    reader.snapshot()
 }
 
 struct Offline;

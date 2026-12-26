@@ -97,3 +97,7 @@ pub trait Host: Send {
 
 mod drive;
 pub use drive::{continue_after_reply, run};
+
+mod monitor;
+pub use drive::observe;
+pub use monitor::{EntryPoint, Phase, Progress, RunMonitor};

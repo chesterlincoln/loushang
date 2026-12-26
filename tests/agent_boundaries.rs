@@ -259,3 +259,25 @@ async fn reused_cancelled_sample_finishes_current_batch_then_rejects_next_reques
     assert_eq!(client.journal.messages.len(), 5);
     assert!(!client.run_token.is_cancelled());
 }
+
+#[tokio::test]
+async fn cancelled_second_tool_reports_unknown_before_ending_the_run() {
+    use loushang::agent::{EntryPoint, Phase, observe};
+    let mut client = Client::new(Scenario::Unresolved, Cancellation::new());
+    let token = client.run_token.clone();
+    let (task, mut reader) = observe(&mut client, Limits::default(), token, EntryPoint::Run);
+    let report = timeout(Duration::from_secs(5), task).await.unwrap();
+    assert_eq!(report.exit, Exit::Failed(Failure::Unresolved));
+    let mut phases = Vec::new();
+    while let Some(event) = reader.next().await {
+        phases.push((event.tools, event.phase));
+    }
+    assert!(phases.ends_with(&[
+        (1, Phase::ToolDispatched),
+        (1, Phase::ToolReturned(Ok(Control::Continue))),
+        (2, Phase::ToolDispatched),
+        (2, Phase::ToolReturned(Err(Failure::Unresolved))),
+        (2, Phase::Finished(report.exit)),
+    ]));
+    assert_eq!(client.entered, ["op0", "op1"]);
+}

@@ -1,10 +1,35 @@
+use super::monitor::Publisher;
 use super::*;
+
 use std::collections::HashSet;
+
+/// Prepare a run and a read-only progress handle. Poll the future to completion,
+/// even after signalling cancellation. Dropping a monitor has no control effect.
+pub fn observe(
+    host: &mut dyn Host,
+    limits: Limits,
+    cancel: Cancellation,
+    entry: EntryPoint,
+) -> (impl Future<Output = Report> + '_, RunMonitor) {
+    let boundary = match entry {
+        EntryPoint::Run => Boundary::Initial,
+        EntryPoint::AfterReply => Boundary::AfterReply,
+    };
+    let (publisher, monitor) = Publisher::new();
+    (start(host, limits, cancel, boundary, publisher), monitor)
+}
 
 /// Drive a run until its terminal report. Signal cancellation and keep polling
 /// so the host can reap active tools and commit their actual outcome.
 pub async fn run(host: &mut dyn Host, limits: Limits, cancel: Cancellation) -> Report {
-    start(host, limits, cancel, Boundary::Initial).await
+    start(
+        host,
+        limits,
+        cancel,
+        Boundary::Initial,
+        Publisher::default(),
+    )
+    .await
 }
 
 /// Resume only after a confirmed final assistant reply. Reconcile outstanding
@@ -15,7 +40,14 @@ pub async fn continue_after_reply(
     limits: Limits,
     cancel: Cancellation,
 ) -> Report {
-    start(host, limits, cancel, Boundary::AfterReply).await
+    start(
+        host,
+        limits,
+        cancel,
+        Boundary::AfterReply,
+        Publisher::default(),
+    )
+    .await
 }
 
 async fn start(
@@ -23,15 +55,18 @@ async fn start(
     limits: Limits,
     cancel: Cancellation,
     boundary: Boundary,
+    events: Publisher,
 ) -> Report {
+    events.emit(Phase::Started);
     let mut report = Report {
         turns: 0,
         tools: 0,
         exit: Exit::Budget,
     };
-    report.exit = drive(host, limits, &cancel, &mut report, boundary)
+    report.exit = drive(host, limits, &cancel, &mut report, boundary, &events)
         .await
         .unwrap_or_else(Exit::Failed);
+    events.finish(report.exit.clone());
     report
 }
 
@@ -51,18 +86,23 @@ enum Boundary {
 }
 
 impl Boundary {
-    async fn ready(self, host: &mut dyn Host, cancel: &Cancellation) -> Result<bool, Failure> {
-        let notice = deliver(host, InputKind::Mailbox, cancel).await?;
+    async fn ready(
+        self,
+        host: &mut dyn Host,
+        cancel: &Cancellation,
+        events: &Publisher,
+    ) -> Result<bool, Failure> {
+        let notice = deliver(host, InputKind::Mailbox, cancel, events).await?;
         if matches!(self, Self::Initial) {
             return Ok(true);
         }
         // Check steering even when a notice arrived. Only an otherwise idle
         // run can take a follow-up, never an outstanding tool result.
-        let steering = deliver(host, InputKind::Steering, cancel).await?;
+        let steering = deliver(host, InputKind::Steering, cancel, events).await?;
         if matches!(self, Self::AfterTools) || notice || steering {
             return Ok(true);
         }
-        deliver(host, InputKind::FollowUp, cancel).await
+        deliver(host, InputKind::FollowUp, cancel, events).await
     }
 }
 
@@ -70,9 +110,13 @@ async fn deliver(
     host: &mut dyn Host,
     kind: InputKind,
     cancel: &Cancellation,
+    events: &Publisher,
 ) -> Result<bool, Failure> {
     check(cancel)?;
     let committed = host.accept_input(kind, cancel).await?;
+    if committed {
+        events.emit(Phase::InputCommitted(kind));
+    }
     check(cancel)?;
     Ok(committed)
 }
@@ -83,12 +127,14 @@ async fn drive(
     cancel: &Cancellation,
     report: &mut Report,
     mut boundary: Boundary,
+    events: &Publisher,
 ) -> Result<Exit, Failure> {
     let mut seen = HashSet::new();
     for turn in 1..=limits.turns {
-        if !boundary.ready(host, cancel).await? {
+        if !boundary.ready(host, cancel, events).await? {
             return Ok(Exit::Complete);
         }
+        events.emit(Phase::Preparing);
         let mut sample = host.prepare(turn).await?;
         check(cancel)?;
         for message in &sample.context.messages {
@@ -101,7 +147,8 @@ async fn drive(
         check(&local)?;
         sample.options.cancellation = local.clone();
         report.turns = turn;
-        let response = sample_until_cancelled(host, sample, cancel, &local).await;
+        events.counted(Phase::Sampling, report);
+        let response = sample_until_cancelled(host, sample, cancel, &local, events).await;
         // Preserve confirmed errors even if a receipt observer signals cancellation.
         let reply = match response {
             Ok(reply) => reply,
@@ -120,6 +167,7 @@ async fn drive(
         check(cancel)?;
         check(&local)?;
         host.commit(&reply).await?;
+        events.emit(Phase::ReplyCommitted(reply.stop));
         match reply.stop {
             ai::Stop::Complete => {
                 if turn == limits.turns || cancel.is_cancelled() {
@@ -134,7 +182,10 @@ async fn drive(
                     check(cancel)?;
                     report.tools += 1;
                     // Do not race cancellation against an uncommitted external effect.
-                    let result = host.execute(call, cancel).await?;
+                    events.counted(Phase::ToolDispatched, report);
+                    let result = host.execute(call, cancel).await;
+                    events.emit(Phase::ToolReturned(result.clone()));
+                    let result = result?;
                     check(cancel)?;
                     if result == Control::Stop {
                         return Ok(Exit::Stopped);
@@ -152,8 +203,9 @@ async fn sample_until_cancelled(
     sample: Sample,
     run: &Cancellation,
     local: &Cancellation,
+    progress: &Publisher,
 ) -> Result<ai::Reply, ai::CallError> {
-    let task = sample_once(host, sample);
+    let task = sample_once(host, sample, progress);
     tokio::pin!(task);
     tokio::select! {
         biased;
@@ -165,12 +217,17 @@ async fn sample_until_cancelled(
     }
 }
 
-async fn sample_once(host: &mut dyn Host, s: Sample) -> Result<ai::Reply, ai::CallError> {
+async fn sample_once(
+    host: &mut dyn Host,
+    s: Sample,
+    progress: &Publisher,
+) -> Result<ai::Reply, ai::CallError> {
     if !s.model.capabilities().stream {
         return ai::complete(&s.model, s.context, s.options).await;
     }
     let mut events = ai::stream(&s.model, s.context, s.options).await?;
     while let Some(event) = events.next().await {
+        progress.emit(Phase::Preview);
         host.display(event);
     }
     events.finish().await
