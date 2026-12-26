@@ -27,6 +27,7 @@
 
 | 记录 | 已验证范围 | 尚缺 |
 | --- | --- | --- |
+| [QA02 构建隔离](system/build-isolation.md) | D1 复现测试程序新编却命中另一份库 | 两份外评、B2.1–7 原节点复核及守护措施 |
 | [AI31 事件边界](ai/event-decoding.md) | D3 在隔离 SDK 修正控制帧夹带输出和标注身份 | 新版两份外评、正式实现和质量复测 |
 | [AI32 回环接收期限](ai/loopback.md) | D2 接收等待、截断、超限与重试收尾 | 两份外评、与 AI30 汇合和正式测试 |
 | [AI33 内置绑定](ai/provider-readiness.md) | D1 核对 44 条绑定与 1,460 格离线请求 | 两份外评、实际出站、认证及真实响应 |
@@ -40,6 +41,7 @@
 | [HR05 超限恢复](harness/limit-recovery.md) | D2 工具计数、重开核对、严格重名拒绝和本地预检 | 两份外评、真实续调与跨文件恢复 |
 | [HR06 会话状态机](harness/transition-quality.md) | D1 保持审批与发布顺序，复核复杂度与变异 | 两份外评、统一覆盖口径和正式汇合 |
 | [HR07 会话增长](harness/session-growth.md) | D1 对照 8、32、128 轮的写入与恢复 | 两份外评、写入超限、回退保护和替换验证 |
+| [HR08 持久记录](harness/receipt-storage.md) | D3 同步、可信位置、构建隔离与写入和活动体积 | 两份外评、真实存储故障和会话替换 |
 | [HOST08 已写现场](hosting/write-proof.md) | D5 单文件首次冲突及后续读取失败 | 新版两份外评、写者互斥和 Coding 消费 |
 | [HOST09 私有状态](hosting/private-state.md) | D6 整组保留根、在途撤权、回收与交付前复核 | 新版两份外评、真实部署和持久恢复 |
 | [HOST11 协作保存](hosting/write-lock.md) | D2 受信目录内的冲突、限额和锁释放 | 两份外评、非协作编辑保全和真实双会话 |
