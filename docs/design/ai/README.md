@@ -9,3 +9,4 @@
 - [R2 身份复审](../../reviews/ai/r2-identity.md) · [分层评审](../../reviews/ai/04-layers.md)
 - [端点区域与通道](05-endpoint.md) · [离线选择示例](../../../examples/endpoint_details.rs)
 - [历史推理来源](06-history.md) · [离线准备示例](../../../examples/history_binding.rs)
+- [内置认证声明](07-auth.md) · [离线认证查询](../../../examples/authentication.rs)

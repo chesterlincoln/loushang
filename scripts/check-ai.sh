@@ -10,6 +10,7 @@ cargo run --frozen --example select_model
 cargo run --frozen --example extend_catalog
 cargo run --frozen --example model_layers
 cargo run --frozen --example endpoint_details
+cargo run --frozen --example authentication
 cargo run --frozen --example history_binding
 cargo run --frozen --example stream
 cargo run --frozen --example preview

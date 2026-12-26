@@ -135,51 +135,100 @@ impl Model {
     }
 }
 
+// Missing and explicitly null are different declarations.
+fn present<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
+    d: D,
+) -> Result<Option<T>, D::Error> {
+    T::deserialize(d).map(Some)
+}
+
+// Serde checks duplicate struct fields. Dynamic names also need duplicate checks.
+fn unique<'de, D, T>(d: D) -> Result<BTreeMap<String, T>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+    T: Deserialize<'de>,
+{
+    struct Entries<T>(std::marker::PhantomData<T>);
+    impl<'de, T: Deserialize<'de>> serde::de::Visitor<'de> for Entries<T> {
+        type Value = BTreeMap<String, T>;
+
+        fn expecting(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            f.write_str("a mapping with unique names")
+        }
+
+        fn visit_map<A: serde::de::MapAccess<'de>>(
+            self,
+            mut input: A,
+        ) -> Result<Self::Value, A::Error> {
+            let mut result = BTreeMap::new();
+            while let Some((key, value)) = input.next_entry()? {
+                if result.insert(key, value).is_some() {
+                    return Err(serde::de::Error::custom("duplicate name"));
+                }
+            }
+            Ok(result)
+        }
+    }
+    d.deserialize_map(Entries(std::marker::PhantomData))
+}
+
+fn env_name(name: &str) -> bool {
+    !name.is_empty()
+        && name
+            .bytes()
+            .enumerate()
+            .all(|(i, b)| b == b'_' || b.is_ascii_alphabetic() || (i > 0 && b.is_ascii_digit()))
+}
+
 // Only data/models.json may supply static headers, env names and protocol hints.
-#[derive(Clone, Deserialize)]
-#[serde(rename_all = "camelCase")]
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct Credentials {
     kind: String,
     header: String,
     prefix: String,
+    #[serde(default, deserialize_with = "present")]
     api_key_env: Option<String>,
-    #[serde(default)]
-    api_key_envs: Vec<String>,
+    #[serde(default, deserialize_with = "present")]
+    api_key_envs: Option<Vec<String>>,
 }
 
 impl Credentials {
-    fn parse(&self) -> Result<Authentication, CatalogError> {
-        let keys: Vec<_> = self
-            .api_key_env
-            .iter()
-            .chain(&self.api_key_envs)
-            .cloned()
-            .collect();
-        match self.kind.as_str() {
-            "apiKey" if !keys.is_empty() => Ok(Authentication::ApiKey {
-                variables: keys,
-                header: self.header.clone(),
-                prefix: self.prefix.clone(),
-            }),
-            "oauth"
-                if keys.is_empty()
-                    && self.header == "Authorization"
-                    && self.prefix == "Bearer " =>
-            {
-                Ok(Authentication::OAuthBearer)
-            }
-            _ => Err(Invalid),
+    fn parse(self) -> Result<Authentication, CatalogError> {
+        let bearer = self.header == "Authorization" && self.prefix == "Bearer ";
+        let api_key = self.header == "x-api-key" && self.prefix.is_empty();
+        let variables = match (self.kind.as_str(), self.api_key_env, self.api_key_envs) {
+            ("oauth", None, None) if bearer => return Ok(Authentication::OAuthBearer),
+            ("apiKey", Some(name), None) => vec![name],
+            ("apiKey", None, Some(names)) if !names.is_empty() => names,
+            _ => return Err(Invalid),
+        };
+        let mut seen = std::collections::BTreeSet::new();
+        if !(bearer || api_key)
+            || variables
+                .iter()
+                .any(|name| !env_name(name) || !seen.insert(name))
+        {
+            return Err(Invalid);
         }
+        Ok(Authentication::ApiKey {
+            variables,
+            header: self.header,
+            prefix: self.prefix,
+        })
     }
 }
 
 #[derive(Deserialize)]
 struct Builtin {
+    #[serde(deserialize_with = "unique")]
     providers: BTreeMap<String, Provider>,
 }
 #[derive(Deserialize)]
 struct Provider {
+    #[serde(default, deserialize_with = "present")]
     auth: Option<Credentials>,
+    #[serde(deserialize_with = "unique")]
     endpoints: BTreeMap<String, Endpoint>,
 }
 #[derive(Deserialize)]
@@ -192,21 +241,26 @@ struct Endpoint {
     #[serde(default, deserialize_with = "endpoint_label")]
     lane: Option<String>,
     base_url_env: Option<String>,
+    #[serde(default, deserialize_with = "present")]
     auth: Option<Credentials>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "unique")]
     headers: BTreeMap<String, String>,
+    #[serde(deserialize_with = "unique")]
     adapter: BTreeMap<String, serde_json::Value>,
+    #[serde(deserialize_with = "unique")]
     models: BTreeMap<String, Entry>,
 }
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct Entry {
+    #[serde(default, deserialize_with = "present")]
+    auth: Option<Credentials>,
     display_name: String,
     capabilities: Capabilities,
     #[serde(default)]
     defaults: Defaults,
     pricing: Option<Pricing>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "unique")]
     adapter: BTreeMap<String, serde_json::Value>,
 }
 
@@ -262,25 +316,36 @@ impl Transport {
 }
 
 pub(super) fn builtin() -> Result<Catalog, CatalogError> {
-    let data: Builtin = parse(include_str!("../../../data/models.json"))?;
+    trusted(include_str!("../../../data/models.json"))
+}
+
+fn trusted(input: &str) -> Result<Catalog, CatalogError> {
+    let data: Builtin = parse(input)?;
     let mut models = Vec::new();
     for (provider, p) in data.providers {
+        let provider_auth = p
+            .auth
+            .map(Credentials::parse)
+            .transpose()?
+            .unwrap_or(Authentication::Explicit);
         for (endpoint, e) in p.endpoints {
-            let auth = e
-                .auth
-                .as_ref()
-                .or(p.auth.as_ref())
-                .ok_or(Invalid)?
-                .parse()?;
+            let override_auth = e.auth.map(Credentials::parse).transpose()?;
+            let endpoint_auth = override_auth.as_ref().unwrap_or(&provider_auth);
+            let endpoint_transport = Transport {
+                adapter: e.adapter,
+                headers: e.headers,
+                base_url_env: e.base_url_env,
+            };
+            endpoint_transport.validate(e.api)?;
             for (upstream, entry) in e.models {
+                let auth = entry
+                    .auth
+                    .map(Credentials::parse)
+                    .transpose()?
+                    .unwrap_or_else(|| endpoint_auth.clone());
                 let id = format!("{provider}:{endpoint}:{upstream}").parse()?;
-                let mut adapter = e.adapter.clone();
-                adapter.extend(entry.adapter);
-                let transport = Transport {
-                    adapter,
-                    headers: e.headers.clone(),
-                    base_url_env: e.base_url_env.clone(),
-                };
+                let mut transport = endpoint_transport.clone();
+                transport.adapter.extend(entry.adapter);
                 transport.validate(e.api)?;
                 let model = Model {
                     source: ModelSource::Builtin,
@@ -295,7 +360,7 @@ pub(super) fn builtin() -> Result<Catalog, CatalogError> {
                         region: e.region.clone(),
                         lane: e.lane.clone(),
                     },
-                    auth: auth.clone(),
+                    auth,
                     upstream,
                     transport: Some(transport),
                 }
@@ -306,3 +371,6 @@ pub(super) fn builtin() -> Result<Catalog, CatalogError> {
     }
     Catalog::snapshot(models)
 }
+
+#[cfg(test)]
+mod auth_tests;

@@ -9,7 +9,7 @@ AI 尚未通过整包验收。分项只按下表所列范围生效。源码路�
 | P01.1a 稳定身份 | catalog.rs 的 ModelId 和 Catalog 查找、select_model、catalog 与 identity_r2 测试。缺失端点不得重选 | [两轮通过](r2-identity.md)，实现 9523250ba，授权边界待宿主验证 |
 | P01.1b 显式分层 | catalog/layers.rs、ModelSource、with_json、HttpAdapter::prepare、model_layers 示例与测试、catalog_composition。旧适配器不得为新配置准备请求 | [两轮通过](04-layers.md)，实现 9523250ba，文件发现与刷新归 P07 |
 | P01.1c 区域和通道 | catalog/load.rs、EndpointFacts、endpoint_details 示例与测试。信息缺失不得推断，声明相同不能消除候选歧义 | [两轮通过](05-endpoint.md)，实现 582b7c28e，客户端须验证呈现 |
-| P01.1d 声明完整性 | data/models.json、data/lab.json、catalog/load.rs、catalog/audit.rs、extend_catalog、catalog。认证、传输、价格、能力、defaults 和覆盖规则逐项核对 | 目录文件与上游摘要相符，已运行字段断言。旧实现和解析取舍仍需两轮复审 |
+| P01.1d 声明完整性 | data/models.json、data/lab.json、catalog/load.rs、catalog/audit.rs、extend_catalog、catalog。认证、传输、价格、能力、defaults 和覆盖规则逐项核对 | [基准](../../baseline/ai/declarations.md) · [认证声明](07-auth.md)两轮通过。其他字段仍待复审 |
 | P01.2a 上下文与公开调用 | invoke/mod.rs、validate.rs、Context、Generation、CallOptions、Tool、Pairing。审查非法输入、工具配对、能力拒绝与输入大小 | 待重审。上游请求 headers、厂商专用适配与 Rust 显式 Adapter 的实际能力差异须逐项裁决 |
 | P01.2b 调用生命周期 | invoke/runtime.rs、Output、ReplyStream、Recorder、Trace、Outcome。覆盖提交前取消、重试、超时、背压和丢弃接收端 | 待复审 tests/invocation.rs、lifecycle.rs 与 stream 示例，检查实际尝试次数和唯一终态 |
 | P01.2c 结果与费用 | invoke/assemble.rs、Part、Event、Usage、Cost、结构化与工具结果。不得把截断或缺价报为完整或免费 | 待重审，保留传输与终态联调义务 |

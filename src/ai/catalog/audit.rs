@@ -64,7 +64,11 @@ fn each_binding_projects_effective_capabilities_defaults_rates_and_transport() {
             assert_eq!(rate.cache_read, price["cacheRead"].as_f64());
             assert_eq!(rate.cache_write, price["cacheWrite"].as_f64());
         }
-        let auth = e.get("auth").unwrap_or(&p["auth"]);
+        let auth = m
+            .get("auth")
+            .or_else(|| e.get("auth"))
+            .or_else(|| p.get("auth"));
+        let auth = auth.unwrap_or(&Value::Null);
         match model.authentication() {
             Authentication::ApiKey {
                 header,
@@ -84,7 +88,7 @@ fn each_binding_projects_effective_capabilities_defaults_rates_and_transport() {
                 *auth,
                 json!({"kind":"oauth","header":"Authorization","prefix":"Bearer "})
             ),
-            Authentication::Explicit => panic!("lost trusted auth definition"),
+            Authentication::Explicit => assert!(auth.is_null()),
         }
         let t = model.transport.as_ref().unwrap();
         assert_eq!(t.headers, optional(&e["headers"]).unwrap_or_default());
