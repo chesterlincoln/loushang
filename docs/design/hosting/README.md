@@ -4,3 +4,5 @@
 - [HOST01 · 中断等待、定向停止和回收](02-lifetime.md) · [评审](../../reviews/hosting/lifetime.md) · [公开示例](../../../examples/check_wait.rs) · [契约测试](../../../tests/lifetime.rs) · [原生观测](../../../tests/hosting_process.rs)
 
 - [工作区身份与并发写入](03-identity.md) · [评审](../../reviews/hosting/identity.md) · [示例](../../../examples/workspace_identity.rs) · [测试](../../../tests/workspace_identity.rs)
+
+- [授权文件的 Git 基准与写入核对](04-git.md) · [评审](../../reviews/hosting/git.md) · [示例](../../../examples/git_snapshot.rs) · [测试](../../../tests/git_snapshot.rs)

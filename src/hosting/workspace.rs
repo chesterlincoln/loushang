@@ -21,6 +21,8 @@ const SAFE: OFlags = OFlags::NOFOLLOW
 #[cfg(test)]
 mod tests;
 
+pub mod git;
+
 struct Snapshot {
     inputs: BTreeMap<String, String>,
     version: Sha256,
@@ -34,6 +36,11 @@ pub struct Workspace {
     scope: uuid::Uuid,
     identity: String,
     pending: Option<check::Pending>,
+    // A write starts with exclusive access to clear the previous mark.
+    // Publish at most once, from the still-locked installation handle.
+    latest: std::sync::OnceLock<git::WriteMark>,
+    #[cfg(test)]
+    fail_parent_sync: bool,
 }
 fn valid(path: &str) -> bool {
     path.len() <= 512
@@ -198,6 +205,9 @@ impl Workspace {
             command,
             scope: uuid::Uuid::new_v4(),
             pending: None,
+            latest: std::sync::OnceLock::new(),
+            #[cfg(test)]
+            fail_parent_sync: false,
             identity: format!("{:x}", binding.finalize()),
         };
         w.snapshot()?;
@@ -413,7 +423,15 @@ impl Workspace {
             let handle = self.start_check(plan, cancel)?;
             return self.finish_check(&handle).await;
         }
-        self.write(plan, cancel, File::sync_all).await
+        self.latest.take();
+        self.write(plan, cancel, |dir| {
+            #[cfg(test)]
+            if self.fail_parent_sync {
+                return Err(std::io::Error::other("injected parent sync failure"));
+            }
+            dir.sync_all()
+        })
+        .await
     }
 
     // The private sync boundary lets tests force an ambiguous post-rename
@@ -489,11 +507,15 @@ impl Workspace {
         // Retain both generations until the commit's durability is known.
         tmp.persist(dest).map_err(|_| Error::Io)?;
         sync_parent(&dir).map_err(|_| Error::Unknown)?;
+        let after = format!("{:x}", Sha256::digest(text));
+        if let Some(mark) = git::WriteMark::record(&plan, path, &after, &publishing.0) {
+            let _ = self.latest.set(mark);
+        }
         drop(publishing);
         drop(held);
         Ok(Effect::Written {
             before,
-            after: format!("{:x}", Sha256::digest(text)),
+            after,
             diff: plan.preview,
         })
     }

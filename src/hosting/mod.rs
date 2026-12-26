@@ -87,7 +87,7 @@ mod isolation;
 mod trials;
 pub use check::Check;
 mod workspace;
-pub use workspace::Workspace;
+pub use workspace::{Workspace, git};
 
 /// Keep diff lines but neutralize terminal controls and bidi overrides.
 fn visible(s: &str) -> String {
