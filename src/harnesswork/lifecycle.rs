@@ -90,7 +90,7 @@ pub enum Phase {
     Terminal(Outcome),
 }
 
-/// 在指定截点的阶段和已交出但尚未报告的意图。
+/// 在指定截点的阶段和已登记派发但尚未报告的意图。执行方是否收到须另核。
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct State {
     pub phase: Phase,

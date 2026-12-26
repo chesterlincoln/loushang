@@ -7,9 +7,11 @@ use sha2::{Digest, Sha256};
 
 mod check;
 mod wire;
+#[cfg(target_os = "linux")]
+pub(super) use wire::suffix;
 
-const MAX_BYTES: usize = 32 * 1024 * 1024;
-const MAX_EVENTS: usize = 16_903;
+pub(super) const MAX_BYTES: usize = 32 * 1024 * 1024;
+pub(super) const MAX_EVENTS: usize = 16_903;
 
 /// 由独立受信位置提供的原账本、工作、末序号和整帧 SHA-256。禁止从待验帧推回。
 #[derive(Clone, Debug, PartialEq, Eq)]

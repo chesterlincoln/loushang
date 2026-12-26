@@ -6,7 +6,7 @@ const WORK_LIMIT: usize = 256;
 const LINK_LIMIT: usize = 16_384;
 const LIST_LIMIT: usize = 128;
 
-fn id(s: &str) -> bool {
+pub(super) fn id(s: &str) -> bool {
     s.len() <= 128
         && s.as_bytes().first().is_some_and(u8::is_ascii_alphanumeric)
         && s.bytes()
@@ -73,6 +73,8 @@ impl History {
 
 /// 一个产品工作区内的唯一内存账本。最多 256 次受理和合计 16384 次交接。
 pub struct Ledger {
+    #[cfg(target_os = "linux")]
+    reserved: BTreeSet<String>,
     archive: std::sync::OnceLock<[u8; 16]>,
     effects: BTreeSet<String>,
     scope: Scope,
@@ -84,6 +86,19 @@ pub struct Ledger {
 }
 
 impl Ledger {
+    #[cfg(target_os = "linux")]
+    pub(super) fn reserve_work(&mut self, id: &str) -> Result<(), super::custody::Error> {
+        use super::custody::Error as E;
+        if self.works.contains_key(id) || self.reserved.contains(id) {
+            return Err(E::Occupied);
+        }
+        if self.reserved.len() >= WORK_LIMIT || self.works.len() >= WORK_LIMIT {
+            return Err(E::Capacity);
+        }
+        self.reserved.insert(id.to_owned());
+        Ok(())
+    }
+
     /// 仅新建，不加载历史。同一作用域的新账本不接管原实例。
     pub fn new(scope: Scope) -> Result<Self, Error> {
         if !id(&scope.product) || !id(&scope.workspace) {
@@ -92,6 +107,8 @@ impl Ledger {
         Ok(Self {
             // 只复制已校验的实际内容，不长期持有调用方多余的分配。
             scope: scope.clone(),
+            #[cfg(target_os = "linux")]
+            reserved: BTreeSet::new(),
             archive: std::sync::OnceLock::new(),
             effects: BTreeSet::new(),
             owner: Arc::new(()),

@@ -188,9 +188,21 @@ pub(super) fn encode(ledger: [u8; 16], history: &[Entry]) -> Result<Vec<u8>, Fau
             w.id.clone(),
         ),
     )?;
-    for e in history {
-        push(&mut bytes, &pack(e))?
+    append_entries(&mut bytes, history)?;
+    Ok(bytes)
+}
+
+fn append_entries(out: &mut Vec<u8>, entries: &[Entry]) -> Result<(), Fault> {
+    for e in entries {
+        push(out, &pack(e))?;
     }
+    Ok(())
+}
+
+#[cfg(target_os = "linux")]
+pub(in crate::harnesswork) fn suffix(entries: &[Entry]) -> Result<Vec<u8>, Fault> {
+    let mut bytes = Vec::new();
+    append_entries(&mut bytes, entries)?;
     Ok(bytes)
 }
 

@@ -1,5 +1,6 @@
 //! 工作受理、跨会话来源、尝试与可选派发控制。只供已核权的可信宿主使用。
-//! 写入限定原进程和原账本。跨进程只能用 [`rebuild`] 读取独立确认的单工作历史。
+//! 写入限定原进程和原账本。跨进程历史由 [`rebuild`] 只读核实。
+//! Linux 上可选用 `custody` 逐笔保管工作记录。
 //!
 //! 每个作用域由唯一 [`Ledger`] 记录。用 [`Ledger::accept`] 冻结工作，
 //! [`Ledger::link`] 登记原会话已确认的引用，[`View::replay`] 只读重建一个截点。
@@ -174,3 +175,6 @@ pub mod goal;
 pub mod lifecycle;
 
 pub mod rebuild;
+
+#[cfg(target_os = "linux")]
+pub mod custody;
