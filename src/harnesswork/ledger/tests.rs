@@ -1,5 +1,5 @@
 use super::*;
-use crate::harnesswork::{Source, Step};
+use crate::harnesswork::{Source, Step, View, lifecycle::*};
 
 fn admission() -> Admission {
     let scope = Scope {
@@ -53,10 +53,21 @@ fn verify_indexes(ledger: &Ledger) {
         let mut last = BTreeMap::new();
         let mut steps = BTreeSet::new();
         let mut actions = Vec::new();
+        let mut dispatched_at = None;
+        let mut pauses = 0;
         for (i, e) in h.entries.iter().enumerate() {
             assert_eq!(e.receipt.work.id, *key);
             assert_eq!(e.receipt.sequence, i as u64);
             let op = match e.event() {
+                Event::Controlled(r) => {
+                    match &r.command.action {
+                        Action::Pause => pauses += 1,
+                        Action::Dispatch(_) => dispatched_at = Some(i as u64),
+                        _ => {}
+                    }
+                    &r.command.operation
+                }
+                Event::StepClosed { .. } | Event::PlanClosed(_) => continue,
                 Event::Accepted(a) => {
                     assert_eq!(i, 0);
                     assert!(batches.insert((a.target.clone(), a.batch.clone())));
@@ -78,14 +89,25 @@ fn verify_indexes(ledger: &Ledger) {
                     &a.operation
                 }
                 Event::Reported(r, _) => {
+                    dispatched_at = None;
                     actions.push(i);
                     &r.operation
                 }
             };
             assert!(operations.insert(op.clone(), e.receipt.clone()).is_none());
         }
+        let view = View::replay(h.entries.last().unwrap().receipt(), &h.entries).unwrap();
+        assert_eq!(view.lifecycle(), &h.control.state);
+        assert_eq!(pauses, h.control.pauses);
+        assert_eq!(dispatched_at, h.control.dispatched_at);
         assert_eq!(actions, h.actions);
-        assert_eq!(h.reader.is_some(), !actions.is_empty());
+        assert_eq!(
+            h.reader.is_some(),
+            !actions.is_empty()
+                || h.entries
+                    .iter()
+                    .any(|e| matches!(e.event(), Event::Controlled(_)))
+        );
         assert_eq!(last, h.last);
         assert_eq!(steps, h.steps);
     }
@@ -253,4 +275,103 @@ fn rejected_intent_leaves_no_reader_or_effect_and_report_is_atomic() {
             Finding::Failed(Failure::Execution)
         ))
     );
+}
+
+impl Supervisor for ReaderStub {
+    fn certify(&self, head: &Receipt, c: &Command) -> Result<Certificate, Issue> {
+        let mut id = String::from("checked");
+        id.reserve(65536);
+        Ok(Certificate {
+            head: head.clone(),
+            command: c.clone(),
+            id,
+            decision: if c.action == Action::Close {
+                Decision::CancelSettled
+            } else {
+                Decision::Ready
+            },
+        })
+    }
+}
+fn control(op: &str, action: Action) -> Command {
+    Command {
+        operation: op.into(),
+        actor: "admin".into(),
+        action,
+    }
+}
+
+#[test]
+fn cache_matches_replay_through_rejections_reporting_and_atomic_closure() {
+    let a = pair();
+    let mut ledger = Ledger::new(a.work.scope.clone()).unwrap();
+    let evidence = Evidence::new(ReaderStub::default());
+    let mut head = ledger.accept(a.clone()).unwrap();
+    let apply = |l: &mut Ledger, head: &Receipt, action: Action| {
+        let c = control(&format!("control-{}", head.sequence()), action);
+        let Change::Applied(next) = l.control(head, c.clone(), &evidence).unwrap() else {
+            panic!()
+        };
+        verify_indexes(l);
+        assert_eq!(
+            l.control(head, c, &evidence),
+            Ok(Change::Recovered(next.clone()))
+        );
+        verify_indexes(l);
+        next
+    };
+    head = apply(&mut ledger, &head, Action::Start);
+    let Event::Controlled(record) = ledger.history(&a.work).unwrap()[1].event() else {
+        panic!()
+    };
+    assert!(record.certificate.as_ref().unwrap().id.capacity() < 1024);
+    head = apply(&mut ledger, &head, Action::Pause);
+    assert_eq!(ledger.attempt(&head, start(), &evidence), Err(Error::Phase));
+    verify_indexes(&ledger);
+    head = apply(&mut ledger, &head, Action::Resume);
+    let intent = ledger.attempt(&head, start(), &evidence).unwrap();
+    head = apply(&mut ledger, &intent, Action::Dispatch(intent.clone()));
+    assert_eq!(
+        ledger.control(
+            &head,
+            control("repeat", Action::Dispatch(intent.clone())),
+            &evidence
+        ),
+        Err(Error::Phase)
+    );
+    verify_indexes(&ledger);
+    let cancel = apply(&mut ledger, &head, Action::Cancel);
+    let data = link(&a, 1);
+    let linked = ledger.link(&cancel, data.clone()).unwrap();
+    let report = Report {
+        attempt: intent.clone(),
+        link: linked.clone(),
+        operation: "stop".into(),
+    };
+    let proof = Proof {
+        source: data.source,
+        actor: start().actor,
+        effect: start().effect,
+        attempt: intent,
+        subject: None,
+        finding: crate::harnesswork::attempts::Finding::Stopped {
+            cancel,
+            dispatched: true,
+        },
+    };
+    evidence.reader().proof.set(Some(proof.clone()));
+    head = ledger.report(&linked, report, &evidence).unwrap();
+    verify_indexes(&ledger);
+    let old = ledger.history(&a.work).unwrap().to_vec();
+    assert_eq!(
+        ledger.control(&head, control("premature", Action::Close), &evidence),
+        Err(Error::Evidence(Issue::Busy))
+    );
+    assert_eq!(ledger.history(&a.work).unwrap(), old);
+    verify_indexes(&ledger);
+    evidence.reader().proof.set(Some(proof));
+    let final_head = apply(&mut ledger, &head, Action::Close);
+    assert_eq!(final_head.sequence(), head.sequence() + 4);
+    assert_eq!(ledger.link(&final_head, link(&a, 2)), Err(Error::Phase));
+    verify_indexes(&ledger);
 }

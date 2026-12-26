@@ -5,6 +5,7 @@ use std::sync::Arc;
 
 /// 仅表示指定历史截点的工作记录，不重新验证原始内容或交付有效性。
 pub struct View<'a> {
+    lifecycle: super::lifecycle::State,
     progress: Progress,
     admission: &'a Admission,
     head: &'a Receipt,
@@ -26,6 +27,7 @@ impl<'a> View<'a> {
         if head != cut || entries.len() != cut.sequence as usize + 1 {
             return Err(Error::History);
         }
+        let mut lifecycle = super::lifecycle::State::default();
         let mut action = None;
         let mut latest = BTreeMap::new();
         for (i, entry) in entries.iter().enumerate() {
@@ -36,17 +38,20 @@ impl<'a> View<'a> {
             {
                 return Err(Error::History);
             }
+            lifecycle.observe(entry);
             if i > 0 {
                 match entry.event() {
                     Event::Linked(link) => {
                         latest.insert(link.step.as_str(), link);
                     }
                     Event::Attempted(_) | Event::Reported(_, _) => action = Some(entry),
+                    Event::Controlled(_) | Event::StepClosed { .. } | Event::PlanClosed(_) => {}
                     Event::Accepted(_) => return Err(Error::History),
                 }
             }
         }
         Ok(Self {
+            lifecycle,
             progress: Progress::recorded(action),
             admission,
             head,
@@ -54,6 +59,10 @@ impl<'a> View<'a> {
         })
     }
 
+    /// 只读截点的控制阶段与已派发意图。请同时展示 progress，避免把单次通过误作终局。
+    pub fn lifecycle(&self) -> &super::lifecycle::State {
+        &self.lifecycle
+    }
     /// 该历史截点最后一次尝试的进展。无原库读取，不证明当前仍有效。
     pub fn progress(&self) -> &Progress {
         &self.progress

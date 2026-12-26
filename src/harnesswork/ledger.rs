@@ -18,7 +18,9 @@ fn valid_origin(o: &Origin) -> bool {
 }
 
 mod attempts;
+mod lifecycle;
 struct History {
+    control: lifecycle::Control,
     // 只索引尝试意图及其报告，按工作内位置交替追加。普通来源不会加入。
     actions: Vec<usize>,
     reader: Option<Arc<()>>,
@@ -60,6 +62,7 @@ impl History {
         }
         Ok(Self {
             actions: Vec::new(),
+            control: lifecycle::Control::default(),
             reader: None,
             entries: Vec::new(),
             steps,
@@ -117,7 +120,7 @@ impl Ledger {
         let Some(receipt) = self.operations.get(operation) else {
             return Ok(None);
         };
-        // 序号由本实例签发，最多 16384 条交接与 256 条意图和报告。
+        // 序号由本实例签发，含控制和四条封账记录每工作至多 16903 条。
         let entries = self.history(receipt.work())?;
         let entry = entries
             .get(receipt.sequence as usize)
@@ -199,6 +202,12 @@ impl Ledger {
             .ok_or(Error::UnknownWork)?;
         if history.entries.last().map(Entry::receipt) != Some(head) {
             return Err(Error::Stale);
+        }
+        if matches!(
+            history.control.state.phase,
+            super::lifecycle::Phase::Terminal(_)
+        ) {
+            return Err(Error::Phase);
         }
         let last = history.last.get_mut(&source.origin).ok_or(Error::Foreign)?;
         if !history.steps.contains(&link.step) {

@@ -1,4 +1,4 @@
-//! 工作受理与已确认的跨会话来源。只供已核权的可信宿主在原进程内使用。
+//! 工作受理、跨会话来源、尝试与可选派发控制。只供已核权的可信宿主在原进程内使用。
 //!
 //! 每个作用域由唯一 [`Ledger`] 记录。用 [`Ledger::accept`] 冻结工作，
 //! [`Ledger::link`] 登记原会话已确认的引用，[`View::replay`] 只读重建一个截点。
@@ -137,6 +137,15 @@ impl Receipt {
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum Event {
+    /// 单次控制的确认，Close 为封账批次最后一项。
+    Controlled(Box<lifecycle::Record>),
+    /// 步骤归结。没有与最新生产相符的报告时为空。
+    StepClosed {
+        step: String,
+        report: Option<Receipt>,
+    },
+    /// 两个步骤归结之后、工作终局之前的计划结论。
+    PlanClosed(lifecycle::Outcome),
     Accepted(Admission),
     Linked(Link),
     Attempted(attempts::Attempt),
@@ -161,3 +170,4 @@ impl Entry {
 
 pub mod attempts;
 pub mod goal;
+pub mod lifecycle;

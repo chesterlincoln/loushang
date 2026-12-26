@@ -45,6 +45,11 @@ pub enum Failure {
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum Finding {
+    /// 原持有者证明已停止或未启动。须绑定本工作取消请求和真实派发状态。
+    Stopped {
+        cancel: Receipt,
+        dispatched: bool,
+    },
     Produced(Artifact),
     Checked {
         artifact: Artifact,
@@ -69,6 +74,8 @@ pub enum Issue {
     Denied,
     Corrupt,
     Unconfirmed,
+    TimedOut,
+    Unsupported,
 }
 /// 由受信产品按原来源和冻结方法取得，须核实身份、授权、材料和实际收尾。
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -100,7 +107,8 @@ pub trait Reader {
     /// 核对原工作当前的完整产物与受测环境。不可按同名文件推断身份。
     fn current(&self, work: &WorkId) -> Result<Artifact, Issue>;
 }
-/// 首次登记尝试时绑定本实例。身份相符不能代替底层来源真实性核验。
+/// 受控工作在 Start 成功时绑定本实例，普通工作在首次登记尝试时绑定。
+/// 之后只能使用同一实例。身份相符不能代替底层来源真实性核验。
 pub struct Evidence<R> {
     pub(super) identity: Arc<()>,
     reader: R,

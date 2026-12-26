@@ -5,11 +5,11 @@ use std::sync::Arc;
 const MAX_ATTEMPTS: usize = 128;
 
 impl History {
-    fn actions(&self) -> impl DoubleEndedIterator<Item = &Entry> {
+    pub(super) fn actions(&self) -> impl DoubleEndedIterator<Item = &Entry> {
         // 只写入已登记的位置，底层历史只追加。
         self.actions.iter().map(|&index| &self.entries[index])
     }
-    fn at(&self, receipt: &Receipt) -> Result<&Event, Error> {
+    pub(super) fn at(&self, receipt: &Receipt) -> Result<&Event, Error> {
         self.entries
             .get(receipt.sequence() as usize)
             .filter(|e| e.receipt() == receipt)
@@ -45,12 +45,12 @@ impl History {
                     return Err(Error::Mismatch);
                 }
             }
-            (_, Finding::Failed(_)) => {}
+            (_, Finding::Failed(_) | Finding::Stopped { .. }) => {}
             _ => return Err(Error::Mismatch),
         }
         Ok(proof.finding)
     }
-    fn verify(&self, reader: &impl Reader) -> Result<(), Error> {
+    pub(super) fn verify(&self, reader: &impl Reader) -> Result<(), Error> {
         for e in self.actions() {
             if let Event::Reported(report, finding) = e.event()
                 && &self.finding(report, reader)? != finding
@@ -89,7 +89,7 @@ impl History {
         check_current(subject, artifact, reader)
     }
 }
-fn check_current(
+pub(super) fn check_current(
     receipt: &Receipt,
     artifact: &Artifact,
     reader: &impl Reader,
@@ -101,7 +101,11 @@ fn check_current(
     Ok(())
 }
 impl Ledger {
-    fn tracking<R>(&self, head: &Receipt, source: &Evidence<R>) -> Result<&History, Error> {
+    pub(super) fn tracking<R>(
+        &self,
+        head: &Receipt,
+        source: &Evidence<R>,
+    ) -> Result<&History, Error> {
         if !Arc::ptr_eq(&self.owner, &head.owner) {
             return Err(Error::Foreign);
         }
@@ -114,10 +118,11 @@ impl Ledger {
         }
         Ok(h)
     }
-    fn retry(
+    pub(super) fn retry(
         &self,
         op: &str,
         head: &Receipt,
+        width: u64,
         identical: impl FnOnce(&Event) -> bool,
     ) -> Result<Option<Receipt>, Error> {
         if !id(op) {
@@ -125,7 +130,7 @@ impl Ledger {
         }
         if let Some(old) = self.previous(op)? {
             if old.receipt().work() != head.work()
-                || old.receipt().sequence() != head.sequence() + 1
+                || old.receipt().sequence() != head.sequence() + width
                 || !identical(old.event())
             {
                 return Err(Error::Conflict);
@@ -156,11 +161,13 @@ impl Ledger {
             self.effects.insert(a.effect.clone());
         }
         h.reader.get_or_insert_with(|| owner.clone());
-        h.actions.push(h.entries.len());
-        h.entries.push(Entry {
+        let entry = Entry {
             receipt: receipt.clone(),
             event,
-        });
+        };
+        h.control.observe(&entry);
+        h.actions.push(h.entries.len());
+        h.entries.push(entry);
         self.operations.insert(op.into(), receipt.clone());
         Ok(receipt)
     }
@@ -168,7 +175,7 @@ impl Ledger {
     ///
     /// 账本不自动预留来源位置。唯一宿主须在此调用前预留本次所需的全局交接容量，
     /// 阻止普通交接挤占，启动前再核实权限和预留。每工作至多 128 次尝试。
-    /// 精确重取只返回原意图，绝不能据此重新启动执行。
+    /// 精确重取只返回原意图，绝不能据此重新启动执行。受控工作还须通过 Dispatch。
     pub fn attempt<R: Reader>(
         &mut self,
         head: &Receipt,
@@ -179,6 +186,7 @@ impl Ledger {
         if let Some(old) = self.retry(
             &a.operation,
             head,
+            1,
             |e| matches!(e, Event::Attempted(x) if x == &a),
         )? {
             return Ok(old);
@@ -186,6 +194,7 @@ impl Ledger {
         if !id(&a.actor) || !id(&a.effect) || !id(&a.step) {
             return Err(Error::Invalid);
         }
+        h.allow_attempt()?;
         if self.effects.contains(&a.effect) {
             return Err(Error::Conflict);
         }
@@ -234,6 +243,7 @@ impl Ledger {
         if let Some(old) = self.retry(
             &r.operation,
             head,
+            1,
             |e| matches!(e, Event::Reported(x, _) if x == &r),
         )? {
             return Ok(old);
@@ -245,6 +255,7 @@ impl Ledger {
             return Err(Error::Phase);
         }
         let finding = h.finding(&r, src.reader())?;
+        h.allow_report(&r, &finding)?;
         self.record(
             head,
             &r.operation,
