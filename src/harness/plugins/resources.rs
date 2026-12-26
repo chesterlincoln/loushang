@@ -1,6 +1,7 @@
 //! 有界文本包。受信宿主显式选取并批准整组，每次读取再按实际用途授权。
 //! 本模块不展开模板、运行命令或发送模型请求。说明和正文都须视作不可信输入。
 mod package;
+pub mod skills;
 #[cfg(test)]
 mod tests;
 
@@ -144,6 +145,41 @@ pub struct Ticket {
     kind: Kind,
 }
 
+// 三列始终按输入顺序一起追加。预检只借用冻结候选，不复制正文或建立第二个目录。
+#[derive(Default)]
+struct Staging {
+    selected: Vec<Info>,
+    bodies: Vec<Option<Arc<[Body]>>>,
+    candidates: Vec<manifest::Candidate>,
+}
+
+impl Staging {
+    fn packages(packages: Vec<Package>) -> Result<Self, manifest::Error> {
+        if packages.len() > MAX_PACKAGES {
+            return Err(manifest::Error::PackageLimit);
+        }
+        let mut stage = Self::default();
+        for package in packages {
+            stage.push(package);
+        }
+        Ok(stage)
+    }
+
+    fn push(&mut self, p: Package) {
+        self.selected.push(p.info);
+        self.candidates.push(p.candidate);
+        self.bodies.push(Some(p.bodies));
+    }
+
+    fn finish(self, catalog: &Catalog) -> Result<Plan, manifest::Error> {
+        Ok(Plan {
+            inner: catalog.runtime.prepare(self.candidates)?,
+            selected: self.selected,
+            bodies: self.bodies,
+        })
+    }
+}
+
 impl Catalog {
     pub fn new() -> Result<Self, super::Error> {
         Ok(Self {
@@ -164,22 +200,7 @@ impl Catalog {
 
     /// 预检全部目标包，包括保留项和依赖。保留输入下标映射以便定位错误。
     pub fn prepare(&self, packages: Vec<Package>) -> Result<Plan, manifest::Error> {
-        if packages.len() > MAX_PACKAGES {
-            return Err(manifest::Error::PackageLimit);
-        }
-        let mut selected = Vec::with_capacity(packages.len());
-        let mut bodies = Vec::with_capacity(packages.len());
-        let mut candidates = Vec::with_capacity(packages.len());
-        for p in packages {
-            bodies.push(Some(p.bodies));
-            selected.push(p.info);
-            candidates.push(p.candidate);
-        }
-        Ok(Plan {
-            inner: self.runtime.prepare(candidates)?,
-            selected,
-            bodies,
-        })
+        Staging::packages(packages)?.finish(self)
     }
 
     /// 构造前和提交前按原输入顺序检查完整组。检查须有界、无副作用，核对身份、

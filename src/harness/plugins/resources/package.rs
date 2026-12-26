@@ -40,6 +40,14 @@ pub(super) fn digest(text: &str) -> String {
     format!("{:x}", Sha256::digest(text.as_bytes()))
 }
 
+pub(super) fn valid_body(text: &str) -> bool {
+    text.len() <= MAX_TEXT_BYTES
+        && !text.trim().is_empty()
+        && !text
+            .chars()
+            .any(|ch| !matches!(ch, '\n' | '\t') && forbidden(ch))
+}
+
 // 先拒绝重复键和位置数组，保留整数版本的词法要求。具名字段完备性由 Document 核对。
 fn decode(bytes: &[u8]) -> Result<Document, Error> {
     if bytes.len() > MAX_BYTES {
@@ -107,13 +115,7 @@ impl Package {
                 "skill" => Kind::Skill,
                 _ => return Err(Error::Schema),
             };
-            if entry.text.len() > MAX_TEXT_BYTES
-                || entry.text.trim().is_empty()
-                || entry
-                    .text
-                    .chars()
-                    .any(|ch| !matches!(ch, '\n' | '\t') && forbidden(ch))
-            {
+            if !valid_body(&entry.text) {
                 return Err(Error::Schema);
             }
             capabilities.push(Contribution {

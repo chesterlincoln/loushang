@@ -93,6 +93,12 @@ fn forbidden(ch: char) -> bool {
         || matches!(ch, '\u{061c}' | '\u{200e}' | '\u{200f}' | '\u{2028}'..='\u{202e}' | '\u{2066}'..='\u{2069}')
 }
 
+fn valid_description(description: &str) -> bool {
+    description.len() <= 512
+        && !description.trim().is_empty()
+        && !description.chars().any(forbidden)
+}
+
 impl Manifest {
     // 两种入口共用字段约束，操作是否发布由 Registry 在安装或整组预检时判断。
     fn valid_fields(&self) -> bool {
@@ -114,9 +120,7 @@ impl Manifest {
             if !valid(&c.name)
                 || !valid(&c.operation)
                 || !seen.insert(&c.name)
-                || c.description.trim().is_empty()
-                || c.description.len() > 512
-                || c.description.chars().any(forbidden)
+                || !valid_description(&c.description)
             {
                 return false;
             }

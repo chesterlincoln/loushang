@@ -154,6 +154,11 @@ impl<I: Instance> Runtime<I> {
         self.registry.composition().unwrap_or_default()
     }
 
+    // 混合资源装配须先证明显式包能独立成组，不能用追加的原生项补齐依赖。
+    pub(super) fn preflight(&self, candidates: &[Candidate]) -> Result<(), manifest::Error> {
+        self.registry.preview(candidates).map(|_| ())
+    }
+
     /// 输入包括所有保留项及依赖。限制并存计划数量和期限，保留下标对应的来源。
     pub fn prepare(&self, candidates: Vec<Candidate>) -> Result<Plan, manifest::Error> {
         self.registry.prepare(candidates)
