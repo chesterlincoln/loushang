@@ -296,10 +296,14 @@ fn messages(m: &Model, ctx: &Context, b: &mut Value) -> Result<(), CallError> {
                 content,
                 failed,
             } => {
-                let text = if *failed {
-                    format!("Tool failed: {content}")
+                // Only OpenAI encodes failure as additional input text.
+                let text = if *failed && api != Anthropic {
+                    if !m.capabilities().input.contains(&Modality::Text) {
+                        return Err(Unsupported);
+                    }
+                    std::borrow::Cow::Owned(format!("Tool failed: {content}"))
                 } else {
-                    content.clone()
+                    std::borrow::Cow::Borrowed(content.as_str())
                 };
                 match api {
                     Chat => items.push(json!({"role":"tool","tool_call_id":id,"content":text})),

@@ -1,5 +1,4 @@
 use super::*;
-use crate::ai::Modality;
 use CallError::{InvalidInput as Invalid, Unsupported};
 use std::collections::{HashMap, HashSet};
 
@@ -31,7 +30,6 @@ pub(super) fn options(
             .any(|t| t.is_zero() || *t > Duration::from_secs(86400))
         || g.cache_key.as_ref().is_some_and(|k| k.trim().is_empty())
         || ctx.tools.len() > 128
-        || ctx.messages.is_empty()
     {
         return Err(Invalid);
     }
@@ -50,6 +48,7 @@ pub(super) fn options(
     {
         return Err(Unsupported);
     }
+    check_content(model, ctx)?;
     let mut tools = HashMap::new();
     for t in &ctx.tools {
         if !name(&t.name) || t.parameters["type"] != "object" || tools.contains_key(&t.name) {
@@ -63,43 +62,6 @@ pub(super) fn options(
         _ => {}
     }
     let output = schema.map(validator).transpose()?;
-    for m in &ctx.messages {
-        match m {
-            Message::User(s) if s.is_empty() => return Err(Invalid),
-            Message::User(_) if !caps.input.contains(&Modality::Text) => return Err(Unsupported),
-            Message::UserContent(parts) => {
-                if parts.is_empty() {
-                    return Err(Invalid);
-                }
-                for item in parts {
-                    match item {
-                        Content::Text(text) if text.is_empty() => return Err(Invalid),
-                        Content::Text(_) if !caps.input.contains(&Modality::Text) => {
-                            return Err(Unsupported);
-                        }
-                        Content::Image { .. } if !caps.input.contains(&Modality::Image) => {
-                            return Err(Unsupported);
-                        }
-                        Content::Attachment { .. } if !caps.attachment => return Err(Unsupported),
-                        Content::Image { media_type, bytes }
-                        | Content::Attachment { media_type, bytes } => {
-                            if bytes.is_empty()
-                                || media_type.is_empty()
-                                || media_type.chars().any(char::is_control)
-                            {
-                                return Err(Invalid);
-                            }
-                            if bytes.len() > 8 * 1024 * 1024 {
-                                return Err(CallError::Limit);
-                            }
-                        }
-                        _ => {}
-                    }
-                }
-            }
-            _ => {}
-        }
-    }
     let repairs = pair(ctx, opts.pairing)?;
     // Pairing may rewrite a tool batch. Only the final message can be compared.
     for message in &mut ctx.messages {

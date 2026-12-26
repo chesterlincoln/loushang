@@ -103,6 +103,7 @@ impl Adapter for HttpAdapter {
         if r.model != m {
             return Err(Auth);
         }
+        invoke::check_content(m, r.context)?;
         let body = prepare::body(m, r)?;
         if serde_json::to_vec(&body)
             .map_err(|_| CallError::InvalidInput)?
