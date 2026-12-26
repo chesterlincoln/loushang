@@ -3,12 +3,20 @@ use crate::hosting::{Effect, Error, Operation, Plan, Status, Workspace};
 use crate::{
     agent::Failure,
     ai::{Cancellation, Tool, ToolCall},
-    harness::{Action, Session, governance::*, plugins::Registry, work::*},
+    harness::{
+        Action, Session,
+        governance::*,
+        plugins::{Contribution, Registry, Revision},
+        work::*,
+    },
 };
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use std::collections::BTreeMap;
 use uuid::Uuid;
+pub mod extensions;
+
+const BUILTINS: [&str; 3] = ["read", "write", "verify"];
 const METHOD: &str = "repair.v1";
 pub struct Coding {
     workspace: Workspace,
@@ -54,6 +62,23 @@ fn tool(name: &str, op: &str) -> Tool {
         parameters: json!({"type":"object","properties":fields,"required":required,"additionalProperties":false}),
     }
 }
+// 预检按依赖顺序得到包，注册表则按 ID 列出。两个入口共用产品顺序和签名，
+// 同一个包内的工具保持声明顺序。未知操作与占用内置名称的手动注册不对模型开放。
+fn signatures<'a>(
+    active: impl Iterator<Item = (&'a Revision, &'a Contribution)>,
+) -> impl Iterator<Item = Tool> {
+    let mut ordered: Vec<_> = active.collect();
+    ordered.sort_by(|(x, _), (y, _)| x.id.cmp(&y.id));
+    BUILTINS.into_iter().map(|n| tool(n, n)).chain(
+        ordered
+            .into_iter()
+            .filter(|(_, c)| {
+                !BUILTINS.contains(&c.name.as_str()) && BUILTINS.contains(&c.operation.as_str())
+            })
+            .map(|(_, c)| tool(&c.name, &c.operation)),
+    )
+}
+
 impl Coding {
     pub fn new(workspace: Workspace, plugins: Registry) -> Self {
         Self {
@@ -70,12 +95,12 @@ impl Coding {
         &mut self.plugins
     }
     fn operation<'a>(&'a self, name: &'a str) -> Option<&'a str> {
-        let op = if matches!(name, "read" | "write" | "verify") {
+        let op = if BUILTINS.contains(&name) {
             name
         } else {
             self.plugins.resolve(&self.plugins.bind(name).ok()?).ok()?
         };
-        matches!(op, "read" | "write" | "verify").then_some(op)
+        BUILTINS.contains(&op).then_some(op)
     }
     pub fn work(&self, s: &Session) -> Work {
         let current = self.workspace.fingerprint().unwrap_or_default();
@@ -208,14 +233,7 @@ impl Product for Coding {
         format!("{METHOD}/{}", self.generation)
     }
     fn tools(&self) -> Vec<Tool> {
-        let mut tools: Vec<_> = ["read", "write", "verify"].map(|n| tool(n, n)).into();
-        tools.extend(
-            self.plugins
-                .active()
-                .filter(|(_, c)| !matches!(c.name.as_str(), "read" | "write" | "verify"))
-                .filter_map(|(_, c)| self.operation(&c.name).map(|op| tool(&c.name, op))),
-        );
-        tools
+        signatures(self.plugins.active()).collect()
     }
     fn inspect(&self, c: &ToolCall) -> Request {
         if self.operation(&c.name) == Some("read") {
