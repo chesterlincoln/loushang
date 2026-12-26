@@ -63,17 +63,24 @@ impl Session {
         Ok(s)
     }
     pub(super) fn snapshot(
-        binding: Binding,
-        entries: Vec<Entry>,
+        history: storage::History,
     ) -> std::result::Result<SessionSnapshot, Error> {
-        let s = Self::replay(binding, entries)?;
+        let s = Self::replay(history.binding, history.entries)?;
         Ok(SessionSnapshot {
+            ancestry: history.ancestry,
             binding: s.binding,
             state: s.state,
             entries: s.log,
         })
     }
-    fn replay(binding: Binding, entries: Vec<Entry>) -> std::result::Result<Self, Error> {
+    /// Sensitive historical segments in oldest-first order, separate from local execution.
+    pub fn ancestry(&self) -> &[Ancestor] {
+        self.disk.as_ref().map_or(&[], storage::Storage::ancestry)
+    }
+    pub(super) fn replay(
+        binding: Binding,
+        entries: Vec<Entry>,
+    ) -> std::result::Result<Self, Error> {
         let mut s = Self::memory(binding);
         for entry in entries {
             let r = s

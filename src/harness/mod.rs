@@ -119,7 +119,7 @@ mod session;
 mod storage;
 pub use inspection::SessionSnapshot;
 pub use session::{Confirmation, Execution, Session};
-pub use storage::{ResumeSelection, SessionDirectory, SessionSummary};
+pub use storage::{Ancestor, ForkPoint, ResumeSelection, SessionDirectory, SessionSummary};
 
 /// Authoritative classifications after termination and cleanup, or proof of no start.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]

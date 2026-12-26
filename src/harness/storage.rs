@@ -27,6 +27,26 @@ struct Log<'a> {
     binding: std::borrow::Cow<'a, Binding>,
     entries: std::borrow::Cow<'a, [Entry]>,
 }
+mod branch;
+pub use branch::{Ancestor, ForkPoint};
+pub(super) struct History {
+    pub(super) binding: Binding,
+    pub(super) entries: Vec<Entry>,
+    pub(super) ancestry: Vec<Ancestor>,
+}
+fn encode_log(b: &Binding, ancestry: &[Ancestor], entries: &[Entry]) -> Result<Vec<u8>, Error> {
+    if !ancestry.is_empty() {
+        return branch::encode(b, ancestry, entries);
+    }
+    let bytes = serde_json::to_vec(&Log {
+        format: format(entries),
+        digest: checksum(b, entries)?,
+        binding: std::borrow::Cow::Borrowed(b),
+        entries: std::borrow::Cow::Borrowed(entries),
+    })
+    .map_err(|_| Error::Io)?;
+    Ok(bytes)
+}
 mod discovery;
 pub use discovery::{ResumeSelection, SessionDirectory, SessionSummary};
 mod identity;
@@ -34,6 +54,7 @@ pub(super) use identity::Origin;
 use identity::Published;
 
 pub(super) struct Storage {
+    ancestry: Vec<Ancestor>,
     root: PathBuf,
     published: Option<Published>,
     dir: File,
@@ -105,7 +126,7 @@ fn read_log(file: &File) -> Result<Vec<u8>, Error> {
     Ok(bytes)
 }
 
-fn decode(file: File, b: &Binding) -> Result<Vec<Entry>, Error> {
+fn decode(file: File, b: &Binding) -> Result<History, Error> {
     parse(&read_log(&file)?, b)
 }
 
@@ -121,16 +142,19 @@ fn format(entries: &[Entry]) -> u32 {
     }
     format
 }
-fn parse(bytes: &[u8], b: &Binding) -> Result<Vec<Entry>, Error> {
-    parse_log(bytes, Some(b)).map(|(_, entries)| entries)
+fn parse(bytes: &[u8], b: &Binding) -> Result<History, Error> {
+    parse_log(bytes, Some(b))
 }
 
-fn parse_log(bytes: &[u8], expected: Option<&Binding>) -> Result<(Binding, Vec<Entry>), Error> {
+fn parse_log(bytes: &[u8], expected: Option<&Binding>) -> Result<History, Error> {
     #[derive(Deserialize)]
     struct Header {
         format: u32,
     }
     let header: Header = serde_json::from_slice(bytes).map_err(|_| Error::Corrupt)?;
+    if header.format == 4 {
+        return branch::decode(bytes, expected);
+    }
     if !matches!(header.format, 1..=3) {
         return Err(Error::Version);
     }
@@ -152,7 +176,11 @@ fn parse_log(bytes: &[u8], expected: Option<&Binding>) -> Result<(Binding, Vec<E
     if log.digest != checksum(b, log.entries.as_ref())? {
         return Err(Error::Corrupt);
     }
-    Ok((log.binding.into_owned(), log.entries.into_owned()))
+    Ok(History {
+        binding: log.binding.into_owned(),
+        entries: log.entries.into_owned(),
+        ancestry: vec![],
+    })
 }
 
 fn read_error(e: Errno) -> Error {
@@ -206,7 +234,7 @@ fn existing(dir: &File, name: &str) -> Result<Option<File>, Error> {
     }
 }
 
-pub(super) fn inspect(path: &Path, b: &Binding) -> Result<Option<Vec<Entry>>, Error> {
+pub(super) fn inspect(path: &Path, b: &Binding) -> Result<Option<History>, Error> {
     let dir = read_root(path, b)?;
     visible(&dir, &b.session)?
         .map(|file| decode(file, b))
@@ -255,6 +283,7 @@ impl Storage {
         let path = base.join(format!("{}.json", b.session));
         Ok(Self {
             root,
+            ancestry: vec![],
             published: None,
             #[cfg(test)]
             replace_after_publish: false,
@@ -279,7 +308,9 @@ impl Storage {
             Err(_) => return Err(Error::Io),
         };
         let bytes = read_log(&file)?;
-        let entries = parse(&bytes, b)?;
+        let history = parse(&bytes, b)?;
+        self.ancestry = history.ancestry;
+        let entries = history.entries;
         self.mark()?;
         self.published = Some(Published::new(file, &bytes));
         self.verify()?;
@@ -300,13 +331,7 @@ impl Storage {
         entries: &[Entry],
         action: Option<&Action>,
     ) -> Result<(), Error> {
-        let bytes = serde_json::to_vec(&Log {
-            format: format(entries),
-            digest: checksum(b, entries)?,
-            binding: std::borrow::Cow::Borrowed(b),
-            entries: std::borrow::Cow::Borrowed(entries),
-        })
-        .map_err(|_| Error::Io)?;
+        let bytes = encode_log(b, &self.ancestry, entries)?;
         let budget = match action {
             Some(Action::Settled { .. } | Action::Finish { .. }) => LIMIT,
             // op <= 256, note/call <= 512 bytes, at most six bytes per
@@ -409,11 +434,14 @@ mod tests {
                 },
             )
             .unwrap();
-        assert_eq!(decode(first, &binding), Err(Error::Busy));
+        assert_eq!(decode(first, &binding).err(), Some(Error::Busy));
         let second = after_missing(&base, log, &binding.session)
             .unwrap()
             .unwrap();
-        assert_eq!(decode(second, &binding).unwrap(), writer.since(0).unwrap());
+        assert_eq!(
+            decode(second, &binding).unwrap().entries,
+            writer.since(0).unwrap()
+        );
     }
 
     #[test]

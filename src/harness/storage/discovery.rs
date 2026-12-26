@@ -148,13 +148,13 @@ impl SessionDirectory {
         self.verify()?;
         let file = visible(&self.root, id)?.ok_or(Error::Stale)?;
         let bytes = read_log(&file)?;
-        let (binding, entries) = parse_log(&bytes, None)?;
-        if binding.session != id {
+        let history = parse_log(&bytes, None)?;
+        if history.binding.session != id {
             return Err(Error::Binding);
         }
         let fingerprint = Sha256::digest(&bytes).into();
         drop(bytes);
-        let snapshot = Session::snapshot(binding, entries)?;
+        let snapshot = Session::snapshot(history)?;
         self.verify()?;
         Ok((snapshot, fingerprint, file))
     }

@@ -79,11 +79,12 @@ impl ResumeSelection<'_> {
     /// Consume this selection. A live writer wins (Busy). Refresh on Stale.
     /// An I/O failure may follow an interruption write. Inspect before retrying.
     pub fn resume(self) -> Result<Session, Error> {
-        let (disk, view) = self.acquire()?;
+        let (mut disk, view) = self.acquire()?;
+        disk.ancestry = view.ancestry;
         Session::attach(disk, view.binding, view.entries)
     }
 
-    fn acquire(self) -> Result<(Storage, SessionSnapshot), Error> {
+    pub(super) fn acquire(self) -> Result<(Storage, SessionSnapshot), Error> {
         let Self {
             source,
             view,
@@ -111,6 +112,7 @@ impl ResumeSelection<'_> {
         let dir = source.root.try_clone().map_err(|_| Error::Io)?;
         let path = PathBuf::from(format!("/proc/self/fd/{}/{id}.json", dir.as_raw_fd()));
         let disk = Storage {
+            ancestry: vec![],
             root: source.path.clone(),
             path,
             dir,

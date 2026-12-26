@@ -4,6 +4,7 @@ use std::path::Path;
 
 /// One complete visible version. Contains sensitive history. Never send to a client.
 pub struct SessionSnapshot {
+    pub(super) ancestry: Vec<super::Ancestor>,
     pub(super) binding: Binding,
     pub(super) state: State,
     pub(super) entries: Vec<Entry>,
@@ -49,7 +50,7 @@ impl Session {
         binding: &Binding,
     ) -> Result<Option<SessionSnapshot>, Error> {
         storage::inspect(dir.as_ref(), binding)?
-            .map(|entries| Self::snapshot(binding.clone(), entries))
+            .map(Self::snapshot)
             .transpose()
     }
 }

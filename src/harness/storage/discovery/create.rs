@@ -1,11 +1,11 @@
 //! Reserve a new ID without ever entering the recovery path.
-use super::super::{Log, Published, Storage, checksum, safe, validate};
+use super::super::{Ancestor, ForkPoint, Published, Storage, encode_log, safe, validate};
 use super::{Binding, Error, File, Session, SessionDirectory, read_error};
 use rustix::{
     fs::{AtFlags, Mode, OFlags, openat, statat},
     io::Errno,
 };
-use std::{borrow::Cow, io::Write, os::fd::AsRawFd, path::PathBuf};
+use std::{io::Write, os::fd::AsRawFd, path::PathBuf};
 use tempfile::NamedTempFile;
 
 impl SessionDirectory {
@@ -16,7 +16,24 @@ impl SessionDirectory {
     /// may have reserved the name or published data. Inspect the original
     /// request and ID before deciding how to proceed. Do not retry blindly.
     pub fn create(&self, binding: Binding) -> Result<Session, Error> {
+        self.install(binding, vec![])
+    }
+    /// Fork an authorized selection. The source writer must be released first.
+    /// On Busy or Stale inspect the original intent again. Never switch IDs on error.
+    /// Only the new local history is active. The copied prefix is private.
+    pub fn fork(
+        &self,
+        item: &super::SessionSummary,
+        point: ForkPoint,
+        id: &str,
+    ) -> Result<Session, Error> {
+        let (_parent, view) = self.prepare_resume(item)?.acquire()?;
+        let (binding, ancestry) = view.split_branch(point, id)?;
+        self.install(binding, ancestry)
+    }
+    fn install(&self, binding: Binding, ancestry: Vec<Ancestor>) -> Result<Session, Error> {
         validate(&binding)?;
+        let bytes = encode_log(&binding, &ancestry, &[])?;
         self.verify()?;
         // A fresh open file description per contender. Cloning the directory
         // would share the flock and retain it for the lifetime of the scan.
@@ -48,7 +65,8 @@ impl SessionDirectory {
         self.verify()?;
         let mut storage = self.reserve(id)?;
         self.verify()?;
-        storage.publish_empty(&binding)?;
+        storage.publish_initial(&binding, &bytes)?;
+        storage.ancestry = ancestry;
         self.verify()?;
         Session::attach(storage, binding, Vec::new())
     }
@@ -70,6 +88,7 @@ impl SessionDirectory {
             .persist_noclobber(path.with_extension("lock"))
             .map_err(|e| occupied(e.error))?;
         Ok(Storage {
+            ancestry: vec![],
             dir,
             path,
             lock,
@@ -100,17 +119,10 @@ fn occupied(e: std::io::Error) -> Error {
 }
 
 impl Storage {
-    fn publish_empty(&mut self, b: &Binding) -> Result<(), Error> {
-        let bytes = serde_json::to_vec(&Log {
-            format: 1,
-            digest: checksum(b, &[])?,
-            binding: Cow::Borrowed(b),
-            entries: Cow::Borrowed(&[]),
-        })
-        .map_err(|_| Error::Io)?;
+    fn publish_initial(&mut self, b: &Binding, bytes: &[u8]) -> Result<(), Error> {
         let mut tmp =
             NamedTempFile::new_in(self.path.parent().ok_or(Error::Io)?).map_err(|_| Error::Io)?;
-        tmp.write_all(&bytes)
+        tmp.write_all(bytes)
             .and_then(|_| tmp.as_file().sync_all())
             .map_err(|_| Error::Io)?;
         if self.check_marker()? {
@@ -126,7 +138,7 @@ impl Storage {
         }
         self.dir.sync_all().map_err(|_| Error::Io)?;
         self.mark()?;
-        let published = Published::new(file, &bytes);
+        let published = Published::new(file, bytes);
         self.verify_published(&published)?;
         self.published = Some(published);
         Ok(())
@@ -193,7 +205,10 @@ mod tests {
             let mut storage = source.reserve(&b.session).unwrap();
             let target = root.path().join(name);
             fs::write(&target, b"occupied").unwrap();
-            assert_eq!(storage.publish_empty(&b), Err(Error::Conflict));
+            assert_eq!(
+                storage.publish_initial(&b, &encode_log(&b, &[], &[]).unwrap()),
+                Err(Error::Conflict)
+            );
             assert_eq!(fs::read(target).unwrap(), b"occupied");
             assert_eq!(fs::read_dir(root.path()).unwrap().count(), 2);
         }
@@ -203,7 +218,10 @@ mod tests {
         let (root, source, b) = source();
         let mut storage = source.reserve(&b.session).unwrap();
         storage.fail_sync = true;
-        assert_eq!(storage.publish_empty(&b), Err(Error::Io));
+        assert_eq!(
+            storage.publish_initial(&b, &encode_log(&b, &[], &[]).unwrap()),
+            Err(Error::Io)
+        );
         drop(storage);
         let now = SessionDirectory::scan(root.path()).unwrap();
         let summary = now.summary(&b.session).unwrap();
