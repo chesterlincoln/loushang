@@ -12,7 +12,7 @@
 | --- | --- | --- | --- |
 | [整体架构与公共协议](system/r2.md) | 事实归属、层间依赖、可演进性与装配 | SYS.1–3 通过 | 七组分层及共同协议通过，真实消费者与 SYS.4 待验 |
 | [Foundation](foundation/json.md) | 有界 JSON 值、跨层观察与诊断 | F01 通过 | F01 通过，消费者和诊断待验 |
-| [AI](ai/README.md) | 身份、来源、调用、协议、流、成本、认证与上下文隔离 | SDK、AI27–28 通过 | [SDK](ai/26-package.md)、[发送前输入核对](ai/27-input.md)和[目录对象](ai/catalog-shape.md)通过，待 P01.3、P07、P08 和产品实测 |
+| [AI](ai/README.md) | 身份、来源、调用、协议、流、成本、认证与上下文隔离 | SDK、AI27–29 通过 | [SDK](ai/26-package.md)、[发送前输入核对](ai/27-input.md)、[目录对象](ai/catalog-shape.md)和[跨轮预算](ai/roundtrip.md)通过，待 P01.3、P07、P08 和产品实测 |
 | [Agent](agent/r2-loop.md) | 唯一循环、流事件、控制、连续输入、取消与执行次数 | AG01–05 通过 | [连续输入](agent/inputs.md)、[运行观察](agent/observation.md)、[独立 SDK 和角色交接](agent/package.md)及[等待与结清](agent/wait.md)通过，真实执行者、并发差异与持久宿主待验 |
 | Harness | 会话、上下文、权限、运行、子任务与恢复 | H01-R2a、H02–03-R2、H04–10、HIN01、H02b、HC01–02、HM01–04 通过 | [只读核对](harness/inspection.md)、[有效写者](harness/writer.md)、[占用释放](harness/release.md)、[执行方确认](harness/settlement.md)、[发现与选择](harness/discovery.md)、[标题操作](harness/naming.md)、[核实后接管](harness/resume.md)、[脱敏导出](harness/export.md)、[只新建](harness/creation.md)、[分支](harness/branches.md)、[连续输入受理](harness/queue.md)、[清理收尾](harness/retirement.md)、[上下文装配](harness/packing.md)、[单批缩减](harness/reduction.md)、[采样绑定](harness/sampling.md)、[输入核对](harness/model-input.md)、[增量归档](harness/input-archive.md)和[本机确认](harness/input-journal.md)通过，传输前确认、持久关联与治理待验 |
 | Hosting | 访问范围、进程、隔离、真实项目命令与文件冲突 | HOST01–07 通过 | [命令持有与回收](hosting/lifetime.md)、[工作区身份与并发写入](hosting/identity.md)、[局部 Git 差异](hosting/git.md)、[只读查找](hosting/discovery.md)、[精准编辑](hosting/edit.md)、[单文件新建](hosting/create.md)和[错误分类](hosting/read-fault.md)通过，真实仓库联调待验 |

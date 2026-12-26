@@ -430,7 +430,6 @@ pub use monitor::{CallMonitor, CallSnapshot, RetryPlan};
 mod content;
 mod control;
 pub use control::ResolvedReasoning;
-pub(super) use validate::preview;
 mod runtime;
 mod validate;
 pub use runtime::{Output, ReplyStream, complete, complete_structured, stream};

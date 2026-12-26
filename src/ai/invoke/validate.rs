@@ -48,16 +48,26 @@ pub(super) fn options(
     Ok(checks)
 }
 
-pub(in crate::ai) fn preview(r: &Request<'_>) -> Result<(), CallError> {
-    request(
-        r.model,
-        r.context,
-        r.generation,
-        r.streaming,
-        r.schema,
-        Pairing::Strict,
-    )
-    .map(drop)
+impl Request<'_> {
+    /// Strictly check the borrowed input without preparing, recording, or sending it.
+    ///
+    /// Checks include model capabilities, content, tool metadata, schemas and
+    /// call/result pairs. Only use trusted schemas. Compilation is synchronous,
+    /// and the result is not cached. The actual call checks the input again.
+    ///
+    /// This grants no authority and does not check runtime options, adapter
+    /// restrictions, encoded request size, credentials or provider limits.
+    pub fn preflight(&self) -> Result<(), CallError> {
+        request(
+            self.model,
+            self.context,
+            self.generation,
+            self.streaming,
+            self.schema,
+            Pairing::Strict,
+        )
+        .map(drop)
+    }
 }
 
 fn request(

@@ -552,3 +552,48 @@ async fn excerpts_interrupt_a_batch_and_preview_never_mutates_history() {
         assert_eq!(answer.repairs, 2);
     }
 }
+
+#[test]
+fn borrowed_preflight_checks_the_actual_metadata_bytes_and_model() {
+    let (doc, mut context) = lab();
+    let catalog = Catalog::from_json(&doc.to_string()).unwrap();
+    let model = catalog.resolve("lab/writer").unwrap();
+    let check = |context: &Context| {
+        Request {
+            model,
+            context,
+            generation: &Generation::default(),
+            streaming: false,
+            schema: None,
+        }
+        .preflight()
+    };
+    let mut parameters = json!({"type":"object","description":""});
+    let room = 256 * 1024 - parameters.to_string().len();
+    parameters["description"] = json!("x".repeat(room));
+    context.tools.push(Tool {
+        name: "inspect".into(),
+        description: "details".into(),
+        parameters,
+    });
+    assert_eq!(check(&context), Ok(()));
+    context.tools[0].parameters["description"] = json!("x".repeat(room + 1));
+    assert_eq!(check(&context), Err(CallError::Limit));
+    context.tools.clear();
+    assert_eq!(check(&context), Ok(()));
+    context.messages.push(Message::Tool {
+        id: "unknown".into(),
+        content: "ok".into(),
+        failed: false,
+    });
+    assert_eq!(check(&context), Err(CallError::InvalidInput));
+    context.messages.pop();
+    let strict = Request {
+        model,
+        context: &context,
+        generation: &Generation::default(),
+        streaming: false,
+        schema: Some(&json!({"type":"object"})),
+    };
+    assert_eq!(strict.preflight(), Err(CallError::Unsupported));
+}

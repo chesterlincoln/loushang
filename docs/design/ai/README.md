@@ -34,3 +34,5 @@
 - [记录前核对上下文与正文](27-input.md) · [离线拒绝同名换址](../../../examples/input_gate.rs)
 
 - [具名对象与刷新](28-catalog-shape.md) · [评审](../../reviews/ai/catalog-shape.md) · [保留可用目录](../../../examples/catalog_refresh.rs)
+
+- [工具回填后的预检](29-roundtrip.md) · [评审](../../reviews/ai/roundtrip.md) · [分辨两次限额](../../../examples/tool_roundtrip.rs)
