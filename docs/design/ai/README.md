@@ -20,3 +20,4 @@
 - [断线与重试](15-retry.md) · [不确定结果](../../../examples/retry.rs)
 - [只读调用状态](16-observation.md) · [观察重试](../../../examples/observe.rs)
 - [输出媒体](17-response-media.md) · [候选图片与确认](../../../examples/response_media.rs)
+- [用量和费用估算](18-usage.md) · [识别未知费用](../../../examples/usage.rs)

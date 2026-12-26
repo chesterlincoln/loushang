@@ -188,6 +188,15 @@ impl Usage {
                 Some(n) => Some(n as f64 * price? / 1e6),
             }
         }
+        let n = self
+            .input?
+            .checked_add(self.output?)?
+            .checked_add(self.cache_read?)?
+            .checked_add(self.cache_write?)?;
+        if self.total.is_some_and(|total| total != n) || self.reasoning.unwrap_or(0) > self.output?
+        {
+            return None;
+        }
         let input = self.input? as f64 * pricing.input / 1e6;
         let output = self.output? as f64 * pricing.output / 1e6;
         let cache_read = cache(self.cache_read, pricing.cache_read)?;

@@ -35,6 +35,8 @@ pub(super) struct Decoder<'a> {
     blocks: BTreeMap<u32, String>,
     seen_blocks: BTreeSet<u32>,
     started: bool,
+    gross: Option<u64>,
+    cached: Option<u64>,
 }
 impl<'a> Decoder<'a> {
     pub fn new(api: Protocol, out: &'a Output) -> Self {
@@ -48,6 +50,8 @@ impl<'a> Decoder<'a> {
             blocks: BTreeMap::new(),
             seen_blocks: BTreeSet::new(),
             started: false,
+            gross: None,
+            cached: None,
         }
     }
     async fn text(&self, v: &Value, reasoning: bool) -> Result {
@@ -97,7 +101,13 @@ impl<'a> Decoder<'a> {
             })
             .await
     }
-    async fn usage(&self, v: &Value) -> Result {
+    async fn usage(&mut self, v: &Value) -> Result {
+        fn count(v: &Value) -> Result<Option<u64>> {
+            if v.is_null() {
+                return Ok(None);
+            }
+            Ok(Some(v.as_u64().ok_or(Invalid)?))
+        }
         if v.is_null() {
             return Ok(());
         }
@@ -105,12 +115,15 @@ impl<'a> Decoder<'a> {
             return Err(Invalid);
         }
         let mut u = Usage::default();
+        // Keep updates local until the entire usage block has been accepted.
+        let mut next_gross = self.gross;
+        let mut next_cached = self.cached;
         match self.api {
             Anthropic => {
-                u.input = v["input_tokens"].as_u64();
-                u.cache_read = v["cache_read_input_tokens"].as_u64();
-                u.cache_write = v["cache_creation_input_tokens"].as_u64();
-                u.output = v["output_tokens"].as_u64();
+                u.input = count(&v["input_tokens"])?;
+                u.cache_read = count(&v["cache_read_input_tokens"])?;
+                u.cache_write = count(&v["cache_creation_input_tokens"])?;
+                u.output = count(&v["output_tokens"])?;
             }
             Chat | Responses => {
                 let (input, output, details, out_details) = if self.api == Chat {
@@ -128,19 +141,43 @@ impl<'a> Decoder<'a> {
                         "output_tokens_details",
                     )
                 };
-                u.cache_read = v[details]["cached_tokens"]
-                    .as_u64()
-                    .or(v["prompt_cache_hit_tokens"].as_u64());
-                u.cache_write = Some(0);
-                u.input = v[input]
-                    .as_u64()
-                    .and_then(|n| n.checked_sub(u.cache_read.unwrap_or(0)));
-                u.output = v[output].as_u64();
-                u.reasoning = v[out_details]["reasoning_tokens"].as_u64();
-                u.total = v["total_tokens"].as_u64();
+                for field in [details, out_details] {
+                    if !v[field].is_null() && !v[field].is_object() {
+                        return Err(Invalid);
+                    }
+                }
+                let gross = count(&v[input])?;
+                let detail = count(&v[details]["cached_tokens"])?;
+                let hits = count(&v["prompt_cache_hit_tokens"])?;
+                if let (Some(x), Some(y)) = (detail, hits)
+                    && x != y
+                {
+                    return Err(Invalid);
+                }
+                let cached = detail.or(hits);
+                if gross.is_some() || cached.is_some() {
+                    next_gross = gross.or(self.gross);
+                    next_cached = cached.or(self.cached);
+                    u.cache_read = cached;
+                    u.input = next_gross
+                        .map(|n| n.checked_sub(next_cached.unwrap_or(0)).ok_or(Invalid))
+                        .transpose()?;
+                }
+                u.output = count(&v[output])?;
+                u.reasoning = count(&v[out_details]["reasoning_tokens"])?;
+                u.total = count(&v["total_tokens"])?;
+                if u != Usage::default() {
+                    u.cache_write = Some(0);
+                }
             }
         }
-        self.out.emit(Part::Usage(u)).await
+        if u == Usage::default() {
+            return Ok(());
+        }
+        self.out.emit(Part::Usage(u)).await?;
+        self.gross = next_gross;
+        self.cached = next_cached;
+        Ok(())
     }
     async fn chat(&mut self, v: &Value, stream: bool) -> Result {
         let choices = list(&v["choices"])?;

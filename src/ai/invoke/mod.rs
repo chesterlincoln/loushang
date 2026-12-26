@@ -80,13 +80,17 @@ pub enum Stop {
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
-/// Partial snapshots. Present fields replace previous totals. Output includes reasoning.
+/// Cumulative counters. Present fields replace previous values, never sum events.
+/// Output includes reasoning. A missing component is not a measured zero.
 pub struct Usage {
+    /// Excludes known cache hits. Chat and Responses report gross input here
+    /// until cache_read is known, so a later update may decrease this count.
     pub input: Option<u64>,
     pub output: Option<u64>,
     pub reasoning: Option<u64>,
     pub cache_read: Option<u64>,
     pub cache_write: Option<u64>,
+    /// Provider-supplied total, if present. Not an SDK estimate.
     pub total: Option<u64>,
 }
 
