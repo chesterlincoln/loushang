@@ -23,7 +23,8 @@ use sha2::{Digest, Sha256};
 use std::{fs::File, sync::Arc};
 mod files;
 mod index;
-use files::{Pair, Roots};
+pub mod resume;
+use files::{Access, Pair, Roots};
 type Hash = [u8; 32];
 
 /// 原账本和完整工作身份。不能从待验文件反推。
@@ -119,8 +120,8 @@ fn legal(start: usize, segment: &[Entry]) -> bool {
         _ => false,
     }
 }
-/// 受理前准备的独占写者。释放不补写。静止后只能用 [load] 只读重建。
-/// 未确认时遵守[失败处置](index.html#失败处置)，即使可见原件也不能重新打开写者。
+/// 受理前准备的独占写者。释放不补写。静止后可用 [load] 只读重建。
+/// 未确认时遵守[失败处置](index.html#失败处置)，原写者不能复用，独立接管限定 [resume] 的条件。
 pub struct Journal {
     pair: Pair,
     key: Key,
@@ -132,7 +133,9 @@ pub struct Journal {
 }
 impl Journal {
     /// 先核实身份、唯一写者与保管位置，再为新工作准备双方文件。
-    /// 专用目录须同用户且组和其他用户无权限，持有者全程独占。创建中断后
+    /// 专用目录须同用户且组和其他用户无权限，持有者全程独占。
+    /// 新文件须保留属主读写位。任一缺失即返回 [Error::Unconfirmed]，
+    /// 不修改权限、不清除已创建的文件。创建中断后
     /// 保留原意图和两处现场，不更换目录或绕过产品级核实。
     pub fn reserve(
         book: &mut Ledger,
@@ -144,9 +147,9 @@ impl Journal {
         if &key.work.scope != book.binding().0 || key.ledger != book.archive_id() {
             return Err(Error::Foreign);
         }
-        let roots = Roots::acquire(data, control, true)?;
+        let roots = Roots::acquire(data, control, Access::Reserve)?;
         book.reserve_work(&key.work.id)?;
-        let mut pair = Pair::open(roots, true).map_err(|_| Error::Unconfirmed)?;
+        let mut pair = Pair::open(roots, Access::Reserve).map_err(|_| Error::Unconfirmed)?;
         let chain = index::init(key, &mut pair).map_err(|_| Error::Unconfirmed)?;
         Ok(Self {
             pair,
@@ -227,7 +230,8 @@ impl Journal {
 }
 /// 在所有相关写者停止后冷读。独立保留的下界必须是同一工作中的完整确认点。
 /// 冲突时按[失败处置](index.html#失败处置)核实，禁止去掉下界再宣称成功。
-/// 没有独立下界时无法识别整体回退。返回值不能用于续写或执行。
+/// 没有独立下界时无法识别整体回退。只读对象不授予写权或执行权。
+/// 核对可见末尾及实际责任后，专用单工作可按 [resume] 将其 Mark 用作待选位置。
 pub fn load(
     key: &Key,
     floor: Option<&Mark>,
@@ -240,8 +244,9 @@ pub fn load(
     {
         return Err(Error::Foreign);
     }
-    let pair = Pair::open(Roots::acquire(data, control, false)?, false)?;
-    index::latest(&pair, key, floor)
+    let pair = Pair::open(Roots::acquire(data, control, Access::Read)?, Access::Read)?;
+    let checked = index::latest(&pair, key, floor)?;
+    Readback::from_replay(&checked.mark, checked.book).map_err(Error::History)
 }
 
 #[cfg(test)]

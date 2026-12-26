@@ -38,7 +38,15 @@ pub(super) fn entry(previous: Hash, seq: u64, len: u64, digest: Hash) -> ([u8; 8
     row[48..].copy_from_slice(&hash);
     (row, hash)
 }
-pub(super) fn latest(pair: &Pair, key: &Key, floor: Option<&Mark>) -> Result<Readback, Error> {
+// 只在保管层内部流转。完整确认链和全部分组合法后才可消费重放结果。
+pub(super) struct Checked {
+    pub book: Ledger,
+    pub mark: Mark,
+    pub chain: Hash,
+    pub stream: Sha256,
+    pub len: usize,
+}
+pub(super) fn latest(pair: &Pair, key: &Key, floor: Option<&Mark>) -> Result<Checked, Error> {
     let (data, control) = pair.read()?;
     if control.len() < FORMAT.len() {
         return Err(Error::Incomplete);
@@ -133,19 +141,24 @@ pub(super) fn latest(pair: &Pair, key: &Key, floor: Option<&Mark>) -> Result<Rea
         ledger: key.ledger,
         work: key.work.clone(),
         sequence: seq,
-        digest: stream.finalize().into(),
+        digest: stream.clone().finalize().into(),
     };
-    let read = Readback::open(&mark, &data).map_err(Error::History)?;
+    // 上面已逐段核实字节、长度与累计摘要；解码只执行一次，不再复制整帧。
+    let book = rebuild::replay_book(&mark, &data).map_err(Error::History)?;
+    let history = book.history(&key.work).map_err(|_| Error::Corrupt)?;
     let mut start = 0;
     for cut in cuts {
-        let segment = read
-            .history()
-            .get(start..=cut as usize)
-            .ok_or(Error::Corrupt)?;
+        let segment = history.get(start..=cut as usize).ok_or(Error::Corrupt)?;
         if !legal(start, segment) {
             return Err(Error::Corrupt);
         }
         start = cut as usize + 1;
     }
-    Ok(read)
+    Ok(Checked {
+        book,
+        mark,
+        chain,
+        stream,
+        len: offset,
+    })
 }

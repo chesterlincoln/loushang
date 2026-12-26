@@ -3,7 +3,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 const WORK_LIMIT: usize = 256;
-const LINK_LIMIT: usize = 16_384;
+pub(super) const LINK_LIMIT: usize = 16_384;
 const LIST_LIMIT: usize = 128;
 
 pub(super) fn id(s: &str) -> bool {
@@ -96,6 +96,33 @@ impl Ledger {
             return Err(E::Capacity);
         }
         self.reserved.insert(id.to_owned());
+        Ok(())
+    }
+
+    // 单项账本复用全局位置索引及计数。避免每次提交都遍历旧交接。
+    #[cfg(target_os = "linux")]
+    pub(super) fn has_position(&self, source: &super::Source) -> bool {
+        self.positions
+            .contains(&(source.origin.clone(), source.position))
+    }
+    #[cfg(target_os = "linux")]
+    pub(super) fn remaining_links(&self) -> usize {
+        LINK_LIMIT - self.positions.len()
+    }
+
+    #[cfg(target_os = "linux")]
+    pub(super) fn bind_replay(
+        &mut self,
+        key: &super::custody::Key,
+        reader: Arc<()>,
+    ) -> Result<(), Error> {
+        if self.works.len() != 1 || self.scope != key.work.scope {
+            return Err(Error::Foreign);
+        }
+        let history = self.works.get_mut(&key.work.id).ok_or(Error::UnknownWork)?;
+        self.archive.set(key.ledger).map_err(|_| Error::Conflict)?;
+        history.reader = Some(reader);
+        self.reserved.insert(key.work.id.clone());
         Ok(())
     }
 

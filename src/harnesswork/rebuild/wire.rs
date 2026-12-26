@@ -216,7 +216,7 @@ fn parse<T: serde::de::DeserializeOwned + Serialize>(line: &[u8], max: usize) ->
     }
     Ok(v)
 }
-pub(super) fn decode(mark: &Mark, bytes: &[u8]) -> Result<Vec<Entry>, Fault> {
+pub(in crate::harnesswork) fn replay_book(mark: &Mark, bytes: &[u8]) -> Result<Ledger, Fault> {
     let mut lines = bytes
         .strip_suffix(b"\n")
         .ok_or(Corrupt)?
@@ -296,11 +296,10 @@ pub(super) fn decode(mark: &Mark, bytes: &[u8]) -> Result<Vec<Entry>, Fault> {
         head = replay::apply(&mut book, &head, &source, body)?;
     }
     // 对照原始行，尤其是 Close 的两条步骤、计划、证书与唯一终局。
-    // 先销毁索引，再复用一个行缓冲，移动事件所有权而不复制全量历史。
     if head.sequence() != mark.sequence {
         return Err(Bad);
     }
-    let all = book.into_replayed().ok_or(Bad)?;
+    let all = book.history(&work).map_err(|_| Bad)?;
     if all.len() != count {
         return Err(Bad);
     }
@@ -312,5 +311,5 @@ pub(super) fn decode(mark: &Mark, bytes: &[u8]) -> Result<Vec<Entry>, Fault> {
             return Err(Bad);
         }
     }
-    Ok(all)
+    Ok(book)
 }

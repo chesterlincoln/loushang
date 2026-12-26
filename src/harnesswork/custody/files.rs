@@ -62,14 +62,26 @@ fn exists(dir: &File) -> Result<bool, Error> {
         Err(_) => Err(Error::Io),
     }
 }
-fn file(dir: &File, create: bool) -> Result<File, Error> {
-    let flags = if create {
+#[derive(Clone, Copy, PartialEq)]
+pub(super) enum Access {
+    Reserve,
+    Read,
+    Resume,
+}
+fn file(dir: &File, mode: Access) -> Result<File, Error> {
+    let flags = if mode == Access::Reserve {
         FLAGS | OFlags::CREATE | OFlags::EXCL | OFlags::APPEND | OFlags::RDWR
+    } else if mode == Access::Resume {
+        FLAGS | OFlags::APPEND | OFlags::RDWR
     } else {
         FLAGS
     };
     let f = File::from(openat(dir, NAME, flags, Mode::RUSR | Mode::WUSR).map_err(|_| Error::Io)?);
-    check(&f, false)?;
+    let metadata = check(&f, false)?;
+    // 创建时的描述符可读写，不能证明 umask 之后还能以相同权限重开。
+    if mode == Access::Reserve && metadata.mode() & 0o600 != 0o600 {
+        return Err(Error::Unconfirmed);
+    }
     Ok(f)
 }
 pub(super) struct Roots {
@@ -77,16 +89,16 @@ pub(super) struct Roots {
     control: Guard,
 }
 impl Roots {
-    pub fn acquire(data: &File, control: &File, writing: bool) -> Result<Self, Error> {
+    pub fn acquire(data: &File, control: &File, mode: Access) -> Result<Self, Error> {
         if id(&check(data, true)?) == id(&check(control, true)?) {
             return Err(Error::Invalid);
         }
         let pair = Self {
-            data: lock(data, writing)?,
-            control: lock(control, writing)?,
+            data: lock(data, mode != Access::Read)?,
+            control: lock(control, mode != Access::Read)?,
         };
         let files = (exists(&pair.data.0)?, exists(&pair.control.0)?);
-        match (writing, files) {
+        match (mode == Access::Reserve, files) {
             (true, (false, false)) | (false, (true, true)) => Ok(pair),
             (true, _) => Err(Error::Occupied),
             (false, (false, false)) => Err(Error::Missing),
@@ -119,13 +131,13 @@ pub(super) struct Pair {
     roots: Roots,
 }
 impl Pair {
-    pub fn open(roots: Roots, create: bool) -> Result<Self, Error> {
-        let control = file(&roots.control.0, create)?;
+    pub fn open(roots: Roots, mode: Access) -> Result<Self, Error> {
+        let control = file(&roots.control.0, mode)?;
         #[cfg(test)]
-        if create {
+        if mode == Access::Reserve {
             fault(4)?;
         }
-        let data = file(&roots.data.0, create)?;
+        let data = file(&roots.data.0, mode)?;
         let stamps = [Stamp::new(&data)?, Stamp::new(&control)?];
         let x = Self {
             data,
@@ -150,7 +162,7 @@ impl Pair {
             (&self.roots.control.0, self.stamps[1]),
         ] {
             check(dir, true)?;
-            if !exists(dir)? || Stamp::new(&file(dir, false)?)? != expected {
+            if !exists(dir)? || Stamp::new(&file(dir, Access::Read)?)? != expected {
                 return Err(Error::Incomplete);
             }
         }
@@ -190,6 +202,19 @@ impl Pair {
         #[cfg(test)]
         fault(3)?;
         Ok(())
+    }
+    pub fn resync(&self) -> Result<(), Error> {
+        self.stable()?;
+        let sync = |f: &File, _stage: u8| -> Result<(), Error> {
+            #[cfg(test)]
+            fault(_stage)?;
+            f.sync_all().map_err(|_| Error::Io)
+        };
+        sync(&self.data, 5)?;
+        sync(&self.control, 6)?;
+        sync(&self.roots.data.0, 7)?;
+        sync(&self.roots.control.0, 8)?;
+        self.stable()
     }
     pub fn read(&self) -> Result<(Vec<u8>, Vec<u8>), Error> {
         let bounded = |f: &File, limit: usize| -> Result<Vec<u8>, Error> {

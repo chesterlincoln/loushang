@@ -8,7 +8,7 @@ use sha2::{Digest, Sha256};
 mod check;
 mod wire;
 #[cfg(target_os = "linux")]
-pub(super) use wire::suffix;
+pub(super) use wire::{replay_book, suffix};
 
 pub(super) const MAX_BYTES: usize = 32 * 1024 * 1024;
 pub(super) const MAX_EVENTS: usize = 16_903;
@@ -92,7 +92,11 @@ impl Readback {
         if <[u8; 32]>::from(Sha256::digest(bytes)) != mark.digest {
             return Err(Fault::Corrupt);
         }
-        let history = wire::decode(mark, bytes)?;
+        Self::from_replay(mark, wire::replay_book(mark, bytes)?)
+    }
+    // 来源必须是已核实摘要的完整单工作重放。交出只读历史时销毁所有索引。
+    pub(super) fn from_replay(mark: &Mark, book: Ledger) -> Result<Self, Fault> {
+        let history = book.into_replayed().ok_or(Fault::InvalidHistory)?;
         Ok(Self {
             mark: mark.clone(),
             history,
