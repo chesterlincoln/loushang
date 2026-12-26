@@ -7,6 +7,7 @@ pub mod apphost;
 pub mod clients;
 pub mod foundation;
 pub mod harness;
+pub mod harnesswork;
 pub mod hosting;
 pub mod method;
 pub mod production;

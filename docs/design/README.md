@@ -11,3 +11,4 @@
 7. [应用宿主与客户端](apphost/README.md)
 8. [Foundation 的基础值](foundation/README.md)
 9. [Method 的角色、产物与候选计划](method/README.md)
+10. [HarnessWork 的受理、跨会话引用和重建](harnesswork/README.md)（work_ledger 以固定两个阶段配对两份来源，动态装配必须核对数量和对应关系）

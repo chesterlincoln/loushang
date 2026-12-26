@@ -17,7 +17,7 @@
 | Harness | 会话、上下文、权限、运行、子任务与恢复 | H01-R2a、H02-R2 通过 | [只读核对](harness/inspection.md)、[有效写者](harness/writer.md)通过，未决执行和后续能力待验 |
 | Hosting | 访问范围、进程、隔离、真实项目命令与文件冲突 | HOST01 通过 | [命令持有与回收](hosting/lifetime.md)通过，跨实例与仓库联调待验 |
 | 能力与插件 | 装配、授权、资源、真正的贡献、更新与释放 | PL01-R2a 通过 | [本地发现和预检](plugins/manifest.md)通过，统一准入和事务装配待验 |
-| Goal、Method、HarnessWork | 规划、调整、事实、交付与重建 | M01 通过 | [方法静态编译](method/definition.md)通过，受理与履约待验 |
+| Goal、Method、HarnessWork | 规划、调整、事实、交付与重建 | M01、HW01 通过 | [方法静态编译](method/definition.md)、[工作受理与引用](harnesswork/ledger.md)通过，目标、持久化和履约待验 |
 | Production/Coding | 领域角色、仓库工作与验收、独立产品复用 | 待审 | 待审 |
 | AppHost 与服务 | 产品选择、命令、状态、订阅、生命周期和接管 | 待审 | 待审 |
 | CLI、TUI、Web、桌面 GUI | 各端单列真实任务，切端与异常恢复 | 待审 | 待审 |

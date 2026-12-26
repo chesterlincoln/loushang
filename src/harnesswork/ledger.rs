@@ -1,0 +1,228 @@
+use super::{Admission, Entry, Error, Event, Link, Origin, Receipt, Scope, WorkId};
+use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
+
+const WORK_LIMIT: usize = 256;
+const LINK_LIMIT: usize = 16_384;
+const LIST_LIMIT: usize = 128;
+
+fn id(s: &str) -> bool {
+    s.len() <= 128
+        && s.as_bytes().first().is_some_and(u8::is_ascii_alphanumeric)
+        && s.bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b"._-".contains(&b))
+}
+
+fn valid_origin(o: &Origin) -> bool {
+    id(&o.store) && id(&o.session) && id(&o.branch)
+}
+
+struct History {
+    entries: Vec<Entry>,
+    steps: BTreeSet<String>,
+    last: BTreeMap<Origin, u64>,
+}
+
+impl History {
+    fn prepare(a: &Admission) -> Result<Self, Error> {
+        if ![
+            &a.operation,
+            &a.work.id,
+            &a.target,
+            &a.batch,
+            &a.method,
+            &a.binding,
+        ]
+        .into_iter()
+        .all(|s| id(s))
+            || a.revision == 0
+            || a.method_revision == 0
+            || !(1..=LIST_LIMIT).contains(&a.steps.len())
+            || !(1..=LIST_LIMIT).contains(&a.origins.len())
+        {
+            return Err(Error::Invalid);
+        }
+        let mut steps = BTreeSet::new();
+        for step in &a.steps {
+            if !id(&step.id) || !id(&step.role) || !steps.insert(step.id.clone()) {
+                return Err(Error::Invalid);
+            }
+        }
+        let mut last = BTreeMap::new();
+        for origin in &a.origins {
+            if !valid_origin(origin) || last.insert(origin.clone(), 0).is_some() {
+                return Err(Error::Invalid);
+            }
+        }
+        Ok(Self {
+            entries: Vec::new(),
+            steps,
+            last,
+        })
+    }
+}
+
+/// 一个产品工作区内的唯一内存账本。最多 256 次受理和合计 16384 次交接。
+pub struct Ledger {
+    scope: Scope,
+    owner: Arc<()>,
+    works: BTreeMap<String, History>,
+    operations: BTreeMap<String, Receipt>,
+    batches: BTreeSet<(String, String)>,
+    positions: BTreeSet<(Origin, u64)>,
+}
+
+impl Ledger {
+    /// 仅新建，不加载历史。同一作用域的新账本不接管原实例。
+    pub fn new(scope: Scope) -> Result<Self, Error> {
+        if !id(&scope.product) || !id(&scope.workspace) {
+            return Err(Error::Invalid);
+        }
+        Ok(Self {
+            // 只复制已校验的实际内容，不长期持有调用方多余的分配。
+            scope: scope.clone(),
+            owner: Arc::new(()),
+            works: BTreeMap::new(),
+            operations: BTreeMap::new(),
+            batches: BTreeSet::new(),
+            positions: BTreeSet::new(),
+        })
+    }
+
+    /// 查找原操作的确认位置。未命中不表示外部操作从未执行。
+    pub fn find(&self, operation: &str) -> Option<Receipt> {
+        self.operations.get(operation).cloned()
+    }
+
+    /// 本工作在该账本的完整历史。需要跨写入或释放写者后查看时请保留副本。
+    pub fn history(&self, work: &WorkId) -> Result<&[Entry], Error> {
+        if work.scope != self.scope {
+            return Err(Error::Scope);
+        }
+        self.works
+            .get(&work.id)
+            .map(|h| h.entries.as_slice())
+            .ok_or(Error::UnknownWork)
+    }
+
+    fn previous(&self, operation: &str) -> Result<Option<&Entry>, Error> {
+        let Some(receipt) = self.operations.get(operation) else {
+            return Ok(None);
+        };
+        // 序号由本实例签发，不超过全账本交接上限。
+        let entries = self.history(receipt.work())?;
+        let entry = entries
+            .get(receipt.sequence as usize)
+            .ok_or(Error::History)?;
+        Ok(Some(entry))
+    }
+
+    /// 冻结新工作及其来源名单，返回序号 0。同操作号同输入重取原回执。
+    pub fn accept(&mut self, admission: Admission) -> Result<Receipt, Error> {
+        if admission.work.scope != self.scope {
+            return Err(Error::Scope);
+        }
+        let mut history = History::prepare(&admission)?;
+        if let Some(entry) = self.previous(&admission.operation)? {
+            return match entry.event() {
+                Event::Accepted(a) if a == &admission => Ok(entry.receipt.clone()),
+                _ => Err(Error::Conflict),
+            };
+        }
+        let batch = (admission.target.clone(), admission.batch.clone());
+        if self.works.contains_key(&admission.work.id) || self.batches.contains(&batch) {
+            return Err(Error::Conflict);
+        }
+        if self.works.len() >= WORK_LIMIT {
+            return Err(Error::Capacity);
+        }
+
+        let receipt = Receipt {
+            owner: self.owner.clone(),
+            work: admission.work.clone(),
+            sequence: 0,
+        };
+        history.entries.push(Entry {
+            receipt: receipt.clone(),
+            event: Event::Accepted(admission.clone()),
+        });
+        self.operations
+            .insert(admission.operation.clone(), receipt.clone());
+        self.batches.insert(batch);
+        self.works.insert(admission.work.id.clone(), history);
+        Ok(receipt)
+    }
+
+    /// 基于预期末尾登记已核实的来源。重试须提交同一前驱和完全相同的 Link。
+    pub fn link(&mut self, head: &Receipt, link: Link) -> Result<Receipt, Error> {
+        if !Arc::ptr_eq(&head.owner, &self.owner) {
+            return Err(Error::Foreign);
+        }
+        let source = &link.source;
+        if source.work.scope != self.scope {
+            return Err(Error::Scope);
+        }
+        if source.work != head.work {
+            return Err(Error::Foreign);
+        }
+        if !id(&link.operation)
+            || !id(&link.step)
+            || !id(&source.version)
+            || source.position == 0
+            || !valid_origin(&source.origin)
+        {
+            return Err(Error::Invalid);
+        }
+
+        // 先处理重试。完全相同的来源已确定账本和工作，序号可唯一辨别前驱。
+        if let Some(entry) = self.previous(&link.operation)? {
+            return match entry.event() {
+                Event::Linked(old)
+                    if old == &link && entry.receipt.sequence == head.sequence + 1 =>
+                {
+                    Ok(entry.receipt.clone())
+                }
+                _ => Err(Error::Conflict),
+            };
+        }
+        let history = self
+            .works
+            .get_mut(&head.work.id)
+            .ok_or(Error::UnknownWork)?;
+        if history.entries.last().map(Entry::receipt) != Some(head) {
+            return Err(Error::Stale);
+        }
+        let last = history.last.get_mut(&source.origin).ok_or(Error::Foreign)?;
+        if !history.steps.contains(&link.step) {
+            return Err(Error::UnknownStep);
+        }
+        let position = (source.origin.clone(), source.position);
+        if self.positions.contains(&position) {
+            return Err(Error::Conflict);
+        }
+        if source.position <= *last {
+            return Err(Error::Stale);
+        }
+        if self.positions.len() >= LINK_LIMIT {
+            return Err(Error::Capacity);
+        }
+
+        // 从这里起没有可恢复失败。外部读者不能在独占写入中途取得视图。
+        let receipt = Receipt {
+            sequence: head.sequence + 1,
+            ..head.clone()
+        };
+        history.entries.push(Entry {
+            receipt: receipt.clone(),
+            event: Event::Linked(link.clone()),
+        });
+        *last = source.position;
+        self.positions.insert(position);
+        self.operations
+            .insert(link.operation.clone(), receipt.clone());
+        Ok(receipt)
+    }
+}
+
+#[cfg(test)]
+mod tests;
