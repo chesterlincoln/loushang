@@ -1,6 +1,6 @@
 # 领域产品、本地扩展和履约
 
-按 [31d3e7ca651e 的上游文档](https://github.com/zhnt/loushang/tree/31d3e7ca651ed1eb826f3fb6055bc8a712817164/docs/internals/architecture) 确定语义。相比 a52b07cee197，本次使用的插件主页增补导航，原生命周期决策仍适用。
+按 [lane/gui 0ab5bc1c26d9 的上游文档](https://github.com/zhnt/loushang/tree/0ab5bc1c26d96ef4d420b35e1fc5448f96c4e40f/docs/internals/architecture) 确定语义。相对 a52b07cee197，新增的 harness/plugin/future-architecture-v3.md 是未来提案，生命周期以已确认决策为准。
 
 | 依据 | 已有职责或问题 | V1 的取舍 |
 | --- | --- | --- |

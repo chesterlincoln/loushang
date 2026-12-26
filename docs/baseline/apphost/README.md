@@ -1,6 +1,6 @@
 # 应用宿主与四端现状
 
-采用 [zhnt/loushang 31d3e7ca651e](https://github.com/zhnt/loushang/tree/31d3e7ca651ed1eb826f3fb6055bc8a712817164/docs/internals/architecture) 的正式协议与设计。下列上游文件与参考摘编版本 a52b07cee197 的对应原文无差异。未借用旧 Rust 程序、Python 用例、示例或 UI 实现。
+采用 [zhnt/loushang lane/gui 0ab5bc1c26d9](https://github.com/zhnt/loushang/tree/0ab5bc1c26d96ef4d420b35e1fc5448f96c4e40f/docs/internals/architecture) 的正式协议与设计。下列上游文件与参考摘编版本 a52b07cee197 的对应原文无差异。未借用旧 Rust 程序、Python 用例、示例或 UI 实现。
 
 | 原文 | 上游策略与差异 | 本次选择 |
 | --- | --- | --- |
@@ -12,3 +12,7 @@
 | gui-web-host-interface.md | Web 本机回环和原生宿主可共用连接，历史本地访问无登录令牌 | Rust 加一次性绑定和短时会话凭据。保留桌面独立窗口，页面只见受限视图，不提供任意原生命令和外部导航 |
 
 本期不移植上游多实例服务管理、托盘、远程连接或历史迁移。实现选型服从既定 Linux 四端实操要求。真实交付按 [V08](../../V1.md) 逐端复核。
+
+## lane/gui 会话能力对照
+
+gui-session-capabilities.md 将审批归 Harness，AppHost 提供会话内的操作身份。丢失回执后客户端只读取快照并核对编号，实例更换时不能凭旧结果声称成功。V1 四端共用提案编号、过期拒绝、日志恢复和待核实状态。按 V08 验证中断后没有重复副作用。模型和工具在启动时选择。上游的斜杠命令补全、跨会话权限管理、上下文压缩与 LSP 面板未纳入本次 Coding 验收。评审工具的调用方式不参与产品装配。

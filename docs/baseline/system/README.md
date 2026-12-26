@@ -1,6 +1,6 @@
 # 系统基准与取舍
 
-依据 [zhnt/loushang main 快照 31d3e7ca651e](https://github.com/zhnt/loushang/tree/31d3e7ca651ed1eb826f3fb6055bc8a712817164/docs/internals)，以下路径相对该版本的 `docs/internals/`。只据产品文档和协议判断设计意图。相关设计状态不能证明 Rust 已实现或两版兼容。
+依据 [zhnt/loushang 快照 lane/gui 0ab5bc1c26d9](https://github.com/zhnt/loushang/tree/0ab5bc1c26d96ef4d420b35e1fc5448f96c4e40f/docs/internals)，以下路径相对该版本的 `docs/internals/`。只据产品文档和协议判断设计意图。相关设计状态不能证明 Rust 已实现或两版兼容。
 
 | 上游材料 | 需要保留的语义 | Rust V1 的取舍 |
 | --- | --- | --- |
@@ -12,6 +12,6 @@
 
 ## 相对本仓库摘编的变化
 
-[摘编](../../references/README.md)固定于 a52b07cee197。对两版上述路径和决策目录做文档差异核对。上游移除了旧 resource 兼容入口，术语表增加插件贡献与扩展分类。新增 ARD-023 至 026，分别约束 SDK 独立性、工作流实现选择、升级后准入、可选版本缺失时的隔离。Rust 保留声明与授权分离、显式选择和失败清理，旧版迁移细节不作为新产品要求。完整插件 V3 提案仍需逐项判断。
+[摘编](../../references/README.md)固定于 a52b07cee197。对两版上述路径和决策目录做文档差异核对。本次依据用户指定的 lane/gui 核对术语表、系统职责、AI 目录和 GUI 会话约束。此前 main 分支参考过的 ARD-023 至 026 不在本次基准中，不作为 V1 依据。Rust 保留声明与授权分离、显式选择和失败清理，旧版迁移细节不作为新产品要求。完整插件 V3 提案仍需逐项判断。
 
 [AI 能力清单](../ai/README.md)单列目录和协议。后续每个模块从相应的原始文档补充能力差距和验收，不从旧测试及示例反推。

@@ -1,6 +1,6 @@
 # Harness 的会话与执行基准
 
-对照 [zhnt/loushang 31d3e7ca651e](https://github.com/zhnt/loushang/tree/31d3e7ca651ed1eb826f3fb6055bc8a712817164/docs/internals/architecture/harness)。下列文件与 a52b07cee197 对应版本一致。仅根据上游设计和实现记录，未读取上游测试、示例或历史 Rust 代码。
+对照 [zhnt/loushang lane/gui 0ab5bc1c26d9](https://github.com/zhnt/loushang/tree/0ab5bc1c26d96ef4d420b35e1fc5448f96c4e40f/docs/internals/architecture/harness)。下列文件与 a52b07cee197 对应版本一致。仅根据上游设计和实现记录，未读取上游测试、示例或历史 Rust 代码。
 
 | 证据 | 上游语义 | Rust V1 取舍 |
 | --- | --- | --- |

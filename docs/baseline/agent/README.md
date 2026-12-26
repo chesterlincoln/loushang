@@ -1,6 +1,6 @@
 # Agent 的职责基准
 
-以 [zhnt/loushang 31d3e7ca651e](https://github.com/zhnt/loushang/tree/31d3e7ca651ed1eb826f3fb6055bc8a712817164/docs/internals/architecture) 为准。以下三份资料与参考摘编版本 a52b07cee197 对应的上游文件无差异。仅依据设计文档，不推测当前实现的运行结果。
+以 [zhnt/loushang lane/gui 0ab5bc1c26d9](https://github.com/zhnt/loushang/tree/0ab5bc1c26d96ef4d420b35e1fc5448f96c4e40f/docs/internals/architecture) 为准。以下三份资料与参考摘编版本 a52b07cee197 对应的上游文件无差异。仅依据设计文档，不推测当前实现的运行结果。
 
 | 依据 | 可信范围 | 本次取舍 |
 | --- | --- | --- |

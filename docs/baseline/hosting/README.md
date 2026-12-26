@@ -1,6 +1,6 @@
 # 工作区与命令执行基准
 
-上游 [31d3e7ca651e 的架构资料](https://github.com/zhnt/loushang/tree/31d3e7ca651ed1eb826f3fb6055bc8a712817164/docs/internals/architecture)。以下四份文件在参考版 a52b07cee197 与本次基准间无变化。
+上游 [lane/gui 0ab5bc1c26d9 的架构资料](https://github.com/zhnt/loushang/tree/0ab5bc1c26d96ef4d420b35e1fc5448f96c4e40f/docs/internals/architecture)。以下四份文件在参考版 a52b07cee197 与本次基准间无变化。
 
 - harness/workspace-tool-pack-boundary.md 将读、写、编辑、命令、差异和结果截断的复用逻辑放在通用工作区工具包。Rust 由 Coding 选用领域操作、决定验收方法，复用受限文件访问与进程机制。
 - harness/sandbox-runtime-boundary.md 记录了从授权、执行到注入沙箱后端的分工。运行环境只由宿主选择。产品、插件和模型不能选择本机任意路径或要求无隔离模式。
