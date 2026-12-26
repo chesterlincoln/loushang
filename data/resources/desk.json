@@ -1,0 +1,1 @@
+{"resource_version":1,"id":"desk","dependencies":["base"],"resources":[{"name":"cite","kind":"skill","description":"核对引文","text":"逐段核对原文。\n缺页时标记待核。"},{"name":"format","kind":"prompt","description":"引用格式","text":"按书名、版本、页码列出引文。"}]}

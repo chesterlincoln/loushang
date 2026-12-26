@@ -90,6 +90,31 @@ pub struct Candidate {
 }
 
 impl Candidate {
+    pub(super) fn resource(
+        source: &Source,
+        manifest: Manifest,
+        bytes: &[u8],
+    ) -> Result<Self, Error> {
+        if !manifest.valid_fields() {
+            return Err(Error::Schema);
+        }
+        let source = match source {
+            Source::Builtin(tag) => Source::Builtin(tag.clone()),
+            Source::Local { directory, name } => Source::Local {
+                directory: directory.clone(),
+                name: name.clone(),
+            },
+        };
+        Ok(Self {
+            source,
+            revision: manifest.revision(bytes),
+            data: Arc::new(Snapshot {
+                manifest,
+                _bytes: bytes.into(),
+            }),
+        })
+    }
+
     /// 受信宿主提供编入的声明，标签与包 ID 同语法。
     pub fn builtin(label: &str, bytes: &[u8]) -> Result<Self, Error> {
         if !valid(label) {

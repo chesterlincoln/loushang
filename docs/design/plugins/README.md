@@ -7,3 +7,5 @@
 4. [受信同步实例](04-instances.md) · [评审](../../reviews/plugins/instances.md) · [示例](../../../examples/plugin_instances.rs) · [测试](../../../tests/plugin_instances.rs)
 
 P04 尚需在宿主和产品接入真实授权、消费和撤销，另验异步资源回收、失败清理与跨端接管。
+
+- [按用途核准提示和 Skill 正文](05-resources.md) · [评审](../../reviews/plugins/resources.md) · [示例](../../../examples/plugin_resources.rs) · [测试](../../../tests/plugin_resources.rs)

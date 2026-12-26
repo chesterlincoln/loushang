@@ -1,0 +1,1 @@
+{"resource_version":1,"id":"base","resources":[{"name":"outline","description":"阅读提纲","kind":"prompt","text":"按章节整理证据。"},{"name":"locate","description":"定位","kind":"skill","text":"定位版本和页码。"}]}

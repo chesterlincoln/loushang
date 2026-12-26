@@ -3,6 +3,7 @@
 pub mod assembly;
 pub mod instances;
 pub mod manifest;
+pub mod resources;
 
 use serde::Deserialize;
 use sha2::{Digest, Sha256};

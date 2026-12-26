@@ -144,6 +144,11 @@ impl<I: Instance> Runtime<I> {
         })
     }
 
+    // 资源目录直接使用本运行时提交的整组代次。
+    pub(super) fn generation(&self) -> &str {
+        self.registry.generation()
+    }
+
     /// 按输入顺序借阅全部活动候选。描述文字须视为不可信输入。
     pub fn composition(&self) -> &[Candidate] {
         self.registry.composition().unwrap_or_default()

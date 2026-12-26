@@ -58,6 +58,14 @@ impl Directory {
     /// 只读已列出的单名。禁止子项跨挂载、跟随链接或使用多重硬链接。
     /// 依赖正常的 procfs。检查前替换文件可能读到新版本，请按返回的实际修订核对。
     pub fn inspect(&self, name: &str) -> Result<Candidate, Error> {
+        let (source, bytes) = self.read_selected(name)?;
+        Candidate::parse(source, &bytes)
+    }
+
+    pub(in crate::harness::plugins) fn read_selected(
+        &self,
+        name: &str,
+    ) -> Result<(Source, Vec<u8>), Error> {
         if !self.names.iter().any(|n| n == name) {
             return Err(Error::NotListed);
         }
@@ -76,7 +84,7 @@ impl Directory {
             directory: self.key.clone(),
             name: name.into(),
         };
-        Candidate::parse(source, &bytes)
+        Ok((source, bytes))
     }
 }
 
