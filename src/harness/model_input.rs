@@ -5,6 +5,7 @@
 //! source code and binary attachments. Never put these bytes in public logs.
 pub mod archive;
 mod encode;
+pub mod gate;
 pub mod journal;
 
 use crate::ai::{self, Message};

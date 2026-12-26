@@ -44,4 +44,6 @@
 
 - [模型准备记录的本机确认与重开](20-input-journal.md) · [评审](../../reviews/harness/input-journal.md) · [示例](../../../examples/input_journal.rs) · [测试](../../../tests/input_journal.rs)
 
+- [发送前的持久确认与移交](21-preparation-gate.md) · [评审](../../reviews/harness/preparation-gate.md) · [示例](../../../examples/preparation_gate.rs) · [测试](../../../tests/preparation_interrupt.rs)
+
 - [会话工具调用身份](22-call-identity.md) · [评审](../../reviews/harness/resolve-identity.md) · [示例](../../../examples/resolve_identity.rs)
