@@ -32,3 +32,5 @@
 - [账号与调用关联](25-request-headers.md) · [离线绑定](../../../examples/request_headers.rs)
 
 - [记录前核对上下文与正文](27-input.md) · [离线拒绝同名换址](../../../examples/input_gate.rs)
+
+- [具名对象与刷新](28-catalog-shape.md) · [评审](../../reviews/ai/catalog-shape.md) · [保留可用目录](../../../examples/catalog_refresh.rs)

@@ -1,12 +1,35 @@
 //! Separate parsers keep untrusted input from constructing trusted routes.
 use super::*;
 use CatalogError::InvalidCatalog as Invalid;
+use serde::de::{MapAccess, Visitor, value::MapAccessDeserializer};
 use std::collections::BTreeMap;
+use std::{fmt, marker::PhantomData};
+
+// A catalog record has named fields. Feed its original map directly to the
+// derived visitor so duplicate keys and JSON byte positions stay observable.
+#[derive(Default)]
+struct Object<T>(T);
+struct Maps<T>(PhantomData<T>);
+
+impl<'de, T: Deserialize<'de>> Visitor<'de> for Maps<T> {
+    type Value = Object<T>;
+    fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("named fields")
+    }
+    fn visit_map<A: MapAccess<'de>>(self, map: A) -> Result<Self::Value, A::Error> {
+        T::deserialize(MapAccessDeserializer::new(map)).map(Object)
+    }
+}
+impl<'de, T: Deserialize<'de>> Deserialize<'de> for Object<T> {
+    fn deserialize<D: serde::Deserializer<'de>>(input: D) -> Result<Self, D::Error> {
+        input.deserialize_map(Maps(PhantomData))
+    }
+}
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Overlay {
-    bindings: Vec<Binding>,
+    bindings: Vec<Object<Binding>>,
 }
 
 #[derive(Deserialize)]
@@ -20,12 +43,12 @@ struct Binding {
     lane: Option<String>,
     display_name: String,
     protocol: Protocol,
-    capabilities: Capabilities,
+    capabilities: Object<Capabilities>,
     #[serde(default, deserialize_with = "present")]
     upstream_id: Option<String>,
-    pricing: Option<Pricing>,
+    pricing: Option<Object<Pricing>>,
     #[serde(default)]
-    defaults: Defaults,
+    defaults: Object<Defaults>,
 }
 
 // Validate inside the JSON visitor while the deserializer still points at
@@ -57,10 +80,12 @@ fn description<'de, D: serde::Deserializer<'de>>(d: D) -> Result<(), D::Error> {
 }
 
 fn parse<T: serde::de::DeserializeOwned>(data: &str) -> Result<T, CatalogError> {
-    serde_json::from_str(data).map_err(|error| CatalogError::InvalidData {
-        line: error.line(),
-        column: error.column(),
-    })
+    serde_json::from_str::<Object<T>>(data)
+        .map(|Object(value)| value)
+        .map_err(|error| CatalogError::InvalidData {
+            line: error.line(),
+            column: error.column(),
+        })
 }
 
 pub(super) fn external(input: &str) -> Result<Vec<Model>, CatalogError> {
@@ -71,7 +96,7 @@ pub(super) fn external(input: &str) -> Result<Vec<Model>, CatalogError> {
     overlay
         .bindings
         .into_iter()
-        .map(|b| {
+        .map(|Object(b)| {
             let id: ModelId = b.id.parse().map_err(|_| Invalid)?;
             Model {
                 source: ModelSource::Explicit,
@@ -84,9 +109,9 @@ pub(super) fn external(input: &str) -> Result<Vec<Model>, CatalogError> {
                     lane: b.lane,
                 },
                 display_name: b.display_name,
-                capabilities: b.capabilities,
-                defaults: b.defaults,
-                pricing: b.pricing,
+                capabilities: b.capabilities.0,
+                defaults: b.defaults.0,
+                pricing: b.pricing.map(|Object(price)| price),
                 auth: Authentication::Explicit,
                 transport: None,
             }
@@ -281,7 +306,7 @@ impl Credentials {
 #[serde(deny_unknown_fields)]
 struct Builtin {
     #[serde(deserialize_with = "unique")]
-    providers: BTreeMap<String, Provider>,
+    providers: BTreeMap<String, Object<Provider>>,
 }
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -291,9 +316,9 @@ struct Provider {
     #[serde(default, rename = "website", deserialize_with = "description")]
     _website: (),
     #[serde(default, deserialize_with = "present")]
-    auth: Option<Credentials>,
+    auth: Option<Object<Credentials>>,
     #[serde(deserialize_with = "unique")]
-    endpoints: BTreeMap<String, Endpoint>,
+    endpoints: BTreeMap<String, Object<Endpoint>>,
 }
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -305,7 +330,7 @@ struct Endpoint {
     #[serde(default, rename = "preferred", deserialize_with = "present")]
     _preferred: Option<bool>,
     #[serde(default)]
-    defaults: Defaults,
+    defaults: Object<Defaults>,
     api: Protocol,
     base_url: String,
     #[serde(default, deserialize_with = "endpoint_label")]
@@ -315,13 +340,13 @@ struct Endpoint {
     #[serde(default, deserialize_with = "present")]
     base_url_env: Option<String>,
     #[serde(default, deserialize_with = "present")]
-    auth: Option<Credentials>,
+    auth: Option<Object<Credentials>>,
     #[serde(default, deserialize_with = "unique")]
     headers: BTreeMap<String, String>,
     #[serde(deserialize_with = "unique")]
     adapter: BTreeMap<String, serde_json::Value>,
     #[serde(deserialize_with = "unique")]
-    models: BTreeMap<String, Entry>,
+    models: BTreeMap<String, Object<Entry>>,
 }
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -337,12 +362,12 @@ struct Entry {
     #[serde(default, deserialize_with = "present")]
     upstream_id: Option<String>,
     #[serde(default, deserialize_with = "present")]
-    auth: Option<Credentials>,
+    auth: Option<Object<Credentials>>,
     display_name: String,
-    capabilities: Capabilities,
+    capabilities: Object<Capabilities>,
     #[serde(default)]
-    defaults: Defaults,
-    pricing: Option<Pricing>,
+    defaults: Object<Defaults>,
+    pricing: Option<Object<Pricing>>,
     #[serde(default, deserialize_with = "unique")]
     adapter: BTreeMap<String, serde_json::Value>,
 }
@@ -408,21 +433,22 @@ pub(super) fn builtin() -> Result<Catalog, CatalogError> {
 fn trusted(input: &str) -> Result<Catalog, CatalogError> {
     let data: Builtin = parse(input)?;
     let mut models = Vec::new();
-    for (provider, p) in data.providers {
+    for (provider, Object(p)) in data.providers {
         if p.endpoints.is_empty() {
             return Err(Invalid);
         }
         let provider_auth = p
             .auth
-            .map(Credentials::parse)
+            .map(|Object(auth)| auth.parse())
             .transpose()?
             .unwrap_or(Authentication::Explicit);
-        for (endpoint, e) in p.endpoints {
+        for (endpoint, Object(e)) in p.endpoints {
             if e.models.is_empty() {
                 return Err(Invalid);
             }
-            e.defaults.validate_fields()?;
-            let override_auth = e.auth.map(Credentials::parse).transpose()?;
+            let Object(defaults) = e.defaults;
+            defaults.validate_fields()?;
+            let override_auth = e.auth.map(|Object(auth)| auth.parse()).transpose()?;
             let endpoint_auth = override_auth.as_ref().unwrap_or(&provider_auth);
             let endpoint_transport = Transport {
                 adapter: e.adapter,
@@ -430,10 +456,10 @@ fn trusted(input: &str) -> Result<Catalog, CatalogError> {
                 base_url_env: e.base_url_env,
             };
             endpoint_transport.validate(e.api)?;
-            for (local, entry) in e.models {
+            for (local, Object(entry)) in e.models {
                 let auth = entry
                     .auth
-                    .map(Credentials::parse)
+                    .map(|Object(auth)| auth.parse())
                     .transpose()?
                     .unwrap_or_else(|| endpoint_auth.clone());
                 let id = format!("{provider}:{endpoint}:{local}").parse()?;
@@ -444,9 +470,9 @@ fn trusted(input: &str) -> Result<Catalog, CatalogError> {
                     source: ModelSource::Builtin,
                     id,
                     display_name: entry.display_name,
-                    capabilities: entry.capabilities,
-                    defaults: entry.defaults.inherit(&e.defaults),
-                    pricing: entry.pricing,
+                    capabilities: entry.capabilities.0,
+                    defaults: entry.defaults.0.inherit(&defaults),
+                    pricing: entry.pricing.map(|Object(price)| price),
                     endpoint: EndpointFacts {
                         protocol: e.api,
                         base_url: e.base_url.clone(),
@@ -473,3 +499,6 @@ mod default_tests;
 
 #[cfg(test)]
 mod validation_tests;
+
+#[cfg(test)]
+mod object_tests;

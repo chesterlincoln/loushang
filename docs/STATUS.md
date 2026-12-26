@@ -80,6 +80,8 @@
 
 [PL05-R1 逐根核准 Skill 来源](reviews/plugins/skill-roots.md)在受信 Linux SDK 内通过。独立消费验证两种配置和撤权失效，真实宿主授权与多端使用仍待验。
 
+[AI28 目录声明](reviews/ai/catalog-shape.md)两轮通过。拒绝多个位置数组变体，保留旧快照和在途请求。真实授权与跨端模型迁移仍开放。
+
 [H07 脱敏活动记录](reviews/harness/export.md) 两轮通过，主仓 34 项、隔离 16 项，另验四类执行方确认的 HTML 文案和引用。仅生成指定版本的静态网页或 JSONL，分享授权、保存、传输和分支操作待验。
 
 [H03-R2](reviews/harness/settlement.md) 两轮通过。主仓定向 66 项、独立 51 项并补验 2 项。当前仅支持原执行方存活时的会话重开，控制者备注不再解除未知结果。
