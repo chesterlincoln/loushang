@@ -61,6 +61,7 @@
 | [PL07 Skill 选择](plugins/skill-selection.md) | D2 三套构建的同根绑定、预览和拒绝，局部复杂度复算 | 两份外评、正式装配和真实代次验证 |
 | [PL08 索引换代](plugins/generation.md) | D1 旧查询收尾、撤下与释放 | 两份外评、票据主体、真实装载与异步清理 |
 | [PL09 技能刷新](plugins/skill-walk.md) | D2 目录复核、超额时停止和旧组保护 | 两份外评、真实宿主权限与 PL07 汇合 |
+| [PL10 实例换代](plugins/registry-lifetime.md) | D2 分辨跨代查询、撤下与已复制结果释放 | 两份外评、真实核权与异步释放 |
 | [HW07 单工作索引](harnesswork/index-quality.md) | D2 深表、截点、分组核对和变异归因 | 两份外评、独立覆盖与最大合法历史 |
 | [HW08 工作来源](harnesswork/source-binding.md) | D2 全部交接、原始 Begin 与取样顺序 | 两份外评、宿主原关联持久化、混合报告和真实恢复 |
 | [CP01 工具整组切换](production/publish.md) | D1 真实读取、超限保留原表、换代收回旧批准 | 两份外评、真实授权、命令与写入 |
@@ -68,6 +69,7 @@
 | [CP03 方法与检查](production/method-choice.md) | D2 两种来源、调整门槛与历史实施者隔离 | 两份外评、角色与工具实装、恢复与交付 |
 | [CP04 共享读取扩展](production/shared-contribution.md) | D1 两个产品独立装配、停用与释放 | 两份外评、其余贡献、运行中撤权和真实职责装配 |
 | [CP05 示例退出](production/honest-example.md) | D3 核对首个失败、终态、现场、清理和退出 | 两份外评、C-04 和审批预览写失败实测 |
+| [CP06 写后归属](production/repair-binding.md) | D2 旧日志拒绝、首次缺证停止和三项漂移 | 两份外评、取消与正式路径 F08 |
 | [AP01 应用配对准入](apphost/option-admission.md) | D1 装配前拒绝、合法更正和旧操作核对 | 两份外评、HA02 联调、托管恢复和四端 |
 | [AP02 备注交接](apphost/note-handoff.md) | D2 控制代、只读重查与取消确认 | 两份外评、执行竞态、持久恢复和客户端 |
 | [AP03 重新订阅](apphost/subscription.md) | D1 同名会话、旧信号与恢复全量观察 | 两份外评、托管与跨端切换 |
