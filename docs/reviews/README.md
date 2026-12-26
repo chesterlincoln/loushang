@@ -46,6 +46,7 @@
 | [HR08 持久记录](harness/receipt-storage.md) | D3 同步、可信位置、构建隔离与写入和活动体积 | 两份外评、真实存储故障和会话替换 |
 | [HR09 追加与接管](harness/input-commit.md) | D4 单条本地提交、持锁核对已知前缀、拒绝补写标记及写锁释放 | 两份外评、迁移、真实投影与发送 |
 | [HR10 迟到备注](harness/note-target.md) | D2 原意图、重查和异祖先拒绝 | 两份外评、结案凭据和服务交接 |
+| [HR11 执行来源](harness/settlement-lineage.md) | D2 全部祖先、重开和已确认时的原件检查 | 两份外评、长历史代价、耐久性与真实执行清理 |
 | [HA02 会话配对](harness/pairing-policy.md) | D1 直接调用时拒绝冲突配置、原号重试和历史重开 | 两份外评、应用装配和写者治理 |
 | [HA03 指定历史摘录](harness/history-authority.md) | D3 本地授权、错票与路由漂移、未知交付 | 两份外评、正式重试保护、持久授权与四端 |
 | [HOST08 已写现场](hosting/write-proof.md) | D5 单文件首次冲突及后续读取失败 | 新版两份外评、写者互斥和 Coding 消费 |
