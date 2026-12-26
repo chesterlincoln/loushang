@@ -188,7 +188,7 @@ impl Adapter for HttpAdapter {
             return Err(Invalid);
         }
         decoder
-            .full(serde_json::from_slice(&json).map_err(|_| Invalid)?)
+            .full(crate::ai::response_json::envelope(&json)?)
             .await
     }
 }

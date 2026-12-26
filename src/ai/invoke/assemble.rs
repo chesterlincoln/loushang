@@ -111,6 +111,7 @@ impl Assembly {
             {
                 return Err(Protocol);
             }
+            let mut budget = crate::ai::response_json::Budget::payload();
             for p in self.pending.into_values() {
                 if matches!(&g.tool_choice,ToolChoice::Named(n) if n!=&p.name)
                     || g.tool_choice == ToolChoice::None
@@ -118,7 +119,7 @@ impl Assembly {
                     return Err(Protocol);
                 }
                 let validator = checks.tools.get(&p.name).ok_or(Protocol)?;
-                let arguments: Value = serde_json::from_str(&p.arguments).map_err(|_| Protocol)?;
+                let arguments: Value = budget.parse(p.arguments.as_bytes(), Protocol)?;
                 if !arguments.is_object() || !validator.is_valid(&arguments) {
                     return Err(Protocol);
                 }
@@ -136,7 +137,8 @@ impl Assembly {
             if stop != Stop::Complete {
                 return Err(CallError::InvalidOutput);
             }
-            let v = serde_json::from_str(&self.text).map_err(|_| CallError::InvalidOutput)?;
+            let v = crate::ai::response_json::Budget::payload()
+                .parse(self.text.as_bytes(), CallError::InvalidOutput)?;
             if !validator.is_valid(&v) {
                 return Err(CallError::InvalidOutput);
             }

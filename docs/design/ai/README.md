@@ -21,3 +21,4 @@
 - [只读调用状态](16-observation.md) · [观察重试](../../../examples/observe.rs)
 - [输出媒体](17-response-media.md) · [候选图片与确认](../../../examples/response_media.rs)
 - [用量和费用估算](18-usage.md) · [识别未知费用](../../../examples/usage.rs)
+- [接收无歧义的 JSON](19-response-json.md) · [核对结构化报告](../../../examples/structured.rs)

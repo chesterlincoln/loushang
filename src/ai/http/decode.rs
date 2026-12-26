@@ -311,7 +311,7 @@ impl<'a> Decoder<'a> {
             self.end().await?;
             return Ok(true);
         }
-        let v: Value = serde_json::from_str(data).map_err(|_| Invalid)?;
+        let v: Value = crate::ai::response_json::envelope(data.as_bytes())?;
         if !v["error"].is_null() {
             return Err(Invalid);
         }
