@@ -5,6 +5,7 @@ pub mod agent;
 pub mod ai;
 pub mod apphost;
 pub mod clients;
+pub mod foundation;
 pub mod harness;
 pub mod hosting;
 pub mod production;

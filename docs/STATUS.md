@@ -4,7 +4,7 @@
 
 ## R2 恢复位置
 
-按[并行分工](reviews/parallel.md)从底层推进。第一批为 Foundation/F01 有界 JSON、Agent/AG02 连续输入和 Hosting/HOST01 命令寿命。三者分别用独立工程验证。各自进度以[逐包记录](reviews/README.md)为准，真实消费者尚待汇合。
+按[并行分工](reviews/parallel.md)从底层推进。[Foundation/F01](reviews/foundation/json.md) 有界 JSON 两轮通过。主工程 16 项，独立工程两种配置各 16 项，另验下游特性合并 14 项。继续 Agent/AG03 运行观察、Hosting/HOST01 命令寿命和 Method/M01 方法定义。各自进度以[逐包记录](reviews/README.md)为准，真实消费者尚待汇合。
 
 按[覆盖清单](reviews/coverage.md)推进。[SYS](reviews/system/r2.md)已通过七组分层与[续接协议](design/03-continuation.md)两轮评审。十一项公共约束测试与独立示例通过。真实会话、工作记录、在途接管与制品仍须在后续包验证。[P01.1 身份和离线查询](reviews/ai/r2-identity.md)、[AI04 显式分层目录](reviews/ai/04-layers.md)各自通过两轮三方评审。[AI05 区域与通道](reviews/ai/05-endpoint.md)和[AI06 历史推理](reviews/ai/06-history.md)均已完成两轮三方评审。P01.1d 的[内置认证优先级](reviews/ai/07-auth.md)两轮通过。[AI08 生效默认值和上游名称](reviews/ai/08-defaults.md)两轮通过。[AI09 声明校验](reviews/ai/09-validation.md)两轮通过。历史对象在 AI26 联合核对，协议和凭证的回环证据见下。跨账号和工作区的授权切换及历史隔离待 P03、P07 与 P08 联调。
 
