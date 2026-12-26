@@ -35,6 +35,10 @@ pub enum Phase {
     ToolDispatched,
     /// The host returned. A committed refusal can also be Ok(Continue).
     ToolReturned(Result<Control, Failure>),
+    /// A final reply is blocked on current-turn work or new guidance.
+    Waiting,
+    /// Stopping or accounting for outstanding work before return.
+    Settling,
     Finished(Exit),
     /// The driver was dropped. No conclusion about execution or cleanup.
     Abandoned,

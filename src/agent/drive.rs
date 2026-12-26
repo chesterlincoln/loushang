@@ -33,8 +33,10 @@ pub async fn run(host: &mut dyn Host, limits: Limits, cancel: Cancellation) -> R
 }
 
 /// Resume only after a confirmed final assistant reply. Reconcile outstanding
-/// effects first. With a positive budget and no new input this returns Complete
-/// with zero turns. Use [run] instead if input is already committed and pending.
+/// effects first. With positive budget, no outstanding work and no new input,
+/// an uncancelled run returns Complete with zero turns. Pending work may
+/// require waiting, fail or trigger more sampling after input delivery.
+/// Use [run] instead if input is already committed and pending.
 pub async fn continue_after_reply(
     host: &mut dyn Host,
     limits: Limits,
@@ -66,8 +68,33 @@ async fn start(
     report.exit = drive(host, limits, &cancel, &mut report, boundary, &events)
         .await
         .unwrap_or_else(Exit::Failed);
+    if let Some(work) = host.pending_work() {
+        report.exit = pending_exit(
+            report.exit,
+            report.turns == limits.turns,
+            cancel.is_cancelled(),
+        );
+        // Never race this callback against cancellation. It is responsible
+        // for the entire turn, including calls abandoned mid-batch.
+        events.emit(Phase::Settling);
+        if let Err(failure) = work.settle(&report, &cancel).await {
+            report.exit = Exit::Failed(failure);
+        }
+    }
     events.finish(report.exit.clone());
     report
+}
+
+// A committed text reply can finish the model step while a command
+// still needs delivery or cleanup. Preserve earlier failures and stops.
+fn pending_exit(exit: Exit, exhausted: bool, cancelled: bool) -> Exit {
+    match exit {
+        Exit::Complete if cancelled => Exit::Failed(Failure::Cancelled),
+        Exit::Complete if exhausted => Exit::Budget,
+        // The host reported no pending work at the preceding idle check.
+        Exit::Complete => Exit::Failed(Failure::Unresolved),
+        prior => prior,
+    }
 }
 
 fn check(cancel: &Cancellation) -> Result<(), Failure> {
@@ -92,6 +119,18 @@ impl Boundary {
         cancel: &Cancellation,
         events: &Publisher,
     ) -> Result<bool, Failure> {
+        // Only a proposed end waits here. A complete batch of receipts can
+        // be sampled while the underlying commands are still running.
+        let awakened = if matches!(self, Self::AfterReply)
+            && let Some(work) = host.pending_work()
+        {
+            check(cancel)?;
+            events.emit(Phase::Waiting);
+            work.wait(cancel).await?;
+            true
+        } else {
+            false
+        };
         let notice = deliver(host, InputKind::Mailbox, cancel, events).await?;
         if matches!(self, Self::Initial) {
             return Ok(true);
@@ -101,6 +140,10 @@ impl Boundary {
         let steering = deliver(host, InputKind::Steering, cancel, events).await?;
         if matches!(self, Self::AfterTools) || notice || steering {
             return Ok(true);
+        }
+        // A stale or invalid wake never authorizes a new task or another poll.
+        if awakened {
+            return Err(Failure::Unresolved);
         }
         deliver(host, InputKind::FollowUp, cancel, events).await
     }
@@ -231,4 +274,34 @@ async fn sample_once(
         host.display(event);
     }
     events.finish().await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn pending_work_disallows_a_false_complete() {
+        assert_eq!(
+            pending_exit(Exit::Complete, false, false),
+            Exit::Failed(Failure::Unresolved)
+        );
+        assert_eq!(pending_exit(Exit::Complete, true, false), Exit::Budget);
+        assert_eq!(
+            pending_exit(Exit::Complete, true, true),
+            Exit::Failed(Failure::Cancelled)
+        );
+    }
+
+    #[test]
+    fn pending_work_keeps_non_completion_causes() {
+        for prior in [
+            Exit::Failed(Failure::Storage),
+            Exit::Truncated,
+            Exit::Stopped,
+            Exit::Budget,
+        ] {
+            assert_eq!(pending_exit(prior.clone(), true, true), prior);
+        }
+    }
 }

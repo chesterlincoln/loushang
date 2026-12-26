@@ -6,3 +6,4 @@
 4. [连续输入与续接](03-inputs.md) · [示例](../../../examples/agent_inputs.rs) · [评审](../../reviews/agent/inputs.md)
 5. [只读观察](04-observation.md) · [运行回归](../../../tests/agent_monitor.rs) · [评审](../../reviews/agent/observation.md)
 6. [串行 SDK 与角色交接](05-package.md) · [示例](../../../examples/agent_roles.rs) · [评审](../../reviews/agent/package.md)
+7. [长命令等待与退出](06-wait.md) · [示例](../../../examples/agent_wait.rs) · [评审](../../reviews/agent/wait.md)

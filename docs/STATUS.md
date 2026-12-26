@@ -6,6 +6,8 @@
 
 按[并行分工](reviews/parallel.md)从底层推进。[Foundation/F01](reviews/foundation/json.md) 有界 JSON 两轮通过。主工程 16 项，独立工程两种配置各 16 项，另验下游特性合并 14 项。[Method/M01](reviews/method/definition.md) 两轮通过，独立和主工程各 18 项及两个示例。[Hosting/HOST01](reviews/hosting/lifetime.md) 两轮通过，主工程定向 48 项，独立 40 项，另补两项真实进程试验。在 224662b23 汇合后，工作区格式、检查、严格 Clippy 和 494 项测试通过。[会话只读核对](reviews/harness/inspection.md)两轮通过，主工程 29 项，独立 28 项，另验无 procfs 查询。[PL01-R2a 本地插件发现和预检](reviews/plugins/manifest.md)两轮通过，主工程 21 项、独立 23 项，七组分层检查通过。[写者提交保护](reviews/harness/writer.md)两轮通过，独立和主仓各覆盖 40 项会话检查。[HW01 工作受理与跨会话引用](reviews/harnesswork/ledger.md)两轮通过，各 16 项工作层测试和两个示例，当前限进程内。在 20d90ce05 汇合后，格式、工作区全目标检查、严格 Clippy 和 552 项测试通过（无忽略项）。[AG04](reviews/agent/package.md) 两轮通过，双模式各 56 项和五个示例入口。长任务结清、并发差异和持久宿主仍须分别验证。各自进度以[逐包记录](reviews/README.md)为准，真实消费者尚待汇合。
 
+[AG05 等待与结清](reviews/agent/wait.md) 两轮通过。主仓与独立 SDK 各 81 项及六个示例入口通过，主仓另验 74 项联测。等待套件重复 15 次，19 个注入故障均检出。仍需接真实执行服务。
+
 [H03-R2](reviews/harness/settlement.md) 两轮通过。主仓定向 66 项、独立 51 项并补验 2 项。当前仅支持原执行方存活时的会话重开，控制者备注不再解除未知结果。
 
 查找旧历史时可用 [H04](reviews/harness/discovery.md) 在受信目录中找回绑定并核对原文。两轮通过，修正枚举权限错误后主仓 59 项、隔离 62 项通过，另验非特权只读目录和无 procfs 预览。选择本身不授权接管。

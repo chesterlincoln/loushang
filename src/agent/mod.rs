@@ -67,8 +67,41 @@ pub enum InputKind {
     FollowUp,
 }
 
+/// Current-turn work that needs delivery or cleanup. The host
+/// keeps ownership across both callbacks, even if the driver is dropped.
+#[async_trait::async_trait]
+pub trait PendingWork: Send {
+    /// Wait until Mailbox or Steering can commit an input. Subscribe and
+    /// recheck before sleeping. Ignore progress and follow-ups. Don't claim,
+    /// execute, or consume here. Observe cancellation throughout the wait.
+    /// On entry and each recheck, if a lost outcome was delivered while
+    /// cleanup remains unresolved, return Err(Failure::Unresolved) promptly.
+    /// Never wait for a second terminal outcome. Keep the owner for settle.
+    /// A successful wake with neither input committed fails as Unresolved.
+    async fn wait(&mut self, cancel: &Cancellation) -> Result<(), Failure>;
+
+    /// Close this turn's outstanding work before publication. Keep the
+    /// proposed report and any unresolved ownership when cleanup fails.
+    /// Bound cleanup independently of the wait. A lost result does not
+    /// prove reclamation. Keep the owner if that cannot be verified.
+    /// Cancellation requests cleanup and never permits abandoning it.
+    /// On error the run reports that failure instead of the proposed exit.
+    /// A successful return must account for every command in this turn.
+    async fn settle(&mut self, proposed: &Report, cancel: &Cancellation) -> Result<(), Failure>;
+}
+
 #[async_trait::async_trait]
 pub trait Host: Send {
+    /// Some while a command needs cleanup or its terminal result is
+    /// still owed. Include early completion until its delivery commits.
+    /// Query synchronously without blocking or consuming any records.
+    /// Keep an owner outside the driver in case it is dropped.
+    /// Never report user shell commands. Hosts that don't support waiting
+    /// must keep returning the final result from execute.
+    fn pending_work(&mut self) -> Option<&mut dyn PendingWork> {
+        None
+    }
+
     /// Commit pending inputs from this source, without waiting for new arrivals.
     /// False means the source was empty at this check.
     /// Return true only when the next prepare will include those records.
@@ -88,6 +121,9 @@ pub trait Host: Send {
     /// Atomically reject IDs already used in this session before any execution.
     async fn commit(&mut self, reply: &ai::Reply) -> Result<(), Failure>;
     /// Return Continue only once a result (including refusal) has been committed.
+    /// A running receipt requires [Host::pending_work] until delivery and
+    /// cleanup are resolved. Record each terminal outcome at most once,
+    /// through the waiting tool or the mailbox, after checking its identity.
     async fn execute(
         &mut self,
         call: &ai::ToolCall,
