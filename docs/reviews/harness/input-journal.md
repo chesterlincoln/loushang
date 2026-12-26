@@ -1,0 +1,195 @@
+# HM04 · 输入批次的本机确认
+
+[基线](../../baseline/harness/input-journal.md) · [契约提案](../../proposals/input-journal.md)
+
+## HM04-D1 设计未通过
+
+冻结原提案及隔离原型，受信调用端按公开契约独立编写 tests/input_journal.rs 与同名示例。第一版在控制头第一字节损坏时误报 Diverged，增加头部校验，保留原失败材料，原断言后 7 项全过，另跑两项文件试验及一个示例。首轮编译中注释位置不合法已修正。计数不含子进程再次启动。评审实际为 Codex 和两名无历史新 agent。回执和完整卷与证据包同名。
+
+```text
+身份为 Codex 新建独立 agent `/root/journal_d_a`，未继承对话。UTC 开始 2026-12-26 11:39:36。首词 Water18，尾词 River81。仅阅读本目录 request.txt，未调用外部模型，未运行卷外代码。实算 135076 字节全卷 SHA-256 为 `1301004f5eff8b9eee98bf579b644d26a3c3e6326fe3c3ac7d313ad0464398c3`。
+UTC 结束 2026-12-26 11:40:29。
+实际身份为 Codex 全新独立 agent `/root/journal_d_b`，未继承对话，未使用外部模型。仅依据本目录 `request.txt`，下文行号均指本卷。开始时间为 2026-12-26 11:40:47 UTC。
+结束时间为 2026-12-26 11:41:51 UTC。
+4c07d2c494ce1b0d5038a2e912af9aa55092522585d5e492d98647c9546b5a65  docs/baseline/harness/input-journal.md
+a7784c20487367a9d96768699899a553c745d9e37ff04c913454c22034d3260a  docs/proposals/input-journal.md
+f076a9a1055c41d5a3e661b6139b8b4183c85950c6f959379b481d8f14263821  docs/design/harness/17-sampling.md
+24d85bfef086068b19d2f7e3ccddd69d2e65558d3d515df1b4e5a982c51d5eea  docs/design/harness/18-model-input.md
+c99816727988f132c30d193f48af39e5bec0e2f104a41f76f90715da3b5d01b4  docs/design/harness/19-input-archive.md
+dab613f3ae51ebd5fdb8bb8103f2386edd8a1f979852b3e025e1b198017d8131  docs/proposals/input-archive.md
+0c4eab4ced760136dc8dbefd3d86e77425378effcbaa5761fc66d6e44ea73b42  src/harness/model_input/archive.rs
+7662d092f57067808c1abecbcc825d34b0668410f3a9387b747ff6b3b54a736d  src/harness/model_input/archive/tree.rs
+19bcc00431664ca1bdee53599985fc308e5b713a71d2cc77ba501601a59a1e55  src/harness/model_input/archive/wire.rs
+68d7450048a417aa8a3278d31d9ad1142ed3510c745a4945cdfe68b1e3778116  src/harness/model_input/encode.rs
+894783aeff7489e5ed86208766865ed61d199cc792f3977c5f22d1680629ad21  src/ai/invoke/mod.rs
+9dd0e34d58cd5b3797fc330d1ded68116f747182840b7886fb99ff91086820da  data/lab.json
+1301004f5eff8b9eee98bf579b644d26a3c3e6326fe3c3ac7d313ad0464398c3  request.txt
+dac7e45bf06df345bb6785e693f65b1f4dc059178a867b13c8d5dc844b0bd150  agent-a.md
+efee66ef4673f574b8b69314b66e71fb220e1e3f879f10dccd70564807391111  agent-b.md
+e74a259e28320583d7eb316ca651eeeb13222dece0e01dbcbd92b9422e7da0b4  results.txt
+1cba6e970ba99a4de1e1c5c1e02533b5fa3dd210fe4ea43e64fb46bbafff90ee  self.md
+35219fc06e2450f6fa3b2199813220469bd16f2ae1288ed003e4f507cfb5ace4  isolated.sha256
+e347092de3153e7f57a159d95218f0390d053b5b4c227141d51984bee5582b98  fixture.py
+b63f0075f0586e5dd3ae1da9228c92016a265cff2eb76b454d26d4d3deb14866  upstream.txt
+75ba93be1e4d2690f3c108904581ef89eb5baa50f9f126ab5f5fb7b5fd51c6b1  closure.txt
+96ad548dc83fd6e3b5bd596dea615775846f53133ca46bdcd95908448ebd462f  lock.txt
+c9707cecec35a33ffc32b15716febdc009e5695f1f2d9eb0dd4e5a6b44734fcd  access.diff
+84f3691d1c4022109651396b2a7365646c9da7b7d85f8170620148436e846b2e  first.rs
+6b1954c8d7ef509b3221b18d0f6d20c2233775508d49dcfed5fd9e71f76a9db1  first.txt
+```
+
+Codex 先判设计可行，审查了来源、完整尾部、授权和持久化失败，但忽略了进程中断后可见而未同步的最后记录。两位评审者各自指出控制头可见而目录尚未同步，或完整确认帧还没有完成同步时，读回不能证明持久性。复现旧实现的恢复操作没有同步系统调用，撤回初判，采纳阻断并重审。对原型的资源开销、元数据、冷读、权限和故障注入建议一并纳入正式验收。
+
+## HM04-D2 设计复评通过
+
+撤销原查询的 confirmed 名称，改用 observed。除名称变更外保留原断言。补上独占精确恢复的重新同步和检查。宿主不得因为文件可读就提升可信下界，真实介质故障保持隔离。旧原型在新同步探针正确失败。D2 查询无同步，恢复依次同步两文件与两目录。四处分别注入 EIO 均拒绝交付。拦截创建时首个目录同步与第一笔确认文件同步并分别终止进程，原路径按独立位置 0、1 核实并追加下一批。只验证进程退出与人工错误。
+
+```text
+- 实际身份为 Codex 独立子 agent `/root/journal_d2_a`，未继承父对话，未调用外部模型。开始于 2026-12-26 11:44:58 UTC。
+结束于 2026-12-26 11:45:47 UTC。
+- 身份为 Codex 新独立 agent `/root/journal_d2_b`，未继承主对话。开始时间为 2026-12-26 11:45:36 UTC。仅阅读本目录 request.txt，无中断，无外部模型调用。下文行号均为卷内行号，运行数据来自送审记录，未在卷外执行 SDK、测试或探针。
+结束时间为 2026-12-26 11:46:42 UTC。
+4c07d2c494ce1b0d5038a2e912af9aa55092522585d5e492d98647c9546b5a65  docs/baseline/harness/input-journal.md
+91f3320de4196aee6a1ef2844a03e2415a2bc99169c061e29f5efc6bfa1b07fe  docs/proposals/input-journal.md
+f076a9a1055c41d5a3e661b6139b8b4183c85950c6f959379b481d8f14263821  docs/design/harness/17-sampling.md
+24d85bfef086068b19d2f7e3ccddd69d2e65558d3d515df1b4e5a982c51d5eea  docs/design/harness/18-model-input.md
+c99816727988f132c30d193f48af39e5bec0e2f104a41f76f90715da3b5d01b4  docs/design/harness/19-input-archive.md
+dab613f3ae51ebd5fdb8bb8103f2386edd8a1f979852b3e025e1b198017d8131  docs/proposals/input-archive.md
+0c4eab4ced760136dc8dbefd3d86e77425378effcbaa5761fc66d6e44ea73b42  src/harness/model_input/archive.rs
+7662d092f57067808c1abecbcc825d34b0668410f3a9387b747ff6b3b54a736d  src/harness/model_input/archive/tree.rs
+19bcc00431664ca1bdee53599985fc308e5b713a71d2cc77ba501601a59a1e55  src/harness/model_input/archive/wire.rs
+68d7450048a417aa8a3278d31d9ad1142ed3510c745a4945cdfe68b1e3778116  src/harness/model_input/encode.rs
+894783aeff7489e5ed86208766865ed61d199cc792f3977c5f22d1680629ad21  src/ai/invoke/mod.rs
+9dd0e34d58cd5b3797fc330d1ded68116f747182840b7886fb99ff91086820da  data/lab.json
+f854df402f9b8e68656a70a44ee8d81fa0642fa575c2dac3dbae99c427644727  request.txt
+263a307bd69521e7dd71b6267cfcca57967ec72647770325ed7bc397ae45fb00  agent-a.md
+fb47c6d7158d8927f671f456bf96eeb54c6fb6742ff81fe7cf5d2cbcb4cea116  agent-b.md
+03c15d7e283736ba5c4831c782c7dce9a42e652080a82d98a487f0af4aa6bd08  results.txt
+b2810f30e5354d434f40e10e5016059fbd981601a22729a3867bcb8bab6f943f  self.md
+4b6c3f8232600eff0272e6a8b6273b26ac55bdc65e0bd72dfb8f76a89e60e46a  isolated.sha256
+e347092de3153e7f57a159d95218f0390d053b5b4c227141d51984bee5582b98  fixture.py
+b63f0075f0586e5dd3ae1da9228c92016a265cff2eb76b454d26d4d3deb14866  upstream.txt
+75ba93be1e4d2690f3c108904581ef89eb5baa50f9f126ab5f5fb7b5fd51c6b1  closure.txt
+96ad548dc83fd6e3b5bd596dea615775846f53133ca46bdcd95908448ebd462f  lock.txt
+c9707cecec35a33ffc32b15716febdc009e5695f1f2d9eb0dd4e5a6b44734fcd  access.diff
+ed819316d120bcf35125fd4b4624f220c0b089dd04489b8a73d62ff7b4aa7d56  failure.txt
+75168ceaac31781381120a528bc81e5fbf2b583266b66ec20e2fda6171e838ff  sync.sh
+fef720272ec147d71546a384a04b908a0cc3512b0cd250470221e9825df386f5  barrier.txt
+0e6a0c6e26a38413b2cc8738449c4f41b3a9053e9404294226847e01a11844d3  interrupted.txt
+8971e03232e52e12d8fc90b0b1a579741fe5a6180277ed8c8b15a58bab1535a6  evolution.diff
+```
+
+两位独立评审及 Codex 一致确认 D1 的恢复缺步已解决。接受正式实现应分别限制两文件、明确告警与错误映射、按句柄独占、显式释放、用增量核实替换全量比较、实测同步次数、部分写入与资源边界的建议。旧批次恢复按完整链核实，查询并非持久成功依据。无本轮未决阻断。
+
+## HM04-I1 实现未通过
+
+正式实现锚定两处原根，限长检查独立控制文件，对每批只读回新增内容。主仓定向 65 项、4 个示例，独立工程 8 项内部和 7 项消费者、另 2 项进程和增长测试及公开示例通过。独立测试作者 /root/journal_faults 提供故障脚本和公开消费者，按脚本实跑 16 次注入（含 1 次虚报）及 2 次真实短写，创建、追加、查询或拒绝旧位置、恢复分别同步 4、2、0、4 次。三轮 ext4 4096 批均可核实，超限不提交。外部 time 与进程内读数不一致，不据此推断内存上界。
+
+```text
+- 身份为 Codex 新独立 agent `/root/journal_i_a`，未继承主评审会话，未调用外部模型。
+- UTC 自 2026-12-26 11:53:46 至 2026-12-26 11:55:09。首词 Water18，尾词 River81。
+Codex 新独立 agent `/root/journal_i_b`，无对话继承。UTC 开始于 2026-12-26 11:53:44。仅使用本目录 request.txt，未调用外部模型，未查看其他材料。首尾校验词 Water18 / River81。全卷 178891 字节，实算 SHA-256 为 `9ed6ccda790458f69225123001d6d4145c5c1638fc78639317fa7bc13f3134e7`。
+UTC 结束于 2026-12-26 11:54:52。
+4c07d2c494ce1b0d5038a2e912af9aa55092522585d5e492d98647c9546b5a65  docs/baseline/harness/input-journal.md
+91f3320de4196aee6a1ef2844a03e2415a2bc99169c061e29f5efc6bfa1b07fe  docs/proposals/input-journal.md
+f076a9a1055c41d5a3e661b6139b8b4183c85950c6f959379b481d8f14263821  docs/design/harness/17-sampling.md
+24d85bfef086068b19d2f7e3ccddd69d2e65558d3d515df1b4e5a982c51d5eea  docs/design/harness/18-model-input.md
+c99816727988f132c30d193f48af39e5bec0e2f104a41f76f90715da3b5d01b4  docs/design/harness/19-input-archive.md
+dab613f3ae51ebd5fdb8bb8103f2386edd8a1f979852b3e025e1b198017d8131  docs/proposals/input-archive.md
+fa99337c9a792ee8735be57631ed7013684740034b4c2edab97d4a307df95bb9  src/harness/model_input/archive.rs
+7662d092f57067808c1abecbcc825d34b0668410f3a9387b747ff6b3b54a736d  src/harness/model_input/archive/tree.rs
+19bcc00431664ca1bdee53599985fc308e5b713a71d2cc77ba501601a59a1e55  src/harness/model_input/archive/wire.rs
+68d7450048a417aa8a3278d31d9ad1142ed3510c745a4945cdfe68b1e3778116  src/harness/model_input/encode.rs
+894783aeff7489e5ed86208766865ed61d199cc792f3977c5f22d1680629ad21  src/ai/invoke/mod.rs
+9dd0e34d58cd5b3797fc330d1ded68116f747182840b7886fb99ff91086820da  data/lab.json
+aef3b02b2fb1ebd4289d3e96f8930d7c45bb0aa5b2937e982f2aa74bfd469349  docs/design/harness/20-input-journal.md
+3f8fd3e37ad9f084c57644ed41608a444fccd05a9530a78f0a37a2e8278c2355  src/harness/model_input.rs
+fa99337c9a792ee8735be57631ed7013684740034b4c2edab97d4a307df95bb9  src/harness/model_input/archive.rs
+5d33cc9305422731f9cd8cf3e7aaf7fc186ef39891c8069c73f67aa2f2d9c5df  src/harness/model_input/journal.rs
+2d1f451f441dfcce96c919dea9b1eb7c5314ff71d6a943621d44453a3c896583  src/harness/model_input/journal/files.rs
+e2c7e45095f5c748decb87d87755f10fc77646b6d03b65d55df0da10290c88d9  src/harness/model_input/journal/index.rs
+9dfb2e2eb670f45ecf2cc61993a471d3e9438742a79b3dafe0745fb2d87d3e01  src/harness/model_input/journal/tests.rs
+2485327def545536347b44eb575fff1bd90d999447c974eb76132c69a239fc8c  tests/input_files.rs
+c26275fd430db45d27837d0e435999f365fec60fd83d40c4d6f1c43fc06f1d09  tests/input_journal.rs
+40926580671c6cc42a37b22ad6c11b4907e0f9b1103f5cc09b9f5d2e8761a150  examples/input_journal.rs
+9ed6ccda790458f69225123001d6d4145c5c1638fc78639317fa7bc13f3134e7  request.txt
+abbd5eff89b127fa35154158d61919caab24204da059c94190eb74a21ca02356  agent-a.md
+d43f7c9b2e23fa3fd95c4e7bc07ccacdba2835a3dd45a0744d753f758360d400  agent-b.md
+90600269d0e301bb87aa60f40fe6d7089820c58c02e25af440adf03874449f51  results.txt
+c33b1a0ab9f7df0cb763f59b4c765aac0c01dbabe10391da4c0c7afe7196e504  self.md
+089887eb2425e8acd01d4f6a22d82db05ad1d5122002bc4cdd1808114744e3b8  isolated.sha256
+e347092de3153e7f57a159d95218f0390d053b5b4c227141d51984bee5582b98  fixture.py
+b63f0075f0586e5dd3ae1da9228c92016a265cff2eb76b454d26d4d3deb14866  upstream.txt
+75ba93be1e4d2690f3c108904581ef89eb5baa50f9f126ab5f5fb7b5fd51c6b1  closure.txt
+96ad548dc83fd6e3b5bd596dea615775846f53133ca46bdcd95908448ebd462f  lock.txt
+75168ceaac31781381120a528bc81e5fbf2b583266b66ec20e2fda6171e838ff  sync.sh
+22d5467bdf30eb594927a05297ca218b9b826ca8038c7df3d4fd05f4b873c19c  main.txt
+cb1c61e8d9a37473bb4f11aaa83be093b22b2b151bda1d51d8119c3aa29a5de3  main.sha256
+ecac838868b393c7a43f95bf36125facfadd47767c3b91656cfca7be9d366e05  disk.txt
+6d67a6e74582aa5d121401d30bd835ab60c43b6c05ae232d0e8723b9c171ac41  bench.txt
+43858c9d7a2478aa15f32630231d280a823f9730805880b3460c150ad15ea1a7  parity.txt
+```
+
+撤回 Codex 初判。两位独立评审均指出创建描述符可用不能证明属主能在重开后访问。普通 UID 的真实反例显示 umask 0400、0200、0600、0477 都能追加成功，但无法重新取得写者，除 0200 外还无法查询。保留 D1、D2 和 I1 的材料，I2 加入同一测试的先败后过。采纳新文件按实际模式核实、错误保留与示例原根说明建议。未擅自放宽任何文件的权限。I1 的 files.sha256 在通用材料和新改动分别列了 archive.rs，同一内容在卷内只出现一次。
+
+## HM04-I2 实现复评通过
+
+Codex 和两位新独立评审分别确认实际属主权限检查关闭了 I1 缺口。三方均以相同 44 块为依据。I2 保留 D2 两套消费者测试及示例，复跑普通用户下 I1 失败的原断言和旧版行为探针。0400、0200、0600、0477 掩码创建拒绝确认且不修复，0077 正常。主仓定向 66 项和 4 个公开示例，独立 16 项和 1 个示例，另跑 2 项进程与增长、4 点恢复同步故障、2 次中途退出、16 次写入路径注入及 2 次真实短写。结果相互交叠，不累加。
+
+本机 i9-13900H，Linux x86_64，release，临时根位于 ext4。1288890 字节合成材料的 17 次准备共增加 1407233 字节。追加中位 18.67 ms。小输入连续 4096 批，按 1024 批分组中位为 10.39–10.59 ms，控制 147592 字节，数据 2679559 字节，冷开并逐一核对 23.28 ms，恢复写者 19.64 ms。只代表本次样本。bench.txt 的 tmpfs 不能代表实际磁盘，外部时间工具与进程内峰值不一致，未以此承诺内存成本。
+
+两位均建议再验完整旧档。评后按相同源码，以非特权用户分别将数据和控制旧件改成 0400、0200、0000。只有 0400 可核实，六者均拒绝续写，权限和内容不变。探针 old_readonly.rs 与 readonly.txt 单独作为补证，未改被评实现。采纳补充使用指引和链接的建议。硬件掉电、真实介质失信后的运维恢复及整机重启后身份稳定性不在此结论中。
+
+```text
+- 身份为 Codex 新独立 agent `/root/journal_i2_a`，未继承上轮对话，未调用外部模型。
+- 开始时间为 2026-12-26 11:58:51 UTC。首词 Water18，尾词 River81。
+结束时间为 2026-12-26 12:00:02 UTC。
+- 实际身份为 Codex 独立新 agent `/root/journal_i2_b`，未继承对话。仅阅读本目录 request.txt，未调用外部模型。起始 UTC 2026-12-26 11:58:56。
+结束 UTC 2026-12-26 11:59:51。
+4c07d2c494ce1b0d5038a2e912af9aa55092522585d5e492d98647c9546b5a65  docs/baseline/harness/input-journal.md
+91f3320de4196aee6a1ef2844a03e2415a2bc99169c061e29f5efc6bfa1b07fe  docs/proposals/input-journal.md
+f076a9a1055c41d5a3e661b6139b8b4183c85950c6f959379b481d8f14263821  docs/design/harness/17-sampling.md
+24d85bfef086068b19d2f7e3ccddd69d2e65558d3d515df1b4e5a982c51d5eea  docs/design/harness/18-model-input.md
+c99816727988f132c30d193f48af39e5bec0e2f104a41f76f90715da3b5d01b4  docs/design/harness/19-input-archive.md
+dab613f3ae51ebd5fdb8bb8103f2386edd8a1f979852b3e025e1b198017d8131  docs/proposals/input-archive.md
+7662d092f57067808c1abecbcc825d34b0668410f3a9387b747ff6b3b54a736d  src/harness/model_input/archive/tree.rs
+19bcc00431664ca1bdee53599985fc308e5b713a71d2cc77ba501601a59a1e55  src/harness/model_input/archive/wire.rs
+68d7450048a417aa8a3278d31d9ad1142ed3510c745a4945cdfe68b1e3778116  src/harness/model_input/encode.rs
+894783aeff7489e5ed86208766865ed61d199cc792f3977c5f22d1680629ad21  src/ai/invoke/mod.rs
+9dd0e34d58cd5b3797fc330d1ded68116f747182840b7886fb99ff91086820da  data/lab.json
+33b9ad7c677727758e5fcf731e419460cbae595aa237256a4cf367afd9679663  docs/design/harness/20-input-journal.md
+3f8fd3e37ad9f084c57644ed41608a444fccd05a9530a78f0a37a2e8278c2355  src/harness/model_input.rs
+fa99337c9a792ee8735be57631ed7013684740034b4c2edab97d4a307df95bb9  src/harness/model_input/archive.rs
+5d33cc9305422731f9cd8cf3e7aaf7fc186ef39891c8069c73f67aa2f2d9c5df  src/harness/model_input/journal.rs
+5a17e4cadd416c5719c3c7da2ca19104749b5bd9c92a6a136c92041bcc971ad1  src/harness/model_input/journal/files.rs
+e2c7e45095f5c748decb87d87755f10fc77646b6d03b65d55df0da10290c88d9  src/harness/model_input/journal/index.rs
+9dfb2e2eb670f45ecf2cc61993a471d3e9438742a79b3dafe0745fb2d87d3e01  src/harness/model_input/journal/tests.rs
+2485327def545536347b44eb575fff1bd90d999447c974eb76132c69a239fc8c  tests/input_files.rs
+c26275fd430db45d27837d0e435999f365fec60fd83d40c4d6f1c43fc06f1d09  tests/input_journal.rs
+40926580671c6cc42a37b22ad6c11b4907e0f9b1103f5cc09b9f5d2e8761a150  examples/input_journal.rs
+14c11e7cfeb038d1cc9c78fa92fb81f97e71165ff37c227c6201f041d5e8acf8  tests/input_permissions.rs
+b33b43d4d03a809f77c5a32c92b3f60cec3a0731104af31fdec37eb24015053f  request.txt
+26be93ca327dfdc7370cad567ab7316b221c8c2fda67170a8e20aa020fa0ace0  agent-a.md
+838e099ff499f2da30ac19c637a602846f3597914ff97f6aa3082daca19a6e4b  agent-b.md
+f4a746b67aaef568d911d929ab547ffdae91c7e89365f24e87c43ef02a0a01e0  results.txt
+373f4113fe3a6c349f4b082d88202b0c210c855ea0265b9671845672a7db657b  self.md
+5e6af82d57374ebbd5009025df06a3dd7a6028218bc7f4b3947c083880671a9e  isolated.sha256
+e347092de3153e7f57a159d95218f0390d053b5b4c227141d51984bee5582b98  fixture.py
+b63f0075f0586e5dd3ae1da9228c92016a265cff2eb76b454d26d4d3deb14866  upstream.txt
+75ba93be1e4d2690f3c108904581ef89eb5baa50f9f126ab5f5fb7b5fd51c6b1  closure.txt
+96ad548dc83fd6e3b5bd596dea615775846f53133ca46bdcd95908448ebd462f  lock.txt
+75168ceaac31781381120a528bc81e5fbf2b583266b66ec20e2fda6171e838ff  sync.sh
+7285fb94b1aa2724a60e6030b4d16e8798e8cf2e80fef79aacb043760a3f86ed  main.txt
+e4bcf1df3a57f6d9f9caf1056333350c15395181b1fd76bacad701c9da6139c5  main.sha256
+9c713e98b243e9a898590a8cea9cdc0096809ac8e54e2705f4534ab535e4ba2c  disk.txt
+e3bb7b9e737ab9cc09ca34d95cd1ca79e6ed918cb670763402a21e0bd1937c80  bench.txt
+e3e62cf7357aad337ae22868bdc843c475b1c6c31c92b6eb125798d62410828d  parity.txt
+6beff3d64305d3563d79fd266283e3f8ed02fa56f74c8559c83d5147a8834125  first.txt
+1856859970b10a5e222a731bb26fb0ce92f06b3731f86753e2ea4a94df0b0e1b  oldperm.txt
+ea7811cad763a5aead16aed5e6228d2697433d8d981a01355bd30cda81db6187  newperm.txt
+fd8f999e3d4cb78d482a87534f27d3861724ec64a96eb0d3e8e9439b152bb71f  change.diff
+695f0ff18d49518d2cd7ef86dff0ebc76956de887858110ef40cb03e4f34dfde  old_readonly.rs
+bb91093e53be8b59edf870654571a9ad620ddea88ed1fbbed8da4a8b6705f11b  readonly.txt
+```
+
+复评后仅补充 0400 用法与子进程测试链接。交付版设计 SHA-256 为 e202023b4722135ca6fa0d1f215bb6d7b295214ef01c3467062aa1ca1e4f8331。

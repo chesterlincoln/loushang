@@ -12,8 +12,8 @@ use tree::{Index, Span};
 use wire::{Batch, Header};
 
 type Id = [u8; 32];
-const MAX_BATCHES: usize = 4096;
-const MAX_ENCODED: usize = 256 << 20;
+pub(super) const MAX_BATCHES: usize = 4096;
+pub(super) const MAX_ENCODED: usize = 256 << 20;
 const MAX_BATCH: usize = 68 << 20;
 const MAX_DECODED: usize = 2 << 30;
 

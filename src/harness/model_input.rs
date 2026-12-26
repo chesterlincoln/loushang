@@ -5,6 +5,7 @@
 //! source code and binary attachments. Never put these bytes in public logs.
 pub mod archive;
 mod encode;
+pub mod journal;
 
 use crate::ai::{self, Message};
 use serde_json::Value;

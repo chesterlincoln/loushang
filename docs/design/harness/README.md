@@ -41,3 +41,5 @@
 - [核对模型输入](18-model-input.md) · [评审](../../reviews/harness/model-input.md) · [示例](../../../examples/model_input.rs) · [测试](../../../tests/model_input.rs)
 
 - [增量归档与历史核验](19-input-archive.md) · [评审](../../reviews/harness/input-archive.md) · [示例](../../../examples/input_archive.rs) · [测试](../../../tests/input_archive.rs)
+
+- [模型准备记录的本机确认与重开](20-input-journal.md) · [评审](../../reviews/harness/input-journal.md) · [示例](../../../examples/input_journal.rs) · [测试](../../../tests/input_journal.rs)
