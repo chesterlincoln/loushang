@@ -17,3 +17,7 @@
 - [标题操作](08-naming.md) · [评审](../../reviews/harness/naming.md) · [示例](../../../examples/session_name.rs) · [契约测试](../../../tests/session_name.rs)
 
 - [按已核实版本接管写者](09-resume.md) · [评审](../../reviews/harness/resume.md) · [示例](../../../examples/session_resume.rs) · [契约测试](../../../tests/session_resume.rs)
+
+- [只新建空会话](10-creation.md) · [评审](../../reviews/harness/creation.md) · [示例](../../../examples/session_creation.rs) · [契约测试](../../../tests/session_creation.rs) · [多进程](../../../tests/session_creation_process.rs)
+
+  新建遇到 Busy 先等待并核对原请求。Conflict 也可能发生在占位之后，不能推断所有文件都没变。不要自动换号、清理标记或调用 open。

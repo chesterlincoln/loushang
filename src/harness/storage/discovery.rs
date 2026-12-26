@@ -1,4 +1,4 @@
-//! Read-only discovery in a single private local authority.
+//! Discover sessions, create new ones or explicitly resume a selection.
 use super::{
     Action, Binding, Digest, Error, File, MetadataExt, Path, PathBuf, Sha256, parse_log,
     private_root, read_error, read_log, valid_id, visible,
@@ -6,6 +6,9 @@ use super::{
 use crate::harness::{Session, SessionSnapshot, State};
 use std::{collections::BTreeSet, path::Component, sync::Arc};
 
+const DIRECTORY_LIMIT: usize = 4096;
+
+mod create;
 mod resume;
 pub use resume::ResumeSelection;
 
@@ -66,7 +69,7 @@ impl SessionDirectory {
                 continue;
             }
             count += 1;
-            if count > 4096 {
+            if count > DIRECTORY_LIMIT {
                 return Err(Error::Capacity);
             }
             if let Ok(name) = std::str::from_utf8(raw)
