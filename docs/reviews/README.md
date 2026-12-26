@@ -42,6 +42,7 @@
 | [HR06 会话状态机](harness/transition-quality.md) | D2 复核审批、发布顺序、独立构建及覆盖文件归属 | 两份外评、统一覆盖口径和正式汇合 |
 | [HR07 会话增长](harness/session-growth.md) | D1 对照 8、32、128 轮的写入与恢复 | 两份外评、写入超限、回退保护和替换验证 |
 | [HR08 持久记录](harness/receipt-storage.md) | D3 同步、可信位置、构建隔离与写入和活动体积 | 两份外评、真实存储故障和会话替换 |
+| [HR09 追加与接管](harness/input-commit.md) | D4 单条本地提交、持锁核对已知前缀、拒绝补写标记及写锁释放 | 两份外评、迁移、真实投影与发送 |
 | [HA02 会话配对](harness/pairing-policy.md) | D1 直接调用时拒绝冲突配置、原号重试和历史重开 | 两份外评、应用装配和写者治理 |
 | [HOST08 已写现场](hosting/write-proof.md) | D5 单文件首次冲突及后续读取失败 | 新版两份外评、写者互斥和 Coding 消费 |
 | [HOST09 私有状态](hosting/private-state.md) | D6 整组保留根、在途撤权、回收与交付前复核 | 新版两份外评、真实部署和持久恢复 |
