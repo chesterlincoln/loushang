@@ -47,6 +47,17 @@ pub enum Action {
         reason: String,
     },
     Interrupt,
+    /// One user observation. Never a statement about execution.
+    Note {
+        note: String,
+    },
+    /// Readable in history. Only Session::reconcile can append this.
+    Settled {
+        decision: u64,
+        call: String,
+        outcome: Disposition,
+    },
+    /// Legacy v1 historical record. Read-only.
     Resolve {
         note: String,
     },
@@ -102,7 +113,16 @@ mod inspection;
 mod session;
 mod storage;
 pub use inspection::SessionSnapshot;
-pub use session::Session;
+pub use session::{Confirmation, Execution, Session};
+
+/// Authoritative classifications after termination and cleanup, or proof of no start.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum Disposition {
+    NotStarted,
+    Succeeded,
+    Failed,
+    Cancelled,
+}
 
 fn after(entries: &[Entry], cursor: u64) -> Result<&[Entry], Error> {
     let start = usize::try_from(cursor).map_err(|_| Error::Invalid)?;

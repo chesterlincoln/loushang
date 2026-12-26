@@ -83,14 +83,14 @@ fn unknown_effect_blocks_new_work_and_old_permissions() {
     s.recover().unwrap();
     s.apply(
         "resolve",
-        Resolve {
+        Note {
             note: "verified".into(),
         },
     )
     .unwrap();
     assert_eq!(s.since(4).unwrap().len(), 2);
-    assert_eq!(s.state(), &State::Idle);
-    s.apply("new", begin()).unwrap();
+    assert_eq!(s.state(), &State::Unresolved("a".into()));
+    assert_eq!(s.apply("new", begin()), Err(Error::State));
 }
 #[test]
 fn recovery_before_intent_never_revives_pending() {
@@ -221,7 +221,7 @@ fn io_failure_after_intent_freezes_until_reopen() {
     assert!(s.apply("next", begin()).is_err());
     s.apply(
         "review",
-        Resolve {
+        Note {
             note: "checked".into(),
         },
     )
@@ -229,7 +229,7 @@ fn io_failure_after_intent_freezes_until_reopen() {
     drop(s);
     assert_eq!(
         Session::open(dir.path(), binding()).unwrap().state(),
-        &State::Idle
+        &State::Unresolved("a".into())
     );
 }
 
@@ -246,7 +246,7 @@ fn invalid_version_corruption_missing_log_and_invalid_names() {
     for (body, err) in [
         (data.replace("\"format\":1", "\"format\":2"), Error::Version),
         (data.replace("write", "wipe"), Error::Corrupt),
-        (r#"{"format":2,"unknown":[]}"#.into(), Error::Version),
+        (r#"{"format":3,"unknown":[]}"#.into(), Error::Version),
         ("{".into(), Error::Corrupt),
     ] {
         fs::write(&path, body).unwrap();
@@ -344,4 +344,337 @@ fn expired_pending_cannot_revive_after_reopen_with_clock_rollback() {
         Err(Error::State)
     );
     assert_eq!(s.since(3).unwrap()[0].action, Interrupt);
+}
+
+use loushang::harness::{Disposition, Execution};
+fn issued() -> (tempfile::TempDir, Session, Execution) {
+    let (dir, mut s) = awaiting();
+    assert!(matches!(s.take_execution(), Err(Error::State)));
+    assert!(
+        s.apply("approve", decision(true, "base", 20))
+            .unwrap()
+            .permits_execution()
+    );
+    let exec = s.take_execution().unwrap();
+    assert!(
+        !s.apply("approve", decision(true, "base", 20))
+            .unwrap()
+            .permits_execution()
+    );
+    assert!(matches!(s.take_execution(), Err(Error::State)));
+    (dir, s, exec)
+}
+
+#[test]
+fn only_original_executor_can_close_the_interrupted_batch() {
+    for outcome in [
+        Disposition::NotStarted,
+        Disposition::Failed,
+        Disposition::Cancelled,
+        Disposition::Succeeded,
+    ] {
+        let (dir, mut s, exec) = issued();
+        let evidence = exec.confirm(outcome);
+        assert_eq!(s.reconcile("done", &evidence), Err(Error::State));
+        drop(s);
+        let mut s = Session::open(dir.path(), binding()).unwrap();
+        assert!(matches!(s.take_execution(), Err(Error::State)));
+        let event = Settled {
+            decision: 4,
+            call: "a".into(),
+            outcome,
+        };
+        assert_eq!(s.apply("done", event.clone()), Err(Error::Denied));
+        assert_eq!(
+            s.apply(
+                "check",
+                Resolve {
+                    note: "done".into()
+                }
+            ),
+            Err(Error::Denied)
+        );
+        assert_eq!(s.reconcile("approve", &evidence), Err(Error::Conflict));
+        assert_eq!(s.state(), &State::Unresolved("a".into()));
+        let r = s.reconcile("done", &evidence).unwrap();
+        assert!(r.fresh && !r.permits_execution());
+        assert_eq!(s.state(), &State::Idle);
+        drop(s);
+        let mut s = Session::open(dir.path(), binding()).unwrap();
+        let second = s.reconcile("done", &evidence).unwrap();
+        assert!(!second.fresh && !second.permits_execution());
+        assert_eq!(second.sequence, r.sequence);
+        assert_eq!(s.reconcile("again", &evidence), Err(Error::State));
+        assert_eq!(s.since(5).unwrap().len(), 1);
+        assert_eq!(s.since(5).unwrap()[0].action, event);
+        s.apply("next", begin()).unwrap();
+        assert_eq!(
+            s.apply(
+                "repeat",
+                Assistant {
+                    text: "".into(),
+                    calls: vec!["a".into()]
+                }
+            ),
+            Err(Error::Conflict)
+        );
+    }
+}
+
+#[test]
+fn identical_ids_elsewhere_cannot_settle_or_retrieve_an_ack() {
+    let (_d1, mut first, a) = issued();
+    let (_d2, mut other, b) = issued();
+    first.recover().unwrap();
+    other.recover().unwrap();
+    let proof = a.confirm(Disposition::Cancelled);
+    assert_eq!(other.reconcile("done", &proof), Err(Error::Stale));
+    assert_eq!(other.state(), &State::Unresolved("a".into()));
+    other
+        .reconcile("done", &b.confirm(Disposition::Cancelled))
+        .unwrap();
+    assert_eq!(other.reconcile("done", &proof), Err(Error::Stale));
+    first.reconcile("done", &proof).unwrap();
+}
+
+#[test]
+fn one_bounded_note_never_substitutes_for_evidence() {
+    let (dir, mut s, exec) = issued();
+    s.recover().unwrap();
+    for note in [" ".into(), "a".repeat(513)] {
+        assert_eq!(s.apply("note", Note { note }), Err(Error::Invalid));
+    }
+    let note = Note {
+        note: "备".repeat(170) + "ok",
+    };
+    assert!(s.apply("note", note.clone()).unwrap().fresh);
+    drop(s);
+    let mut s = Session::open(dir.path(), binding()).unwrap();
+    assert!(!s.apply("note", note.clone()).unwrap().fresh);
+    assert_eq!(s.apply("note2", note), Err(Error::State));
+    assert_eq!(s.apply("new", begin()), Err(Error::State));
+    assert_eq!(
+        s.apply(
+            "finish",
+            Finish {
+                success: false,
+                reason: "stop".into()
+            }
+        ),
+        Err(Error::State)
+    );
+    assert_eq!(
+        s.apply(
+            "result",
+            Result {
+                call: "a".into(),
+                content: "ok".into(),
+                failed: false
+            }
+        ),
+        Err(Error::State)
+    );
+    assert_eq!(s.since(4).unwrap().len(), 2);
+    let r = s
+        .reconcile("done", &exec.confirm(Disposition::NotStarted))
+        .unwrap();
+    assert_eq!(r.sequence, 7);
+    drop(s);
+    assert_eq!(
+        Session::inspect(dir.path(), &binding())
+            .unwrap()
+            .unwrap()
+            .state(),
+        &State::Idle
+    );
+}
+
+#[test]
+fn same_directory_different_session_is_not_the_original_executor() {
+    let (dir, mut s, exec) = issued();
+    let mut second_binding = binding();
+    second_binding.session = "second".into();
+    let mut other = Session::open(dir.path(), second_binding).unwrap();
+    for entry in s.since(0).unwrap() {
+        other.apply(&entry.op, entry.action.clone()).unwrap();
+    }
+    let own = other.take_execution().unwrap().confirm(Disposition::Failed);
+    let foreign = exec.confirm(Disposition::Failed);
+    other.recover().unwrap();
+    s.recover().unwrap();
+    assert_eq!(other.reconcile("done", &foreign), Err(Error::Stale));
+    assert_eq!(other.state(), &State::Unresolved("a".into()));
+    assert!(other.since(5).unwrap().is_empty());
+    other.reconcile("done", &own).unwrap();
+    assert_eq!(other.reconcile("done", &foreign), Err(Error::Stale));
+    assert!(other.since(6).unwrap().is_empty());
+    s.reconcile("done", &foreign).unwrap();
+}
+
+#[test]
+fn settlement_discards_the_rest_of_the_batch_and_never_clears_a_later_unknown() {
+    let dir = private();
+    let mut s = Session::open(dir.path(), binding()).unwrap();
+    let mut prior = None;
+    for call in ["first", "later"] {
+        let tail = format!("{call}-tail");
+        s.apply(call, begin()).unwrap();
+        s.apply(
+            &format!("{call}/batch"),
+            Assistant {
+                text: "".into(),
+                calls: vec![call.into(), tail.clone()],
+            },
+        )
+        .unwrap();
+        let n = s
+            .apply(
+                &format!("{call}/offer"),
+                Propose {
+                    call: call.into(),
+                    summary: "edit".into(),
+                    version: "base".into(),
+                    expires: 100,
+                },
+            )
+            .unwrap()
+            .sequence;
+        s.apply(
+            &format!("{call}/yes"),
+            Decide {
+                proposal: n,
+                approve: true,
+                version: "base".into(),
+                now: 1,
+            },
+        )
+        .unwrap();
+        let proof = s.take_execution().unwrap().confirm(Disposition::Cancelled);
+        s.recover().unwrap();
+        if let Some(old) = prior {
+            assert_eq!(s.reconcile("new-confirmation", &old), Err(Error::State));
+            assert!(!s.reconcile("first/done", &old).unwrap().fresh);
+            assert_eq!(s.state(), &State::Unresolved(call.into()));
+        }
+        s.reconcile(&format!("{call}/done"), &proof).unwrap();
+        assert_eq!(
+            s.apply(
+                &tail,
+                Observe {
+                    call: tail.clone(),
+                    content: "phantom".into(),
+                    failed: false
+                }
+            ),
+            Err(Error::State)
+        );
+        assert_eq!(s.state(), &State::Idle);
+        prior = Some(proof);
+    }
+}
+
+fn write_log(dir: &tempfile::TempDir, format: u32, entries: &[loushang::harness::Entry]) {
+    use sha2::{Digest, Sha256};
+    let digest = format!(
+        "{:x}",
+        Sha256::digest(serde_json::to_vec(&(binding(), entries)).unwrap())
+    );
+    let data =
+        serde_json::json!({"format":format,"binding":binding(),"entries":entries,"digest":digest});
+    std::fs::write(dir.path().join("s.json"), data.to_string()).unwrap();
+}
+
+#[test]
+fn historical_note_release_is_visible_but_never_writable() {
+    use loushang::harness::Entry;
+    let (dir, mut s, _exec) = issued();
+    s.recover().unwrap();
+    let mut log = s.since(0).unwrap().to_vec();
+    drop(s);
+    log.push(Entry {
+        sequence: 6,
+        op: "legacy".into(),
+        action: Resolve { note: "ok".into() },
+    });
+    write_log(&dir, 1, &log);
+    let path = dir.path().join("s.json");
+    let before = std::fs::read(&path).unwrap();
+    let view = Session::inspect(dir.path(), &binding()).unwrap().unwrap();
+    assert_eq!(view.state(), &State::Idle);
+    assert_eq!(view.since(0).unwrap(), log);
+    assert_eq!(
+        Session::open(dir.path(), binding()).err(),
+        Some(Error::Version)
+    );
+    assert_eq!(std::fs::read(path).unwrap(), before);
+    log[5].action = Note {
+        note: "checked".into(),
+    };
+    write_log(&dir, 1, &log);
+    assert_eq!(
+        Session::inspect(dir.path(), &binding()).err(),
+        Some(Error::Version)
+    );
+    write_log(&dir, 2, &log);
+    assert_eq!(
+        Session::inspect(dir.path(), &binding())
+            .unwrap()
+            .unwrap()
+            .state(),
+        &State::Unresolved("a".into())
+    );
+    for (decision, call) in [(3, "a"), (4, "b"), (u64::MAX, "a")] {
+        log[5].action = Settled {
+            decision,
+            call: call.into(),
+            outcome: Disposition::Succeeded,
+        };
+        write_log(&dir, 2, &log);
+        assert_eq!(
+            Session::inspect(dir.path(), &binding()).err(),
+            Some(Error::Corrupt)
+        );
+    }
+}
+
+#[test]
+fn marker_replaced_in_same_directory_is_a_different_session() {
+    use std::fs;
+    let (dir, s, exec) = issued();
+    drop(s);
+    let proof = exec.confirm(Disposition::Succeeded);
+    fs::rename(dir.path().join("s.lock"), dir.path().join("old")).unwrap();
+    fs::copy(dir.path().join("old"), dir.path().join("s.lock")).unwrap();
+    let mut s = Session::open(dir.path(), binding()).unwrap();
+    assert_eq!(s.reconcile("done", &proof), Err(Error::Stale));
+    assert_eq!(s.state(), &State::Unresolved("a".into()));
+}
+#[test]
+fn another_prior_request_invalidates_the_receipt_even_at_the_same_location() {
+    let (dir, s, exec) = issued();
+    let mut log = s.since(0).unwrap().to_vec();
+    drop(s);
+    log[0].action = Begin {
+        prompt: "other".into(),
+    };
+    write_log(&dir, 1, &log);
+    let mut s = Session::open(dir.path(), binding()).unwrap();
+    assert_eq!(
+        s.reconcile("done", &exec.confirm(Disposition::Succeeded)),
+        Err(Error::Stale)
+    );
+    assert_eq!(s.state(), &State::Unresolved("a".into()));
+}
+#[test]
+fn losing_the_writer_prevents_claim_and_even_repeating_acknowledgements() {
+    let (dir, mut s) = awaiting();
+    s.apply("yes", decision(true, "base", 10)).unwrap();
+    std::fs::rename(dir.path().join("s.lock"), dir.path().join("old")).unwrap();
+    assert!(matches!(s.take_execution(), Err(Error::Io)));
+    let (dir, mut s, exec) = issued();
+    s.recover().unwrap();
+    let evidence = exec.confirm(Disposition::Failed);
+    s.reconcile("done", &evidence).unwrap();
+    std::fs::rename(dir.path().join("s.json"), dir.path().join("old")).unwrap();
+    assert_eq!(s.reconcile("done", &evidence), Err(Error::Io));
 }

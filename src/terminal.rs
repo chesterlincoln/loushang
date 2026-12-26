@@ -45,7 +45,8 @@ fn lines(v: &View, streamed: &str) -> String {
             "failed" => "未通过",
             "result" => "执行结果",
             "stop" => "停止",
-            "resolved" => "已核实",
+            "note" => "用户备注",
+            "settled" => "执行方确认",
             _ => "结束",
         };
         if i == 0
@@ -86,7 +87,7 @@ fn status(v: &View) -> String {
 fn success(v: &View) -> bool {
     v.phase == Phase::Idle
         && !matches!(v.work.stage, Stage::Changed | Stage::Stale)
-        && matches!(v.status.as_str(), "就绪" | "本轮已结束" | "已记录核实结果")
+        && matches!(v.status.as_str(), "就绪" | "本轮已结束")
 }
 pub async fn cli(c: Client, info: &Info) -> Result<bool> {
     println!("{}", info.summary());

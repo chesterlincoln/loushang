@@ -77,3 +77,24 @@ impl Storage {
         }
     }
 }
+
+/// Keep both objects alive without retaining the lock's open file description.
+pub(in crate::harness) struct Origin {
+    directory: File,
+    marker: File,
+}
+impl Storage {
+    pub(in crate::harness) fn origin(&self) -> Result<Origin, Error> {
+        let directory = self.dir.try_clone().map_err(|_| Error::Io)?;
+        let marker = options()
+            .open(self.path.with_extension("lock"))
+            .map_err(|_| Error::Io)?;
+        same(&marker, &self.lock, false)?;
+        Ok(Origin { directory, marker })
+    }
+    pub(in crate::harness) fn matches_origin(&self, origin: &Origin) -> Result<(), Error> {
+        same(&self.dir, &origin.directory, true)
+            .and_then(|_| same(&self.lock, &origin.marker, false))
+            .map_err(|_| Error::Stale)
+    }
+}

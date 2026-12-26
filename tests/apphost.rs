@@ -289,7 +289,7 @@ async fn fault_blocks_new_work_and_shutdown_waits_for_lock_release() {
 }
 
 #[tokio::test]
-async fn unresolved_requires_one_owner_note_and_no_old_approval() {
+async fn unresolved_owner_can_annotate_once_but_cannot_certify_an_outcome() {
     use loushang::harness::Action;
     let (dir, host) = fixture();
     host.shutdown().await.unwrap();
@@ -343,6 +343,8 @@ async fn unresolved_requires_one_owner_note_and_no_old_approval() {
         },
     )
     .unwrap();
+    let binding = s.binding().clone();
+    let executor = s.take_execution().unwrap();
     drop(s);
     let app = open(dir.path());
     let c = app.take_control().unwrap();
@@ -351,25 +353,51 @@ async fn unresolved_requires_one_owner_note_and_no_old_approval() {
     assert_eq!(c.send("new", "work"), Err(Error::Busy));
     assert_eq!(app.observer().resolve("ok"), Err(Error::Denied));
     assert_eq!(c.resolve(""), Err(Error::Invalid));
+    let replacement = app.take_control().unwrap();
+    assert_eq!(c.resolve("late"), Err(Error::Denied));
+    let c = replacement;
+    assert!(!c.view(0).unwrap().note_recorded);
     c.resolve("checked").unwrap();
+    assert_eq!(c.send("new", "work"), Err(Error::Busy));
+    assert!(!c.approve(3, true).unwrap());
     assert_eq!(c.resolve("checked"), Err(Error::Stale));
     let v = c.view(0).unwrap();
-    assert_eq!(v.phase, Phase::Idle);
-    assert_eq!(v.lines.iter().filter(|l| l.kind == "resolved").count(), 1);
+    assert_eq!(v.phase, Phase::Unresolved);
+    assert!(c.view(v.cursor).unwrap().note_recorded);
+    assert_eq!(v.lines.iter().filter(|l| l.kind == "note").count(), 1);
     app.shutdown().await.unwrap();
     // A client that lost the acknowledgement must only discover the existing record.
     let app = open(dir.path());
     let c = app.take_control().unwrap();
     assert_eq!(c.resolve("checked"), Err(Error::Stale));
+    assert_eq!(c.view(0).unwrap().phase, Phase::Unresolved);
+    assert!(c.view(0).unwrap().note_recorded);
+    assert_eq!(c.send("new", "work"), Err(Error::Busy));
     assert_eq!(
         c.view(0)
             .unwrap()
             .lines
             .iter()
-            .filter(|l| l.kind == "resolved" && l.text == "checked")
+            .filter(|l| l.kind == "note" && l.text == "checked")
             .count(),
         1
     );
+    app.shutdown().await.unwrap();
+    assert_eq!(c.resolve("old generation"), Err(Error::Closed));
+    let mut s = Session::open(dir.path(), binding).unwrap();
+    let proof = executor.confirm(loushang::harness::Disposition::NotStarted);
+    s.reconcile("original", &proof).unwrap();
+    drop(s);
+    let app = open(dir.path());
+    let c = app.take_control().unwrap();
+    let view = c.view(v.cursor).unwrap();
+    assert_eq!(view.phase, Phase::Idle);
+    assert!(!view.note_recorded);
+    assert_eq!(view.lines.len(), 1);
+    assert_eq!(view.lines[0].kind, "settled");
+    assert!(view.lines[0].text.contains("未启动"));
+    assert_eq!(view.work.stage, loushang::harness::work::Stage::Open);
+    assert_eq!(c.resolve("late"), Err(Error::Stale));
     app.shutdown().await.unwrap();
 }
 

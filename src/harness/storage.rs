@@ -28,6 +28,7 @@ struct Log<'a> {
     entries: std::borrow::Cow<'a, [Entry]>,
 }
 mod identity;
+pub(super) use identity::Origin;
 use identity::Published;
 
 pub(super) struct Storage {
@@ -104,16 +105,35 @@ fn decode(file: File, b: &Binding) -> Result<Vec<Entry>, Error> {
     parse(&read_log(&file)?, b)
 }
 
+fn format(entries: &[Entry]) -> u32 {
+    if entries
+        .iter()
+        .any(|e| matches!(e.action, Action::Note { .. } | Action::Settled { .. }))
+    {
+        2
+    } else {
+        1
+    }
+}
 fn parse(bytes: &[u8], b: &Binding) -> Result<Vec<Entry>, Error> {
     #[derive(Deserialize)]
     struct Header {
         format: u32,
     }
     let header: Header = serde_json::from_slice(bytes).map_err(|_| Error::Corrupt)?;
-    if header.format != 1 {
+    if !matches!(header.format, 1 | 2) {
         return Err(Error::Version);
     }
     let log: Log = serde_json::from_slice(bytes).map_err(|_| Error::Corrupt)?;
+    if log.format != format(&log.entries)
+        || (log.format == 2
+            && log
+                .entries
+                .iter()
+                .any(|e| matches!(e.action, Action::Resolve { .. })))
+    {
+        return Err(Error::Version);
+    }
     if log.binding.as_ref() != b {
         return Err(Error::Binding);
     }
@@ -259,14 +279,18 @@ impl Storage {
         action: Option<&Action>,
     ) -> Result<(), Error> {
         let bytes = serde_json::to_vec(&Log {
-            format: 1,
+            format: format(entries),
             digest: checksum(b, entries)?,
             binding: std::borrow::Cow::Borrowed(b),
             entries: std::borrow::Cow::Borrowed(entries),
         })
         .map_err(|_| Error::Io)?;
         let budget = match action {
-            Some(Action::Resolve { .. } | Action::Finish { .. }) => LIMIT,
+            Some(Action::Settled { .. } | Action::Finish { .. }) => LIMIT,
+            // op <= 256, note/call <= 512 bytes, at most six bytes per
+            // escaped input byte. Unresolved is only reachable after
+            // approval (28 MiB ceiling). Leave 6 KiB for Settled after Note.
+            Some(Action::Note { .. }) => LIMIT - 6144,
             Some(Action::Interrupt) => LIMIT - 4096,
             Some(Action::Result { .. }) => LIMIT - 8192,
             _ => LIMIT - RESERVE,
@@ -302,7 +326,7 @@ impl Storage {
         Ok(())
     }
 }
-fn checksum(b: &Binding, entries: &[Entry]) -> Result<String, Error> {
+pub(super) fn checksum(b: &Binding, entries: &[Entry]) -> Result<String, Error> {
     let mut hash = Sha256::new();
     serde_json::to_writer(&mut hash, &(b, entries)).map_err(|_| Error::Io)?;
     Ok(format!("{:x}", hash.finalize()))

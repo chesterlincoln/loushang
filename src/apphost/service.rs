@@ -3,7 +3,7 @@ use crate::{
     agent::{Exit, Failure},
     ai::Cancellation,
     harness::{
-        Action, Entry, Session, State,
+        Action, Disposition, Entry, Session, State,
         governance::{Interaction, Product, Run, Start, Turn},
         work::Work,
     },
@@ -24,6 +24,7 @@ pub(super) struct Inner {
     pub status: String,
     pub preview: Option<String>,
     pub closing: bool,
+    note: bool,
     prompts: HashMap<String, String>,
     answers: HashMap<u64, bool>,
     worker: Option<Worker>,
@@ -32,7 +33,11 @@ pub(super) struct Inner {
     job: Option<JoinHandle<()>>,
 }
 impl Inner {
+    pub(super) fn note_recorded(&self) -> bool {
+        self.phase == Phase::Unresolved && self.note
+    }
     fn record(&mut self, e: &Entry) {
+        self.note = matches!(e.action, Action::Note { .. });
         let (kind, text) = match &e.action {
             Action::Begin { prompt } => {
                 if let Some(op) = e.op.strip_prefix("user/") {
@@ -71,7 +76,21 @@ impl Inner {
                 (if *success { "finish" } else { "stop" }, reason.clone())
             }
             Action::Interrupt => ("stop", "上次运行中断".into()),
-            Action::Resolve { note } => ("resolved", note.clone()),
+            Action::Resolve { note } | Action::Note { note } => ("note", note.clone()),
+            Action::Settled {
+                decision, outcome, ..
+            } => {
+                let status = match outcome {
+                    Disposition::Succeeded => "执行成功",
+                    Disposition::Failed => "执行失败",
+                    Disposition::NotStarted => "未启动",
+                    Disposition::Cancelled => "已取消",
+                };
+                (
+                    "settled",
+                    format!("执行方确认审批 #{decision} 的任务{status}"),
+                )
+            }
         };
         self.lines.push(Line {
             sequence: e.sequence,
@@ -119,13 +138,14 @@ impl App {
             writer: Uuid::new_v4(),
             draft: String::new(),
             status: if unresolved {
-                "请核实上次执行结果"
+                "结果不明，等待原执行方确认"
             } else {
                 "就绪"
             }
             .into(),
             preview: None,
             closing: false,
+            note: false,
             prompts: HashMap::new(),
             answers: HashMap::new(),
             worker: None,
@@ -135,6 +155,9 @@ impl App {
         };
         for entry in session.since(0).map_err(|_| Error::Unavailable)? {
             s.record(entry)
+        }
+        if s.note_recorded() {
+            s.status = "已记录备注，仍待执行方确认".into();
         }
         s.worker = Some(Worker {
             session,
@@ -247,7 +270,7 @@ async fn drive(
         s.status = if fault {
             "记录不可用，请重新打开会话核实".into()
         } else if unresolved {
-            "结果不明，请核实实际文件再继续".into()
+            "结果不明，等待原执行方确认".into()
         } else {
             match result {
                 Ok(Start::Finished(r)) => match r.exit {
@@ -322,22 +345,27 @@ impl Client {
         s.phase = Phase::Running;
         Ok(true)
     }
+    /// Record one observation only. The original executor must still confirm the outcome.
     pub fn resolve(&self, note: &str) -> Result<(), Error> {
         let mut s = self.owner()?;
-        if s.phase != Phase::Unresolved {
+        if s.phase != Phase::Unresolved || s.note_recorded() {
             return Err(Error::Stale);
         }
         if note.trim().is_empty() || note.len() > 512 {
             return Err(Error::Invalid);
         }
         let worker = s.worker.as_mut().ok_or(Error::Unavailable)?;
-        let receipt = worker
-            .session
-            .apply(
-                &Uuid::new_v4().to_string(),
-                Action::Resolve { note: note.into() },
-            )
-            .map_err(|_| Error::Unavailable)?;
+        let receipt = match worker.session.apply(
+            &Uuid::new_v4().to_string(),
+            Action::Note { note: note.into() },
+        ) {
+            Ok(r) => r,
+            Err(_) => {
+                s.phase = Phase::Fault;
+                s.status = "备注提交未确认，请重新打开会话核对".into();
+                return Err(Error::Unavailable);
+            }
+        };
         let e = worker
             .session
             .since(receipt.sequence - 1)
@@ -346,8 +374,7 @@ impl Client {
             .cloned()
             .ok_or(Error::Unavailable)?;
         s.record(&e);
-        s.phase = Phase::Idle;
-        s.status = "已记录核实结果".into();
+        s.status = "已记录备注，仍待执行方确认".into();
         Ok(())
     }
 }

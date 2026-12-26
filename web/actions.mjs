@@ -3,7 +3,7 @@ export function actions(view, online, busy) {
   const ready = online && !busy && view.owner
   const phase = view.phase
   return {
-    compose: ready && (phase === 'idle' || phase === 'unresolved'),
+    compose: ready && (phase === 'idle' || (phase === 'unresolved' && !view.noteRecorded)),
     resolve: phase === 'unresolved',
     stop: ready && ['running', 'pending'].includes(phase),
     offer:

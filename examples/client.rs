@@ -7,6 +7,7 @@ fn main() {
         phase: Phase::Pending(7),
         cursor: 7,
         owner: true,
+        note_recorded: false,
         status: "待审批".into(),
         draft: String::new(),
         preview: Some("修改 addition.py".into()),

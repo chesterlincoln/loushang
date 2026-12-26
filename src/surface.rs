@@ -75,7 +75,7 @@ fn apply(c: &Client, info: &Info, req: Request) -> std::result::Result<Value, Er
                 })
                 .collect();
             return Ok(json!({
-                "phase":phase,"proposal":proposal,"work":work,"verified":v.work.stage==Stage::Verified,
+                "phase":phase,"proposal":proposal,"noteRecorded":v.note_recorded,"work":work,"verified":v.work.stage==Stage::Verified,
                 "status":safe(&v.status),"owner":v.owner,"cursor":v.cursor,"lines":lines,
                 "draft":safe(&v.draft),"preview":v.preview.as_deref().map(safe),
                 "session":safe(&info.session),"model":safe(&info.model),"root":safe(&info.root),

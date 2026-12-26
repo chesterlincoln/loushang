@@ -9,3 +9,5 @@
 - [本地插件发现和预检](04-plugins.md) · [评审](../../reviews/plugins/manifest.md) · [公开示例](../../../examples/plugin_discovery.rs)
 
 - [失效写者和提交保护](05-writer.md) · [评审](../../reviews/harness/writer.md) · [公开示例](../../../examples/writer_identity.rs) · [替换及故障](../../../tests/writer_identity.rs)
+
+- [原执行方确认中断结果](06-settlement.md) · [评审](../../reviews/harness/settlement.md) · [示例](../../../examples/session.rs)

@@ -3,7 +3,10 @@ use super::*;
 use Action::*;
 use std::collections::HashMap;
 
+mod settlement;
+pub use settlement::{Confirmation, Execution};
 pub struct Session {
+    claimed: bool,
     disk: Option<storage::Storage>,
     poisoned: bool,
     full: bool,
@@ -18,6 +21,7 @@ pub struct Session {
 impl Session {
     fn memory(binding: Binding) -> Self {
         Self {
+            claimed: false,
             disk: None,
             poisoned: false,
             full: false,
@@ -39,6 +43,12 @@ impl Session {
         let mut disk = storage::Storage::open(dir.as_ref(), &binding)?;
         let entries = disk.load(&binding)?;
         let mut s = Self::replay(binding, entries)?;
+        if s.log
+            .iter()
+            .any(|entry| matches!(entry.action, Resolve { .. }))
+        {
+            return Err(Error::Version);
+        }
         s.disk = Some(disk);
         s.recover()?;
         Ok(s)
@@ -58,7 +68,7 @@ impl Session {
         let mut s = Self::memory(binding);
         for entry in entries {
             let r = s
-                .apply(&entry.op, entry.action)
+                .append(&entry.op, entry.action)
                 .map_err(|_| Error::Corrupt)?;
             if !r.fresh || r.sequence != entry.sequence {
                 return Err(Error::Corrupt);
@@ -95,6 +105,13 @@ impl Session {
         Ok(())
     }
     pub fn apply(&mut self, op: &str, a: Action) -> std::result::Result<Receipt, Error> {
+        if matches!(a, Settled { .. } | Resolve { .. }) {
+            self.verify_owner()?;
+            return Err(Error::Denied);
+        }
+        self.append(op, a)
+    }
+    fn append(&mut self, op: &str, a: Action) -> std::result::Result<Receipt, Error> {
         self.verify_owner()?;
         if op.is_empty() || op.len() > 256 {
             return Err(Error::Invalid);
@@ -114,7 +131,12 @@ impl Session {
         if (self.full || self.log.len() >= 8192)
             && !matches!(
                 a,
-                Interrupt | Resolve { .. } | Finish { .. } | Result { .. }
+                Interrupt
+                    | Note { .. }
+                    | Settled { .. }
+                    | Resolve { .. }
+                    | Finish { .. }
+                    | Result { .. }
             )
         {
             return Err(Error::Capacity);
@@ -191,7 +213,35 @@ impl Session {
                 State::Running
             }
             (State::Executing(id), Interrupt) => State::Unresolved(id.clone()),
-            (State::Unresolved(_), Resolve { note }) if !note.trim().is_empty() => State::Idle,
+            (State::Unresolved(_), Resolve { note })
+                if self.disk.is_none() && !note.trim().is_empty() =>
+            {
+                State::Idle
+            }
+            (State::Unresolved(id), Note { note }) => {
+                if note.trim().is_empty() || note.len() > 512 {
+                    return Err(Error::Invalid);
+                }
+                if !matches!(self.log.last().map(|e| &e.action), Some(Interrupt)) {
+                    return Err(Error::State);
+                }
+                State::Unresolved(id.clone())
+            }
+            (State::Unresolved(id), Settled { call, decision, .. }) if id == call => {
+                // The only legal suffix is approval, interruption and at most one note.
+                let original = self
+                    .log
+                    .iter()
+                    .rev()
+                    .find(|e| !matches!(e.action, Note { .. } | Interrupt));
+                if !original.is_some_and(|entry| {
+                    entry.sequence == *decision
+                        && matches!(entry.action, Decide { approve: true, .. })
+                }) {
+                    return Err(Error::State);
+                }
+                State::Idle
+            }
             (State::Running | State::Pending(_), Finish { success, .. })
                 if !success || self.queue.is_empty() =>
             {
@@ -222,6 +272,9 @@ impl Session {
         if next == State::Idle {
             self.queue.clear()
         }
+        if authorized {
+            self.claimed = false;
+        }
         self.state = next;
         Ok(Receipt {
             sequence,
@@ -234,43 +287,7 @@ impl Session {
 #[cfg(test)]
 #[test]
 fn failure_after_rename_never_reissues_permission() {
-    use std::os::unix::fs::PermissionsExt;
-    let dir = tempfile::Builder::new()
-        .permissions(std::fs::Permissions::from_mode(0o700))
-        .tempdir()
-        .unwrap();
-    let binding = Binding {
-        session: "sync".into(),
-        product: "demo".into(),
-        workspace: "tmp".into(),
-        model: "offline".into(),
-    };
-    let mut s = Session::open(dir.path(), binding.clone()).unwrap();
-    s.apply(
-        "start",
-        Begin {
-            prompt: "save".into(),
-        },
-    )
-    .unwrap();
-    s.apply(
-        "reply",
-        Assistant {
-            text: String::new(),
-            calls: vec!["save".into()],
-        },
-    )
-    .unwrap();
-    s.apply(
-        "offer",
-        Propose {
-            call: "save".into(),
-            summary: "save".into(),
-            version: "one".into(),
-            expires: 100,
-        },
-    )
-    .unwrap();
+    let (dir, binding, mut s) = pending_save();
     s.disk.as_mut().unwrap().fail_sync = true;
     let a = Decide {
         proposal: 3,
@@ -343,4 +360,90 @@ fn replacement_after_publish_never_moves_memory_or_grants_execution() {
     assert!(s.since(3).unwrap().is_empty());
     assert_eq!(s.apply("d", decide), Err(Error::Io));
     assert_eq!(s.recover(), Err(Error::Io));
+}
+
+#[cfg(test)]
+fn pending_save() -> (tempfile::TempDir, Binding, Session) {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = tempfile::Builder::new()
+        .permissions(std::fs::Permissions::from_mode(0o700))
+        .tempdir()
+        .unwrap();
+    let binding = Binding {
+        session: "sync".into(),
+        product: "demo".into(),
+        workspace: "tmp".into(),
+        model: "offline".into(),
+    };
+    let mut s = Session::open(dir.path(), binding.clone()).unwrap();
+    s.apply(
+        "start",
+        Begin {
+            prompt: "save".into(),
+        },
+    )
+    .unwrap();
+    s.apply(
+        "reply",
+        Assistant {
+            text: String::new(),
+            calls: vec!["save".into()],
+        },
+    )
+    .unwrap();
+    s.apply(
+        "offer",
+        Propose {
+            call: "save".into(),
+            summary: "save".into(),
+            version: "one".into(),
+            expires: 100,
+        },
+    )
+    .unwrap();
+
+    (dir, binding, s)
+}
+
+#[cfg(test)]
+#[test]
+fn retry_confirmation_after_failed_commit_checks_the_authoritative_log() {
+    use std::fs;
+    for after_rename in [false, true] {
+        let (dir, binding, mut s) = pending_save();
+        s.apply(
+            "allow",
+            Decide {
+                proposal: 3,
+                approve: true,
+                version: "one".into(),
+                now: 9,
+            },
+        )
+        .unwrap();
+        let proof = s.take_execution().unwrap().confirm(Disposition::Failed);
+        s.recover().unwrap();
+        let file = dir.path().join("sync.json");
+        let hold = dir.path().join("hold");
+        if after_rename {
+            s.disk.as_mut().unwrap().fail_sync = true;
+        } else {
+            fs::rename(&file, &hold).unwrap();
+        }
+        assert_eq!(s.reconcile("late", &proof), Err(Error::Io));
+        assert_eq!(s.state(), &State::Unresolved("save".into()));
+        if !after_rename {
+            fs::rename(hold, file).unwrap();
+        }
+        assert_eq!(s.reconcile("late", &proof), Err(Error::Io));
+        drop(s);
+        let snapshot = Session::inspect(dir.path(), &binding).unwrap().unwrap();
+        assert_eq!(snapshot.find("late").is_some(), after_rename);
+        let mut s = Session::open(dir.path(), binding).unwrap();
+        let receipt = s.reconcile("late", &proof).unwrap();
+        assert_eq!(receipt.fresh, !after_rename);
+        assert!(!receipt.permits_execution());
+        assert_eq!(s.state(), &State::Idle);
+        assert_eq!(s.since(5).unwrap().len(), 1);
+    }
 }

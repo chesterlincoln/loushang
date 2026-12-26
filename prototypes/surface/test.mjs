@@ -53,7 +53,12 @@ assert.equal((await api({op:'approve',id:9,allow:true})).status,'已批准')
 assert.equal((await api({op:'tick'})).status,'已写入')
 const unknown=await api({op:'unknown'})
 await assert.rejects(api({op:'send',id:'e'}))
-assert.equal((await api(message(actions(unknown,true,false),'已查','x'))).status,'已核实')
+const noted=await api(message(actions(unknown,true,false),'已查','x'))
+assert.equal(noted.phase,'unresolved')
+assert.equal(noted.noteRecorded,true)
+assert.equal(message(actions(noted,true,false),'再次备注','y'),null)
+await assert.rejects(api({op:'resolve',text:'再提交'}))
+await assert.rejects(api({op:'send',id:'f'}))
 console.log('PASS blank, offline, busy, observer, stale across offers, reject, history, resolve, cancellation, stop, fault')
 
 for(const preview of ['', '  ', null]) {

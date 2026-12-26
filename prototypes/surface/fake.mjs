@@ -21,8 +21,11 @@ export function fake() {
     else if(req.op==='tick' && view.phase==='running' && view.status==='生成中') move('pending','待审批')
     else if(req.op==='tick' && ['running','stopping'].includes(view.phase))
       move('idle',view.status==='已批准'?'已写入':'未修改')
-    else if(req.op==='unknown') move('unresolved','核实结果')
-    else if(req.op==='resolve' && view.phase==='unresolved' && req.text.trim()) move('idle','已核实')
+    else if(req.op==='unknown') move('unresolved','等待执行方确认')
+    else if(req.op==='resolve' && view.phase==='unresolved' && !view.noteRecorded && req.text.trim()) {
+      view.noteRecorded=true
+      move('unresolved','已记录备注，仍待执行方确认')
+    }
     else if(req.op==='fault') move('fault','请退出重开')
     else if(req.op!=='view') throw Error('stale')
     return {...view,lines:lines.slice(req.after||0),cursor:lines.length}

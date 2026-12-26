@@ -23,7 +23,8 @@ const labels = {
   result: '执行结果',
   finish: '本轮结束',
   stop: '停止',
-  resolved: '已核实',
+  note: '用户备注',
+  settled: '执行方确认',
 }
 const narrow = matchMedia('(max-width:760px)')
 function panel(show) {
@@ -93,10 +94,10 @@ function controls() {
   const pending = view.phase === 'pending'
   el('input').disabled = !s.compose
   el('input').placeholder = s.resolve
-    ? '检查实际文件后，写下核实结论…'
+    ? (view.noteRecorded ? '已记录备注，等待执行方确认' : '写一条备注，执行结果仍需原执行方确认…')
     : '描述需要修复的问题…'
   el('send').disabled = !s.compose || !el('input').value.trim()
-  el('send').textContent = s.resolve ? '记录核实' : '发送'
+  el('send').textContent = s.resolve ? '记录备注' : '发送'
   el('send').hidden = el('input').hidden = [
     'pending',
     'running',
@@ -205,7 +206,7 @@ function update(req) {
       ) {
         issue =
           error.message === '400'
-            ? '输入无效。任务最多 16384 字节，核实说明最多 512 字节。'
+            ? '输入无效。任务最多 16384 字节，备注最多 512 字节。'
             : '操作已过期或冲突，请查看最新记录。'
       } else {
         online = false

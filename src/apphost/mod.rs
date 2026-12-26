@@ -27,6 +27,8 @@ pub struct View {
     pub draft: String,
     pub status: String,
     pub owner: bool,
+    /// Whether this unresolved execution already has its single operator note.
+    pub note_recorded: bool,
     pub work: crate::harness::work::Work,
 }
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -106,6 +108,7 @@ impl Client {
                 .cloned()
                 .collect(),
             phase: s.phase.clone(),
+            note_recorded: s.note_recorded(),
             draft: s.draft.clone(),
             status: s.status.clone(),
             preview: s.preview.clone(),
