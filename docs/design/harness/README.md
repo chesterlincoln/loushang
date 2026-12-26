@@ -37,3 +37,5 @@
 - [最近窗口与单批滚动摘要](16-reduction.md) · [评审](../../reviews/harness/reduction.md) · [缩减](../../../examples/context_reduction.rs) · [仅预览](../../../examples/evidence_window.rs) · [测试](../../../tests/context_reduction.rs)
 
 - [主任务逐次采样绑定](17-sampling.md) · [评审](../../reviews/harness/sampling.md) · [示例](../../../examples/sampling.rs) · [测试](../../../tests/sampling.rs)
+
+- [核对模型输入](18-model-input.md) · [评审](../../reviews/harness/model-input.md) · [示例](../../../examples/model_input.rs) · [测试](../../../tests/model_input.rs)

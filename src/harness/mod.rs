@@ -116,6 +116,7 @@ impl std::error::Error for Error {}
 
 pub mod context;
 mod inspection;
+pub mod model_input;
 mod session;
 mod storage;
 pub use inspection::SessionSnapshot;
