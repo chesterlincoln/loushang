@@ -96,8 +96,28 @@ pub enum Modality {
     Image,
 }
 
-#[derive(Debug, Clone, Deserialize, PartialEq)]
+#[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct DeclaredCapabilities {
+    context_window: u64,
+    max_tokens: Option<u64>,
+    stream: bool,
+    tool_use: bool,
+    input: Vec<Modality>,
+    output: Vec<Modality>,
+    reasoning: bool,
+    #[serde(default, deserialize_with = "load::present")]
+    reasoning_required: Option<bool>,
+    #[serde(default, deserialize_with = "load::present")]
+    reasoning_efforts: Option<Vec<String>>,
+    structured_output: bool,
+    attachment: bool,
+    temperature: bool,
+    provider_compaction: Option<Protocol>,
+}
+
+#[derive(Debug, Clone, Deserialize, PartialEq)]
+#[serde(from = "DeclaredCapabilities")]
 #[non_exhaustive]
 pub struct Capabilities {
     pub context_window: u64,
@@ -107,9 +127,9 @@ pub struct Capabilities {
     pub input: Vec<Modality>,
     pub output: Vec<Modality>,
     pub reasoning: bool,
-    #[serde(default)]
+    has_requirement: bool,
+    has_efforts: bool,
     pub reasoning_required: bool,
-    #[serde(default)]
     pub reasoning_efforts: Vec<String>,
     pub structured_output: bool,
     pub attachment: bool,
@@ -117,6 +137,53 @@ pub struct Capabilities {
     pub provider_compaction: Option<Protocol>,
 }
 
+impl From<DeclaredCapabilities> for Capabilities {
+    fn from(v: DeclaredCapabilities) -> Self {
+        // Destructure exhaustively so new declarations cannot be silently ignored.
+        let DeclaredCapabilities {
+            context_window,
+            max_tokens,
+            stream,
+            tool_use,
+            input,
+            output,
+            reasoning,
+            reasoning_required,
+            reasoning_efforts,
+            structured_output,
+            attachment,
+            temperature,
+            provider_compaction,
+        } = v;
+        Self {
+            context_window,
+            max_tokens,
+            stream,
+            tool_use,
+            input,
+            output,
+            reasoning,
+            has_requirement: reasoning_required.is_some(),
+            has_efforts: reasoning_efforts.is_some(),
+            reasoning_required: reasoning_required.unwrap_or_default(),
+            reasoning_efforts: reasoning_efforts.unwrap_or_default(),
+            structured_output,
+            attachment,
+            temperature,
+            provider_compaction,
+        }
+    }
+}
+impl Capabilities {
+    /// None means the binding does not say whether thinking is mandatory.
+    pub fn reasoning_requirement(&self) -> Option<bool> {
+        self.has_requirement.then_some(self.reasoning_required)
+    }
+    /// None means unknown. An empty slice means no selectable native levels.
+    pub fn declared_efforts(&self) -> Option<&[String]> {
+        self.has_efforts.then_some(&self.reasoning_efforts)
+    }
+}
 /// Published rates per million tokens. Missing rates do not imply free usage.
 #[derive(Debug, Clone, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]

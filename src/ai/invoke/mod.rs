@@ -389,6 +389,8 @@ pub trait Adapter: Send + Sync {
 
 mod assemble;
 mod content;
+mod control;
+pub use control::ResolvedReasoning;
 pub(super) use validate::preview;
 mod runtime;
 mod validate;

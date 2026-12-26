@@ -15,3 +15,4 @@
 - [正文与媒体输入](10-preflight.md) · [离线图文预览](../../../examples/media_preview.rs)
 - [回复来源与历史摘录](11-excerpts.md) · [恢复摘录](../../../examples/resume_text.rs) · [读取来源](../../../examples/stream.rs)
 - [工具与请求预检](12-tools.md) · [工具撤回后的预览](../../../examples/tool_preview.rs)
+- [原生推理控制](13-reasoning.md) · [离线选择](../../../examples/reasoning.rs)

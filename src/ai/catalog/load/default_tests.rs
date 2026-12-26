@@ -128,5 +128,50 @@ fn adaptive_support_does_not_turn_on_reasoning_by_default() {
         preview(Reasoning::Effort("high".into()))["thinking"]["type"],
         "adaptive"
     );
-    assert_eq!(preview(Reasoning::Disabled)["thinking"]["type"], "disabled");
+    // Adaptive thinking by itself does not promise an off switch.
+    let g = Generation {
+        reasoning: Reasoning::Disabled,
+        ..Default::default()
+    };
+    let request = |model: &crate::ai::Model| {
+        HttpAdapter::api_key(model, "offline")
+            .unwrap()
+            .prepare(Request {
+                model,
+                context: &Context::user("hello"),
+                generation: &g,
+                streaming: false,
+                schema: None,
+            })
+    };
+    assert_eq!(
+        request(model).err(),
+        Some(crate::ai::CallError::Unsupported)
+    );
+    data["providers"]["fictional"]["endpoints"]["west"]["models"]["second"]["capabilities"]["reasoningRequired"] =
+        json!(false);
+    let optional = trusted(&data.to_string()).unwrap();
+    let body = request(optional.resolve("fictional/second").unwrap()).unwrap();
+    assert_eq!(body["body"]["thinking"]["type"], "disabled");
+}
+
+#[test]
+fn trusted_loading_preserves_declared_controls_on_each_sibling() {
+    let mut data = fixture();
+    let models = &mut data["providers"]["fictional"]["endpoints"]["west"]["models"];
+    for name in ["first", "second"] {
+        models[name]["capabilities"]["reasoning"] = json!(true);
+    }
+    models["first"]["capabilities"]["reasoningRequired"] = json!(false);
+    models["first"]["capabilities"]["reasoningEfforts"] = json!([]);
+    let catalog = trusted(&data.to_string()).unwrap();
+    let a = catalog.resolve("fictional/first").unwrap().capabilities();
+    let b = catalog.resolve("fictional/second").unwrap().capabilities();
+    assert_eq!(a.reasoning_requirement(), Some(false));
+    assert_eq!(a.declared_efforts(), Some([].as_slice()));
+    assert_eq!(b.reasoning_requirement(), None);
+    assert_eq!(b.declared_efforts(), None);
+    assert_eq!(a.reasoning_required, b.reasoning_required);
+    assert_eq!(a.reasoning_efforts, b.reasoning_efforts);
+    assert_ne!(a, b);
 }

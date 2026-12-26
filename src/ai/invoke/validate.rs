@@ -81,17 +81,10 @@ fn request(
         || (schema.is_some() && !caps.structured_output)
         || (g.temperature.is_some() && !caps.temperature)
         || (!ctx.tools.is_empty() && !caps.tool_use)
-        || match &g.reasoning {
-            Reasoning::Default => false,
-            Reasoning::Disabled => caps.reasoning_required,
-            Reasoning::Enabled => !caps.reasoning,
-            Reasoning::Effort(e) => {
-                !caps.reasoning_efforts.contains(e) || (e == "none" && caps.reasoning_required)
-            }
-        }
     {
         return Err(Unsupported);
     }
+    model.resolve_reasoning(&g.reasoning)?;
     content::check_content(model, ctx)?;
     limits::metadata(ctx, schema)?;
     let removals = pairs::plan(ctx, mode, caps.tool_use)?;

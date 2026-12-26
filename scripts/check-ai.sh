@@ -5,13 +5,14 @@ echo 'f5eebb35ebab4d8f3811124af0ca83cccbb7f5dea4efc26162b92160ef0d6247  data/mod
 cargo fmt --all -- --check
 cargo clippy --frozen --lib --tests --examples -- -D warnings
 cargo test --frozen --lib ai::
-cargo test --frozen --test catalog --test catalog_inputs --test identity_r2 --test endpoint_details --test catalog_composition --test model_layers --test model_defaults --test history_binding --test excerpts --test preflight --test request_preflight --test invocation --test lifecycle --test routes
+cargo test --frozen --test catalog --test catalog_inputs --test identity_r2 --test endpoint_details --test catalog_composition --test model_layers --test model_defaults --test controls --test history_binding --test excerpts --test preflight --test request_preflight --test invocation --test lifecycle --test routes
 cargo run --frozen --example select_model
 cargo run --frozen --example extend_catalog
 cargo run --frozen --example model_layers
 cargo run --frozen --example endpoint_details
 cargo run --frozen --example authentication
 cargo run --frozen --example model_defaults
+cargo run --frozen --example reasoning
 cargo run --frozen --example history_binding
 cargo run --frozen --example resume_text
 cargo run --frozen --example stream

@@ -100,30 +100,19 @@ pub(super) fn body(model: &Model, r: Request<'_>) -> Result<Value, CallError> {
 }
 
 fn reasoning(m: &Model, g: &Generation, b: &mut Value) -> Result<(), CallError> {
-    if let Reasoning::Effort(e) = &g.reasoning
-        && !m.capabilities().reasoning_efforts.contains(e)
-    {
-        return Err(Unsupported);
-    }
-    let effort = match &g.reasoning {
-        Reasoning::Effort(e) => Some(e.as_str()),
-        Reasoning::Default => m.defaults().reasoning_effort.as_deref(),
-        Reasoning::Enabled => m.defaults().reasoning_effort.as_deref().or_else(|| {
-            m.capabilities()
-                .reasoning_efforts
-                .iter()
-                .find(|e| *e != "none")
-                .map(String::as_str)
-        }),
-        Reasoning::Disabled => Some("none"),
+    let control = m.resolve_reasoning(&g.reasoning)?;
+    let effort = match &control {
+        ResolvedReasoning::ProviderDefault => None,
+        ResolvedReasoning::Disabled => Some("none"),
+        ResolvedReasoning::Enabled { effort } => effort.as_deref(),
     };
     let explicit = g.reasoning != Reasoning::Default;
-    if explicit
-        && (!m.capabilities().reasoning
-            || effort == Some("none") && m.capabilities().reasoning_required)
-    {
-        return Err(Unsupported);
-    }
+    let off_without_level = effort == Some("none")
+        && !m
+            .capabilities()
+            .reasoning_efforts
+            .iter()
+            .any(|v| v == "none");
     match m.protocol() {
         Chat => {
             if matches!(
@@ -132,9 +121,12 @@ fn reasoning(m: &Model, g: &Generation, b: &mut Value) -> Result<(), CallError> 
             ) && explicit
             {
                 b["thinking"] = json!({"type":if effort==Some("none"){"disabled"}else{"enabled"}});
-                if effort == Some("none") || g.reasoning == Reasoning::Enabled {
+                if effort == Some("none") || effort.is_none() {
                     return Ok(());
                 }
+            }
+            if off_without_level {
+                return Err(Unsupported);
             }
             if let Some(e) = effort {
                 if hint(m, "reasoningEffort") == false && explicit {
@@ -148,6 +140,9 @@ fn reasoning(m: &Model, g: &Generation, b: &mut Value) -> Result<(), CallError> 
             }
         }
         Responses => {
+            if off_without_level {
+                return Err(Unsupported);
+            }
             if let Some(e) = effort {
                 b["reasoning"] = json!({"effort":e});
             } else if explicit {
