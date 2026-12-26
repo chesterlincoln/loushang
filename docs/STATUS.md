@@ -1,10 +1,10 @@
 # Loushang Rust V1 研发状态
 
-**Linux x86_64 的 Coding 已通过 V1 基线 1.3 验收。** [逐项验收](acceptance/README.md) · [整体终审](reviews/system/acceptance-1.3.md) · [启动方法](../README.md) · [设计与评审索引](design/README.md)
+**完整产品研发进行中。** [产品交付目标](PRODUCT.md)覆盖 P01–P09。基线 1.3 仅为首个修复流程的阶段成果。 [逐项验收](acceptance/README.md) · [整体终审](reviews/system/acceptance-1.3.md) · [启动方法](../README.md) · [设计与评审索引](design/README.md)
 
 ## 恢复入口
 
-先读 [AGENTS.md](../AGENTS.md) 和[基线 1.3](V1.md)。开发分支 rust/main，按授权本地提交，不推送。保留既有未跟踪的 .loushang/，不读取或提交。
+先读[完整 Goal](GOAL.md)、[重审台账](reviews/README.md)、[AGENTS.md](../AGENTS.md) 和[产品交付目标](PRODUCT.md)。开发分支 rust/main，按授权本地提交，不推送。保留既有未跟踪的 .loushang/，不读取或提交。
 
 已撤销把评审 MCP 嵌入产品的三次误改，恢复 bf6fb2004 的程序和原始验收记录。1.3 按用户要求取消对产品验收厂商的指定。已核对 lane/gui 0ab5bc1c26d9 与原生模型实测。59adba501 的[验收驱动](reviews/system/selection.md)与[整体终审](reviews/system/acceptance-1.3.md)已完成。产品重建自 c23d75ef1。四端共用本机调试构建 `target/v1-linux-x86_64/loushang`，远程 CI 和发布未执行。
 
@@ -20,7 +20,7 @@
 | Production | Coding 通过 repair.v1 执行读取、审批替换和隔离复测 | 只处理获选的已有文本、固定命令。方法由产品实现，不能任意加载第三方方法 |
 | AppHost 与端 | App、Client 给四端同一套会话操作与恢复入口 | 本机单工作区，未提供远程多实例管理或完整 Python GUI 命令集 |
 
-[逐层移除上层依赖的实测](acceptance/layers.md)覆盖六个独立调用示例。目前为一个 Cargo 包，模块边界由公开 API 和测试表达，尚未按独立 crate 隔离依赖。验收以 [V1](V1.md) 的具体用户任务为限。
+[逐层移除上层依赖的实测](acceptance/layers.md)覆盖六个独立调用示例。目前为一个 Cargo 包，模块边界由公开 API 和测试表达，尚未按独立 crate 隔离依赖。以下里程碑仅记录已交付的部分。当前从 P01 模型来源与调用边界继续。
 
 ## 里程碑
 
@@ -33,4 +33,4 @@
 | Coding 与 AppHost | 0e158c202、a744dc362、bb4ecacd3 | [方法与履约](design/production/02-coding.md) · [应用操作](design/apphost/01-service.md) |
 | 客户端 | 51813bdd1、377e82e27、6a8f8c8c1 | [CLI 与 TUI](acceptance/terminals.md) · [Web 与桌面 GUI](acceptance/surfaces.md) |
 
-各实现节点已完成设计与实现两轮三方评审。日常执行相关测试与示例，大模块做集成验证。最终以空构建目录执行 `sh scripts/check-workspace.sh`，138 项测试通过，14 个 Rust 示例逐一运行，详见[完整回归记录](acceptance/workspace.txt)。后续改进见[验收报告](acceptance/README.md#复验与观察)。
+历史评审证据存在缺口，所有节点须重新评审、补齐和实操。以下数据来自 1.3 的局部验证。日常执行相关测试与示例，大模块做集成验证。当时以空构建目录执行 `sh scripts/check-workspace.sh`，138 项测试通过，14 个 Rust 示例逐一运行，详见[完整回归记录](acceptance/workspace.txt)。后续改进见[验收报告](acceptance/README.md#复验与观察)。

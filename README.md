@@ -2,7 +2,9 @@
 
 面向复杂工作的组织、运行、治理与交付。Rust V1 从软件研发场景开始，目标是让用户能审阅执行计划、控制工具权限、恢复中断的会话，并用实际差异和测试结果验收工作。
 
-- [V1 验收报告与剩余限制](docs/acceptance/README.md) · [图形端实操截图](docs/acceptance/surfaces.md)
+- [持续研发 Goal](docs/GOAL.md) · [逐包重审台账](docs/reviews/README.md)
+- [完整产品目标与交付范围](docs/PRODUCT.md)
+- [首个修复流程的验收报告与剩余限制](docs/acceptance/README.md) · [图形端实操截图](docs/acceptance/surfaces.md)
 - [研发进度与验证入口](docs/STATUS.md)
 - [V1 目标与验收清单](docs/V1.md)
 - [Rust 设计](docs/design/README.md)

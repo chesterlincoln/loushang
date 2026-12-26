@@ -15,3 +15,18 @@
 [摘编](../../references/README.md)固定于 a52b07cee197。对两版上述路径和决策目录做文档差异核对。本次依据用户指定的 lane/gui 核对术语表、系统职责、AI 目录和 GUI 会话约束。此前 main 分支参考过的 ARD-023 至 026 不在本次基准中，不作为 V1 依据。Rust 保留声明与授权分离、显式选择和失败清理，旧版迁移细节不作为新产品要求。完整插件 V3 提案仍需逐项判断。
 
 [AI 能力清单](../ai/README.md)单列目录和协议。后续每个模块从相应的原始文档补充能力差距和验收，不从旧测试及示例反推。
+
+## 从单项修复到完整产品
+
+基于同一 lane/gui 提交的 `architecture/`。在 2bb906bb1 的 Rust 上逐项核对。以用户可以反复使用的复杂工作为单位，不以包名存在或单次合成任务判断完成。
+
+| 上游依据 | 用户所需的机制 | Rust 1.3 的不足 |
+| --- | --- | --- |
+| ai/domain-model.md、ai/ARD-003-core-freeze-contract.md | 目录与完整调用对象分离，配置来源有优先级。已选端点全程一致 | 只能追加不冲突的身份。SDK 可传入外部目录，应用只装配内置模型 |
+| agent/ARD-001-agent-harness-and-product-adapters.md、decisions/ARD-001-agent-loop-ownership-and-extension-shape.md | 唯一循环、上下文与工具扩展端口、运行中控制 | 仅提供有界串行运行和中止，宿主无法有效组织持续多轮输入 |
+| harness/capability-dependency-and-mount-lifecycle.md、harness/multiagent/child-session-composition.md | 按作用域装配、依赖检查、事务回滚、子角色权限和清理 | 只有每会话声明别名和固定产品，缺资源、能力包、子执行的生命周期 |
+| method/README.md、harnesswork/README.md、goal-method-work/README.md、decisions/accepted/ARD-019-work-facts-and-transcript-sharing.md | 可替换的工作契约、目标规划和调整、履约事件与可追读的结果 | repair.v1 常量及单轮投影不足以表达跨会话目标、计划和交付 |
+| coding/README.md、harness/workspace-tool-pack-boundary.md | 产品定义角色、仓库工具、工作区、验证、诊断与协作 | 用户必须预知涉及的文件和验证命令，不能日常处理未定位的问题或新增功能 |
+| apphost/README.md、appservice/README.md、hosted-session-commands.md、gui-session-capabilities.md | 工作区与会话发现、选择模型、管理工具和权限、压缩、扩展、目标、诊断 | 仅单会话启动，重开依赖相同参数，四端操作过窄 |
+
+current-target-gap-ledger.md 明确区分已接受约束和未来候选。保留可核实的历史、当前重新授权及跨层事实归属。不把未决定的跨主机部署、自动崩溃重放或工作流脚本引擎当作现成能力。通用多产品能力用独立测试产品检验，首个交付的领域产品仍为 Coding。
