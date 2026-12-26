@@ -1,9 +1,14 @@
-//! Session-local declarative capabilities. The caller owns execution policy.
+//! 会话声明、授权和路由。新装配使用 [Registry::prepare] 和 [Registry::publish]。
+//! 成功整组发布后关闭旧单项写入口。执行权限仍由调用方逐次核验。
+pub mod assembly;
 pub mod manifest;
 
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
-use std::collections::{BTreeMap, BTreeSet};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    sync::Arc,
+};
 use uuid::Uuid;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -54,15 +59,24 @@ pub struct Handle {
     name: String,
     revision: Revision,
 }
+// 解析结果与确切原件同寿命。已发布的候选和路由共享这一份不可变内容。
+struct Snapshot {
+    manifest: Manifest,
+    _bytes: Box<[u8]>,
+}
+
 struct Installed {
     rev: Revision,
-    data: Manifest,
+    data: Arc<Snapshot>,
     active: Option<Uuid>,
 }
 
+/// 单会话的受信装配入口。新建时支持手动注册。首次整组发布会永久切换管理模式。
 pub struct Registry {
     published: BTreeSet<String>,
     installed: BTreeMap<String, Installed>,
+    epoch: String,
+    selected: Option<Vec<manifest::Candidate>>,
 }
 
 fn valid(id: &str) -> bool {
@@ -125,10 +139,22 @@ impl Registry {
         Ok(Self {
             published: operations,
             installed: BTreeMap::new(),
+            epoch: Uuid::new_v4().to_string(),
+            selected: None,
         })
     }
-    /// Read an explicit local snapshot. Subsequent file changes do not hot-reload it.
+    fn manual_only(&self) -> Result<(), Error> {
+        if self.selected.is_some() {
+            Err(Error::Denied)
+        } else {
+            Ok(())
+        }
+    }
+
+    /// 旧单文件注册。仅限宿主明确选取的受信路径，无自动重载。
+    /// 整组发布后在访问路径前返回 [Error::Denied]。
     pub fn install_file(&mut self, path: impl AsRef<std::path::Path>) -> Result<Revision, Error> {
+        self.manual_only()?;
         use rustix::fs::OFlags;
         use std::{
             fs::OpenOptions,
@@ -150,31 +176,34 @@ impl Registry {
             .map_err(|_| Error::Invalid)?;
         self.install(&json)
     }
+    /// 旧单项安装。与受检候选共用严格 v1 具名对象格式。
     pub fn install(&mut self, json: &str) -> Result<Revision, Error> {
+        self.manual_only()?;
         if json.len() > MAX_BYTES || self.installed.len() >= MAX_PACKAGES {
             return Err(Error::Invalid);
         }
-        let data: Manifest = serde_json::from_str(json).map_err(|_| Error::Invalid)?;
-        if !data.valid_fields()
-            || data
-                .capabilities
-                .iter()
-                .any(|c| !self.published.contains(&c.operation))
+        let data = manifest::decode(json.as_bytes()).map_err(|_| Error::Invalid)?;
+        if data
+            .manifest
+            .capabilities
+            .iter()
+            .any(|c| !self.published.contains(&c.operation))
         {
             return Err(Error::Invalid);
         }
-        if self.installed.contains_key(&data.id) {
+        if self.installed.contains_key(&data.manifest.id) {
             return Err(Error::Conflict);
         }
-        let rev = data.revision(json.as_bytes());
+        let rev = data.manifest.revision(json.as_bytes());
         self.installed.insert(
-            data.id.clone(),
+            data.manifest.id.clone(),
             Installed {
                 rev: rev.clone(),
                 data,
                 active: None,
             },
         );
+        self.invalidate_plans();
         Ok(rev)
     }
     fn lookup(&self, rev: &Revision) -> Result<&Installed, Error> {
@@ -184,23 +213,34 @@ impl Registry {
             .ok_or(Error::Stale)
     }
     pub fn inspect(&self, rev: &Revision) -> Result<&[Contribution], Error> {
-        Ok(&self.lookup(rev)?.data.capabilities)
+        Ok(&self.lookup(rev)?.data.manifest.capabilities)
     }
     pub fn dependencies(&self, rev: &Revision) -> Result<&[String], Error> {
-        Ok(&self.lookup(rev)?.data.dependencies)
+        Ok(&self.lookup(rev)?.data.manifest.dependencies)
     }
     pub fn active(&self) -> impl Iterator<Item = (&Revision, &Contribution)> {
         self.installed
             .values()
             .filter(|p| p.active.is_some())
-            .flat_map(|p| p.data.capabilities.iter().map(move |c| (&p.rev, c)))
+            .flat_map(|p| {
+                p.data
+                    .manifest
+                    .capabilities
+                    .iter()
+                    .map(move |c| (&p.rev, c))
+            })
     }
     pub fn enable(&mut self, rev: &Revision, grants: &[&str]) -> Result<(), Error> {
+        self.manual_only()?;
         let item = self.lookup(rev)?;
-        if grants
-            .iter()
-            .any(|g| !item.data.capabilities.iter().any(|c| c.operation == *g))
-        {
+        if grants.iter().any(|g| {
+            !item
+                .data
+                .manifest
+                .capabilities
+                .iter()
+                .any(|c| c.operation == *g)
+        }) {
             return Err(Error::Denied);
         }
         if item.active.is_some() {
@@ -208,13 +248,14 @@ impl Registry {
         }
         if item
             .data
+            .manifest
             .dependencies
             .iter()
             .any(|d| self.installed.get(d).and_then(|p| p.active).is_none())
         {
             return Err(Error::Dependency);
         }
-        for c in &item.data.capabilities {
+        for c in &item.data.manifest.capabilities {
             if !grants.contains(&c.operation.as_str()) {
                 return Err(Error::Denied);
             }
@@ -223,6 +264,7 @@ impl Registry {
             }
         }
         self.installed.get_mut(&rev.id).ok_or(Error::Stale)?.active = Some(Uuid::new_v4());
+        self.invalidate_plans();
         Ok(())
     }
     pub fn bind(&self, name: &str) -> Result<Handle, Error> {
@@ -231,6 +273,7 @@ impl Registry {
             .find_map(|p| {
                 let generation = p.active?;
                 p.data
+                    .manifest
                     .capabilities
                     .iter()
                     .find(|c| c.name == name)
@@ -248,6 +291,7 @@ impl Registry {
             return Err(Error::Stale);
         }
         p.data
+            .manifest
             .capabilities
             .iter()
             .find(|c| c.name == handle.name)
@@ -255,24 +299,28 @@ impl Registry {
             .ok_or(Error::Inactive)
     }
     pub fn disable(&mut self, rev: &Revision) -> Result<(), Error> {
+        self.manual_only()?;
         if self.lookup(rev)?.active.is_none() {
             return Err(Error::Inactive);
         }
         if self
             .installed
             .values()
-            .any(|p| p.active.is_some() && p.data.dependencies.contains(&rev.id))
+            .any(|p| p.active.is_some() && p.data.manifest.dependencies.contains(&rev.id))
         {
             return Err(Error::Dependency);
         }
         self.installed.get_mut(&rev.id).ok_or(Error::Stale)?.active = None;
+        self.invalidate_plans();
         Ok(())
     }
     pub fn remove(&mut self, rev: &Revision) -> Result<(), Error> {
+        self.manual_only()?;
         if self.lookup(rev)?.active.is_some() {
             return Err(Error::Conflict);
         }
         self.installed.remove(&rev.id);
+        self.invalidate_plans();
         Ok(())
     }
 }

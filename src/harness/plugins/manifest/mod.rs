@@ -6,9 +6,10 @@ mod preview;
 
 pub use directory::Directory;
 
-use super::{Contribution, MAX_BYTES, Manifest, Revision, valid};
+use super::{Contribution, MAX_BYTES, Manifest, Revision, Snapshot, valid};
 use crate::foundation::json::{self, Json, Kind, Limits};
 use std::io::ErrorKind;
+use std::sync::Arc;
 
 /// 下标从零起算，指向传入的候选顺序和各自的原声明顺序。
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -85,9 +86,7 @@ pub enum Source {
 pub struct Candidate {
     source: Source,
     revision: Revision,
-    data: Manifest,
-    // 保存受检原件。装配时不应重新按路径读取。
-    _bytes: Box<[u8]>,
+    pub(super) data: Arc<Snapshot>,
 }
 
 impl Candidate {
@@ -101,7 +100,7 @@ impl Candidate {
 
     /// 清单格式版本。
     pub fn format_version(&self) -> u32 {
-        self.data.version
+        self.data.manifest.version
     }
 
     /// 包 ID 与原始字节的 SHA-256。来源须另查。
@@ -116,47 +115,54 @@ impl Candidate {
 
     /// 原声明顺序的必选包 ID。
     pub fn dependencies(&self) -> &[String] {
-        &self.data.dependencies
+        &self.data.manifest.dependencies
     }
 
     /// 原声明顺序的请求，描述文字须按不可信文本处理。
     pub fn contributions(&self) -> &[Contribution] {
-        &self.data.capabilities
+        &self.data.manifest.capabilities
     }
 
     fn parse(source: Source, bytes: &[u8]) -> Result<Self, Error> {
-        if bytes.len() > MAX_BYTES {
-            return Err(Error::Bytes);
-        }
-        let limits = Limits {
-            bytes: MAX_BYTES,
-            depth: 4,
-            values: 160,
-        };
-        let doc = Json::decode(bytes, limits).map_err(Error::Json)?;
-        // 原安装入口的 serde 结构体也接受位置数组。新入口要求具名对象及整数版本。
-        let Kind::Object(fields) = doc.kind() else {
-            return Err(Error::Schema);
-        };
-        for (key, value) in fields {
-            match (key.as_str(), value.kind()) {
-                ("version", Kind::Number(n)) if n == "1" => (),
-                ("version", _) => return Err(Error::Version),
-                ("capabilities", Kind::Array(items))
-                    if items.iter().all(|v| matches!(v.kind(), Kind::Object(_))) => {}
-                ("id" | "dependencies", _) => (),
-                _ => return Err(Error::Schema),
-            }
-        }
-        let data: Manifest = serde_json::from_slice(bytes).map_err(|_| Error::Schema)?;
-        if !data.valid_fields() {
-            return Err(Error::Schema);
-        }
+        let data = decode(bytes)?;
         Ok(Self {
             source,
-            revision: data.revision(bytes),
+            revision: data.manifest.revision(bytes),
             data,
-            _bytes: bytes.into(),
         })
     }
+}
+
+pub(super) fn decode(bytes: &[u8]) -> Result<Arc<Snapshot>, Error> {
+    if bytes.len() > MAX_BYTES {
+        return Err(Error::Bytes);
+    }
+    let limits = Limits {
+        bytes: MAX_BYTES,
+        depth: 4,
+        values: 160,
+    };
+    let doc = Json::decode(bytes, limits).map_err(Error::Json)?;
+    // 全部入口要求具名对象及整数版本。
+    let Kind::Object(fields) = doc.kind() else {
+        return Err(Error::Schema);
+    };
+    for (key, value) in fields {
+        match (key.as_str(), value.kind()) {
+            ("version", Kind::Number(n)) if n == "1" => (),
+            ("version", _) => return Err(Error::Version),
+            ("capabilities", Kind::Array(items))
+                if items.iter().all(|v| matches!(v.kind(), Kind::Object(_))) => {}
+            ("id" | "dependencies", _) => (),
+            _ => return Err(Error::Schema),
+        }
+    }
+    let data: Manifest = serde_json::from_slice(bytes).map_err(|_| Error::Schema)?;
+    if !data.valid_fields() {
+        return Err(Error::Schema);
+    }
+    Ok(Arc::new(Snapshot {
+        manifest: data,
+        _bytes: bytes.into(),
+    }))
 }

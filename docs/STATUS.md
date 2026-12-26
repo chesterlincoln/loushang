@@ -8,6 +8,8 @@
 
 [H03-R2](reviews/harness/settlement.md) 两轮通过。主仓定向 66 项、独立 51 项并补验 2 项。当前仅支持原执行方存活时的会话重开，控制者备注不再解除未知结果。
 
+[PL02](reviews/plugins/assembly.md) 两轮通过。主仓 37 项，独立工程 39 项，另复验原件丢失后继续使用旧路由和整组卸载。当前范围为静态声明。
+
 按[覆盖清单](reviews/coverage.md)推进。[SYS](reviews/system/r2.md)已通过七组分层与[续接协议](design/03-continuation.md)两轮评审。十一项公共约束测试与独立示例通过。真实会话、工作记录、在途接管与制品仍须在后续包验证。[P01.1 身份和离线查询](reviews/ai/r2-identity.md)、[AI04 显式分层目录](reviews/ai/04-layers.md)各自通过两轮三方评审。[AI05 区域与通道](reviews/ai/05-endpoint.md)和[AI06 历史推理](reviews/ai/06-history.md)均已完成两轮三方评审。P01.1d 的[内置认证优先级](reviews/ai/07-auth.md)两轮通过。[AI08 生效默认值和上游名称](reviews/ai/08-defaults.md)两轮通过。[AI09 声明校验](reviews/ai/09-validation.md)两轮通过。历史对象在 AI26 联合核对，协议和凭证的回环证据见下。跨账号和工作区的授权切换及历史隔离待 P03、P07 与 P08 联调。
 
 P01.2a 的 [AI10 正文与媒体预检](reviews/ai/10-preflight.md)已通过两轮三方评审。主工程及独立 AI 工程同一批 138 项测试通过，各运行 11 个示例入口。另复验 Agent 与治理 19 项及两个调用示例。[AI11 回复来源与历史摘录](reviews/ai/11-excerpts.md)两轮通过，工作区 223 项通过，独立 AI 工程 145 项、12 个示例入口通过，不再出现 restored_text 警告。[AI12 工具预检、历史配对与预览](reviews/ai/12-tools.md)两轮通过，工作区 236 项，独立 AI 工程 158 项及 13 个示例入口通过。[AI13 原生推理控制](reviews/ai/13-reasoning.md)两轮通过，两套 AI 工程各通过 172 项及 14 个示例入口。[AI15 断线与重发](reviews/ai/15-retry.md)两轮通过，工作区 255 项，独立 AI 工程 177 项及 15 个示例入口通过。[AI14 调用期限](reviews/ai/14-deadlines.md)两轮通过，两套 AI 工程各通过 191 项和 16 个示例入口，包含 AI15 联测。[AI16 只读观察](reviews/ai/16-observation.md)两轮通过，两套 AI 工程各 200 项及 17 个示例入口通过。[AI17 输出媒体](reviews/ai/17-response-media.md)两轮通过，10 项针对性测试通过。[AI18 用量与费用](reviews/ai/18-usage.md)两轮通过，115 项针对性测试和示例通过。[AI19 响应 JSON](reviews/ai/19-response-json.md)两轮通过，两套 AI 工程各 236 项和 20 个示例入口，另验数字特性合并 15 项。[AI20 工具事件](reviews/ai/20-tool-events.md)两轮通过，156 项针对性测试通过。
