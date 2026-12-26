@@ -213,3 +213,35 @@ d9a9d4bd039017fe467efb51bab2a214bd9a43db034a20d8bf7bc043b477bd94  HM05-I3/implem
 ```
 
 Kimi 在 2026-12-26 14:09:27–14:10:17 UTC 对自己的原评和补证给出 1–49 的明确合并通过结论。条件为原件未变、同一工程输入已核实、三步连续执行成功。检查原件摘要、110 项输入、连续日志及退出状态均符合。见 HM05-I3/mcp/closure-01-kimi.md（e17a995a5cb292f4ea8865711edf7b9bb80295a5cd1d63f473a3f8ccf5279fc3），请求 c01e38cc3bf0c97066ec0b5bfef80889b30659c809216e29249e31feff5548e4。
+
+## HM05-D6、D7 · 保管与交接的设计补证
+
+[QA02 B2.2](../system/build-isolation.md) 重开独立原型的构建归属。D6 的 95 项输入在空目录构建，实际库和三份程序逐件核对摘要与路径。5+15 项通过，示例核实两次本地准备，三种错误消费拒绝编译。提前释放原会话的反例使用同一库、另一个新测试目标，断言预期 Busy 却能打开。仅认可心跳增长，未实测具体时限。
+
+**D6 未通过。** 作者与 A 限定通过，B 否决。两人均发现第 8 件背景 runtime.rs 与第 42 件第 71 行输入摘要不同，采纳 B 对缺失原文的意见，撤回作者对材料完整性的判断。比对 97982656f 的父提交 68cf79934，确认 SDK 使用旧版遍历调用历史，第 8 件则已调用新 Session 方法。未经对照不得推断两者等价。
+
+**D7 保留 50 份原件并补入 51–53。** 增补实际源码、整份路径差异及适用范围。仅补材料，无源码或运行条件变化，不重复构建。作者和新派的独立 A、B 确认 start_recorded、采样绑定与取消路径一致。差异位于回复后写 Assistant 前，旧版有读取历史失败分支，未证明两种去重、错误和成本相同。仅通过 HG1–3 在该 SDK、单次任务、受信宿主下的设计补证。受[送审限制](../../STATUS.md#r2-恢复位置)，两卷均未发 DeepSeek 和 Kimi，设计仍未通过，现行主仓和 HA01 组合另验。
+
+另存 HM05-I4 独立复现实验，不作为实施轮签署。核对 HM05-I3 原 SDK 的 110 份上下文、2 个入口及锁共 113 项，另建目标，记录 4 个新产物及实际执行。6+20 项通过，包含主动注入的追加后 panic。示例明确区分本地准备和外部送达。24 MiB 正常与取消两次观察分别为 125 和 132 次心跳，仅为本机样本。D7 的心跳缺口不能由不同阶段的结果补签。设计未放行，暂不以此次实验推进实施评审。
+
+```text
+9949b3bf49f334a1fe3e888317db3698689f88eea3cfc793651b83b954805a3e  HM05-I4/context.sha256
+e0137e89e4d14a52f064e7040c97f57905066070b7984510006c2a351ee3dcb3  HM05-I4/isolated.sha256
+45f29a9a6494619afc00d12ff9f49ec411038dc71f41047a17dbef29d4b9f2d3  HM05-I4/replay.py
+272d0914579e9e8f6cb65636750aabc686d5128ffd22123b61f52ea7b3ce37e2  HM05-I4/replay.log
+```
+
+下列路径相对 R2 评审归档。各卷清单给出每项的 SHA-256 及完整行区间，回执中记录独立身份、实际时间、各视角意见和适用限制。
+
+```text
+578735bffd6962ce5594e7f78159ef1d7f1e571ee11f1924cbfdee86c69d8c08 HM05-D6/request.txt
+6f45fa69309a3801ea9c845bf915bb31b7ec551d9b8622d1caff085b18cb978d HM05-D6/inputs.txt
+d09a76b5c6e7d816411e17df47795720fc0ed6645d23e4339f1241de522c669e HM05-D6/self.md
+2f19a59aca209538e839daa649b9cf39ca17e1016ee27313e71ad4ff10e50383 HM05-D6/design-a.md
+a4f06f67b935ac1c8c5cce175fb3f33cb2cd611246c4055374eae185c55eae03 HM05-D6/design-b.md
+f0d0ec8dc535860b0228010a1082e0eba8da2e6bd2f19de921d0b93fd1269d2e HM05-D7/request.txt
+4b318fae3555950bb6362407e45f80772f461ff0d7a9dc7f04d2f6d1d4aa9d38 HM05-D7/inputs.txt
+604bfd8fe444d83d2d9e7b256e147dec5812b551bf43a9e12299ca6179ed8f98 HM05-D7/self.md
+2a70555a7e7353bac85ef368ca0358cad61f75d2f1289a18654f148019198425 HM05-D7/design-a.md
+cd1ad870dd4ef0122ec9b709ff60900cc06b52631d35590411f7d880c52d72aa HM05-D7/design-b.md
+```

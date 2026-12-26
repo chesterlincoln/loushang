@@ -220,3 +220,21 @@ c2d6e6ef783d7a8ec0ff1abf3c22b6db8bf201f12ac01a7ed0b3a77531c5fa82  HR01-D3/design
 2b554dd4b7c252ee410b06fab95459e8de99360d885a18ab5384d9ff0ec6e3dc  HR01-I1/implementation-a.md
 2198f73678ac7f066d59792a863edcf16a42a86b84a12a7bcf8f68c3065ae6c1  HR01-I1/implementation-b.md
 ```
+
+## HR01-D4 · 调用身份设计补证
+
+[QA02 B2.3](../system/build-isolation.md) 重开原型及对照的归属。原物理目录不可恢复，旧日志不作本次通过依据。按原件和冻结的输入清单逐一创建九个全新目录，区分旧逻辑、候选、变体和消费工程。外卷 22 项，内卷 49 项。各库和目标新编，记录实际调用 22 次。单测由测试目标本身编译，附带的宿主 bin 未运行。
+
+作者及独立 A、B 同意仅 H-01a 设计补证。原版四处断言失败，故障对照能区分同号异参、错放 #2 与 #5、重复准入和拒绝后的行为。手工入口和受治理的入口须在 Session 统一约束新写，保留旧日志只读重演规则。工具审批、写入、后续回执分别核对，拒绝不写入，批准只写一次。
+
+两人均指出无工具的历史行仍有扫描成本，后续性能验证按记录、调用和候选分别计。采纳两处测试限定。65,535 首轮只据 Limit 断言，不能证明精确 prepare/send 次数。8,193 恢复位置的一处输出为常量，不作位置证明，正式复跑须补直接断言。可信本机使用默认 Python，复用脚本前须显式拒绝优化模式并直接记录构建布尔值。受[送审限制](../../STATUS.md#r2-恢复位置)，补卷未发 DeepSeek 和 Kimi，未通过。不能据此关闭 I1 或整包。
+
+下列路径相对 R2 评审归档。各卷清单给出每项的 SHA-256 及完整行区间，回执中记录独立身份、实际时间、各视角意见和适用限制。
+
+```text
+055d8021a2e2b3bdcd4a8beb2751284d19accf4e7012261644f0381390339934 HR01-D4/request.txt
+ba195e389ae105dd96abaeaad5063d06c7ee951e612b575e9999f607d8725985 HR01-D4/inputs.txt
+fbd217713dc53d06b9bad8fa95030e3100fca309ba9e699befbf26998f244fe1 HR01-D4/self.md
+e61809c5d763d283728449ce5f7db360a78230d5dbdbb0941beb11f9f6933bec HR01-D4/design-a.md
+5f2ec0cfbd2f48adb9cd0f51427222061badd0a870727cb44a550b8219ae8896 HR01-D4/design-b.md
+```

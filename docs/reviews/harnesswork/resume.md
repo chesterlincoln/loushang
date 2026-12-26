@@ -217,3 +217,19 @@ cba936c54c32a5f5063b27beac07b6f841c1caee83830f04dcb85278f500b1f2  HW06-D2/design
 53e11ee5a7787d730c22b60158a8693fcdb9863fad4e475b66983c781245a9a0  HW06-I2/implementation-a.md
 83b891b17dc4172680fdac40990de44623c273960501f0a5dab000d845772f24  HW06-I2/implementation-b.md
 ```
+
+## HW06-I3 · 创建时的权限掩码补证
+
+[QA02 B2.6](../system/build-isolation.md) 重开掩码回归的构建归属。旧 mask-I1 脚本不用于验收。独立构建的两个 SDK 各 38 件，只有两个源文件不同，按 creation.diff 无模糊还原。分别调用一次 reserve_requires_reopenable_owner_modes，由子进程切换四种掩码。0200 使旧版误收只读文件，0400、0600 到较晚阶段才报 Unconfirmed。修订版在三者下均拒绝首个文件，不扩权也不另建第二份。0077 仍可冷开续写。
+
+作者及独立 A、B 同意限定补证，9 件外卷和 71 段原卷均有记录。采纳适用限制。实际掩码同时影响两个目录，第二目录单独异常只核对代码，支持差异 ACL 或其他挂载前须补动态样本。创建时的属主位不保证以后始终可写。评审员未复编，构建机、包装器变化须复核。旧容量、中断和其他历史二进制不据此确认。受[送审限制](../../STATUS.md#r2-恢复位置)，补卷未发 DeepSeek 和 Kimi，未通过。
+
+下列路径相对 R2 评审归档。各卷清单给出每项的 SHA-256 及完整行区间，回执中记录独立身份、实际时间、各视角意见和适用限制。
+
+```text
+eb84f4ecfd47583b119e5f34766dd01e26417807f0fd9db993f19012e19c4859 HW06-I3/request.txt
+763b7fc183ffa93aaa70abd9f500a56e1b06f3ed8da8d496529b83cc77499237 HW06-I3/inputs.txt
+604d25b07c3821c5c1ec4a1e59b75f96f44b75caafa9c27109b5384ea7c4832b HW06-I3/self.md
+c96b39d3a050e7bd64b27b2443bd1a9cb6c7e5baa54c2f643028d01b533db41e HW06-I3/implementation-a.md
+56f2fc10450c7644994b07727a6bd9b76bcbcd3c66c9d439088a4d96422427fd HW06-I3/implementation-b.md
+```

@@ -164,3 +164,19 @@ fbd1006bb622d5b74a79f5fcb34363f4ed8a14d2009848132504e6af18323a08  proposal.diff
 1cce575977d2b21893ea12a20602d2b196255e75ae077f5420ea4e56d6b8308a  paired.txt
 bb8ee5705fd2640931142e324c65296ce85094a2d93bdb851cc27c1a52c1b1ea  paired-green.txt
 ```
+
+## PL05-R1-I2 · 长路径反例的实施补证
+
+[QA02 B2.7](../system/build-isolation.md) 重开长路径套接字夹具的构建归属。53 个输入仅一份测试文件不同，逆向应用原补丁还原旧版。两组独立空目录及对应新编库和测试程序经路径与摘要核对。本轮只运行受影响用例。183 与 182 字节的前缀均超限。旧版在 bind 阶段报 SUN_LEN，新版通过保持打开的目录描述符缩短创建路径，随后在完整原路径执行扫描、断言拒绝特殊文件并删除。
+
+作者及独立 A、B 同意限定补证。生产代码的拒绝策略未放宽。9 件外卷及 63 段内卷可核对，16 个仅列清单的旁支不作通读声明。独立评审核对记录，未直接重建二进制。采纳限制，依赖 Linux 与正常 procfs，固定脚本不可直接用于任意用户工程。未追认历史构建、其他测试、示例或跨端装配。受[送审限制](../../STATUS.md#r2-恢复位置)，补卷未发 DeepSeek 和 Kimi，未通过。
+
+下列路径相对 R2 评审归档。各卷清单给出每项的 SHA-256 及完整行区间，回执中记录独立身份、实际时间、各视角意见和适用限制。
+
+```text
+1e0048a01cc8efa361c64fc0e8fbf230016c3695b3477556267791961a35bff1 PL05-R1-I2/request.txt
+e63b1989d82a92766d53abbad1b332a848580e581a60e619e6ea5a9a79ccd7b5 PL05-R1-I2/inputs.txt
+8685901d2f70552f7c5abd614c8e20679feac7372ea905cf0dc1f25477dd6101 PL05-R1-I2/self.md
+7ec36835f4087b5405ecd54c0358f01333306673199d070fa3505f5a9481a0e2 PL05-R1-I2/implementation-a.md
+0f46e5d5d119aad63f169f8c7b303a0e0245de1d226d8d9709063e065814c052 PL05-R1-I2/implementation-b.md
+```
