@@ -130,3 +130,32 @@ I1 原案全部 40 块与原卷标题、清单保留。以 current/docs/design/h
 | verify.log | `81303eba5b524738c55231cac94e565700d0e20969fdfe026ea5fbb0d01228c6` |
 
 **裁决。** I2 实现轮通过，无未解决阻断。交付限于 Linux x86_64 可信本地、受支持的普通 Git 完整检出、稳定已有目录内单个明确获准的缺席名称。持续保留最后核对后父目录迁移和 Git 非联合事务的限制。Coding 接入须跨审批保留原 Target 与 Plan。真实审批、忽略策略、多文件履约、独立验证、跨端恢复及只撤销自身改动仍待上层验收。未据此关闭任务 A、B 或 P03.2、P06.1 整体。
+
+## HOST06-I3 并发测试的观察时机
+
+3555b3df0 固定副本进行跨模块回归时，simultaneous_sessions_have_exactly_one_winner 的失败方立即查询曾返回 Absent，断言要求 Occupied。竞争冲突可能来自目录变化，也不承诺对方 execute 已结束。未追踪当次内核时序。两边保留启动屏障，主线程收齐两个执行结果后再验原断言，保证真正测量最终结果。测试文件之外没有修改。独立复验 16 项和连续 500 次竞争，格式与严格 Clippy 通过，固定副本另验全批。
+
+```text
+**通过，无阻断。** 限 3555b3df0 的 `simultaneous_sessions_have_exactly_one_winner` 测试修订。身份为独立 Codex agent `/root/host_i_a`，未继承会话，未调用外部模型。2026-12-26 11:41:40 UTC 开始。首尾校验词 Water18 / River81。实算 request.txt 共 68,346 字节，SHA-256 为 `e6ad8c9011f022ef280e09e3a11de407f35c5a09c110ed68a1e3c2748fdb3267`。
+评审完成于 2026-12-26 11:42:35 UTC。
+独立评审者为 Codex 新 agent B，身份 `/root/host_i_b`，未继承前轮对话，未调用外部模型。UTC 开始于 2026-12-26 11:42:06。首词 Water18，尾词 River81。实算本卷 68,346 字节的 SHA-256 为 `e6ad8c9011f022ef280e09e3a11de407f35c5a09c110ed68a1e3c2748fdb3267`。
+评审完成时间为 2026-12-26 11:43:03 UTC。
+986b767e455f28ff92b3233e6b114341fa38a570f0d50143ca30bf0dcd760e49  docs/design/hosting/07-create.md
+4a64d7a90d20039790fe4ccb24a33cec8a64897b4bbe99744db8184194f7692b  docs/proposals/workspace-create.md
+d97c5ac89c612f273eb47c15baf96670e9438b902791a66e6a36c75b423fbbc7  src/hosting/workspace/create.rs
+240ca9353c9ba57c41cbdfcfa3eb6f90641a6a5c99dbaaaa042fb6ea23459538  src/hosting/workspace/create/install.rs
+a5ba16ffb08c5344dc8bd7a28a0d878168fcfe1cb96e0e5513aa414d91deaa20  src/hosting/workspace/create/access.rs
+3cfd76f2ea9558b1b966095c879464371a60c448549a7e9ae0b39b57672408ad  examples/workspace_create.rs
+e6ad8c9011f022ef280e09e3a11de407f35c5a09c110ed68a1e3c2748fdb3267  request.txt
+1d4751c7471374840783f40c0331f53b3298d0a42c0dd482ecae81612d3b952b  agent-a.md
+2301ea79781eb767492e040de13111e26697bf7e98a5b818e9dd4b64843eaad5  agent-b.md
+a2ac35c3b74ab95635b106bd2e47154fc2299c3cfa19e3c1f78e9f764c8933e1  results.txt
+f03a927c61bfd3a12a5e1be53012107b24707bc0bf9ec92ba46c402d93ccfde3  self.md
+deb9637dfe941b09d29020808226820eb68d645d5a19a57d90da20cc6f558ffa  isolated.sha256
+e347092de3153e7f57a159d95218f0390d053b5b4c227141d51984bee5582b98  fixture.py
+bbbc1e9d00b1e026bd2959f482f5ef0b58016c20235bea40b8e4525f5ab9cfde  failure.txt
+9ea33329dbbc6be6e0d2ffd924e032934443abafe9c86307776222133ea68c4c  change.diff
+da14025e964595704672fd6d58147035c6daabaf2c283018eab8ad734d0d01a2  repeat.log
+```
+
+Codex 集成自评和两名新独评均通过本次测试修订。竞争开始不串行，结束后收齐结果也无需给对方追加等待条件。保留唯一成功者、错误分类、文件内容、双方观察结果。采纳两方关于 HOST07 用旧测试的提示，合版后已实跑[联合回归](read-fault.md)。不推断所有时序均已覆盖。

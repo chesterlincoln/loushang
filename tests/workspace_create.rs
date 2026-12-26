@@ -445,16 +445,16 @@ fn simultaneous_sessions_have_exactly_one_winner() {
         let gate = gate.clone();
         std::thread::spawn(move || {
             gate.wait();
-            (
-                text,
-                a.execute(&mut w, p, &c).err(),
-                a.observe(&w, &c).unwrap(),
-            )
+            let error = a.execute(&mut w, p, &c).err();
+            (text, error, a, w, c)
         })
     });
+    // A conflict can precede the other publisher's link. Observe the final
+    // name only after both calls have returned, without serializing them.
+    let settled = handles.map(|handle| handle.join().unwrap());
     let mut winners = 0;
-    for h in handles {
-        let (text, e, presence) = h.join().unwrap();
+    for (text, e, a, w, c) in settled {
+        let presence = a.observe(&w, &c).unwrap();
         if let Some(e) = e {
             assert_eq!(e, Error::Workspace(W::Conflict));
             assert_eq!(presence, Presence::Occupied)
