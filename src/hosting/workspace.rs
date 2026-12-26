@@ -30,6 +30,7 @@ pub struct Workspace {
     command: Command,
     scope: uuid::Uuid,
     identity: String,
+    pending: Option<check::Pending>,
 }
 fn valid(path: &str) -> bool {
     path.len() <= 512
@@ -121,6 +122,7 @@ impl Workspace {
             grants: selected,
             command,
             scope: uuid::Uuid::new_v4(),
+            pending: None,
             identity: format!("{:x}", binding.finalize()),
         };
         w.snapshot()?;
@@ -281,7 +283,43 @@ impl Workspace {
             preview: visible(&preview),
         })
     }
+    /// Accept one pre-approved check. Acceptance is not proof of launch.
+    pub fn start_check(&mut self, plan: Plan, cancel: &Cancellation) -> Result<Check, Error> {
+        if self.pending.is_some() {
+            return Err(Error::Busy);
+        }
+        if cancel.is_cancelled() {
+            return Err(Error::Cancelled);
+        }
+        if plan.operation != Operation::Check {
+            return Err(Error::Denied);
+        }
+        let snapshot = self.snapshot()?;
+        if self.version(&snapshot, &plan.operation)? != plan.version {
+            return Err(Error::Conflict);
+        }
+        let pending = check::Pending::start(self.command.clone(), snapshot.inputs, cancel)?;
+        let handle = pending.handle.clone();
+        self.pending = Some(pending);
+        Ok(handle)
+    }
+    /// Find this instance's uncollected check, including one already finished.
+    pub fn pending_check(&self) -> Option<Check> {
+        self.pending.as_ref().map(|p| p.handle.clone())
+    }
+    /// Dropping this wait keeps the check. On Unknown, recheck pending_check
+    /// for cleanup debt and reconcile the original intent; never auto-retry.
+    pub async fn finish_check(&mut self, check: &Check) -> Result<Effect, Error> {
+        check::collect(&mut self.pending, check).await
+    }
     pub async fn execute(&mut self, plan: Plan, cancel: &Cancellation) -> Result<Effect, Error> {
+        if self.pending.is_some() {
+            return Err(Error::Busy);
+        }
+        if plan.operation == Operation::Check {
+            let handle = self.start_check(plan, cancel)?;
+            return self.finish_check(&handle).await;
+        }
         if cancel.is_cancelled() {
             return Err(Error::Cancelled);
         }
@@ -322,7 +360,7 @@ impl Workspace {
                     diff: plan.preview,
                 })
             }
-            Operation::Check => super::isolation::run(&self.command, snapshot.inputs, cancel).await,
+            Operation::Check => Err(Error::Denied),
         }
     }
 }

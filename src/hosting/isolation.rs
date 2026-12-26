@@ -1,60 +1,83 @@
+//! Materialize just the approved inputs and keep their lifetime tied to settlement.
 use super::*;
-use std::os::unix::fs::PermissionsExt;
-use std::{fs, process::Stdio};
-use tokio::{
-    io::{AsyncRead, AsyncReadExt},
-    process::Command as Process,
+use std::{
+    fs,
+    os::unix::fs::PermissionsExt,
+    path::Path,
+    process::{Command as Process, Stdio},
+    time::Instant,
 };
-
-const OUTPUT: usize = 64 * 1024;
-async fn collect(mut pipe: impl AsyncRead + Unpin) -> Result<(Vec<u8>, bool), Error> {
-    let mut saved = Vec::new();
-    let mut truncated = false;
-    let mut buf = [0; 8192];
-    loop {
-        let n = pipe.read(&mut buf).await.map_err(|_| Error::Io)?;
-        if n == 0 {
-            return Ok((saved, truncated));
-        }
-        let keep = n.min(OUTPUT - saved.len());
-        saved.extend_from_slice(&buf[..keep]);
-        truncated |= keep != n;
-    }
-}
-fn decode((bytes, truncated): (Vec<u8>, bool)) -> (String, bool) {
-    let mut text = String::from_utf8_lossy(&bytes).into_owned();
-    let shortened = text.len() > OUTPUT;
-    text.truncate(text.floor_char_boundary(OUTPUT));
-    (text, truncated || shortened)
-}
-pub(super) async fn run(
+mod cleanup;
+mod process;
+use cleanup::Cleanup;
+const SETTLE: Duration = Duration::from_secs(2);
+pub(super) fn run(
     cmd: &Command,
     inputs: BTreeMap<String, String>,
     cancel: &Cancellation,
+    debt: &Cancellation,
 ) -> Result<Effect, Error> {
+    if cancel.is_cancelled() {
+        return Err(Error::Cancelled);
+    }
+    let target = cmd.argv.first().ok_or(Error::Denied)?;
+    let executable = fs::metadata(target).map_err(|_| Error::Isolation)?;
+    if !executable.is_file()
+        || rustix::fs::accessat(
+            rustix::fs::CWD,
+            target.as_str(),
+            rustix::fs::Access::EXEC_OK,
+            rustix::fs::AtFlags::EACCESS,
+        )
+        .is_err()
+    {
+        return Err(Error::Isolation);
+    }
+    let mut cleanup = Cleanup::new(debt);
     let copy = tempfile::Builder::new()
         .permissions(fs::Permissions::from_mode(0o700))
         .prefix("ls-verify-")
         .tempdir_in("/tmp")
         .map_err(|_| Error::Io)?;
+
+    let result = prepare(copy.path(), inputs).and_then(|()| {
+        let mut launch = launcher(cmd, copy.path());
+        if cancel.is_cancelled() {
+            return Err(Error::Cancelled);
+        }
+        let start = Instant::now();
+        let child = launch.spawn().map_err(|_| Error::Isolation)?;
+        drop(launch);
+        process::supervise(
+            child,
+            start + cmd.timeout,
+            cancel,
+            &mut cleanup,
+            &executable,
+        )
+    });
+    cleanup.remove(copy, result, |p| fs::remove_dir_all(p))
+}
+
+fn prepare(copy: &Path, inputs: BTreeMap<String, String>) -> Result<(), Error> {
     for (name, text) in inputs {
-        let path = copy.path().join(name);
+        let path = copy.join(name);
         fs::create_dir_all(path.parent().ok_or(Error::Denied)?).map_err(|_| Error::Io)?;
         fs::write(&path, text).map_err(|_| Error::Io)?;
         fs::set_permissions(path, fs::Permissions::from_mode(0o400)).map_err(|_| Error::Io)?;
     }
-    // Fixed launcher. The shell never parses argv as source. Prefix on stderr
-    // distinguishes a setup failure from a test exiting with status 1.
-    const READY: &[u8] = b"verification-ready\n";
+
+    Ok(())
+}
+fn launcher(cmd: &Command, copy: &Path) -> Process {
     let mut process = Process::new("/usr/bin/bwrap");
     process
         .env_clear()
         .env("PATH", "/usr/bin")
         .env("LANG", "C.UTF-8")
-        .stdin(Stdio::null())
+        .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
-        .kill_on_drop(true)
         .args([
             "--unshare-all",
             "--unshare-user",
@@ -89,7 +112,7 @@ pub(super) async fn run(
             "/build",
             "--ro-bind",
         ])
-        .arg(copy.path())
+        .arg(copy)
         .args([
             "/work",
             "--chdir",
@@ -107,43 +130,46 @@ pub(super) async fn run(
             "--",
             "/usr/bin/sh",
             "-c",
-            r#"printf 'verification-ready\n' >&2; exec "$@""#,
+            r#"printf 'verification-ready\n' >&2 && read -r permit && [ "$permit" = go ] && exec "$@" </dev/null"#,
             "verify",
         ])
         .args(&cmd.argv);
-    if cancel.is_cancelled() {
-        return Err(Error::Cancelled);
-    }
-    let mut child = process.spawn().map_err(|_| Error::Isolation)?;
-    let out = child.stdout.take().ok_or(Error::Isolation)?;
-    let err = child.stderr.take().ok_or(Error::Isolation)?;
-    let wait = async {
-        let state = tokio::select! {biased;
-            s=child.wait()=>return s.map(|s|if s.success(){Status::Passed}else{Status::Failed}).map_err(|_|Error::Unknown),
-            _=cancel.cancelled()=>Status::Cancelled,
-            _=tokio::time::sleep(cmd.timeout)=>Status::Timeout,
-        };
-        child.kill().await.map_err(|_| Error::Unknown)?;
-        Ok(state)
-    };
-    let stderr = async {
-        let mut err = err;
-        let mut head = [0; READY.len()];
-        let ready = err.read_exact(&mut head).await.is_ok() && head == READY;
-        (ready, collect(err).await)
-    };
-    let (status, out, (ready, err)) = tokio::join!(wait, collect(out), stderr);
-    let status = status?;
-    if !ready && matches!(status, Status::Failed | Status::Passed) {
-        return Err(Error::Isolation);
-    }
-    let (out, stdout_truncated) = decode(out?);
-    let (err, stderr_truncated) = decode(err?);
-    Ok(Effect::Checked {
-        status,
-        stdout: out,
-        stderr: err,
-        stdout_truncated,
-        stderr_truncated,
-    })
+
+    process
+}
+
+#[cfg(test)]
+#[test]
+fn temporary_copy_failure_retains_the_owner_and_retries_only_cleanup() {
+    let copy = tempfile::tempdir().unwrap();
+    let path = copy.path().to_path_buf();
+    fs::write(path.join("task"), "sensitive").unwrap();
+    let debt = Cancellation::new();
+    let mut calls = 0;
+    let result = Cleanup::new(&debt).remove(
+        copy,
+        Ok(Effect::Checked {
+            status: Status::Passed,
+            stdout: String::new(),
+            stderr: String::new(),
+            stdout_truncated: false,
+            stderr_truncated: false,
+        }),
+        |p| {
+            calls += 1;
+            assert_eq!(p, path);
+            if calls == 1 {
+                return Err(std::io::ErrorKind::PermissionDenied.into());
+            }
+            assert!(debt.is_cancelled());
+            assert!(p.join("task").exists());
+            if calls == 2 {
+                return Err(std::io::ErrorKind::NotFound.into());
+            }
+            fs::remove_dir_all(p)
+        },
+    );
+    assert_eq!(result, Err(Error::Unknown));
+    assert_eq!(calls, 3);
+    assert!(!path.exists());
 }

@@ -15,7 +15,7 @@
 | [AI](ai/README.md) | 身份、来源、调用、协议、流、成本、认证与上下文隔离 | SDK 通过 | [SDK 通过](ai/26-package.md)，待 P01.3、P07、P08 和产品实测 |
 | [Agent](agent/r2-loop.md) | 唯一循环、流事件、控制、连续输入、取消与执行次数 | AG01–03 通过 | [连续输入](agent/inputs.md)、[运行观察](agent/observation.md)通过，整包集成与持久宿主待验 |
 | Harness | 会话、上下文、权限、运行、子任务与恢复 | 待审 | 待审 |
-| Hosting | 访问范围、进程、隔离、真实项目命令与文件冲突 | 待审 | 待审 |
+| Hosting | 访问范围、进程、隔离、真实项目命令与文件冲突 | HOST01 通过 | [命令持有与回收](hosting/lifetime.md)通过，跨实例与仓库联调待验 |
 | 能力与插件 | 装配、授权、资源、真正的贡献、更新与释放 | 待审 | 待审 |
 | Goal、Method、HarnessWork | 规划、调整、事实、交付与重建 | M01 通过 | [方法静态编译](method/definition.md)通过，受理与履约待验 |
 | Production/Coding | 领域角色、仓库工作与验收、独立产品复用 | 待审 | 待审 |

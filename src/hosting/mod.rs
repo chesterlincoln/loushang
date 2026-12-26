@@ -42,6 +42,8 @@ pub enum Effect {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum Error {
+    /// A previous check must be collected first.
+    Busy,
     Denied,
     Conflict,
     Limit,
@@ -79,7 +81,11 @@ impl Plan {
         &self.operation
     }
 }
+mod check;
 mod isolation;
+#[cfg(test)]
+mod trials;
+pub use check::Check;
 mod workspace;
 pub use workspace::Workspace;
 
