@@ -25,26 +25,19 @@ sample="$(mktemp -d)"
 
 将 cli 换为 tui 打开终端界面，Enter 提交、Esc 停止、PgUp / PgDn 翻页、Ctrl+C 退出。关闭一个客户端后再重开。所有端共用会话，审批不会继承。操作中断且结果不明时先人工核实仓库，终端用 `:resolve 核实说明` 记下检查结论。
 
-## 通过 MCP 运行 Coding
+## 连接模型和自己的仓库
 
-四端使用同一个 `--mcp` 参数。它指向工作区外、本用户私有的 JSON 文件，指定可信的本地 stdio 服务。服务拥有当前用户的执行权限，请仅使用自己核实过的程序和配置。工具只返回完整文本建议，Rust 校验每次提案并管理审批。连接失败会停止，绝不回退到直连。仅在允许发送任务、授权文件和测试结果时使用，线上服务可能计费。
+`loushang models` 无需凭证，列出内置目录的 44 个绑定、协议、基础 URL 和工具支持。模型身份为 provider:endpoint:model。产品使用支持工具与环境变量 API Key 的绑定。需要外部令牌的绑定通过 [AI SDK](docs/design/ai/README.md) 使用。该目录对照 [Python 能力基准](docs/baseline/ai/README.md)，各端点实测状态见[验收记录](docs/acceptance/README.md#逐端点核对)。
 
-已配置本机 Codex 的 DeepSeek、Kimi 问答服务时，用 Python 3.11+ 从配置导出一个新文件。导出器只适配以 Python 隔离模式启动、同目录有 service.toml 的本地问答服务。服务指定的凭证变量须在环境中可用，禁止把密钥写入 JSON。下面在新建合成仓库中启动 Kimi。切换到 DeepSeek 时，将 kimi 换成 deepseek，并使用新的临时目录。
+选择可发送给服务商的文件和测试输出，先自行检查敏感信息。以新建合成项目为例，通过安全的环境配置提供 DEEPSEEK_API_KEY，或配置 MOONSHOT_API_KEY 并换用 moonshot:openai-completions:kimi-k3.1-pro。发送任务会产生实际 API 费用。
 
 ```sh
-bin="$PWD/target/debug/loushang"
-sample=$(mktemp -d)
-python3 scripts/mcp_profile.py kimi "$sample/mcp.json"
 "$bin" sample --root "$sample/live"
 "$bin" cli --root "$sample/live" --state "$sample/state" \
-  --mcp "$sample/mcp.json" \
+  --model deepseek:openai-completions:deepseek-v4-pro \
   --read test_addition.py --edit addition.py \
   --check /usr/bin/python3 -B test_addition.py
 ```
-
-输入「先读取两个文件，复现失败，修复加法并复测。首次写入如果被拒绝，请重新提议一次」。按当前序号逐次核对。重新打开时沿用原配置和路径。参见[离线 MCP 示例](prototypes/mcp/README.md)。
-
-`loushang models` 仍列出与 [Python 基准](docs/baseline/ai/README.md)一致的 44 个内置绑定。MCP 服务配置独立于内置目录。原有 `--model` 与 `--mcp` 互斥，研发、评审和真实验收统一使用 MCP。
 
 - 读权限允许直接取用文件。写入仅可提议替换现有文本。每次写入或验证均需单独确认。--check 后全部参数属于用户指定的验证命令，输入仅为授权副本。参见[隔离和限制](docs/design/hosting/01-workspace.md)。
 - 日志包含会话文本、工具结果和差异，存放在 --state 或默认用户状态目录下的 loushang/sessions，目录限本人使用。--session 显式命名，工作区、授权、产品或模型不匹配会拒绝打开。默认只在本地显示历史，--history 允许向当前模型重发最近成功问答摘录。

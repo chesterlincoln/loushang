@@ -4,12 +4,9 @@
 
 ## 恢复入口
 
-先读 [AGENTS.md](../AGENTS.md) 和[基线 1.1](V1.md)。执行 `git status --short --branch` 和 `git log -1 --oneline` 核实工作区。起点 dd67b07ea，开发分支 rust/main，按授权本地提交，不推送。保留既有未跟踪的 .loushang/，不读取或提交。最近安装及完整回归对应程序 6a8f8c8c1。随后的归档提交仅更新文档、证据和桌面缩放验收脚本。
+先读 [AGENTS.md](../AGENTS.md) 和[基线 1.2](V1.md)。开发分支 rust/main，按授权本地提交，不推送。保留既有未跟踪的 .loushang/，不读取或提交。
 
-- V01–V03、V05–V08 已有通过证据。V09 已有工程检查和 1.0 终审记录，待 1.1 的 V04 完成后复审。远程 CI 未运行。
-- V04 按[新版要求](V1.md#线上核验目标)走 MCP。DeepSeek 与 Kimi 的 MCP 文本问答连通性已确认，两条 Rust Coding 路径均已完成首次实测，待清洁安装复核。旧版 [DeepSeek](acceptance/deepseek-installed.txt) 与 [Kimi](acceptance/kimi-installed.txt) 走官方直连，仅保留历史记录，无需等待官方账户充值。
-- 程序位于本机 target/v1-linux-x86_64/loushang。先用 `target/v1-linux-x86_64/loushang models` 复查，缺失时按[构建步骤](acceptance/README.md)安装。须使用支持用户命名空间的 Linux 主机。
-- M01 已接入 --mcp 和 [离线示例](../prototypes/mcp/README.md)。运行 `python3 -B scripts/acceptance/mcp.py` 检查协议与取消。真实验收使用 `python3 scripts/acceptance/cli.py deepseek` 和 `python3 scripts/acceptance/cli.py kimi`，各自传入 --binary 指定安装产物，再以 [check.py](../scripts/acceptance/check.py) 独立复验。后续更新终审。
+已撤销把评审 MCP 嵌入产品的三次误改，恢复 bf6fb2004 的程序和原始验收记录。历史记录为基线 1.0，不能作为 1.2 放行依据。下一步对照 lane/gui 验证自定义模型目录，分别执行两家真实模型修复，重新验收四端与三方终审。
 
 ## 里程碑
 
