@@ -55,3 +55,5 @@ cargo run -p loushang --example work_cut
 HW02 记录一次尝试的意图、来源、结果与独立检查。历史通过仅对当时的产物版本成立。产品引入可变版本标识前应在发布前按账本规则验证，不能等到结果交接后才发现标识无效。
 
 - [单工作派发与终局](04-lifecycle.md) · [评审](../../reviews/harnesswork/lifecycle.md) · [示例](../../../examples/work_lifecycle.rs) · [测试](../../../tests/work_lifecycle.rs)
+
+- [多批目标与隔离恢复](05-series.md) · [评审](../../reviews/goal/series.md) · [连续两批](../../../examples/goal_series.rs) · [显式激活](../../../examples/goal_activate.rs) · [契约测试](../../../tests/goal_series.rs)

@@ -30,6 +30,16 @@ impl Goal {
             }
             return Ok(outcome.clone());
         }
+        self.assign_current(command, &input, ledger)
+    }
+
+    // 单批与多批都已检查命令、当前版本和可用位置。共用意图及受理逻辑。
+    pub(super) fn assign_current(
+        &mut self,
+        command: &str,
+        input: &Assignment,
+        ledger: &mut Ledger,
+    ) -> Result<Disposition, Error> {
         let now = self.current();
         if now.reviewer.is_none() || now.outcome.is_some() {
             return Err(Error::Phase);

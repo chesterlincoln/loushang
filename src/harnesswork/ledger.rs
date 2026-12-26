@@ -100,6 +100,11 @@ impl Ledger {
         })
     }
 
+    // 仅供工作区内部的多批目标冻结原账本身份，调用方不能改绑。
+    pub(super) fn binding(&self) -> (&Scope, &Arc<()>) {
+        (&self.scope, &self.owner)
+    }
+
     /// 查找原操作的确认位置。未命中不表示外部操作从未执行。
     pub fn find(&self, operation: &str) -> Option<Receipt> {
         self.operations.get(operation).cloned()

@@ -280,3 +280,18 @@ impl Ledger {
         Ok(progress)
     }
 }
+
+impl Ledger {
+    // 历史事实的完整性和今天能否交付是两件事。
+    pub(in crate::harnesswork) fn verify_reports<R: Reader>(
+        &self,
+        head: &Receipt,
+        src: &Evidence<R>,
+    ) -> Result<(), Error> {
+        let h = self.tracking(head, src)?;
+        if h.entries.last().map(Entry::receipt) != Some(head) {
+            return Err(Error::Stale);
+        }
+        h.verify(src.reader())
+    }
+}

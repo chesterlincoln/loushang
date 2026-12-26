@@ -1,7 +1,7 @@
 use super::{Candidate, Change, Error, Goal, LIMIT, Request, Route, Snapshot, Version, id};
 use std::{collections::BTreeSet, sync::Arc};
 
-fn text(s: &str, n: usize) -> bool {
+pub(super) fn text(s: &str, n: usize) -> bool {
     s.len() <= n
         && !s.trim().is_empty()
         && !s
@@ -17,7 +17,7 @@ pub(super) fn valid(request: &Request) -> bool {
         })
 }
 impl Route {
-    fn valid(&self) -> bool {
+    pub(super) fn valid(&self) -> bool {
         let mut steps = BTreeSet::new();
         let mut origins = BTreeSet::new();
         id(&self.method)
@@ -85,13 +85,21 @@ impl Goal {
             }
             return Ok(old.version.clone());
         }
+        self.edit_current(command, expected, &change)
+    }
+    pub(super) fn edit_current(
+        &mut self,
+        command: &str,
+        expected: &Version,
+        change: &Change,
+    ) -> Result<Version, Error> {
         if self.current().outcome.is_some()
             && !matches!(change, Change::Prepare { .. } | Change::Revise { .. })
         {
             return Err(Error::Phase);
         }
         let mut next = self.next(command);
-        match &change {
+        match change {
             Change::Prepare { route, reason } => {
                 if !Arc::ptr_eq(&route.basis.owner, &expected.owner) {
                     return Err(Error::Foreign);

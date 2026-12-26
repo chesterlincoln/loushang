@@ -2,10 +2,11 @@
 //!
 //! 由受信宿主持有唯一 [`Goal`] 与原 [`Ledger`]，按 [`Version`] 串行变更。
 //! 输入和快照可能包含用户内容，禁止直接记录 Debug 输出。快照没有写入权限。
-//! 不运行工具或模型，不提供授权、持久恢复、交付验收或后续批次的推进。
+//! 仅首批用 Goal，多批用 series::Series。均不提供执行、授权、持久恢复或交付。
 
 mod admission;
 mod changes;
+pub mod series;
 #[cfg(test)]
 mod tests;
 
@@ -149,6 +150,10 @@ pub enum Error {
     Capacity,
     /// 无法核实原受理，必须停止并回查原账本。
     Unverified,
+    /// 已耗尽累计批次，与可写变更数 Capacity 分开计算。
+    Budget,
+    /// 原工作或原始材料核实失败。受理后的启用错误记在 Pending。
+    Work(WorkError),
 }
 impl std::fmt::Display for Error {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
