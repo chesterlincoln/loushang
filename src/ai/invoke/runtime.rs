@@ -8,7 +8,7 @@ use std::sync::{
     atomic::{AtomicU16, Ordering},
 };
 use tokio::{
-    sync::mpsc,
+    sync::{mpsc, watch},
     task::JoinHandle,
     time::{self, Instant},
 };
@@ -101,13 +101,27 @@ struct State {
     failed: Option<CallError>,
 }
 
-/// Borrowed by one send future. An adapter must propagate emission errors.
+fn check_attempt(cancel: &Cancellation, deadline: Instant) -> Result<Instant, CallError> {
+    let now = Instant::now();
+    if cancel.is_cancelled() {
+        Err(CallError::Cancelled)
+    } else if now >= deadline {
+        Err(CallError::Timeout)
+    } else {
+        Ok(now)
+    }
+}
+
+/// Borrowed by one send future. Await every emission in order and propagate errors.
 pub struct Output {
     prepared: Arc<Value>,
     state: tokio::sync::Mutex<State>,
     events: mpsc::Sender<Event>,
     receipt: Arc<Receipt>,
-    progress: Mutex<Instant>,
+    cancel: Cancellation,
+    deadline: Instant,
+    idle_limit: Duration,
+    idle_until: watch::Sender<Instant>,
 }
 
 impl Output {
@@ -119,6 +133,23 @@ impl Output {
         if let Some(err) = &state.failed {
             return Err(err.clone());
         }
+        // If the adapter abandons an in-flight publication, fail closed.
+        state.failed = Some(CallError::Protocol);
+        let result = self.accept(&mut state.assembly, part).await;
+        state.failed = result.as_ref().err().cloned();
+        result
+    }
+    fn check(&self) -> Result<Instant, CallError> {
+        let now = check_attempt(&self.cancel, self.deadline)?;
+        if now >= *self.idle_until.borrow() {
+            Err(CallError::IdleTimeout)
+        } else {
+            Ok(now)
+        }
+    }
+
+    async fn accept(&self, assembly: &mut Assembly, part: Part) -> Result<(), CallError> {
+        self.check()?;
         let progress = match &part {
             Part::Text(s) | Part::Reasoning(s) | Part::Arguments { fragment: s, .. } => {
                 !s.is_empty()
@@ -126,34 +157,46 @@ impl Output {
             Part::Usage(u) => *u != Usage::default(),
             _ => true,
         };
-        let event = match state.assembly.push(part) {
-            Err(e) => {
-                state.failed = Some(e.clone());
-                return Err(e);
-            }
-            Ok(event) => event,
-        };
+        let event = assembly.push(part)?;
+        let now = self.check()?;
         if progress {
-            *self.progress.lock().map_err(|_| CallError::Protocol)? = Instant::now();
+            self.idle_until.send_replace(now + self.idle_limit);
         }
         if let Some(event) = event {
+            let permit = match self.events.try_reserve() {
+                Ok(permit) => permit,
+                Err(mpsc::error::TrySendError::Closed(_)) => return Err(CallError::Cancelled),
+                Err(mpsc::error::TrySendError::Full(_)) => {
+                    // The consumer, not the provider, now controls progress.
+                    // Keep the total limit armed and preserve unspent idle time.
+                    let paused = self.check()?;
+                    let remaining = self.idle_until.send_replace(self.deadline) - paused;
+                    let permit = self
+                        .events
+                        .reserve()
+                        .await
+                        .map_err(|_| CallError::Cancelled)?;
+                    self.idle_until.send_replace(Instant::now() + remaining);
+                    permit
+                }
+            };
+            self.check()?;
             if let Event::Usage(u) = &event {
                 *self.receipt.usage.lock().map_err(|_| CallError::Protocol)? = u.clone();
             }
-            self.events
-                .send(event)
-                .await
-                .map_err(|_| CallError::Cancelled)?;
+            permit.send(event);
         }
         Ok(())
     }
-    async fn idle(&self, limit: Duration) {
+    async fn idle(&self) {
+        let mut updates = self.idle_until.subscribe();
         loop {
-            let deadline = *self.progress.lock().unwrap_or_else(|e| e.into_inner()) + limit;
-            if Instant::now() >= deadline {
-                return;
+            let deadline = *updates.borrow_and_update();
+            tokio::select! {
+                biased;
+                _=updates.changed()=>continue,
+                _=time::sleep_until(deadline)=>return,
             }
-            time::sleep_until(deadline).await;
         }
     }
 }
@@ -185,22 +228,23 @@ impl Invocation {
         mut deadline: Instant,
         receipt: Arc<Receipt>,
         events: mpsc::Sender<Event>,
+        cancel: Cancellation,
     ) -> Result<Answer, CallError> {
         for attempt in 1..=self.opts.max_attempts {
             if attempt > 1 {
                 receipt.log(Stage::Retry);
                 time::sleep(Duration::from_millis(50 * u64::from(attempt - 1))).await;
+                if cancel.is_cancelled() {
+                    return Err(CallError::Cancelled);
+                }
                 receipt.attempt.store(attempt, Ordering::Release);
                 receipt.log(Stage::Preparing);
                 deadline = Instant::now() + self.opts.timeout;
-                body = Arc::new(self.prepare()?);
+                let next = self.prepare();
+                check_attempt(&cancel, deadline)?;
+                body = Arc::new(next?);
             }
-            if self.opts.cancellation.is_cancelled() {
-                return Err(CallError::Cancelled);
-            }
-            if Instant::now() >= deadline {
-                return Err(CallError::Timeout);
-            }
+            check_attempt(&cancel, deadline)?;
             if let Some(recorder) = &receipt.recorder {
                 let request = Prepared {
                     call_id: &receipt.id,
@@ -208,33 +252,35 @@ impl Invocation {
                     model: self.model.id(),
                     body: &body,
                 };
-                time::timeout_at(deadline, recorder.record(request))
-                    .await
+                let recorded = time::timeout_at(deadline, recorder.record(request)).await;
+                check_attempt(&cancel, deadline)?;
+                recorded
                     .map_err(|_| CallError::Timeout)?
                     .map_err(|_| CallError::Recording)?;
             }
-            if self.opts.cancellation.is_cancelled() {
-                return Err(CallError::Cancelled);
-            }
-            if Instant::now() >= deadline {
-                return Err(CallError::Timeout);
-            }
+            check_attempt(&cancel, deadline)?;
             let output = Output {
                 prepared: body.clone(),
                 state: tokio::sync::Mutex::new(State {
                     assembly: Assembly::default(),
                     failed: None,
                 }),
-                progress: Mutex::new(Instant::now()),
+                cancel: cancel.clone(),
+                deadline,
+                idle_limit: self.opts.idle_timeout,
+                idle_until: watch::channel(Instant::now() + self.opts.idle_timeout).0,
                 events: events.clone(),
                 receipt: receipt.clone(),
             };
             receipt.log(Stage::Sending);
+            output.check()?;
             let sent = tokio::select! {biased;
                 _=time::sleep_until(deadline)=>return Err(CallError::Timeout),
-                _=output.idle(self.opts.idle_timeout)=>return Err(CallError::IdleTimeout),
+                _=output.idle()=>return Err(CallError::IdleTimeout),
                 result=self.adapter.send(&body,&output)=>result,
             };
+            // A single poll may have consumed the whole budget without yielding.
+            output.check()?;
             let state = output.state.into_inner();
             if let Some(e) = state.failed {
                 return Err(e);
@@ -246,9 +292,11 @@ impl Invocation {
                 continue;
             }
             sent?;
-            return state
+            let result = state
                 .assembly
                 .finish(&self.model, &self.checks, &self.opts.generation);
+            check_attempt(&cancel, deadline)?;
+            return result;
         }
         Err(CallError::Unavailable)
     }
@@ -305,7 +353,7 @@ fn start(
     let worker = runtime.spawn(async move {
         tokio::select! {biased;
             _=cancel.cancelled()=>Err(CallError::Cancelled),
-            result=call.drive(body,deadline,receipt,tx)=>result,
+            result=call.drive(body,deadline,receipt,tx,cancel.clone())=>result,
         }
     });
     Ok(ReplyStream {
