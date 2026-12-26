@@ -52,6 +52,17 @@ async fn main() {
     });
     let mut desk = Desk { history };
     let report = agent::run(&mut desk, agent::Limits::default(), Cancellation::new()).await;
+    assert_eq!(
+        report,
+        agent::Report {
+            turns: 2,
+            tools: 1,
+            exit: agent::Exit::Complete
+        }
+    );
+    assert!(
+        matches!(desk.history.messages.last(),Some(Message::Assistant(r)) if r.text=="图书馆 09:00 开门。")
+    );
     println!("{report:?}");
 }
 

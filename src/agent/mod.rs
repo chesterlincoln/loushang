@@ -4,6 +4,8 @@ use crate::ai::{self, Cancellation};
 pub struct Sample {
     pub model: ai::Model,
     pub context: ai::Context,
+    /// Cancellation applies to this model call until commit starts. Use a
+    /// fresh token per call unless cancellation should span multiple calls.
     pub options: ai::CallOptions,
 }
 

@@ -39,21 +39,29 @@ async fn drive(
                 seen.extend(reply.calls.iter().map(|c| c.id.clone()));
             }
         }
-        sample.options.cancellation = cancel.child_token();
+        check(cancel)?;
+        let local = sample.options.cancellation.child_token();
+        check(&local)?;
+        sample.options.cancellation = local.clone();
         report.turns = turn;
-        let reply = match sample_once(host, sample).await {
+        let response = sample_until_cancelled(host, sample, cancel, &local).await;
+        // Preserve confirmed errors even if a receipt observer signals cancellation.
+        let reply = match response {
             Ok(reply) => reply,
             Err(ai::CallError::Truncated) => return Ok(Exit::Truncated),
             Err(ai::CallError::Cancelled) => return Err(Failure::Cancelled),
             Err(other) => return Err(Failure::Model(other)),
         };
         check(cancel)?;
+        check(&local)?;
         if reply.calls.len() > usize::from(limits.tools - report.tools) {
             return Ok(Exit::Budget);
         }
         if reply.calls.iter().any(|c| !seen.insert(c.id.clone())) {
             return Err(Failure::Duplicate);
         }
+        check(cancel)?;
+        check(&local)?;
         host.commit(&reply).await?;
         match reply.stop {
             ai::Stop::Complete => return Ok(Exit::Complete),
@@ -73,6 +81,25 @@ async fn drive(
         }
     }
     Ok(Exit::Budget)
+}
+
+// Cancel only our private child. Await the same call through AI cleanup.
+async fn sample_until_cancelled(
+    host: &mut dyn Host,
+    sample: Sample,
+    run: &Cancellation,
+    local: &Cancellation,
+) -> Result<ai::Reply, ai::CallError> {
+    let task = sample_once(host, sample);
+    tokio::pin!(task);
+    tokio::select! {
+        biased;
+        _ = run.cancelled() => {
+            local.cancel();
+            task.await
+        },
+        result = &mut task => result,
+    }
 }
 
 async fn sample_once(host: &mut dyn Host, s: Sample) -> Result<ai::Reply, ai::CallError> {

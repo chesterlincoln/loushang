@@ -3,6 +3,9 @@ use serde_json::{Value, json};
 
 #[derive(Default)]
 struct Store {
+    first_signal: Option<Cancellation>,
+    cancel_on_commit: Option<Cancellation>,
+    reused_signal: Option<Cancellation>,
     messages: Vec<Message>,
     attempts: Vec<String>,
     down: bool,
@@ -118,7 +121,7 @@ impl Host for Store {
             description: "perform a task".into(),
             parameters: json!({"type":"object"}),
         });
-        Ok(Sample {
+        let mut sample = Sample {
             model: Catalog::builtin()
                 .unwrap()
                 .resolve("deepseek:deepseek-v4-pro")
@@ -134,7 +137,14 @@ impl Host for Store {
                 same_id: self.same_id,
                 truncated_error: self.truncated_error,
             }),
-        })
+        };
+        if let Some(signal) = self.reused_signal.clone() {
+            sample.options.cancellation = signal;
+        }
+        if let Some(signal) = self.first_signal.take() {
+            sample.options.cancellation = signal;
+        }
+        Ok(sample)
     }
     fn display(&mut self, e: Event) {
         if let Event::Text(s) = e {
@@ -142,6 +152,9 @@ impl Host for Store {
         }
     }
     async fn commit(&mut self, reply: &Reply) -> Result<(), Failure> {
+        if let Some(signal) = self.cancel_on_commit.take() {
+            signal.cancel();
+        }
         if self.down {
             return Err(Failure::Storage);
         }
@@ -221,6 +234,7 @@ async fn no_side_effect_before_commit_or_over_budget() {
         )
         .await;
         assert_eq!(report.exit, exit);
+        assert!(store.messages.is_empty());
         assert!(store.attempts.is_empty());
     }
 }
@@ -366,4 +380,98 @@ async fn resumed_or_in_batch_duplicate_never_executes() {
     );
     assert!(resumed.attempts.is_empty());
     assert_eq!(resumed.messages.len(), 2);
+}
+
+#[tokio::test]
+async fn once_committing_only_the_run_can_stop_the_batch() {
+    for local in [true, false] {
+        let request = Cancellation::new();
+        let global = Cancellation::new();
+        let mut host = Store {
+            first_signal: Some(request.clone()),
+            cancel_on_commit: Some(if local {
+                request.clone()
+            } else {
+                global.clone()
+            }),
+            batch: 2,
+            ..Store::default()
+        };
+        let report = run(&mut host, Limits::default(), global.clone()).await;
+        if local {
+            assert_eq!(report.exit, Exit::Complete);
+            assert_eq!(host.attempts, ["item0", "item1"]);
+            assert_eq!(report.turns, 2);
+        } else {
+            assert_eq!(report.exit, Exit::Failed(Failure::Cancelled));
+            assert_eq!(report.tools, 0);
+            assert!(host.attempts.is_empty());
+            assert!(matches!(&host.messages[..], [Message::Assistant(_)]));
+        }
+        assert_eq!(request.is_cancelled(), local);
+        assert_eq!(global.is_cancelled(), !local);
+    }
+}
+
+#[tokio::test]
+async fn cancellation_does_not_mask_unknown_effect_or_lost_commit() {
+    let cancel = Cancellation::new();
+    let mut storage = Store {
+        cancel_on_commit: Some(cancel.clone()),
+        down: true,
+        ..Store::default()
+    };
+    let r = run(&mut storage, Limits::default(), cancel).await;
+    assert_eq!(r.exit, Exit::Failed(Failure::Storage));
+    assert!(storage.attempts.is_empty());
+    let mut unknown = Store {
+        cancel_in_tool: true,
+        uncertain: true,
+        batch: 2,
+        ..Store::default()
+    };
+    let r = run(&mut unknown, Limits::default(), Cancellation::new()).await;
+    assert_eq!(r.exit, Exit::Failed(Failure::Unresolved));
+    assert_eq!(unknown.attempts, ["item0"]);
+}
+
+#[tokio::test]
+async fn separate_role_sessions_can_use_the_same_provider_call_id() {
+    let mut editor = Store {
+        batch: 2,
+        ..Store::default()
+    };
+    let mut inspector = Store {
+        stop: true,
+        ..Store::default()
+    };
+    let (a, b) = tokio::join!(
+        run(&mut editor, Limits::default(), Cancellation::new()),
+        run(&mut inspector, Limits::default(), Cancellation::new())
+    );
+    assert_eq!(a.exit, Exit::Complete);
+    assert_eq!(b.exit, Exit::Stopped);
+    assert_eq!(editor.attempts, ["item0", "item1"]);
+    assert_eq!(inspector.attempts, ["item0"]);
+}
+
+#[tokio::test]
+async fn reusing_a_cancelled_sampling_signal_does_not_start_another_request() {
+    let shared = Cancellation::new();
+    let mut host = Store {
+        reused_signal: Some(shared.clone()),
+        cancel_on_commit: Some(shared),
+        ..Default::default()
+    };
+    let report = run(&mut host, Limits::default(), Cancellation::new()).await;
+    assert_eq!(
+        report,
+        Report {
+            turns: 1,
+            tools: 1,
+            exit: Exit::Failed(Failure::Cancelled)
+        }
+    );
+    assert_eq!(host.attempts, ["item0"]);
+    assert_eq!(host.messages.len(), 2);
 }
