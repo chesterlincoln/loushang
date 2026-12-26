@@ -27,6 +27,8 @@ struct Log<'a> {
     binding: std::borrow::Cow<'a, Binding>,
     entries: std::borrow::Cow<'a, [Entry]>,
 }
+mod discovery;
+pub use discovery::{SessionDirectory, SessionSummary};
 mod identity;
 pub(super) use identity::Origin;
 use identity::Published;
@@ -66,12 +68,14 @@ fn options() -> OpenOptions {
         .custom_flags((OFlags::NOFOLLOW | OFlags::NONBLOCK).bits() as i32);
     o
 }
-fn validate(b: &Binding) -> Result<(), Error> {
-    if !(1..=96).contains(&b.session.len())
-        || !b
-            .session
+fn valid_id(id: &str) -> bool {
+    (1..=96).contains(&id.len())
+        && id
             .bytes()
             .all(|c| c.is_ascii_alphanumeric() || b"-_".contains(&c))
+}
+fn validate(b: &Binding) -> Result<(), Error> {
+    if !valid_id(&b.session)
         || [&b.product, &b.model, &b.workspace]
             .iter()
             .any(|s| s.trim().is_empty() || s.len() > 4096)
@@ -116,6 +120,10 @@ fn format(entries: &[Entry]) -> u32 {
     }
 }
 fn parse(bytes: &[u8], b: &Binding) -> Result<Vec<Entry>, Error> {
+    parse_log(bytes, Some(b)).map(|(_, entries)| entries)
+}
+
+fn parse_log(bytes: &[u8], expected: Option<&Binding>) -> Result<(Binding, Vec<Entry>), Error> {
     #[derive(Deserialize)]
     struct Header {
         format: u32,
@@ -134,13 +142,15 @@ fn parse(bytes: &[u8], b: &Binding) -> Result<Vec<Entry>, Error> {
     {
         return Err(Error::Version);
     }
-    if log.binding.as_ref() != b {
+    let b = log.binding.as_ref();
+    validate(b)?;
+    if expected.is_some_and(|expected| expected != b) {
         return Err(Error::Binding);
     }
     if log.digest != checksum(b, log.entries.as_ref())? {
         return Err(Error::Corrupt);
     }
-    Ok(log.entries.into_owned())
+    Ok((log.binding.into_owned(), log.entries.into_owned()))
 }
 
 fn read_error(e: Errno) -> Error {
@@ -158,6 +168,9 @@ fn read_error(e: Errno) -> Error {
 
 fn read_root(path: &Path, b: &Binding) -> Result<File, Error> {
     validate(b)?;
+    private_root(path)
+}
+fn private_root(path: &Path) -> Result<File, Error> {
     let dir = File::from(
         openat2(
             CWD,
@@ -193,17 +206,21 @@ fn existing(dir: &File, name: &str) -> Result<Option<File>, Error> {
 
 pub(super) fn inspect(path: &Path, b: &Binding) -> Result<Option<Vec<Entry>>, Error> {
     let dir = read_root(path, b)?;
-    let name = format!("{}.json", b.session);
-    match existing(&dir, &name)? {
-        Some(file) => decode(file, b).map(Some),
-        None => after_missing(&dir, &name, b)?
-            .map(|file| decode(file, b))
-            .transpose(),
+    visible(&dir, &b.session)?
+        .map(|file| decode(file, b))
+        .transpose()
+}
+
+fn visible(dir: &File, id: &str) -> Result<Option<File>, Error> {
+    let name = format!("{id}.json");
+    match existing(dir, &name)? {
+        Some(file) => Ok(Some(file)),
+        None => after_missing(dir, &name, id),
     }
 }
 
-fn after_missing(dir: &File, name: &str, b: &Binding) -> Result<Option<File>, Error> {
-    let Some(marker) = existing(dir, &format!("{}.lock", b.session))? else {
+fn after_missing(dir: &File, name: &str, id: &str) -> Result<Option<File>, Error> {
+    let Some(marker) = existing(dir, &format!("{id}.lock"))? else {
         return Ok(None);
     };
     safe(&marker, false)?;
@@ -375,7 +392,9 @@ mod tests {
         let log = "reader.json";
         assert!(existing(&base, log).unwrap().is_none());
         let mut writer = Session::open(home.path(), binding.clone()).unwrap();
-        let first = after_missing(&base, log, &binding).unwrap().unwrap();
+        let first = after_missing(&base, log, &binding.session)
+            .unwrap()
+            .unwrap();
         assert_eq!(first.metadata().unwrap().nlink(), 1);
         writer
             .apply(
@@ -386,7 +405,9 @@ mod tests {
             )
             .unwrap();
         assert_eq!(decode(first, &binding), Err(Error::Busy));
-        let second = after_missing(&base, log, &binding).unwrap().unwrap();
+        let second = after_missing(&base, log, &binding.session)
+            .unwrap()
+            .unwrap();
         assert_eq!(decode(second, &binding).unwrap(), writer.since(0).unwrap());
     }
 

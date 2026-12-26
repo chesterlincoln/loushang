@@ -8,6 +8,8 @@
 
 [H03-R2](reviews/harness/settlement.md) 两轮通过。主仓定向 66 项、独立 51 项并补验 2 项。当前仅支持原执行方存活时的会话重开，控制者备注不再解除未知结果。
 
+查找旧历史时可用 [H04](reviews/harness/discovery.md) 在受信目录中找回绑定并核对原文。两轮通过，修正枚举权限错误后主仓 59 项、隔离 62 项通过，另验非特权只读目录和无 procfs 预览。选择本身不授权接管。
+
 [PL02](reviews/plugins/assembly.md) 两轮通过。主仓 37 项，独立工程 39 项，另复验原件丢失后继续使用旧路由和整组卸载。当前范围为静态声明。
 
 按[覆盖清单](reviews/coverage.md)推进。[SYS](reviews/system/r2.md)已通过七组分层与[续接协议](design/03-continuation.md)两轮评审。十一项公共约束测试与独立示例通过。真实会话、工作记录、在途接管与制品仍须在后续包验证。[P01.1 身份和离线查询](reviews/ai/r2-identity.md)、[AI04 显式分层目录](reviews/ai/04-layers.md)各自通过两轮三方评审。[AI05 区域与通道](reviews/ai/05-endpoint.md)和[AI06 历史推理](reviews/ai/06-history.md)均已完成两轮三方评审。P01.1d 的[内置认证优先级](reviews/ai/07-auth.md)两轮通过。[AI08 生效默认值和上游名称](reviews/ai/08-defaults.md)两轮通过。[AI09 声明校验](reviews/ai/09-validation.md)两轮通过。历史对象在 AI26 联合核对，协议和凭证的回环证据见下。跨账号和工作区的授权切换及历史隔离待 P03、P07 与 P08 联调。
@@ -53,7 +55,7 @@ P01.2d 的 [AI21 Responses 接收](reviews/ai/21-responses.md)两轮通过，157
 
 ## AG04、H03-R2、PL02 和 GO01 汇合
 
-[GO01](reviews/goal/planning.md) 两轮通过。主仓 17 项、独立 20 项，两边各两个示例，另补验两种重试。目标确认与首批受理均不证明任务已执行。四项汇合后格式、全目标检查、严格 Clippy 和工作区 601 项测试全部通过，忽略 0 项。AG04 的共享检查脚本重跑 AI 两种模式，各 320 项测试及 27 个示例入口，不含真实服务调用。
+[GO01](reviews/goal/planning.md) 两轮通过。主仓 17 项、独立 20 项，两边各两个示例，另补验两种重试。目标确认与首批受理均不证明任务已执行。四项汇合后格式、全目标检查、严格 Clippy 和工作区 601 项测试全部通过，忽略 0 项。AG04 的共享检查脚本重跑 AI 两种模式，各 320 项测试及 27 个示例入口，不含真实服务调用。另在 778bff359 快照通过七组分层验证，BATCH-778bff359/layers.log 的 SHA-256 为 `41c434b626668573032c810be1290e4d43474bf3cb9cbafbc32bc4f02e7e9d51`。
 
 R2/BATCH-AG04-H03-GO01-PL02 在 20d90ce05 和以上四项源码上执行，238 份输入在回归前后逐项相等。后续控制台和实际产品验收继续按总清单推进。
 

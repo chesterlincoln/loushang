@@ -11,3 +11,5 @@
 - [失效写者和提交保护](05-writer.md) · [评审](../../reviews/harness/writer.md) · [公开示例](../../../examples/writer_identity.rs) · [替换及故障](../../../tests/writer_identity.rs)
 
 - [原执行方确认中断结果](06-settlement.md) · [评审](../../reviews/harness/settlement.md) · [示例](../../../examples/session.rs)
+
+- [发现与选择](07-discovery.md) · [评审](../../reviews/harness/discovery.md) · [示例](../../../examples/session_picker.rs) · [契约测试](../../../tests/discovery.rs)
