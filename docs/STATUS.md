@@ -8,6 +8,8 @@
 
 [评审制度修订](reviews/system/quality-rules.md)已按 RULES-R8 收齐五份独立结论。每轮保留作者、两名独立 Codex 评审员及分别经 MCP 调用的 DeepSeek 与 Kimi 的证据，设计与实施分别委派。下列历史记录仅描述当时的验证与参与方，逐项补审前不代表当前产品通过。
 
+当前[待补评设计](reviews/README.md#等待补审的设计)均保留原件与独立回执。2026 年 12 月 26 日，HOST09-D4 两次经 MCP 发送项目材料被自动审批拒绝，相关原件未沿其他渠道外送。依赖两份外评的正式实施和放行仍受阻。其余独立设计、复现与定向验证继续进行。
+
 [静态复查](reviews/system/static-quality.md)覆盖 31cac9ac4 的 155 个 Rust 源文件。三方未放行。首批优先消除草稿前缀失真、输入截断和误提交，另核对六包审计的目录隔离、写入归因、输入身份与目录加载反例。
 
 按[并行分工](reviews/parallel.md)从底层推进。[Foundation/F01](reviews/foundation/json.md) 有界 JSON 两轮通过。主工程 16 项，独立工程两种配置各 16 项，另验下游特性合并 14 项。[Method/M01](reviews/method/definition.md) 两轮通过，独立和主工程各 18 项及两个示例。[Hosting/HOST01](reviews/hosting/lifetime.md) 两轮通过，主工程定向 48 项，独立 40 项，另补两项真实进程试验。在 224662b23 汇合后，工作区格式、检查、严格 Clippy 和 494 项测试通过。[会话只读核对](reviews/harness/inspection.md)两轮通过，主工程 29 项，独立 28 项，另验无 procfs 查询。[PL01-R2a 本地插件发现和预检](reviews/plugins/manifest.md)两轮通过，主工程 21 项、独立 23 项，七组分层检查通过。[写者提交保护](reviews/harness/writer.md)两轮通过，独立和主仓各覆盖 40 项会话检查。[HW01 工作受理与跨会话引用](reviews/harnesswork/ledger.md)两轮通过，各 16 项工作层测试和两个示例，当前限进程内。在 20d90ce05 汇合后，格式、工作区全目标检查、严格 Clippy 和 552 项测试通过（无忽略项）。[AG04](reviews/agent/package.md) 两轮通过，双模式各 56 项和五个示例入口。长任务结清、并发差异和持久宿主仍须分别验证。各自进度以[逐包记录](reviews/README.md)为准，真实消费者尚待汇合。
