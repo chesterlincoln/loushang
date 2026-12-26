@@ -9,6 +9,7 @@ pub(super) struct Assembly {
     text: String,
     reasoning: String,
     images: Vec<Content>,
+    allowed: std::collections::HashSet<String>,
     pending: BTreeMap<u32, Pending>,
     pub usage: Usage,
     stop: Option<Stop>,
@@ -22,6 +23,23 @@ struct Pending {
 }
 
 impl Assembly {
+    pub fn new(checks: &Checks, choice: &ToolChoice) -> Self {
+        let allowed = checks
+            .tools
+            .keys()
+            .filter(|name| match choice {
+                ToolChoice::Auto | ToolChoice::Required => true,
+                ToolChoice::None => false,
+                ToolChoice::Named(required) => *name == required,
+            })
+            .cloned()
+            .collect();
+        Self {
+            allowed,
+            ..Self::default()
+        }
+    }
+
     pub fn push(&mut self, part: Part) -> Result<Option<Event>, CallError> {
         if self.stop.is_some() {
             return Err(Protocol);
@@ -59,7 +77,8 @@ impl Assembly {
                 if self.pending.len() >= 128 {
                     return Err(Limit);
                 }
-                if id.trim().is_empty()
+                if !self.allowed.contains(&name)
+                    || id.trim().is_empty()
                     || id.chars().any(char::is_control)
                     || self.pending.contains_key(&index)
                     || self.pending.values().any(|p| p.id == id)
@@ -69,12 +88,12 @@ impl Assembly {
                 self.pending.insert(
                     index,
                     Pending {
-                        id,
-                        name,
+                        id: id.clone(),
+                        name: name.clone(),
                         arguments: String::new(),
                     },
                 );
-                return Ok(None);
+                Event::ToolStarted { index, id, name }
             }
             Part::Arguments { index, fragment } => {
                 let p = self.pending.get_mut(&index).ok_or(Protocol)?;
@@ -113,11 +132,6 @@ impl Assembly {
             }
             let mut budget = crate::ai::response_json::Budget::payload();
             for p in self.pending.into_values() {
-                if matches!(&g.tool_choice,ToolChoice::Named(n) if n!=&p.name)
-                    || g.tool_choice == ToolChoice::None
-                {
-                    return Err(Protocol);
-                }
                 let validator = checks.tools.get(&p.name).ok_or(Protocol)?;
                 let arguments: Value = budget.parse(p.arguments.as_bytes(), Protocol)?;
                 if !arguments.is_object() || !validator.is_valid(&arguments) {

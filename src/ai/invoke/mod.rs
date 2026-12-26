@@ -182,7 +182,18 @@ pub enum Event {
     Text(String),
     Reasoning(String),
     Image(Content),
-    ToolFragment { index: u32, arguments: String },
+    /// Tentative identity for subsequent fragments, scoped to this stream.
+    /// Never execute or approve from events. Confirm with ReplyStream::finish.
+    ToolStarted {
+        index: u32,
+        id: String,
+        name: String,
+    },
+    /// Unverified JSON fragment. Match by index, not arrival order.
+    ToolFragment {
+        index: u32,
+        arguments: String,
+    },
     Usage(Usage),
 }
 

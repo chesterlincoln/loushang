@@ -258,7 +258,7 @@ impl Invocation {
                 media: content::OutputMedia::for_model(&self.model),
                 prepared: body.clone(),
                 state: tokio::sync::Mutex::new(State {
-                    assembly: Assembly::default(),
+                    assembly: Assembly::new(&self.checks, &self.opts.generation.tool_choice),
                     failed: None,
                 }),
                 cancel: cancel.clone(),
