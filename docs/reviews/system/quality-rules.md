@@ -41,3 +41,54 @@ fb3550e8d472ea51a13d96a503fe57d035df1c4a598b4275a7de61f8c8538e27 RULES-R5/self.m
 1e6bf25c98ad2b24c11a37e453b3268519014461ba7a87b86b91a20549729ae5 RULES-R5/mcp/request-01-kimi.md
    2026-12-26 12:28:59 UTC -> 2026-12-26 12:32:18 UTC returned d89ae577f54da9f4b6cbe72925c0e3ac3adffbc9c6ccd31e8dc5dc01368f28bc
 ```
+
+## R6–R8 · 恢复两名独立 Codex 评审
+
+2026-12-26，基准 719f65b9a。制度文本修订。作者 /root。R6 采纳两位外评对身份、覆盖和历史导航的建议。independent_a01、independent_b01 是原任务后临时追加委派，只作参考。R7 改用独立新建的 rules_r7_a、rules_r7_b，二者及 DeepSeek 均同意，Kimi 指出旧设计和实现可能同批混审，**R7 未通过**。R8 修复此歧义，历史与新工作适用相同的阶段规则。此前同批收到两阶段材料的记录只作补充，不以相同材料免去重新分阶段委派。
+
+R8 作者先行自评。两名只审本轮的 Codex 评审 rules_r8_a 和 rules_r8_b 均新建且不继承对话，没有参与候选开发。分别核对原卷第 1–572 行和 8 项摘要。两条 MCP 实际调用 DeepSeek 和 Kimi，二者分别明确通过。主仓复核前七项原件与第八项补丁。**R8 五份结论通过**，仅限本次工作制度。独评与实际模型回复各自保存，未用子代理替代外评。
+
+| 手工检漏场景 | 按 R8 逐项判定 |
+| --- | --- |
+| R8 的作者及四份独立回执均在，三份制度全文、差异与上下文同版 | 限本次文本通过 |
+| 只保留历史表中 AI28 通过的字样，拿不出冻结原件 | 不能核对范围，重开 |
+| 从 R8 清单去掉 B 或 Kimi，或由作者兼任 A | 缺席或身份重合，拒绝 |
+| 将 A 限为架构，B 限为测试，或交给两人各读一半代码 | 逐人检查全范围均不成立，拒绝 |
+| 同节点两轮混合委派，或设计被否决时已有实现通过记录 | 混合委派不能放行。设计重开后实施结论失效，修订设计通过后重新核对 |
+| 只给一份跨节点总评，或仅有一个分片通过 | 缺逐卷结论或跨片核对，拒绝 |
+
+这些是对判据的手工检查。实际候选树的自动检漏、代码与 UI 双向反查待集成。R8.L1 采纳评审对阶段名称及机器可读索引的建议，汇合时由集成负责人检查每项身份、范围、实际回执和跨片关系。R8.L2 产品页的概述不承担排序，按 Goal 和 AGENTS 执行，下次修订产品页同步澄清。
+
+下列路径相对评审证据归档。mcp/index.md 可反查逐次请求的正文、指令和回执。摘要按字节检验。
+
+```text
+f4e2a1c96257fae31497a5d6bc725407ebb9b418219c6a24dba2d93536eca775 RULES-R6/request.txt
+55562c6b678b3b1fb29f1467f5fe49f004d678780eb848fd1ec6af764eab03fd RULES-R6/self.md
+9b9c5731e10aaa185829de82a80466973e6199ebd9896b7ea03b18ffa127d7a3 RULES-R6/mcp/request-01-deepseek.md
+   2026-12-26 13:09:38 UTC -> 2026-12-26 13:10:36 UTC returned 4e6a23a1dc1fa6dd890da0424fe75217249502a8c885ea8e79d4f147fa16f06b
+4738cd029091db668320947b9468c623557da6c6eaecd64db50591e6b58bacb2 RULES-R6/mcp/request-01-kimi.md
+   2026-12-26 13:09:38 UTC -> 2026-12-26 13:11:12 UTC returned 4e6a23a1dc1fa6dd890da0424fe75217249502a8c885ea8e79d4f147fa16f06b
+bf6e1c35472ab0a3588f433fdb98ab5c146a196bbfeb4c517fdbb7b4f4a86ffb RULES-R7/request.txt
+87147d201ba5381aec3396ce467a04be6c6aeb53326f5fe95c0302b27f9e7d5e RULES-R7/self.md
+7aac24fe333528f4113e6a3704b7f25e4be088fc01e3794a433ea39470bff426 RULES-R7/mcp/request-01-deepseek.md
+   2026-12-26 13:12:14 UTC -> 2026-12-26 13:13:14 UTC returned 3ab3d54f780950fb46fcfc5ea70ccb18c210c178d65f4895bfe9e45de984d986
+5e9d52864ccd24da30f3b04a8aba9317373042cb43248071de77cf04918301f4 RULES-R7/mcp/request-01-kimi.md
+   2026-12-26 13:12:14 UTC -> 2026-12-26 13:14:22 UTC returned 3ab3d54f780950fb46fcfc5ea70ccb18c210c178d65f4895bfe9e45de984d986
+eea7ec2d40057df4dfc109c6bce25cdbf54427c5e7b7075edea728f613c01dea RULES-R8/request.txt
+19420a617bcf58f3633cae430d4dda1f5eb55d21be28d9a866e92b8ac2a60715 RULES-R8/self.md
+37c3b6a0a8ddd1430e0c76dc92651e08fcfd62d130ae38827c9663569e5218d4 RULES-R8/mcp/request-01-deepseek.md
+   2026-12-26 13:15:12 UTC -> 2026-12-26 13:15:57 UTC returned 6c66a07d5b16e06efc187944430e4fd1019010aa9b0b943c473018ba2ff4cbc5
+b9addf6de1078bbea4071f4ada7b3eae8e068bb74919653162c1194c5bedcb80 RULES-R8/mcp/request-01-kimi.md
+   2026-12-26 13:15:12 UTC -> 2026-12-26 13:17:06 UTC returned 6c66a07d5b16e06efc187944430e4fd1019010aa9b0b943c473018ba2ff4cbc5
+```
+
+独立 Codex 补审回执（各自的身份、实际 UTC、原件摘要、覆盖和意见见原文）。
+
+```text
+5ede069af95bdfff8d9cd06b621ab9447bb9633911618c146ea9ebb6731c5775  RULES-R6/independent-a.md
+951f8e02292cac586d986ea8cc1219fa4e51e4829c4fe1b670e9e28301c1f673  RULES-R6/independent-b.md
+f8e848eaba4438342b98e2ebbee5162a16ab4933e031a30e1c8475f2c7363943  RULES-R7/independent-a.md
+cdbe33a221b356995a69e45ea031ebec8a3b302f1c63586139bd6e5880296380  RULES-R7/independent-b.md
+5362ebd5c4fcded308ebba317950877b860da4e529914a05a4cdbf48525a8f40  RULES-R8/independent-a.md
+9a0e229daa87bc8877f10d017bda4fcaf5e45faf15df412dff4b3ef223cf82ae  RULES-R8/independent-b.md
+```

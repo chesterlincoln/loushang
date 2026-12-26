@@ -1,10 +1,10 @@
 # Loushang Rust V1 研发目标 · R2
 
-> **当前评审方式**　已恢复 DeepSeek 与 Kimi 的 MCP 并行评审。按 [AGENTS.md 第 4 节](../AGENTS.md) 逐行、逐决策、逐界面追溯三方覆盖，补审历史缺口，真实操作四端验证。未覆盖项不得交付。
+> **当前评审方式**　作者自评后，两名独立 Codex 评审 agent 与通过 MCP 调用的 DeepSeek、Kimi 并行评审。按 [AGENTS.md 第 4 节](../AGENTS.md) 逐行、逐决策、逐界面追溯三方覆盖，补审历史缺口，真实操作四端验证。未覆盖项不得交付。
 
 以下是面板使用的完整提示。R2 是研发目标的修订号，1.3 只代表旧版受限修复工作流。
 
-> /goal 在 rust/main 按 docs/GOAL.md R2 和 AGENTS.md，从底层逐包交付 Linux x86_64 的完整 Loushang Rust Coding 产品。用户能在已有项目中提出目标、组织方法和角色、审批和干预执行、跨端与重启恢复、独立核验产物。以 zhnt/loushang 的 lane/gui 为能力和架构依据，逐项重审全部既有实现和自主设计，补齐能力与真实使用差距。按 AI → Agent → Harness 与工作区 → 插件 → Goal/Method/HarnessWork → Production/Coding → AppHost → CLI、TUI、Web、桌面 GUI 推进。每节点先做基线、黑盒设计、原型、测试与使用者示例，设计通过再实现，复验并通过实现评审再推进。两轮和产品终审均须 Codex、经各自 MCP 调用的 DeepSeek 和 Kimi 独立明确通过。缺席、超时或覆盖不全均未通过。评审 MCP 不接入产品，不指定产品验收厂商。持续修复、开发和验证，直到 docs/PRODUCT.md P01–P09 及新增必交项全部闭合，真实模型在真实项目完成复杂工作，四端分别实操并验证异常与接管，同版制品完成干净安装、全面回归和三方终审。评审、演示、局部成功均不能结束目标。暂不交付 PPT、Design、Market、Python 历史数据迁移和其他平台。适时本地提交，不推送。
+> /goal 在 rust/main 按 docs/GOAL.md R2 和 AGENTS.md，从底层逐包交付 Linux x86_64 的完整 Loushang Rust Coding 产品。用户能在已有项目中提出目标、组织方法和角色、审批和干预执行、跨端与重启恢复、独立核验产物。以 zhnt/loushang 的 lane/gui 为能力和架构依据，逐项重审全部既有实现和自主设计，补齐能力与真实使用差距。按 AI → Agent → Harness 与工作区 → 插件 → Goal/Method/HarnessWork → Production/Coding → AppHost → CLI、TUI、Web、桌面 GUI 推进。每节点先做基线、黑盒设计、原型、测试与使用者示例，设计通过再实现，复验并通过实现评审再推进。两轮和产品终审均须 Codex 作者、两名不继承对话的独立 Codex 评审 agent、经各自 MCP 调用的 DeepSeek 和 Kimi 分别明确通过。缺席、超时或覆盖不全均未通过。评审 MCP 不接入产品，不指定产品验收厂商。持续修复、开发和验证，直到 docs/PRODUCT.md P01–P09 及新增必交项全部闭合，真实模型在真实项目完成复杂工作，四端分别实操并验证异常与接管，同版制品完成干净安装、全面回归和三方终审。评审、演示、局部成功均不能结束目标。暂不交付 PPT、Design、Market、Python 历史数据迁移和其他平台。适时本地提交，不推送。
 
 ## 1. 恢复与范围
 
