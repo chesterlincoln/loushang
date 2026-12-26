@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 fn coding(c: &Catalog) -> &Model {
     c.models()
-        .find(|m| matches!(m.authentication(), Authentication::OAuthBearer))
+        .find(|m| m.id().provider() == "openai" && m.id().endpoint() == "coding-responses")
         .unwrap()
 }
 
