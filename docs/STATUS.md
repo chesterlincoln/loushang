@@ -1,6 +1,12 @@
 # Loushang Rust V1 研发状态
 
-**完整产品研发进行中。** [产品交付目标](PRODUCT.md)覆盖 P01–P09。基线 1.3 仅为首个修复流程的阶段成果。 [逐项验收](acceptance/README.md) · [整体终审](reviews/system/acceptance-1.3.md) · [启动方法](../README.md) · [设计与评审索引](design/README.md)
+**完整产品尚未交付。** [产品交付目标](PRODUCT.md)覆盖 P01–P09。基线 1.3 仅为首个修复流程的阶段成果。 [逐项验收](acceptance/README.md) · [整体终审](reviews/system/acceptance-1.3.md) · [启动方法](../README.md) · [设计与评审索引](design/README.md)
+
+## R2 恢复位置
+
+按[覆盖清单](reviews/coverage.md)从 SYS 整体职责、公共协议和 P01.1 模型来源开始。先核实 lane/gui 和工作树，盘点旧节点与自主设计，复查 AI04 原型、测试与使用者示例的实际版本。设计评审尚未通过，不得直接转正式实现。先验证 P01 的身份、协议、凭证与失败语义，再推进 Agent。授权切换和历史隔离保留给 P03、P07 与 P08 实际联调。
+
+[交付任务](acceptance/product.md)尚未按 R2 运行。旧版调试构建、评审和测试数字不结转。面板运行状态以实际会话为准。
 
 ## 恢复入口
 

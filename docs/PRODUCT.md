@@ -1,6 +1,6 @@
 # Loushang Rust 完整产品交付目标
 
-[持续研发 Goal](GOAL.md) · [逐包重审台账](reviews/README.md) · [用户任务与差距](baseline/system/README.md) · [开发次序](STATUS.md) · [已通过的局部验收](V1.md)
+[持续研发 Goal R2](GOAL.md) · [验收任务与判据](acceptance/product.md) · [逐项覆盖](reviews/coverage.md) · [逐包重审台账](reviews/README.md) · [用户任务与差距](baseline/system/README.md) · [开发次序](STATUS.md) · [已通过的局部验收](V1.md)
 
 用户在已有项目中提出工作目标，Loushang 能组织方法、角色、状态、工具、权限和验收条件，跨轮次与重启推进工作。人可以检查正在做什么、为什么需要权限、如何接管及最终凭什么交付。Linux x86_64 下的首个完整领域产品为 Coding。已有 1.3 只证明特定修复路径可用。下列各项都要有公开使用路径、异常验证和实际证据。
 
