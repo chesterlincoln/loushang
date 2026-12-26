@@ -389,7 +389,7 @@ pub trait Adapter: Send + Sync {
 
 mod assemble;
 mod content;
-pub(super) use content::check_content;
+pub(super) use validate::preview;
 mod runtime;
 mod validate;
 pub use runtime::{Output, ReplyStream, complete, complete_structured, stream};

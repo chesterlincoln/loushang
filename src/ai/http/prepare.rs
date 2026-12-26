@@ -14,17 +14,8 @@ fn hint<'a>(m: &'a Model, key: &str) -> &'a Value {
 
 pub(super) fn body(model: &Model, r: Request<'_>) -> Result<Value, CallError> {
     let api = model.protocol();
-    if let ToolChoice::Named(ref name) = r.generation.tool_choice
-        && !r.context.tools.iter().any(|t| t.name == *name)
-    {
-        return Err(CallError::InvalidInput);
-    }
-    if r.context.tools.is_empty() && r.generation.tool_choice == ToolChoice::Required {
-        return Err(CallError::InvalidInput);
-    }
     let mut b = json!({"model":model.upstream_id(),"stream":r.streaming});
     let g = r.generation;
-    g.validate_numbers(model)?;
     if let Some(t) = g.temperature.or(model.defaults().temperature) {
         if !model.capabilities().temperature {
             return Err(Unsupported);
@@ -91,9 +82,6 @@ pub(super) fn body(model: &Model, r: Request<'_>) -> Result<Value, CallError> {
 
     tools(api, &r.context.tools, &g.tool_choice, &mut b);
     if let Some(schema) = r.schema {
-        if !model.capabilities().structured_output {
-            return Err(Unsupported);
-        }
         match api {
             Chat if hint(model, "strictSchema") == false => {
                 b["response_format"] = json!({"type":"json_object"});

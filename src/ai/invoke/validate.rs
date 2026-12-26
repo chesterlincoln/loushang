@@ -1,3 +1,5 @@
+mod limits;
+mod pairs;
 use super::*;
 use CallError::{InvalidInput as Invalid, Unsupported};
 use std::collections::{HashMap, HashSet};
@@ -21,15 +23,57 @@ pub(super) fn options(
     streaming: bool,
     schema: Option<&Value>,
 ) -> Result<Checks, CallError> {
-    let caps = model.capabilities();
-    let g = &opts.generation;
-    g.validate_numbers(model)?;
     if !(1..=3).contains(&opts.max_attempts)
         || [opts.timeout, opts.idle_timeout]
             .iter()
             .any(|t| t.is_zero() || *t > Duration::from_secs(86400))
-        || g.cache_key.as_ref().is_some_and(|k| k.trim().is_empty())
+    {
+        return Err(Invalid);
+    }
+    let (checks, removals) = request(
+        model,
+        ctx,
+        &opts.generation,
+        streaming,
+        schema,
+        opts.pairing,
+    )?;
+    removals.apply(ctx)?;
+    // Compare private reasoning with the final batch, never the original.
+    for message in &mut ctx.messages {
+        if let Message::Assistant(reply) = message {
+            reply.restrict_reasoning(model);
+        }
+    }
+    Ok(checks)
+}
+
+pub(in crate::ai) fn preview(r: &Request<'_>) -> Result<(), CallError> {
+    request(
+        r.model,
+        r.context,
+        r.generation,
+        r.streaming,
+        r.schema,
+        Pairing::Strict,
+    )
+    .map(drop)
+}
+
+fn request(
+    model: &Model,
+    ctx: &Context,
+    g: &Generation,
+    streaming: bool,
+    schema: Option<&Value>,
+    mode: Pairing,
+) -> Result<(Checks, pairs::Removals), CallError> {
+    let caps = model.capabilities();
+    g.validate_numbers(model)?;
+    if g.cache_key.as_ref().is_some_and(|k| k.trim().is_empty())
         || ctx.tools.len() > 128
+        || (schema.is_some()
+            && matches!(g.tool_choice, ToolChoice::Required | ToolChoice::Named(_)))
     {
         return Err(Invalid);
     }
@@ -48,7 +92,9 @@ pub(super) fn options(
     {
         return Err(Unsupported);
     }
-    check_content(model, ctx)?;
+    content::check_content(model, ctx)?;
+    limits::metadata(ctx, schema)?;
+    let removals = pairs::plan(ctx, mode, caps.tool_use)?;
     let mut tools = HashMap::new();
     for t in &ctx.tools {
         if !name(&t.name) || t.parameters["type"] != "object" || tools.contains_key(&t.name) {
@@ -62,82 +108,14 @@ pub(super) fn options(
         _ => {}
     }
     let output = schema.map(validator).transpose()?;
-    let repairs = pair(ctx, opts.pairing)?;
-    // Pairing may rewrite a tool batch. Only the final message can be compared.
-    for message in &mut ctx.messages {
-        if let Message::Assistant(reply) = message {
-            reply.restrict_reasoning(model);
-        }
-    }
-    Ok(Checks {
+    let checks = Checks {
         tools,
         output,
-        repairs,
-    })
+        repairs: removals.count(),
+    };
+    Ok((checks, removals))
 }
 
 fn validator(schema: &Value) -> Result<jsonschema::Validator, CallError> {
     jsonschema::validator_for(schema).map_err(|_| Invalid)
-}
-
-/// Only consecutive results belong to an assistant message. Never synthesize a result.
-fn pair(ctx: &mut Context, mode: Pairing) -> Result<usize, CallError> {
-    let mut messages = std::mem::take(&mut ctx.messages).into_iter().peekable();
-    let mut calls = HashSet::new();
-    let mut results = HashSet::new();
-    let mut repairs = 0;
-    while let Some(message) = messages.next() {
-        match message {
-            Message::Assistant(mut reply) => {
-                if (reply.stop == Stop::ToolUse) == reply.calls.is_empty() {
-                    return Err(Invalid);
-                }
-                let mut pending = HashSet::new();
-                for c in &reply.calls {
-                    if c.id.trim().is_empty()
-                        || !calls.insert(c.id.clone())
-                        || !name(&c.name)
-                        || !c.arguments.is_object()
-                    {
-                        return Err(Invalid);
-                    }
-                    pending.insert(c.id.clone());
-                }
-                let mut matched = vec![];
-                while let Some(Message::Tool { id, .. }) = messages.peek() {
-                    if !results.insert(id.clone()) {
-                        return Err(Invalid);
-                    }
-                    let valid = pending.remove(id);
-                    let item = messages.next().ok_or(Invalid)?;
-                    if valid {
-                        matched.push(item);
-                    } else {
-                        repairs += 1;
-                    }
-                }
-                repairs += pending.len();
-                reply.calls.retain(|c| !pending.contains(&c.id));
-                if reply.stop == Stop::ToolUse && reply.calls.is_empty() {
-                    if reply.text.is_empty() && reply.images.is_empty() {
-                        continue;
-                    }
-                    reply.stop = Stop::Complete;
-                }
-                ctx.messages.push(Message::Assistant(reply));
-                ctx.messages.extend(matched);
-            }
-            Message::Tool { id, .. } => {
-                if !results.insert(id) {
-                    return Err(Invalid);
-                }
-                repairs += 1;
-            }
-            other => ctx.messages.push(other),
-        }
-    }
-    if ctx.messages.is_empty() || (repairs > 0 && mode == Pairing::Strict) {
-        return Err(Invalid);
-    }
-    Ok(repairs)
 }

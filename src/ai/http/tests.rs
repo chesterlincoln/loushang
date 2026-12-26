@@ -143,6 +143,15 @@ async fn three_protocols_send_frozen_bytes_and_pair_tool_results() {
                 parameters: json!({"type":"object","required":["path"]}),
             });
             let (a, handle) = server(&m, "200 OK", tool_result(api, streaming));
+            let preview = a
+                .prepare(Request {
+                    model: &m,
+                    context: &ctx,
+                    generation: &Generation::default(),
+                    streaming,
+                    schema: None,
+                })
+                .unwrap();
             let audit = std::sync::Arc::new(Captured::default());
             let mut opts = CallOptions::with_adapter(a);
             opts.recorder = Some(audit.clone());
@@ -158,6 +167,7 @@ async fn three_protocols_send_frozen_bytes_and_pair_tool_results() {
             };
             let (headers, body) = handle.join().unwrap();
             let recorded = audit.0.lock().unwrap().take().unwrap();
+            assert_eq!(preview, recorded);
             assert_eq!(body, serde_json::to_vec(&recorded["body"]).unwrap());
             assert!(!recorded.to_string().contains("fake-token"));
             let (path, auth) = match api {

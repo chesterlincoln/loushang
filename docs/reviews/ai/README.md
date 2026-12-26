@@ -10,7 +10,7 @@ AI 尚未通过整包验收。分项只按下表所列范围生效。源码路�
 | P01.1b 显式分层 | catalog/layers.rs、ModelSource、with_json、HttpAdapter::prepare、model_layers 示例与测试、catalog_composition。旧适配器不得为新配置准备请求 | [两轮通过](04-layers.md)，实现 9523250ba，文件发现与刷新归 P07 |
 | P01.1c 区域和通道 | catalog/load.rs、EndpointFacts、endpoint_details 示例与测试。信息缺失不得推断，声明相同不能消除候选歧义 | [两轮通过](05-endpoint.md)，实现 582b7c28e，客户端须验证呈现 |
 | P01.1d 声明完整性 | data/models.json、data/lab.json、catalog/load.rs、catalog/audit.rs、extend_catalog、catalog。认证、传输、价格、能力、defaults 和覆盖规则逐项核对 | [基准](../../baseline/ai/declarations.md) · [认证声明](07-auth.md)、[默认值与上游名称](08-defaults.md)两轮通过。[目录校验](09-validation.md)两轮通过，待包级合并核对 |
-| P01.2a 上下文与公开调用 | invoke/mod.rs、validate.rs、Context、Generation、CallOptions、Tool、Pairing。审查非法输入、工具配对、能力拒绝与输入大小 | [正文与媒体](10-preflight.md)、[回复来源及可见摘录](11-excerpts.md)两轮通过。其余项待审。上游请求 headers、厂商专用适配与 Rust 显式 Adapter 的实际能力差异须逐项裁决 |
+| P01.2a 上下文与公开调用 | invoke/mod.rs、validate.rs、Context、Generation、CallOptions、Tool、Pairing。审查非法输入、工具配对、能力拒绝与输入大小 | [正文与媒体](10-preflight.md)、[回复来源及可见摘录](11-excerpts.md)、[工具预检与历史配对](12-tools.md)两轮通过。其余项待审。上游请求 headers、厂商专用适配与 Rust 显式 Adapter 的实际能力差异须逐项裁决 |
 | P01.2b 调用生命周期 | invoke/runtime.rs、Output、ReplyStream、Recorder、Trace、Outcome。覆盖提交前取消、重试、超时、背压和丢弃接收端 | 待复审 tests/invocation.rs、lifecycle.rs 与 stream 示例，检查实际尝试次数和唯一终态 |
 | P01.2c 结果与费用 | invoke/assemble.rs、Part、Event、Usage、Cost、结构化与工具结果。不得把截断或缺价报为完整或免费 | 待重审，保留传输与终态联调义务 |
 | P01.2d 三协议 | http.rs、http 下 prepare、decode、sse 与 tests，tests/routes.rs，preview、live。逐协议分别核验完整、流式、工具、结构化、用量、错误和取消 | 本轮已有本地回归，仍需设计与实现复审。无参数 live 不算实测 |
