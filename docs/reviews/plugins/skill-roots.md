@@ -114,3 +114,53 @@ Codex 自评、DeepSeek、Kimi 对 63 块完整材料均明确通过，限定 Li
 1be853a6f670500cca683f05b5b89ea61c7cc593490b16e1af5489b2c66d3c67 PL05-R1-I1/mcp/request-01-kimi.md
    2026-12-26 12:43:56 UTC -> 2026-12-26 12:47:03 UTC returned 3aa27b8ca35affa2df5f711bb43935ec61ebf06e9693c64535787587abb58e21
 ```
+
+### R8 分轮独立补审与质量复查
+
+两名设计评审员分别核实 PL05-R1-D2 的 R1.1–4。两名不同的实施评审员核对 PL05-R1-I1 的 I1.1–4 全卷 63 件，按实际复核时间登记，均明确限定通过。重算旧套接字夹具、消费材料与 755 行原契约的一致性。16 个非执行旁支仍不在本次实施结论内。复跑所需完整隔离项目保留，临时构建缓存可重建。权限属于受信宿主，尚无跨进程和完整产品终审结论。
+
+按实施补评追查缺失的质量数据。PL05-Q1 复制 I1 的 59 项输入，前后核实相同。首次校验发现两份原始脚本未复制，补齐后才开始。使用 Rust 1.100.1、LLVM 23.1.5 的覆盖率插桩对 11 项内部与 50 项公开 Skill 用例取证。复用 QUALITY-01 的固定工具版本，离线运行。初始文件计数把目录算成文件，解析前断言已纠正。六个功能源文件排除独立测试与专用夹具，识别 67 个函数，其中一个内联测试。Dryer 检查 52 项，阈值 0.8 无候选。Crapper 取 LLVM 实测行覆盖，roots 和 roots/boundary 最高 CRAP 为 8。仍有八个既有函数未达标。
+
+| 待修订范围 | 实测 CRAP |
+| --- | --- |
+| scan 的 tree、run、parse、read、ignore | 44.2018、24.0014、19.0164、16.2109、13.1111 |
+| fingerprint 的 selection | 19 |
+| Library 的 discover、load | 11、11 |
+
+Mutator 在六个文件中列出 187 个候选。仅对当前根规则挑选其中 12 个做定向验证，10 个能检出。第 36 个（零起算）把恰好 60 个附加根视为超限，第 58 个允许无 Git 时在非项目层额外探测旧目录。原测试均漏检。隔离原型补齐两组边界断言，对应变异分别报 TooMany 和 Changed(1)，还原后两项通过。PL05-Q1 暂不改主仓行为和用例。后续先重新评审附加根与无 Git 约束，保留现有快照、优先级、扫描次序、额度、撤权和旧代语义，再处理上述质量风险。没有将当前模块整体标为通过。
+
+独立 Codex 设计评审回执（各自的身份、实际 UTC、原件摘要、覆盖和意见见原文）。
+
+```text
+d14e8542c5f5e9654809214517b3f9f10701cdc56fd2fdda90c4e6bcc2b18989  PL05-R1-D2/design-a.md
+8ee417d2893189791ddb99f9824d630e9b3c469a07cb3a2b7222fd75d4f622f9  PL05-R1-D2/design-b.md
+```
+
+独立 Codex 实施评审回执（各自的身份、实际 UTC、原件摘要、覆盖和意见见原文）。
+
+```text
+8f2fca3b289825bef17872c0029857f428ee6d1d79937c5b1956f53f6ef847ac  PL05-R1-I1/implementation-a.md
+e823f39b6bd358d409fe10556db6b47ccefae867179c9b587711f4bf27fda48a  PL05-R1-I1/implementation-b.md
+```
+
+PL05-Q1 质量复查清单（各原件相对该目录）。
+
+```text
+50f782e6c853fc99d4a6432c13ac67cbd608f36e3d253bdfec10e861d7e4a5ab  before.sha256
+5e022ab022812718a9aa5ef4a4645c25388cebfa0fa9264bca1db31b06700245  coverage.sh
+c371247dcb8ef7b52a270135952b1f646762b4c11dd7ad36b9e60672f0104bbd  results.txt
+3211857766e0d557aa6f2e881949888865622ad61ee2851eaa95596469894021  quality/run.py
+953fdd3b8135c62491b07327dad5106bcace2cb526f3196024026a31924b0b1a  quality/isolated.sh
+085f6fd0cdc02a3f2d1c40b47167a96cadd7faceb7f6594862bc289281e9beb2  quality/DOWNLOADS.sha256
+5a7e446fb99d386ffe6805f4db207b751d53d85d1b5acd22de7391f809179b0b  quality/coverage/lcov.info
+b2fc439dd2dcecd2a0b638f2b604c548e89944598bc1f91fa7387d3c0b21b90e  quality/.metrics/complexity.tsv
+d4096cccbc2108ff3f8dca9d20dbc6ebf313423ad28abf5b50a196ce923a91d5  quality/.metrics/dry.edn
+d036e30b2542d604647025516ebd9a37d9032a2ebbbbae51a6c1cca1274f711f  quality/.metrics/crap.edn
+f8b6f074c9df4651e27d5ffcb49c19b48dac23612fd88b412d7966d9005cf978  quality/mut.jsonl
+97d39e3d2ef24fbe7ed9aecb76e86e0bdbc7f53a17d85992fad95015385ccd79  mutate.py
+46adf2dc6e7ba4b9476235a38aacef9b193090763c0300b0772f9a68a3824805  mutations.txt
+fbd1006bb622d5b74a79f5fcb34363f4ed8a14d2009848132504e6af18323a08  proposal.diff
+4a2c74be0466b1cd1c6e589e059832b5a60ccdbac39eabffe85003ffb1942b31  paired.py
+1cce575977d2b21893ea12a20602d2b196255e75ae077f5420ea4e56d6b8308a  paired.txt
+bb8ee5705fd2640931142e324c65296ce85094a2d93bdb851cc27c1a52c1b1ea  paired-green.txt
+```
