@@ -394,6 +394,8 @@ pub trait Adapter: Send + Sync {
 }
 
 mod assemble;
+mod monitor;
+pub use monitor::{CallMonitor, CallSnapshot, RetryPlan};
 mod content;
 mod control;
 pub use control::ResolvedReasoning;

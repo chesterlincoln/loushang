@@ -18,3 +18,4 @@
 - [原生推理控制](13-reasoning.md) · [离线选择](../../../examples/reasoning.rs)
 - [调用期限与背压](14-deadlines.md) · [局部预览与取消](../../../examples/deadlines.rs)
 - [断线与重试](15-retry.md) · [不确定结果](../../../examples/retry.rs)
+- [只读调用状态](16-observation.md) · [观察重试](../../../examples/observe.rs)

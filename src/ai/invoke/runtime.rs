@@ -1,11 +1,8 @@
+use super::monitor::Delivery;
 use super::*;
 use super::{
     assemble::Assembly,
     validate::{self, Checks},
-};
-use std::sync::{
-    Mutex,
-    atomic::{AtomicU16, Ordering},
 };
 use tokio::{
     sync::{mpsc, watch},
@@ -20,32 +17,28 @@ pub struct ReplyStream {
     worker: JoinHandle<Result<Answer, CallError>>,
     signal: Cancellation,
     observer: Option<Arc<Receipt>>,
+    monitor: CallMonitor,
 }
 
 struct Receipt {
     id: String,
-    attempt: AtomicU16,
-    usage: Mutex<Usage>,
+    monitor: CallMonitor,
+    delivery: Delivery,
     recorder: Option<Arc<dyn Recorder>>,
     trace: Option<mpsc::Sender<Trace>>,
 }
 
 impl Receipt {
-    fn attempt(&self) -> u16 {
-        self.attempt.load(Ordering::Acquire)
-    }
     fn log(&self, stage: Stage) {
-        if let Some(trace) = &self.trace {
-            let _ = trace.try_send(Trace {
-                call_id: self.id.clone(),
-                attempt: self.attempt(),
-                stage,
-            });
-        }
+        self.delivery
+            .publish(&self.monitor, self.trace.as_ref(), stage);
     }
 }
-
 impl ReplyStream {
+    /// Share progress without sharing the response, credentials or control rights.
+    pub fn monitor(&self) -> CallMonitor {
+        self.monitor.clone()
+    }
     /// None means no more deltas. Call finish even on EOF to check the result.
     pub async fn next(&mut self) -> Option<Event> {
         tokio::select! {biased;
@@ -71,16 +64,12 @@ impl ReplyStream {
         if let Some(receipt) = self.observer.take() {
             receipt.log(Stage::Finished(result.clone()));
             if let Some(recorder) = &receipt.recorder {
-                let usage = receipt
-                    .usage
-                    .lock()
-                    .unwrap_or_else(|e| e.into_inner())
-                    .clone();
+                let snapshot = receipt.monitor.snapshot();
                 recorder.finished(Outcome {
                     call_id: &receipt.id,
-                    attempts: receipt.attempt(),
+                    attempts: snapshot.attempt,
                     result,
-                    usage: &usage,
+                    usage: &snapshot.usage,
                 });
             }
         }
@@ -182,7 +171,7 @@ impl Output {
             };
             self.check()?;
             if let Event::Usage(u) = &event {
-                *self.receipt.usage.lock().map_err(|_| CallError::Protocol)? = u.clone();
+                self.receipt.monitor.usage(u);
             }
             permit.send(event);
         }
@@ -233,11 +222,10 @@ impl Invocation {
         for attempt in 1..=self.opts.max_attempts {
             if attempt > 1 {
                 receipt.log(Stage::Retry);
-                time::sleep(Duration::from_millis(50 * u64::from(attempt - 1))).await;
+                time::sleep(monitor::retry_delay(attempt - 1)).await;
                 if cancel.is_cancelled() {
                     return Err(CallError::Cancelled);
                 }
-                receipt.attempt.store(attempt, Ordering::Release);
                 receipt.log(Stage::Preparing);
                 deadline = Instant::now() + self.opts.timeout;
                 let next = self.prepare();
@@ -327,10 +315,12 @@ fn start(
         Some(a) => a,
         None => Arc::new(crate::ai::HttpAdapter::from_env(model)?),
     };
+    let id = uuid::Uuid::new_v4().to_string();
+    let monitor = CallMonitor::new(&id, opts.max_attempts);
     let receipt = Arc::new(Receipt {
-        id: uuid::Uuid::new_v4().to_string(),
-        attempt: AtomicU16::new(1),
-        usage: Mutex::default(),
+        id,
+        monitor: monitor.clone(),
+        delivery: Delivery::default(),
         recorder: opts.recorder.clone(),
         trace: opts.trace.clone(),
     });
@@ -361,6 +351,7 @@ fn start(
         worker,
         signal,
         observer,
+        monitor,
     })
 }
 
@@ -390,4 +381,47 @@ pub async fn complete_structured(
         value: answer.value,
         reply: answer.reply,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn an_empty_part_resumes_with_only_unspent_idle_time() {
+        let (events, mut rx) = mpsc::channel(1);
+        events.try_send(Event::Text("full".into())).unwrap();
+        let deadline = Instant::now() + Duration::from_secs(600);
+        let remaining = Duration::from_secs(30);
+        let output = Output {
+            prepared: Arc::new(Value::Null),
+            events,
+            cancel: Cancellation::new(),
+            deadline,
+            state: tokio::sync::Mutex::new(State {
+                assembly: Assembly::default(),
+                failed: None,
+            }),
+            idle_limit: Duration::from_secs(300),
+            idle_until: watch::channel(Instant::now() + remaining).0,
+            receipt: Arc::new(Receipt {
+                id: "test".into(),
+                monitor: CallMonitor::new("test", 1),
+                delivery: Delivery::default(),
+                recorder: None,
+                trace: None,
+            }),
+        };
+        let pending = output.emit(Part::Text(String::new()));
+        tokio::pin!(pending);
+        tokio::select! {biased;
+            result=&mut pending=>panic!("expected backpressure, got {result:?}"),
+            _=std::future::ready(())=>{}
+        }
+        assert_eq!(*output.idle_until.borrow(), deadline);
+        rx.recv().await.unwrap();
+        pending.await.unwrap();
+        let left = *output.idle_until.borrow() - Instant::now();
+        assert!(!left.is_zero() && left <= remaining);
+    }
 }

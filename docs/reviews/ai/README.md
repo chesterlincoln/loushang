@@ -11,8 +11,8 @@ AI 尚未通过整包验收。分项只按下表所列范围生效。源码路�
 | P01.1c 区域和通道 | catalog/load.rs、EndpointFacts、endpoint_details 示例与测试。信息缺失不得推断，声明相同不能消除候选歧义 | [两轮通过](05-endpoint.md)，实现 582b7c28e，客户端须验证呈现 |
 | P01.1d 声明完整性 | data/models.json、data/lab.json、catalog/load.rs、catalog/audit.rs、extend_catalog、catalog。认证、传输、价格、能力、defaults 和覆盖规则逐项核对 | [基准](../../baseline/ai/declarations.md) · [认证声明](07-auth.md)、[默认值与上游名称](08-defaults.md)两轮通过。[目录校验](09-validation.md)两轮通过，待包级合并核对 |
 | P01.2a 上下文与公开调用 | invoke/mod.rs、validate.rs、Context、Generation、CallOptions、Tool、Pairing。审查非法输入、工具配对、能力拒绝与输入大小 | [正文与媒体](10-preflight.md)、[回复来源及可见摘录](11-excerpts.md)、[工具预检与历史配对](12-tools.md)、[原生推理控制](13-reasoning.md)两轮通过。其余项待审。上游请求 headers、厂商专用适配与 Rust 显式 Adapter 的实际能力差异须逐项裁决 |
-| P01.2b 调用生命周期 | invoke/runtime.rs、Output、ReplyStream、Recorder、Trace、Outcome。覆盖提交前取消、重试、超时、背压和丢弃接收端 | [调用期限](14-deadlines.md)与[断线重试](15-retry.md)两轮通过。记录与安全跟踪仍在复核，待联合核对 tests/invocation.rs、lifecycle.rs 与 stream 示例 |
-| P01.2c 结果与费用 | invoke/assemble.rs、Part、Event、Usage、Cost、结构化与工具结果。不得把截断或缺价报为完整或免费 | 待重审，保留传输与终态联调义务 |
+| P01.2b 调用生命周期 | invoke/runtime.rs、Output、ReplyStream、Recorder、Trace、Outcome。覆盖提交前取消、重试、超时、背压和丢弃接收端 | [调用期限](14-deadlines.md)与[断线重试](15-retry.md)两轮通过。[只读观察与终态](16-observation.md)两轮通过，包级复核仍需联合核对 tests/invocation.rs、lifecycle.rs 与 stream 示例 |
+| P01.2c 结果与费用 | invoke/assemble.rs、Part、Event、Usage、Cost、结构化与工具结果。不得把截断或缺价报为完整或免费 | 待重审，保留传输与终态联调义务。AI16 要求补两次互补用量与观察器、Reply、Recorder 一致性 |
 | P01.2d 三协议 | http.rs、http 下 prepare、decode、sse 与 tests，tests/routes.rs，preview、live。逐协议分别核验完整、流式、工具、结构化、用量、错误和取消 | 本轮已有本地回归，仍需设计与实现复审。无参数 live 不算实测 |
 | P01.3 历史与授权 | SDK 历史推理、Harness 恢复、宿主切换。旧模型私有上下文不能自动送往新绑定 | [SDK 历史推理](06-history.md)与[授权后可见摘录表示](11-excerpts.md)两轮通过。应用权限仍待核验。P03.2、P07.1 和 P08.1–4 分别承担上层义务 |
 
