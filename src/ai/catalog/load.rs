@@ -21,6 +21,7 @@ struct Binding {
     display_name: String,
     protocol: Protocol,
     capabilities: Capabilities,
+    #[serde(default, deserialize_with = "present")]
     upstream_id: Option<String>,
     pricing: Option<Pricing>,
     #[serde(default)]
@@ -93,15 +94,47 @@ fn valid_url(s: &str) -> bool {
         && url.password().is_none()
 }
 
+impl Defaults {
+    // Check each layer before inheritance, even if every value will be replaced.
+    fn validate_fields(&self) -> Result<(), CatalogError> {
+        if self.context_window == Some(0)
+            || self.max_output_tokens == Some(0)
+            || self.temperature.is_some_and(|t| !(0.0..=2.0).contains(&t))
+            || self
+                .reasoning_effort
+                .as_deref()
+                .is_some_and(|s| !valid_id(s))
+        {
+            return Err(Invalid);
+        }
+        Ok(())
+    }
+
+    fn inherit(self, endpoint: &Self) -> Self {
+        Self {
+            max_output_tokens: self.max_output_tokens.or(endpoint.max_output_tokens),
+            reasoning_effort: self
+                .reasoning_effort
+                .or_else(|| endpoint.reasoning_effort.clone()),
+            temperature: self.temperature.or(endpoint.temperature),
+            context_window: self.context_window.or(endpoint.context_window),
+        }
+    }
+}
+
 impl Model {
     fn validated(self) -> Result<Self, CatalogError> {
         let cap = &self.capabilities;
+        self.defaults.validate_fields()?;
         let limit = cap.max_tokens.unwrap_or(cap.context_window);
+        let window = self.defaults.context_window.unwrap_or(cap.context_window);
         if !valid_url(self.base_url())
             || !valid_label(&self.display_name)
             || !valid_label(&self.upstream)
             || limit == 0
             || limit > cap.context_window
+            || window > cap.context_window
+            || (self.defaults.temperature.is_some() && !cap.temperature)
             || cap.input.is_empty()
             || cap.output.is_empty()
             || cap
@@ -112,12 +145,10 @@ impl Model {
             || self
                 .defaults
                 .max_output_tokens
-                .is_some_and(|n| n == 0 || n > limit)
-            || self
-                .defaults
-                .reasoning_effort
-                .as_ref()
-                .is_some_and(|s| !cap.reasoning_efforts.contains(s))
+                .is_some_and(|n| n > limit.min(window))
+            || self.defaults.reasoning_effort.as_ref().is_some_and(|s| {
+                !cap.reasoning_efforts.contains(s) || (cap.reasoning_required && s == "none")
+            })
         {
             return Err(Invalid);
         }
@@ -136,7 +167,7 @@ impl Model {
 }
 
 // Missing and explicitly null are different declarations.
-fn present<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
+pub(super) fn present<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
     d: D,
 ) -> Result<Option<T>, D::Error> {
     T::deserialize(d).map(Some)
@@ -234,6 +265,8 @@ struct Provider {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct Endpoint {
+    #[serde(default)]
+    defaults: Defaults,
     api: Protocol,
     base_url: String,
     #[serde(default, deserialize_with = "endpoint_label")]
@@ -253,6 +286,8 @@ struct Endpoint {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct Entry {
+    #[serde(default, deserialize_with = "present")]
+    upstream_id: Option<String>,
     #[serde(default, deserialize_with = "present")]
     auth: Option<Credentials>,
     display_name: String,
@@ -329,6 +364,7 @@ fn trusted(input: &str) -> Result<Catalog, CatalogError> {
             .transpose()?
             .unwrap_or(Authentication::Explicit);
         for (endpoint, e) in p.endpoints {
+            e.defaults.validate_fields()?;
             let override_auth = e.auth.map(Credentials::parse).transpose()?;
             let endpoint_auth = override_auth.as_ref().unwrap_or(&provider_auth);
             let endpoint_transport = Transport {
@@ -337,13 +373,13 @@ fn trusted(input: &str) -> Result<Catalog, CatalogError> {
                 base_url_env: e.base_url_env,
             };
             endpoint_transport.validate(e.api)?;
-            for (upstream, entry) in e.models {
+            for (local, entry) in e.models {
                 let auth = entry
                     .auth
                     .map(Credentials::parse)
                     .transpose()?
                     .unwrap_or_else(|| endpoint_auth.clone());
-                let id = format!("{provider}:{endpoint}:{upstream}").parse()?;
+                let id = format!("{provider}:{endpoint}:{local}").parse()?;
                 let mut transport = endpoint_transport.clone();
                 transport.adapter.extend(entry.adapter);
                 transport.validate(e.api)?;
@@ -352,7 +388,7 @@ fn trusted(input: &str) -> Result<Catalog, CatalogError> {
                     id,
                     display_name: entry.display_name,
                     capabilities: entry.capabilities,
-                    defaults: entry.defaults,
+                    defaults: entry.defaults.inherit(&e.defaults),
                     pricing: entry.pricing,
                     endpoint: EndpointFacts {
                         protocol: e.api,
@@ -361,7 +397,7 @@ fn trusted(input: &str) -> Result<Catalog, CatalogError> {
                         lane: e.lane.clone(),
                     },
                     auth,
-                    upstream,
+                    upstream: entry.upstream_id.unwrap_or(local),
                     transport: Some(transport),
                 }
                 .validated()?;
@@ -374,3 +410,6 @@ fn trusted(input: &str) -> Result<Catalog, CatalogError> {
 
 #[cfg(test)]
 mod auth_tests;
+
+#[cfg(test)]
+mod default_tests;

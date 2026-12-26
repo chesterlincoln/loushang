@@ -4,7 +4,7 @@
 
 ## R2 恢复位置
 
-按[覆盖清单](reviews/coverage.md)推进。[SYS](reviews/system/r2.md)已复跑六层独立示例，公共协议和跨轮工作记录仍待重审。[P01.1 身份和离线查询](reviews/ai/r2-identity.md)、[AI04 显式分层目录](reviews/ai/04-layers.md)各自通过两轮三方评审。[AI05 区域与通道](reviews/ai/05-endpoint.md)和[AI06 历史推理](reviews/ai/06-history.md)均已完成两轮三方评审。P01.1d 的[内置认证优先级](reviews/ai/07-auth.md)两轮通过。继续核对生效默认值与上游 ID。外部校验、协议、凭证及失败语义仍待审。跨账号和工作区的授权切换及历史隔离待 P03、P07 与 P08 联调。
+按[覆盖清单](reviews/coverage.md)推进。[SYS](reviews/system/r2.md)已复跑六层独立示例，公共协议和跨轮工作记录仍待重审。[P01.1 身份和离线查询](reviews/ai/r2-identity.md)、[AI04 显式分层目录](reviews/ai/04-layers.md)各自通过两轮三方评审。[AI05 区域与通道](reviews/ai/05-endpoint.md)和[AI06 历史推理](reviews/ai/06-history.md)均已完成两轮三方评审。P01.1d 的[内置认证优先级](reviews/ai/07-auth.md)两轮通过。[AI08 生效默认值和上游名称](reviews/ai/08-defaults.md)两轮通过。继续 AI09 目录字段校验与 P01.1d 对账。协议、凭证实发及失败语义仍待审。跨账号和工作区的授权切换及历史隔离待 P03、P07 与 P08 联调。
 
 [交付任务](acceptance/product.md)尚未按 R2 运行。旧版调试构建、评审和测试数字不结转。面板运行状态以实际会话为准。
 

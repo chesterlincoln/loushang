@@ -256,6 +256,20 @@ pub struct Generation {
     pub cache_retention: Option<CacheRetention>,
 }
 
+impl Generation {
+    // Called by both SDK preflight and direct HTTP request previews.
+    pub(in crate::ai) fn validate_numbers(&self, model: &Model) -> Result<(), CallError> {
+        let caps = model.capabilities();
+        let limit = caps.max_tokens.unwrap_or(caps.context_window);
+        if self.temperature.is_some_and(|t| !(0.0..=2.0).contains(&t))
+            || self.max_output_tokens.is_some_and(|n| n == 0 || n > limit)
+        {
+            return Err(CallError::InvalidInput);
+        }
+        Ok(())
+    }
+}
+
 pub struct Prepared<'a> {
     pub call_id: &'a str,
     pub attempt: u16,

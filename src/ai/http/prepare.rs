@@ -24,7 +24,8 @@ pub(super) fn body(model: &Model, r: Request<'_>) -> Result<Value, CallError> {
     }
     let mut b = json!({"model":model.upstream_id(),"stream":r.streaming});
     let g = r.generation;
-    if let Some(t) = g.temperature {
+    g.validate_numbers(model)?;
+    if let Some(t) = g.temperature.or(model.defaults().temperature) {
         if !model.capabilities().temperature {
             return Err(Unsupported);
         }
@@ -47,7 +48,8 @@ pub(super) fn body(model: &Model, r: Request<'_>) -> Result<Value, CallError> {
             Anthropic => b["max_tokens"] = json!(n),
         }
     } else if api == Anthropic {
-        b["max_tokens"] = json!(model.capabilities().max_tokens.unwrap_or(4096).min(4096));
+        let cap = model.capabilities();
+        b["max_tokens"] = json!(cap.max_tokens.unwrap_or(cap.context_window).min(4096));
     }
     if api == Chat && r.streaming && hint(model, "streamingUsage") == true {
         b["stream_options"] = json!({"include_usage":true});
@@ -167,7 +169,7 @@ fn reasoning(m: &Model, g: &Generation, b: &mut Value) -> Result<(), CallError> 
         Anthropic => {
             if effort == Some("none") {
                 b["thinking"] = json!({"type":"disabled"});
-            } else if hint(m, "thinkingMode") == "adaptive" || explicit {
+            } else if explicit || (effort.is_some() && hint(m, "thinkingMode") == "adaptive") {
                 b["thinking"] = json!({"type":"adaptive"});
                 if let Some(e) = effort {
                     b["output_config"] = json!({"effort":e});

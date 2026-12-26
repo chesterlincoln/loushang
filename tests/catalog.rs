@@ -149,7 +149,10 @@ fn every_builtin_route_retains_source_metadata() {
                 let bound = catalog.resolve(&identity).unwrap();
                 assert!(bound.is_builtin());
                 assert_eq!(bound.id().to_string(), identity);
-                assert_eq!(bound.upstream_id(), model);
+                assert_eq!(
+                    bound.upstream_id(),
+                    m["upstreamId"].as_str().unwrap_or(model)
+                );
                 assert_eq!(bound.base_url(), e["baseUrl"]);
                 assert_eq!(bound.protocol().to_string(), e["api"]);
                 assert_eq!(bound.display_name(), m["displayName"]);
@@ -167,7 +170,9 @@ fn every_builtin_route_retains_source_metadata() {
                 );
                 assert_eq!(
                     bound.defaults().reasoning_effort.as_deref(),
-                    m["defaults"]["reasoningEffort"].as_str()
+                    m["defaults"]["reasoningEffort"]
+                        .as_str()
+                        .or_else(|| e["defaults"]["reasoningEffort"].as_str())
                 );
             }
         }

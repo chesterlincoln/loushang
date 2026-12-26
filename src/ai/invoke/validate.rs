@@ -24,13 +24,11 @@ pub(super) fn options(
 ) -> Result<Checks, CallError> {
     let caps = model.capabilities();
     let g = &opts.generation;
+    g.validate_numbers(model)?;
     if !(1..=3).contains(&opts.max_attempts)
         || [opts.timeout, opts.idle_timeout]
             .iter()
             .any(|t| t.is_zero() || *t > Duration::from_secs(86400))
-        || g.temperature.is_some_and(|t| !(0.0..=2.0).contains(&t))
-        || g.max_output_tokens
-            .is_some_and(|n| n == 0 || n > caps.max_tokens.unwrap_or(caps.context_window))
         || g.cache_key.as_ref().is_some_and(|k| k.trim().is_empty())
         || ctx.tools.len() > 128
         || ctx.messages.is_empty()

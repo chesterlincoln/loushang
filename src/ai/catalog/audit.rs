@@ -46,14 +46,25 @@ fn each_binding_projects_effective_capabilities_defaults_rates_and_transport() {
                 .or_insert(default);
         }
         assert_eq!(capabilities, expected, "{}", model.id);
-        let d = &m["defaults"];
+        let layers = [&m["defaults"], &e["defaults"]];
+        let expected = |key: &str| layers.iter().find_map(|layer| layer.get(key));
         assert_eq!(
             model.defaults.max_output_tokens,
-            d["maxOutputTokens"].as_u64().or(d["maxTokens"].as_u64())
+            layers
+                .iter()
+                .find_map(|d| d["maxOutputTokens"].as_u64().or(d["maxTokens"].as_u64()))
         );
         assert_eq!(
             model.defaults.reasoning_effort.as_deref(),
-            d["reasoningEffort"].as_str()
+            expected("reasoningEffort").and_then(Value::as_str)
+        );
+        assert_eq!(
+            model.defaults.temperature,
+            expected("temperature").and_then(Value::as_f64)
+        );
+        assert_eq!(
+            model.defaults.context_window,
+            expected("contextWindow").and_then(Value::as_u64)
         );
         let price = &m["pricing"];
         assert_eq!(model.pricing.is_some(), !price.is_null());

@@ -133,9 +133,15 @@ pub struct Pricing {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[non_exhaustive]
 pub struct Defaults {
-    #[serde(alias = "maxTokens")]
+    #[serde(default, alias = "maxTokens", deserialize_with = "load::present")]
     pub max_output_tokens: Option<u64>,
+    #[serde(default, deserialize_with = "load::present")]
     pub reasoning_effort: Option<String>,
+    #[serde(default, deserialize_with = "load::present")]
+    pub temperature: Option<f64>,
+    /// Suggested local context budget. Does not change the model's capacity.
+    #[serde(default, deserialize_with = "load::present")]
+    pub context_window: Option<u64>,
 }
 
 /// Only names of credential sources, never the credentials themselves.
