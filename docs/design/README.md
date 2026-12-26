@@ -10,3 +10,4 @@
 6. [工作区与隔离](hosting/README.md)
 7. [应用宿主与客户端](apphost/README.md)
 8. [Foundation 的基础值](foundation/README.md)
+9. [Method 的角色、产物与候选计划](method/README.md)

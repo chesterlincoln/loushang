@@ -8,4 +8,5 @@ pub mod clients;
 pub mod foundation;
 pub mod harness;
 pub mod hosting;
+pub mod method;
 pub mod production;
