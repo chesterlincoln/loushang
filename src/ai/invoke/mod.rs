@@ -75,9 +75,24 @@ pub struct Usage {
     pub total: Option<u64>,
 }
 
-#[derive(Clone, Debug, PartialEq)]
+// A private snapshot of the assistant fields used to construct future requests.
+// No recursive Reply, credentials, accounting or caller-controlled provenance.
+#[derive(PartialEq)]
+struct ReasoningOrigin {
+    binding: Model,
+    reasoning: String,
+    text: String,
+    calls: Vec<ToolCall>,
+    images: Vec<Content>,
+    stop: Stop,
+}
+
+/// A reply with an internal origin for private reasoning. Equality includes
+/// that origin, while debug formatting omits message content and binding details.
+#[derive(Clone, PartialEq)]
 #[non_exhaustive]
 pub struct Reply {
+    reasoning_origin: Option<Arc<ReasoningOrigin>>,
     pub model: ModelId,
     pub text: String,
     pub reasoning: String,
@@ -87,6 +102,68 @@ pub struct Reply {
     pub cost: Option<Cost>,
     pub repairs: usize,
     pub images: Vec<Content>,
+}
+
+impl std::fmt::Debug for Reply {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Reply")
+            .field("model", &self.model)
+            .field("stop", &self.stop)
+            .field("usage", &self.usage)
+            .field("repairs", &self.repairs)
+            .finish_non_exhaustive()
+    }
+}
+
+impl Reply {
+    /// Restored visible excerpts have no permission to replay private reasoning.
+    pub(crate) fn restored_text(model: ModelId, text: String) -> Self {
+        Self {
+            reasoning_origin: None,
+            model,
+            text,
+            reasoning: String::new(),
+            calls: vec![],
+            usage: Usage::default(),
+            stop: Stop::Complete,
+            cost: None,
+            repairs: 0,
+            images: vec![],
+        }
+    }
+
+    fn capture_origin(mut self, model: &Model) -> Self {
+        if !self.reasoning.is_empty() {
+            self.reasoning_origin = Some(Arc::new(ReasoningOrigin {
+                binding: model.clone(),
+                reasoning: self.reasoning.clone(),
+                text: self.text.clone(),
+                calls: self.calls.clone(),
+                images: self.images.clone(),
+                stop: self.stop,
+            }));
+        }
+        self
+    }
+
+    fn restrict_reasoning(&mut self, model: &Model) {
+        if !self.may_replay_reasoning(model) {
+            self.reasoning = String::new();
+            self.reasoning_origin = None;
+        }
+    }
+
+    pub(in crate::ai) fn may_replay_reasoning(&self, model: &Model) -> bool {
+        self.model == *model.id()
+            && self.reasoning_origin.as_deref().is_some_and(|origin| {
+                origin.binding == *model
+                    && origin.reasoning == self.reasoning
+                    && origin.text == self.text
+                    && origin.calls == self.calls
+                    && origin.images == self.images
+                    && origin.stop == self.stop
+            })
+    }
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -300,4 +377,53 @@ impl From<Reply> for Message {
 struct Answer {
     reply: Reply,
     value: Value,
+}
+
+#[cfg(test)]
+mod history_tests {
+    use super::*;
+    use crate::ai::Catalog;
+    use serde_json::json;
+
+    #[test]
+    fn provenance_is_shared_and_untrusted_or_changed_history_cannot_replay() {
+        let catalog = Catalog::builtin().unwrap();
+        let model = catalog.resolve("deepseek/deepseek-v4-pro").unwrap();
+        let call = |id: &str| ToolCall {
+            id: id.into(),
+            name: "inspect".into(),
+            arguments: json!({}),
+        };
+        let restored = Reply {
+            model: model.id().clone(),
+            reasoning_origin: None,
+            text: "visible".into(),
+            reasoning: "untrusted".into(),
+            calls: vec![call("first"), call("next")],
+            stop: Stop::ToolUse,
+            usage: Usage::default(),
+            cost: None,
+            repairs: 0,
+            images: vec![],
+        };
+        assert!(!restored.may_replay_reasoning(model));
+        let original = restored.capture_origin(model);
+        let mut replay = original.clone();
+        assert!(Arc::ptr_eq(
+            original.reasoning_origin.as_ref().unwrap(),
+            replay.reasoning_origin.as_ref().unwrap()
+        ));
+        replay.calls.swap(0, 1);
+        assert!(!replay.may_replay_reasoning(model));
+        let mut replay = original.clone();
+        replay.stop = Stop::Length;
+        assert!(!replay.may_replay_reasoning(model));
+        let mut replay = original.clone();
+        replay.images.push(Content::Image {
+            media_type: "image/png".into(),
+            bytes: vec![0],
+        });
+        assert!(!replay.may_replay_reasoning(model));
+        assert!(original.may_replay_reasoning(model));
+    }
 }

@@ -263,9 +263,7 @@ fn messages(m: &Model, ctx: &Context, b: &mut Value) -> Result<(), CallError> {
                                 "id":t.id,"type":"function","function":{"name":t.name,"arguments":t.arguments.to_string()}
                             })).collect());
                         }
-                        if !r.reasoning.is_empty()
-                            && r.model == *m.id()
-                            && hint(m, "assistantReasoningContent") == true
+                        if r.may_replay_reasoning(m) && hint(m, "assistantReasoningContent") == true
                         {
                             a["reasoning_content"] = json!(r.reasoning);
                         }

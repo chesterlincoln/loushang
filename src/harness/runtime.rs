@@ -126,18 +126,8 @@ fn history(log: &[Entry], model: &ai::Model) -> Vec<Message> {
     for (prompt, answer) in pairs {
         messages.push(Message::User(prompt.clone()));
         messages.push(
-            ai::Reply {
-                model: model.id().clone(),
-                text: answer.chars().take(4096).collect(),
-                reasoning: String::new(),
-                calls: vec![],
-                usage: Default::default(),
-                stop: ai::Stop::Complete,
-                cost: None,
-                repairs: 0,
-                images: vec![],
-            }
-            .into(),
+            ai::Reply::restored_text(model.id().clone(), answer.chars().take(4096).collect())
+                .into(),
         );
     }
     messages

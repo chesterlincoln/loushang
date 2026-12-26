@@ -1,0 +1,25 @@
+# AI 包 · R2 逐项核对
+
+[基准](../../baseline/ai/README.md) · [设计](../../design/ai/README.md) · [总台账](../README.md)
+
+AI 尚未通过整包验收。分项只按下表所列范围生效。源码路径相对 src/ai。Rust 的旧验收标识保留供追溯，不承担本轮通过证明。
+
+| 节点 | 对象与验收反例 | 实际证据与下一步 |
+| --- | --- | --- |
+| P01.1a 稳定身份 | catalog.rs 的 ModelId 和 Catalog 查找、select_model、catalog 与 identity_r2 测试。缺失端点不得重选 | [两轮通过](r2-identity.md)，实现 9523250ba，授权边界待宿主验证 |
+| P01.1b 显式分层 | catalog/layers.rs、ModelSource、with_json、HttpAdapter::prepare、model_layers 示例与测试、catalog_composition。旧适配器不得为新配置准备请求 | [两轮通过](04-layers.md)，实现 9523250ba，文件发现与刷新归 P07 |
+| P01.1c 区域和通道 | catalog/load.rs、EndpointFacts、endpoint_details 示例与测试。信息缺失不得推断，声明相同不能消除候选歧义 | [两轮通过](05-endpoint.md)，实现 582b7c28e，客户端须验证呈现 |
+| P01.1d 声明完整性 | data/models.json、data/lab.json、catalog/load.rs、catalog/audit.rs、extend_catalog、catalog。认证、传输、价格、能力、defaults 和覆盖规则逐项核对 | 目录文件与上游摘要相符，已运行字段断言。旧实现和解析取舍仍需两轮复审 |
+| P01.2a 上下文与公开调用 | invoke/mod.rs、validate.rs、Context、Generation、CallOptions、Tool、Pairing。审查非法输入、工具配对、能力拒绝与输入大小 | 待重审。上游请求 headers、厂商专用适配与 Rust 显式 Adapter 的实际能力差异须逐项裁决 |
+| P01.2b 调用生命周期 | invoke/runtime.rs、Output、ReplyStream、Recorder、Trace、Outcome。覆盖提交前取消、重试、超时、背压和丢弃接收端 | 待复审 tests/invocation.rs、lifecycle.rs 与 stream 示例，检查实际尝试次数和唯一终态 |
+| P01.2c 结果与费用 | invoke/assemble.rs、Part、Event、Usage、Cost、结构化与工具结果。不得把截断或缺价报为完整或免费 | 待重审，保留传输与终态联调义务 |
+| P01.2d 三协议 | http.rs、http 下 prepare、decode、sse 与 tests，tests/routes.rs，preview、live。逐协议分别核验完整、流式、工具、结构化、用量、错误和取消 | 本轮已有本地回归，仍需设计与实现复审。无参数 live 不算实测 |
+| P01.3 历史与授权 | SDK 历史推理、Harness 恢复、宿主切换。旧模型私有上下文不能自动送往新绑定 | [SDK 历史推理](06-history.md)两轮通过。应用权限仍待核验。P03.2、P07.1 和 P08.1–4 分别承担上层义务 |
+
+## 旧节点与重审对应
+
+- [AI01](01-catalog.md) 的 D、D2、I、I2a、I2b 拆给 P01.1a–d。D 和 I 的历史失败不因查找通过而消除，仍缺 P01.1d 的完整证据。
+- [AI02](02-invocation.md) 的 D、D2、D3、D4、Ia、Ib、Ic、I2、Ib1–Ib5 映射到 P01.2a–c 及 P01.3。重点核对 Ib、Ib1、Ib2 和 Ib5 的旧失败材料。
+- [AI03](03-transport.md) 的 D、D2、Ia、Ib、Ic、I2a–I2d、I3b、I3c、I3codec、I3d、I4codec 对应 P01.2d 及 P01.3。重点核对 D、Ia、Ic、I2c、I2d、I3b 的旧失败材料。
+
+每组须再把原送审对象与当前符号、正式验证和消费者逐项对应。没有完成对应和新审查的项保持未通过。模块入口为 src/ai/mod.rs，辅助检查为 scripts/check-ai.sh，最终依赖隔离、独立示例与真实工作分别关联 SYS、P09 和用户任务 A/B/C。

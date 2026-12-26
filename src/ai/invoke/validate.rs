@@ -103,6 +103,12 @@ pub(super) fn options(
         }
     }
     let repairs = pair(ctx, opts.pairing)?;
+    // Pairing may rewrite a tool batch. Only the final message can be compared.
+    for message in &mut ctx.messages {
+        if let Message::Assistant(reply) = message {
+            reply.restrict_reasoning(model);
+        }
+    }
     Ok(Checks {
         tools,
         output,

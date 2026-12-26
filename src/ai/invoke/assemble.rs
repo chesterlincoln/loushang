@@ -153,6 +153,7 @@ impl Assembly {
         Ok(Answer {
             value,
             reply: Reply {
+                reasoning_origin: None,
                 model: model.id().clone(),
                 text: self.text,
                 reasoning: self.reasoning,
@@ -162,7 +163,8 @@ impl Assembly {
                 usage: self.usage,
                 repairs: checks.repairs,
                 images: self.images,
-            },
+            }
+            .capture_origin(model),
         })
     }
 }
