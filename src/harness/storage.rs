@@ -50,7 +50,7 @@ fn encode_log(b: &Binding, ancestry: &[Ancestor], entries: &[Entry]) -> Result<V
 mod admission;
 mod discovery;
 mod inputs;
-pub use discovery::{ResumeSelection, SessionDirectory, SessionSummary};
+pub use discovery::{ResumeSelection, Retirement, SessionDirectory, SessionSummary};
 mod identity;
 pub(super) use identity::Origin;
 use identity::Published;

@@ -259,3 +259,24 @@ impl Session {
 
 #[cfg(test)]
 mod tests;
+
+/// Validate the exact on-disk journal against the selected log without
+/// recovering the writer or changing the disposition of any submission.
+pub(in crate::harness) fn verify_withdrawals(
+    bytes: &[u8],
+    snapshot: &crate::harness::SessionSnapshot,
+    expected: &Checkpoint,
+) -> Result<(), Error> {
+    let mut view = View::decode(bytes, snapshot.binding())?;
+    view.advance(snapshot.since(0)?)?;
+    if view.checkpoint() != *expected {
+        return Err(Error::Stale);
+    }
+    if view.records().iter().any(|r| {
+        matches!(r.request.change, Change::Submit { .. })
+            && !matches!(view.status(&r.request.id), Some(Status::Withdrawn(_)))
+    }) {
+        return Err(Error::State);
+    }
+    Ok(())
+}

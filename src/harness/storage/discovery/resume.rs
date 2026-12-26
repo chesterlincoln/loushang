@@ -18,7 +18,7 @@ pub struct ResumeSelection<'a> {
     digest: [u8; 32],
 }
 
-fn same_file(current: &File, pinned: &File) -> Result<(), Error> {
+pub(super) fn same_file(current: &File, pinned: &File) -> Result<(), Error> {
     let key = |f: &File| {
         f.metadata()
             .map(|m| (m.dev(), m.ino()))
@@ -36,7 +36,7 @@ impl SessionDirectory {
         safe(&file, false)?;
         Ok(file)
     }
-    fn marked(&self, id: &str) -> Result<File, Error> {
+    pub(super) fn marked(&self, id: &str) -> Result<File, Error> {
         let marker = self.required_file(id, "lock")?;
         let mut data = Vec::new();
         (&marker)

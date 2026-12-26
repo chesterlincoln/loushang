@@ -12,18 +12,7 @@ impl Storage {
         // Caller has verified the writer before accessing the pinned directory.
         let path = self.path.with_extension("inputs");
         let name = path.file_name().and_then(|n| n.to_str()).ok_or(Error::Io)?;
-        let Some(file) = existing(&self.dir, name)? else {
-            return Ok(None);
-        };
-        safe(&file, false)?;
-        let mut bytes = Vec::new();
-        file.take(INPUT_LIMIT as u64 + 1)
-            .read_to_end(&mut bytes)
-            .map_err(|_| Error::Io)?;
-        if bytes.len() > INPUT_LIMIT {
-            return Err(Error::Capacity);
-        }
-        Ok(Some(bytes))
+        read_queue(&self.dir, name)
     }
 
     pub(in crate::harness) fn replace_inputs(
@@ -73,4 +62,19 @@ impl Storage {
         }
         Ok(())
     }
+}
+
+pub(super) fn read_queue(dir: &File, name: &str) -> Result<Option<Vec<u8>>, Error> {
+    let Some(file) = existing(dir, name)? else {
+        return Ok(None);
+    };
+    safe(&file, false)?;
+    let mut bytes = Vec::new();
+    file.take(INPUT_LIMIT as u64 + 1)
+        .read_to_end(&mut bytes)
+        .map_err(|_| Error::Io)?;
+    if bytes.len() > INPUT_LIMIT {
+        return Err(Error::Capacity);
+    }
+    Ok(Some(bytes))
 }

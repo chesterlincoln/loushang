@@ -8,7 +8,9 @@ use std::{collections::BTreeSet, path::Component, sync::Arc};
 
 mod create;
 mod resume;
+mod retirement;
 pub use resume::ResumeSelection;
+pub use retirement::Retirement;
 
 /// One bounded name scan. The caller must be authorized for the entire source.
 /// Retains the directory, never a session write lock. Scan again to refresh.
