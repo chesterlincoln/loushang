@@ -39,14 +39,7 @@ impl Budget<'_> {
     }
 
     fn media(&mut self, mime: &str, bytes: &[u8], image: bool) -> Result<(), CallError> {
-        if bytes.is_empty() || mime.len() > 255 {
-            return Err(Invalid);
-        }
-        let (kind, subtype) = mime.split_once('/').ok_or(Invalid)?;
-        if !valid_token(kind)
-            || !valid_token(subtype)
-            || kind.eq_ignore_ascii_case("image") != image
-        {
+        if !valid_media(mime, bytes, image) {
             return Err(Invalid);
         }
         let supported = if image {
@@ -63,6 +56,14 @@ impl Budget<'_> {
         self.bytes = self.bytes.checked_sub(bytes.len()).ok_or(Limit)?;
         Ok(())
     }
+}
+
+fn valid_media(mime: &str, bytes: &[u8], image: bool) -> bool {
+    !bytes.is_empty()
+        && mime.len() <= 255
+        && mime.split_once('/').is_some_and(|(kind, subtype)| {
+            valid_token(kind) && valid_token(subtype) && kind.eq_ignore_ascii_case("image") == image
+        })
 }
 
 // Restricted to unparameterized media types safe to embed in a data URI.
@@ -114,4 +115,34 @@ pub(in crate::ai) fn check_content(model: &Model, ctx: &Context) -> Result<(), C
         }
     }
     Ok(())
+}
+
+/// Output capabilities for one frozen binding, independent of input modalities.
+pub(super) struct OutputMedia {
+    pub(super) text: bool,
+    pub(super) image: bool,
+}
+impl OutputMedia {
+    pub(super) fn for_model(model: &Model) -> Self {
+        let modes = &model.capabilities().output;
+        Self {
+            text: modes.contains(&Modality::Text),
+            image: modes.contains(&Modality::Image),
+        }
+    }
+    /// False keeps an empty text heartbeat internal on non-text models.
+    pub(super) fn check(&self, part: &super::Part) -> Result<bool, CallError> {
+        use super::Part;
+        match part {
+            Part::Image(Content::Image { media_type, bytes })
+                if self.image && valid_media(media_type, bytes, true) =>
+            {
+                Ok(true)
+            }
+            Part::Image(_) => Err(CallError::Protocol),
+            Part::Text(text) if !self.text && text.is_empty() => Ok(false),
+            Part::Text(_) if !self.text => Err(CallError::Protocol),
+            _ => Ok(true),
+        }
+    }
 }

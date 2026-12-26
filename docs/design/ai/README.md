@@ -19,3 +19,4 @@
 - [调用期限与背压](14-deadlines.md) · [局部预览与取消](../../../examples/deadlines.rs)
 - [断线与重试](15-retry.md) · [不确定结果](../../../examples/retry.rs)
 - [只读调用状态](16-observation.md) · [观察重试](../../../examples/observe.rs)
+- [输出媒体](17-response-media.md) · [候选图片与确认](../../../examples/response_media.rs)

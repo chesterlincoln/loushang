@@ -103,6 +103,7 @@ fn check_attempt(cancel: &Cancellation, deadline: Instant) -> Result<Instant, Ca
 
 /// Borrowed by one send future. Await every emission in order and propagate errors.
 pub struct Output {
+    media: content::OutputMedia,
     prepared: Arc<Value>,
     state: tokio::sync::Mutex<State>,
     events: mpsc::Sender<Event>,
@@ -146,7 +147,13 @@ impl Output {
             Part::Usage(u) => *u != Usage::default(),
             _ => true,
         };
+        let publish = self.media.check(&part)?;
         let event = assembly.push(part)?;
+        if !publish {
+            // Count heartbeats against the block budget and never retry them.
+            self.check()?;
+            return Ok(());
+        }
         let now = self.check()?;
         if progress {
             self.idle_until.send_replace(now + self.idle_limit);
@@ -248,6 +255,7 @@ impl Invocation {
             }
             check_attempt(&cancel, deadline)?;
             let output = Output {
+                media: content::OutputMedia::for_model(&self.model),
                 prepared: body.clone(),
                 state: tokio::sync::Mutex::new(State {
                     assembly: Assembly::default(),
@@ -394,6 +402,10 @@ mod tests {
         let deadline = Instant::now() + Duration::from_secs(600);
         let remaining = Duration::from_secs(30);
         let output = Output {
+            media: content::OutputMedia {
+                text: true,
+                image: false,
+            },
             prepared: Arc::new(Value::Null),
             events,
             cancel: Cancellation::new(),
