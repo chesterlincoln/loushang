@@ -30,3 +30,17 @@
 | apphost/README.md、appservice/README.md、hosted-session-commands.md、gui-session-capabilities.md | 工作区与会话发现、选择模型、管理工具和权限、压缩、扩展、目标、诊断 | 仅单会话启动，重开依赖相同参数，四端操作过窄 |
 
 current-target-gap-ledger.md 明确区分已接受约束和未来候选。保留可核实的历史、当前重新授权及跨层事实归属。不把未决定的跨主机部署、自动崩溃重放或工作流脚本引擎当作现成能力。通用多产品能力用独立测试产品检验，首个交付的领域产品仍为 Coding。
+
+## R2 重新核对 · SYS
+
+上游工作树 `lane/gui@0ab5bc1c26d96ef4d420b35e1fc5448f96c4e40f`，docs/internals 无本地改动。以 strategy/strategy、glossary/loushang-product、architecture/architecture-overview、architecture/subsystem 和 accepted/ARD-019 对照 Rust `78cf31b6a`。上游系统总览和职责标注部分实现。下表按承诺的行为核对，不推定 Python 已具备所有设计能力。
+
+| 用户操作与权威来源 | 现行 Rust 证据 | 必须补验或修正 |
+| --- | --- | --- |
+| 选择模型。目录解释有效配置，授权取决于工作区、目的地与当次操作 | ai/catalog.rs 的 ModelId 只表达名称，harness::Binding.model 为字符串，ai/http.rs 的适配器按若干字段匹配 | P01.1 分开名称、来源和实际配置。P01.3、P03.2 与 P07.1 分别验证历史隔离、权限和实际装配。恢复相同名称不能证明授权仍有效 |
+| 发起工作。Agent 唯一驱动模型与工具，Harness 决定是否允许执行 | agent 引用 AI，harness/runtime.rs 复用 Agent，governance::Product 提供请求与执行端口 | P02/P03 检查补充输入、暂停、断流、冲突与状态恢复。恢复历史不能触发执行。工具意图已提交但结果未知时必须停在待核实 |
+| 查证进展。Transcript/Blob 持有正文，工作记录拥有操作、必要依据和结果。运行时展示增量不改写二者 | harness/work.rs 只有四种阶段和单次投影。production/coding.rs 的 project 从会话结果解析 repair.v1，遇到 Begin 重置投影 | P05 要能跨轮次保留同一工作身份，按来源引用已提交证据，不能复制正文形成第二个权威。P06 只提供领域判据。模型消息、检查进程成功或用户核对均不能单独证明交付 |
+| 换端接管。宿主协调写者和观察者，各端只呈现服务状态 | apphost/service.rs 从当前产品获取 work，apphost/mod.rs 返回视图。原型只演示单用户恢复 | P07/P08 实验断连、旧写者、过期审批、重连重放和证据不可读。投影无法核实需明确显示未知，不能显示历史成功 |
+| 查事实。来源系统拥有原始信息，派生视图应注明来源和新鲜度 | 当前 Coding 契约无独立本体存储 | SYS 与 P05 区分源事实和派生状态。V1 不从 Python 的候选方案自动引入独立数据库。任何依赖事实的判断须能回查版本并检测过期 |
+
+复跑 [旧原型](../../../prototypes/coding/README.md) 的测试和用户示例，5 项通过，能重现拒绝、另行审批、重开后审批失效、操作结果未知时停止，以及核实后另行验证。该原型只包含内存中的一项修复。没有证明跨目标身份、会话与履约关联、进程中断或真实持久化。旧 A1 的失败记录仍须由新审查覆盖。
