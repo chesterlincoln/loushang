@@ -19,6 +19,8 @@ const SAFE: OFlags = OFlags::NOFOLLOW
     .union(OFlags::NONBLOCK);
 
 #[cfg(test)]
+mod read_faults;
+#[cfg(test)]
 mod tests;
 
 pub mod create;
@@ -268,12 +270,23 @@ impl Workspace {
         }
         Ok(m)
     }
+    fn read_text(file: &File) -> Result<String, Error> {
+        #[cfg(test)]
+        let file = read_faults::source(file);
+        // An incomplete sample (even an invalid prefix) cannot establish
+        // an encoding error. Decode only after the bounded read succeeds.
+        let mut bytes = Vec::new();
+        file.take(MAX_FILE as u64 + 1)
+            .read_to_end(&mut bytes)
+            .map_err(|error| match error.kind() {
+                std::io::ErrorKind::PermissionDenied => Error::Denied,
+                _ => Error::Io,
+            })?;
+        String::from_utf8(bytes).map_err(|_| Error::Denied)
+    }
     fn read_input(file: &File) -> Result<(String, Metadata), Error> {
         let m = Self::input_meta(file)?;
-        let mut text = String::new();
-        file.take(MAX_FILE as u64 + 1)
-            .read_to_string(&mut text)
-            .map_err(|_| Error::Denied)?;
+        let text = Self::read_text(file)?;
         let end = file.metadata().map_err(|_| Error::Io)?;
         if text.len() as u64 != m.len()
             || m.ctime() != end.ctime()
@@ -286,6 +299,9 @@ impl Workspace {
         }
         Ok((text, m))
     }
+    /// Read just this grant. A failed body read returns Io except for
+    /// permission denial. Invalid UTF-8 or NUL is denied. Never use a
+    /// failed sample as evidence about the current contents.
     pub fn read(&self, path: &str) -> Result<String, Error> {
         Ok(Self::read_input(&self.open_input(path)?)?.0)
     }

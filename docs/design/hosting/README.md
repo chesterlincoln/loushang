@@ -12,3 +12,5 @@
 - [已有文件多处精准编辑](06-edit.md) · [评审](../../reviews/hosting/edit.md) · [示例](../../../examples/workspace_edit.rs) · [测试](../../../tests/workspace_edit.rs)
 
 - [保护空缺位置的新建](07-create.md) · [评审](../../reviews/hosting/create.md) · [示例](../../../examples/workspace_create.rs) · [测试](../../../tests/workspace_create.rs)
+
+- [授权读取的错误分类](08-read-fault.md) · [评审](../../reviews/hosting/read-fault.md) · [示例](../../../examples/workspace_read_fault.rs) · [测试](../../../tests/workspace_read_fault.rs)
