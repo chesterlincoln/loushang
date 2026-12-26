@@ -21,6 +21,7 @@ const SAFE: OFlags = OFlags::NOFOLLOW
 #[cfg(test)]
 mod tests;
 
+pub mod discovery;
 pub mod git;
 
 struct Snapshot {

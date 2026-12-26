@@ -6,3 +6,5 @@
 - [工作区身份与并发写入](03-identity.md) · [评审](../../reviews/hosting/identity.md) · [示例](../../../examples/workspace_identity.rs) · [测试](../../../tests/workspace_identity.rs)
 
 - [授权文件的 Git 基准与写入核对](04-git.md) · [评审](../../reviews/hosting/git.md) · [示例](../../../examples/git_snapshot.rs) · [测试](../../../tests/git_snapshot.rs)
+
+- [按授权目录和后缀查找文件](05-discovery.md) · [评审](../../reviews/hosting/discovery.md) · [示例](../../../examples/workspace_discovery.rs) · [测试](../../../tests/workspace_discovery.rs)

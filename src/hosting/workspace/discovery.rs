@@ -1,0 +1,180 @@
+//! Bounded, local, read-only discovery for trusted hosts.
+//!
+//! Authorize enumeration and **all** matching text locally before opening.
+//! This includes new, untracked and ignored files. Never hand this instance
+//! to an untrusted tool. Recheck the grant before each call and disclosure.
+//! Calls block and cooperate with cancellation. No call authorizes a write,
+//! a command, Git access, or sending results to a model.
+use super::{Cancellation, Digest, Error, File, Path, PathBuf, Sha256};
+use access::{Stamp, allowed, beneath, metadata, unchanged};
+use std::sync::Arc;
+
+mod access;
+mod scan;
+#[cfg(test)]
+mod tests;
+
+/// One host-approved subtree and suffix set, bound to this open instance.
+pub struct Discovery {
+    path: PathBuf,
+    root: File,
+    tree: String,
+    dir: File,
+    suffixes: Vec<String>,
+    owner: Arc<()>,
+}
+
+/// Paths and text are case-sensitive. No patterns or shell expansion.
+#[derive(Clone, Copy)]
+pub enum Query<'a> {
+    /// List candidates without reading file contents.
+    List,
+    /// Find a substring of a project-relative path without reading contents.
+    Path(&'a str),
+    /// Match a single line fragment in eligible UTF-8 files.
+    Literal(&'a str),
+}
+
+/// Start of a non-overlapping literal match in the original bytes.
+#[derive(PartialEq, Eq, Debug)]
+pub struct Location {
+    /// One-based, counting LF delimiters.
+    pub line: usize,
+    /// Zero-based byte offset from the start of the file.
+    pub byte: usize,
+}
+
+/// A candidate for revalidated reading. This holds no open file or body.
+pub struct Found {
+    owner: Arc<()>,
+    path: String,
+    version: Stamp,
+    digest: Option<[u8; 32]>,
+    locations: Vec<Location>,
+}
+impl Found {
+    /// Relative to the project root, including the chosen subtree.
+    pub fn path(&self) -> &str {
+        &self.path
+    }
+    /// Ascending byte order. Empty for both metadata-only queries.
+    pub fn locations(&self) -> &[Location] {
+        &self.locations
+    }
+}
+
+/// Observations during one scan. Concurrent changes can escape observation.
+pub struct Report {
+    files: Vec<Found>,
+    omitted: bool,
+}
+impl Report {
+    /// Sorted by path bytes. Empty is a valid result.
+    pub fn files(&self) -> &[Found] {
+        &self.files
+    }
+    /// True if rules excluded entries, including invalid text during a
+    /// literal search. Query mismatches do not count as omissions.
+    pub fn has_omissions(&self) -> bool {
+        self.omitted
+    }
+}
+
+fn active(cancel: &Cancellation) -> Result<(), Error> {
+    if cancel.is_cancelled() {
+        Err(Error::Cancelled)
+    } else {
+        Ok(())
+    }
+}
+
+impl Discovery {
+    /// Pin a canonical absolute directory and one relative subtree ("." for
+    /// the entire project). Supply 1–16 distinct, case-sensitive alphanumeric
+    /// suffixes without dots. Does not read any project file or Git settings.
+    pub fn open(root: impl AsRef<Path>, tree: &str, extensions: &[&str]) -> Result<Self, Error> {
+        let path = root.as_ref();
+        if path.as_os_str().len() > 4096 || tree.len() > 512 || extensions.len() > 16 {
+            return Err(Error::Limit);
+        }
+        if !path.is_absolute()
+            || path.as_os_str() != path.components().collect::<PathBuf>().as_os_str()
+            || (tree != "." && !allowed(tree))
+            || extensions.is_empty()
+        {
+            return Err(Error::Denied);
+        }
+        for (i, s) in extensions.iter().enumerate() {
+            if s.len() > 16 {
+                return Err(Error::Limit);
+            }
+            if s.is_empty()
+                || !s.bytes().all(|b| b.is_ascii_alphanumeric())
+                || extensions[..i].contains(s)
+            {
+                return Err(Error::Denied);
+            }
+        }
+        let root = super::revisit(path)?;
+        let dir = beneath(&root, tree)?;
+        if !metadata(&dir)?.is_dir() {
+            return Err(Error::Denied);
+        }
+        let instance = Self {
+            path: path.into(),
+            root,
+            tree: tree.to_owned(),
+            dir,
+            suffixes: extensions.iter().map(|s| s.to_string()).collect(),
+            owner: Arc::new(()),
+        };
+        instance.verify()?;
+        Ok(instance)
+    }
+    fn verify(&self) -> Result<(), Error> {
+        unchanged(&self.root, &super::revisit(&self.path)?)?;
+        unchanged(&self.dir, &beneath(&self.root, &self.tree)?)
+    }
+
+    /// Make a fresh observation. Substrings must be 1–256 bytes without
+    /// CR, LF or NUL. A budget error returns no partial results.
+    pub fn inspect(&self, query: Query<'_>, cancel: &Cancellation) -> Result<Report, Error> {
+        active(cancel)?;
+        if let Query::Path(s) | Query::Literal(s) = query {
+            if s.len() > 256 {
+                return Err(Error::Limit);
+            }
+            if s.is_empty() || s.contains(['\n', '\r', '\0']) {
+                return Err(Error::Denied);
+            }
+        }
+        self.verify()?;
+        let report = scan::collect(self, query, cancel)?;
+        self.verify()?;
+        active(cancel)?;
+        Ok(report)
+    }
+
+    /// Read at most 256 KiB of UTF-8 without NUL. Metadata is checked for
+    /// every query, plus content digest for literal matches. Reopening the
+    /// same grant creates a distinct instance and invalidates old candidates
+    /// for that new instance.
+    pub fn read(&self, found: &Found, cancel: &Cancellation) -> Result<String, Error> {
+        active(cancel)?;
+        if !Arc::ptr_eq(&self.owner, &found.owner) {
+            return Err(Error::Denied);
+        }
+        let buf = self.content(found, cancel)?;
+        if let Some(hash) = found.digest
+            && <[u8; 32]>::from(Sha256::digest(&buf)) != hash
+        {
+            return Err(Error::Conflict);
+        }
+        if buf.contains(&0) {
+            return Err(Error::Denied);
+        }
+        let text = String::from_utf8(buf).map_err(|_| Error::Denied)?;
+        active(cancel)?;
+        Ok(text)
+    }
+}
