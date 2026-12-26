@@ -1,5 +1,7 @@
 # 系统基准与取舍
 
+[上游目录与嵌套职责](upstream-scopes.md) · [产品与能力术语](product-terms.md) · [工作路径与差距](practice.md)
+
 依据 [zhnt/loushang 快照 lane/gui 0ab5bc1c26d9](https://github.com/zhnt/loushang/tree/0ab5bc1c26d96ef4d420b35e1fc5448f96c4e40f/docs/internals)，以下路径相对该版本的 `docs/internals/`。只据产品文档和协议判断设计意图。相关设计状态不能证明 Rust 已实现或两版兼容。
 
 | 上游材料 | 需要保留的语义 | Rust V1 的取舍 |
