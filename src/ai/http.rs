@@ -82,7 +82,7 @@ impl HttpAdapter {
         })
     }
 
-    fn headers(&self) -> Value {
+    fn headers(&self, body: &Value) -> Value {
         let mut h = self
             .model
             .transport
@@ -91,6 +91,15 @@ impl HttpAdapter {
             .unwrap_or_else(|| json!({}));
         if self.model.protocol() == Protocol::AnthropicMessages {
             h["anthropic-version"] = json!("2023-06-01");
+            if prepare::hint(&self.model, "fineGrainedTools") == true
+                && body["stream"] == true
+                && body["tools"]
+                    .as_array()
+                    .is_some_and(|tools| !tools.is_empty())
+                && body["tool_choice"]["type"] != "none"
+            {
+                h["anthropic-beta"] = json!("fine-grained-tool-streaming-2025-05-14");
+            }
         }
         h
     }
@@ -115,7 +124,7 @@ impl Adapter for HttpAdapter {
         {
             return Err(CallError::Limit);
         }
-        Ok(json!({"body":body,"headers":self.headers()}))
+        Ok(json!({"body":body,"headers":self.headers(&body)}))
     }
 
     async fn send(&self, prepared: &Value, out: &Output) -> Result<(), CallError> {
@@ -123,7 +132,7 @@ impl Adapter for HttpAdapter {
             return Err(CallError::InvalidInput);
         }
         let body = &prepared["body"];
-        let headers = self.headers();
+        let headers = self.headers(body);
         if headers != prepared["headers"] || body["model"] != self.model.upstream_id() {
             return Err(CallError::InvalidInput);
         }
@@ -142,7 +151,7 @@ impl Adapter for HttpAdapter {
         for (key, value) in headers.as_object().ok_or(Invalid)? {
             if !matches!(
                 key.as_str(),
-                "anthropic-version" | "OpenAI-Beta" | "originator"
+                "anthropic-version" | "anthropic-beta" | "OpenAI-Beta" | "originator"
             ) {
                 return Err(Auth);
             }

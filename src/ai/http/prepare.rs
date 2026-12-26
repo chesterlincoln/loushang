@@ -5,7 +5,7 @@ use Protocol::{
 };
 use base64::{Engine, engine::general_purpose::STANDARD};
 
-fn hint<'a>(m: &'a Model, key: &str) -> &'a Value {
+pub(super) fn hint<'a>(m: &'a Model, key: &str) -> &'a Value {
     m.transport
         .as_ref()
         .and_then(|t| t.adapter.get(key))

@@ -25,3 +25,4 @@
 - [并行工具身份和确认](20-tool-events.md) · [观察双提案](../../../examples/tool_events.rs)
 - [Responses 确认契约](21-responses.md) · [区分四种回复结局](../../../examples/response_receipt.rs)
 - [Chat 和 Messages 结束契约](22-chat-messages.md) · [处理截断和候选工具](../../../examples/stop_reason.rs)
+- [出站请求与凭证](23-outbound.md) · [检查工具流选项](../../../examples/outbound.rs)

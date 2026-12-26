@@ -47,12 +47,22 @@ fn server(
     data: String,
 ) -> (HttpAdapter, thread::JoinHandle<(String, Vec<u8>)>) {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
-    let mut a = HttpAdapter::api_key(model, "fake-token").unwrap();
-    a.endpoint = a.endpoint.replacen(
-        model.base_url(),
-        &format!("http://{}", listener.local_addr().unwrap()),
-        1,
-    );
+    let mut a = match model.authentication() {
+        Authentication::OAuthBearer => HttpAdapter::bearer(model, "fAkE-TokEN"),
+        _ => HttpAdapter::api_key(model, "fAkE-TokEN"),
+    }
+    .unwrap();
+    // Rebuild from the listener, never fall back to the remote URL.
+    let suffix = a
+        .endpoint
+        .strip_prefix(model.base_url().trim_end_matches('/'))
+        .unwrap();
+    assert!(matches!(
+        suffix,
+        "/v1/messages" | "/chat/completions" | "/responses"
+    ));
+    let path = url::Url::parse(&a.endpoint).unwrap();
+    a.endpoint = format!("http://{}{}", listener.local_addr().unwrap(), path.path());
     let status = status.to_string();
     let handle = thread::spawn(move || {
         let (mut conn, _) = listener.accept().unwrap();
@@ -64,7 +74,15 @@ fn server(
             request.push(ch[0]);
             assert!(request.len() < 32768);
         }
-        let headers = String::from_utf8(request).unwrap().to_lowercase();
+        let raw = String::from_utf8(request).unwrap();
+        let headers = raw
+            .lines()
+            .map(|line| match line.split_once(": ") {
+                Some((key, value)) => format!("{}: {value}", key.to_ascii_lowercase()),
+                None => line.to_owned(),
+            })
+            .collect::<Vec<_>>()
+            .join("\n");
         let n = headers
             .lines()
             .find_map(|s| s.strip_prefix("content-length: "))
@@ -169,13 +187,15 @@ async fn three_protocols_send_frozen_bytes_and_pair_tool_results() {
             let recorded = audit.0.lock().unwrap().take().unwrap();
             assert_eq!(preview, recorded);
             assert_eq!(body, serde_json::to_vec(&recorded["body"]).unwrap());
-            assert!(!recorded.to_string().contains("fake-token"));
+            assert!(!recorded.to_string().contains("fAkE-TokEN"));
             let (path, auth) = match api {
-                Chat => ("/chat/completions", "authorization: bearer fake-token"),
-                Responses => ("/responses", "authorization: bearer fake-token"),
-                Anthropic => ("/v1/messages", "x-api-key: fake-token"),
+                Chat => ("/chat/completions", "authorization: Bearer fAkE-TokEN"),
+                Responses => ("/responses", "authorization: Bearer fAkE-TokEN"),
+                Anthropic => ("/v1/messages", "x-api-key: fAkE-TokEN"),
             };
-            assert!(headers.starts_with(&format!("post {path} ")));
+            let base = url::Url::parse(m.base_url()).unwrap();
+            let prefix = base.path().trim_end_matches('/');
+            assert!(headers.starts_with(&format!("POST {prefix}{path} ")));
             assert!(headers.contains(auth));
             assert_eq!(reply.stop, Stop::ToolUse);
             assert_eq!(reply.calls[0].arguments["path"], "说明.txt");
@@ -579,6 +599,7 @@ async fn excerpts_reach_the_wire_in_order_without_assistant_metadata() {
     }
 }
 mod chat_messages;
+mod outbound;
 mod response_json;
 mod responses;
 mod retry;
