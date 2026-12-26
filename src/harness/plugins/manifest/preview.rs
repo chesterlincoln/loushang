@@ -8,6 +8,18 @@ impl Registry {
     /// 显式传入所有保留项及依赖。最多 64 包。每步优先取就绪包中 ID 最小者。
     /// 返回值仅用于检查，不能据此授权、启动或逐项发布。
     pub fn preview<'a>(&self, selected: &'a [Candidate]) -> Result<Vec<&'a Candidate>, Error> {
+        Ok(self
+            .order(selected)?
+            .into_iter()
+            .map(|index| &selected[index])
+            .collect())
+    }
+
+    // 预览、声明发布和实例装配共同使用这份原输入下标顺序。
+    pub(in crate::harness::plugins) fn order(
+        &self,
+        selected: &[Candidate],
+    ) -> Result<Vec<usize>, Error> {
         if selected.len() > MAX_PACKAGES {
             return Err(Error::PackageLimit);
         }
@@ -48,7 +60,7 @@ impl Registry {
                     .iter()
                     .all(|d| !ids.contains_key(d))
             }) {
-                order.push(&selected[i]);
+                order.push(i);
                 ids.remove(id);
             } else {
                 // 每个剩余点都有剩余出边。沿边找第一处重复，只报告环内的点。

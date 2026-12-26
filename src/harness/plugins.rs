@@ -1,6 +1,7 @@
 //! 会话声明、授权和路由。新装配使用 [Registry::prepare] 和 [Registry::publish]。
 //! 成功整组发布后关闭旧单项写入口。执行权限仍由调用方逐次核验。
 pub mod assembly;
+pub mod instances;
 pub mod manifest;
 
 use serde::Deserialize;

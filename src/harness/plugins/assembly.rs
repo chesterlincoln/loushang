@@ -4,7 +4,10 @@ use super::{
     manifest::{self, Candidate, Source},
     valid,
 };
-use std::{collections::BTreeSet, sync::Arc};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    sync::Arc,
+};
 use uuid::Uuid;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -25,7 +28,7 @@ pub enum Error {
     Stale,
     /// 来源、修订或授权范围不匹配，或整组许可不完整。
     Denied,
-    /// 宿主在最后检查拒绝提交。
+    /// 宿主在装配检查中拒绝。声明发布在提交前检查，实例换代在构造前和提交前都可能被拒绝。
     Rejected(Reject),
 }
 
@@ -92,6 +95,35 @@ impl Plan {
     }
 }
 
+// 在同一独占借用中暂存并提交。放弃本对象只释放新组，原表原封不动。
+pub(super) struct Publication<'a> {
+    registry: &'a mut Registry,
+    installed: BTreeMap<String, Installed>,
+    selected: Vec<Candidate>,
+    order: Vec<usize>,
+    epoch: String,
+}
+
+impl Publication<'_> {
+    pub(super) fn selected(&self) -> &[Candidate] {
+        &self.selected
+    }
+
+    pub(super) fn order(&self) -> &[usize] {
+        &self.order
+    }
+
+    pub(super) fn ordered(&self) -> Vec<&Candidate> {
+        self.order.iter().map(|&i| &self.selected[i]).collect()
+    }
+
+    pub(super) fn commit(self) {
+        self.registry.installed = self.installed;
+        self.registry.selected = Some(self.selected);
+        self.registry.epoch = self.epoch;
+    }
+}
+
 impl Registry {
     /// 当前注册表的不透明基准。成功的注册变更及显式撤销待审计划会更新此值。
     pub fn generation(&self) -> &str {
@@ -111,7 +143,7 @@ impl Registry {
     /// 取得完整目标组所有权，包括保留项及依赖。先用 [Registry::preview] 借用候选，
     /// 或保留输入下标映射，便于错误定位。由宿主限制并存计划总量与等待期限。
     pub fn prepare(&self, selected: Vec<Candidate>) -> Result<Plan, manifest::Error> {
-        self.preview(&selected)?;
+        self.order(&selected)?;
         let replaced = self
             .installed
             .values()
@@ -137,6 +169,17 @@ impl Registry {
         grants: Vec<Grant>,
         check: impl FnOnce(&[&Candidate]) -> Result<(), Reject>,
     ) -> Result<(), Error> {
+        let publication = self.stage(plan, grants)?;
+        check(&publication.ordered()).map_err(Error::Rejected)?;
+        publication.commit();
+        Ok(())
+    }
+
+    pub(super) fn stage(
+        &mut self,
+        plan: Plan,
+        grants: Vec<Grant>,
+    ) -> Result<Publication<'_>, Error> {
         if plan.epoch != self.epoch {
             return Err(Error::Stale);
         }
@@ -150,8 +193,9 @@ impl Registry {
             return Err(Error::Denied);
         }
         // 已验证的冻结输入与发布操作集合在计划有效期内均不可变。
-        let ordered = self.preview(&plan.selected).map_err(|_| Error::Stale)?;
-        let installed = ordered
+        let order = self.order(&plan.selected).map_err(|_| Error::Stale)?;
+        let installed = plan
+            .selected
             .iter()
             .map(|p| {
                 (
@@ -164,13 +208,20 @@ impl Registry {
                 )
             })
             .collect();
-        let epoch = Uuid::new_v4().to_string();
-        check(&ordered).map_err(Error::Rejected)?;
-        // 独占借用内的提交点。其后只有替换和普通数据析构，无可失败的业务步骤。
-        self.installed = installed;
-        self.selected = Some(plan.selected);
-        self.epoch = epoch;
-        Ok(())
+        Ok(Publication {
+            registry: self,
+            installed,
+            selected: plan.selected,
+            order,
+            epoch: Uuid::new_v4().to_string(),
+        })
+    }
+
+    // 只有实例宿主直接撤销整组，不再依赖新的计划许可。
+    pub(super) fn revoke_all(&mut self) {
+        self.invalidate_plans();
+        self.installed.clear();
+        self.selected = Some(Vec::new());
     }
 }
 
