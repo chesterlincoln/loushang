@@ -5,3 +5,4 @@
 3. [取消与收尾](02-cancellation.md) · [撤回示例](../../../examples/agent_cancel.rs) · [契约测试](../../../tests/agent_cancel.rs) · [R2 评审](../../reviews/agent/r2-loop.md)
 4. [连续输入与续接](03-inputs.md) · [示例](../../../examples/agent_inputs.rs) · [评审](../../reviews/agent/inputs.md)
 5. [只读观察](04-observation.md) · [运行回归](../../../tests/agent_monitor.rs) · [评审](../../reviews/agent/observation.md)
+6. [串行 SDK 与角色交接](05-package.md) · [示例](../../../examples/agent_roles.rs) · [评审](../../reviews/agent/package.md)

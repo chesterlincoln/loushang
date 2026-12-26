@@ -155,29 +155,26 @@ impl Host for Client {
         else {
             return Ok(false);
         };
-        if matches!(self.pending[index].2, Delivery::FailWhileCancelling) {
-            cancel.cancel();
-            tokio::task::yield_now().await;
-            return Err(Failure::Storage);
-        }
-        let (_, _, delivery) = self.pending.remove(index);
-        let (text, stop) = match delivery {
-            Delivery::Store(s) => (s, false),
-            Delivery::StoreMany(items) => {
-                self.context
-                    .messages
-                    .extend(items.iter().map(|s| Message::User((*s).into())));
-                return Ok(!items.is_empty());
+        let (items, stop) = match &self.pending[index].2 {
+            Delivery::Store(text) => (std::slice::from_ref(text), false),
+            Delivery::StoreMany(items) => (*items, false),
+            Delivery::StoreThenCancel(text) => (std::slice::from_ref(text), true),
+            Delivery::FailWhileCancelling => {
+                cancel.cancel();
+                tokio::task::yield_now().await;
+                return Err(Failure::Storage);
             }
-            Delivery::StoreThenCancel(s) => (s, true),
-            Delivery::FailWhileCancelling => unreachable!(),
         };
-        self.context.messages.push(Message::User(text.into()));
+        let delivered = !items.is_empty();
+        self.context
+            .messages
+            .extend(items.iter().map(|s| Message::User((*s).into())));
+        self.pending.remove(index);
         if stop {
             cancel.cancel();
             tokio::task::yield_now().await;
         }
-        Ok(true)
+        Ok(delivered)
     }
 
     async fn prepare(&mut self, _: u16) -> Result<Sample, Failure> {
@@ -305,6 +302,13 @@ async fn failed_steering_keeps_prior_delivery_and_storage_error_despite_cancella
     );
     assert_eq!(host.polls, [Mailbox, Mailbox, Steering]);
     assert!(matches!(host.context.messages.last(),Some(Message::User(s)) if s=="saved"));
+    assert!(matches!(
+        host.pending.as_slice(),
+        [
+            (1, Steering, Delivery::FailWhileCancelling),
+            (1, FollowUp, Delivery::Store("later"))
+        ]
+    ));
     assert_eq!(
         (host.prepared, host.committed, host.pending.len()),
         (1, 1, 2)
