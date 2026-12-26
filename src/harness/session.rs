@@ -3,10 +3,20 @@ use super::*;
 use Action::*;
 use std::collections::HashMap;
 
+mod calls;
 pub mod inputs;
 mod naming;
 mod settlement;
 pub use settlement::{Confirmation, Execution};
+
+// An old format may contain distinct full keys with the same protocol ID.
+// Only the entry currently being replayed may use that compatibility rule.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Source {
+    Live,
+    Replay,
+}
+
 pub struct Session {
     inputs: Option<inputs::Cache>,
     claimed: bool,
@@ -87,7 +97,7 @@ impl Session {
         let mut s = Self::memory(binding);
         for entry in entries {
             let r = s
-                .append(&entry.op, entry.action)
+                .transition(&entry.op, entry.action, Source::Replay)
                 .map_err(|_| Error::Corrupt)?;
             if !r.fresh || r.sequence != entry.sequence {
                 return Err(Error::Corrupt);
@@ -135,6 +145,10 @@ impl Session {
         }
         Ok(())
     }
+    /// Append an action from a trusted writer. Retrying the same operation and
+    /// action returns the old position without authority. For governed calls,
+    /// supply complete keys from [super::governance::call_key] in one batch.
+    /// Reusing their protocol ID in this local session rejects the whole batch.
     pub fn apply(&mut self, op: &str, a: Action) -> std::result::Result<Receipt, Error> {
         if matches!(a, Rename { .. } | Settled { .. } | Resolve { .. }) {
             self.verify_owner()?;
@@ -143,6 +157,15 @@ impl Session {
         self.append(op, a)
     }
     fn append(&mut self, op: &str, a: Action) -> std::result::Result<Receipt, Error> {
+        self.transition(op, a, Source::Live)
+    }
+
+    fn transition(
+        &mut self,
+        op: &str,
+        a: Action,
+        source: Source,
+    ) -> std::result::Result<Receipt, Error> {
         self.verify_owner()?;
         if op.is_empty() || op.len() > 256 {
             return Err(Error::Invalid);
@@ -188,12 +211,7 @@ impl Session {
             }
             (State::Idle, Begin { prompt }) if !prompt.trim().is_empty() => State::Running,
             (State::Running, Assistant { calls, .. }) if self.queue.is_empty() => {
-                let mut ids = HashSet::new();
-                for id in calls {
-                    if id.is_empty() || id.len() > 512 || self.ids.contains(id) || !ids.insert(id) {
-                        return Err(Error::Conflict);
-                    }
-                }
+                self.validate_calls(calls, source)?;
                 batch = calls.clone();
                 State::Running
             }
@@ -254,7 +272,7 @@ impl Session {
             }
             (State::Executing(id), Interrupt) => State::Unresolved(id.clone()),
             (State::Unresolved(_), Resolve { note })
-                if self.disk.is_none() && !note.trim().is_empty() =>
+                if source == Source::Replay && !note.trim().is_empty() =>
             {
                 State::Idle
             }
@@ -487,3 +505,6 @@ fn retry_confirmation_after_failed_commit_checks_the_authoritative_log() {
         assert_eq!(s.since(5).unwrap().len(), 1);
     }
 }
+
+#[cfg(test)]
+mod identity_checks;

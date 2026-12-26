@@ -86,6 +86,8 @@
 
 [HW06 单工作重启续写](reviews/harnesswork/resume.md)的受信 Linux 范围已通过。失联任务仍须核实，工作保存与执行权分开。未验多工作恢复与实际跨端接管。
 
+[HR01 会话工具批身份](reviews/harness/resolve-identity.md)限定 H-01a。工具号冲突整批拒绝。启动前失权仍可触发调用，H-03 继续阻断，不能据此批准生产执行。
+
 [H07 脱敏活动记录](reviews/harness/export.md) 两轮通过，主仓 34 项、隔离 16 项，另验四类执行方确认的 HTML 文案和引用。仅生成指定版本的静态网页或 JSONL，分享授权、保存、传输和分支操作待验。
 
 [H03-R2](reviews/harness/settlement.md) 两轮通过。主仓定向 66 项、独立 51 项并补验 2 项。当前仅支持原执行方存活时的会话重开，控制者备注不再解除未知结果。

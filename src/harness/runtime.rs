@@ -261,17 +261,8 @@ impl agent::Host for Driver<'_, '_, '_> {
             .iter()
             .map(|c| call_key(self.run.product, c).ok_or(Failure::Policy))
             .collect::<Result<_, _>>()?;
-        let log = self.run.session.since(0).map_err(|_| Failure::Storage)?;
-        for e in log {
-            if let Action::Assistant { calls: old, .. } = &e.action
-                && old.iter().any(|id| {
-                    calls
-                        .iter()
-                        .any(|key| id.split('.').next() == key.split('.').next())
-                })
-            {
-                return Err(Failure::Duplicate);
-            }
+        if self.run.session.reuses_driver_id(&calls) {
+            return Err(Failure::Duplicate);
         }
         self.run.append(Action::Assistant {
             text: reply.text.clone(),
