@@ -29,6 +29,7 @@
 | --- | --- | --- |
 | [AI31 事件边界](ai/event-decoding.md) | D3 在隔离 SDK 修正控制帧夹带输出和标注身份 | 新版两份外评、正式实现和质量复测 |
 | [AI32 回环接收期限](ai/loopback.md) | D2 接收等待、截断、超限与重试收尾 | 两份外评、与 AI30 汇合和正式测试 |
+| [AI33 内置绑定](ai/provider-readiness.md) | D1 核对 44 条绑定与 1,460 格离线请求 | 两份外评、实际出站、认证及真实响应 |
 | [AG06 工具批](agent/tool-batch.md) | D2 分开历史去重、宿主拒绝、传输未知和缺失终态 | 两份外评、正式消费和持久化交接 |
 | [AG07 准备时停止](agent/prepare-cancellation.md) | D1 核对可唤醒与独立等待、错误优先和资源释放 | 两份外评、正式示例和消费者复验 |
 | [AG08 连续输入](agent/continuous-delivery.md) | D1 隔离宿主的续接、竞争、角色和错误 | 两份外评、持久会话、真实邮箱与单侧取消 |
@@ -38,11 +39,14 @@
 | [HR04 中断核实](harness/settlement-recheck.md) | D1 核对旧意图、迟到备注和重查权限 | 两份外评、执行凭据、H-01 和 AppHost 汇合 |
 | [HR05 超限恢复](harness/limit-recovery.md) | D2 工具计数、重开核对、严格重名拒绝和本地预检 | 两份外评、真实续调与跨文件恢复 |
 | [HR06 会话状态机](harness/transition-quality.md) | D1 保持审批与发布顺序，复核复杂度与变异 | 两份外评、统一覆盖口径和正式汇合 |
+| [HR07 会话增长](harness/session-growth.md) | D1 对照 8、32、128 轮的写入与恢复 | 两份外评、写入超限、回退保护和替换验证 |
 | [HOST08 已写现场](hosting/write-proof.md) | D5 单文件首次冲突及后续读取失败 | 新版两份外评、写者互斥和 Coding 消费 |
 | [HOST09 私有状态](hosting/private-state.md) | D6 整组保留根、在途撤权、回收与交付前复核 | 新版两份外评、真实部署和持久恢复 |
 | [HOST11 协作保存](hosting/write-lock.md) | D2 受信目录内的冲突、限额和锁释放 | 两份外评、非协作编辑保全和真实双会话 |
 | [PL06 Skill 扫描](plugins/skill-scan.md) | D1 独立原型范围、资源上限与复杂度 | 两份外评、其余高分函数和正式复验 |
 | [PL07 Skill 选择](plugins/skill-selection.md) | D2 三套构建的同根绑定、预览和拒绝，局部复杂度复算 | 两份外评、正式装配和真实代次验证 |
+| [PL08 索引换代](plugins/generation.md) | D1 旧查询收尾、撤下与释放 | 两份外评、票据主体、真实装载与异步清理 |
+| [HW07 单工作索引](harnesswork/index-quality.md) | D2 深表、截点、分组核对和变异归因 | 两份外评、独立覆盖与最大合法历史 |
 | [UX01 草稿与输入](apphost/draft-limits.md) | D5 核对专用终端的跨窗前缀与拒绝恢复 | 新版两份外评、正式接入和四端实操 |
 
 ## R2 每轮如何判定
