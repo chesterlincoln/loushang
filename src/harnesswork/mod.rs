@@ -146,3 +146,5 @@ impl Entry {
         &self.event
     }
 }
+
+pub mod goal;

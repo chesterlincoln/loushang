@@ -50,3 +50,18 @@ P01.2d 的 [AI21 Responses 接收](reviews/ai/21-responses.md)两轮通过，157
 | 客户端 | 51813bdd1、377e82e27、6a8f8c8c1 | [CLI 与 TUI](acceptance/terminals.md) · [Web 与桌面 GUI](acceptance/surfaces.md) |
 
 历史评审证据存在缺口，所有节点须重新评审、补齐和实操。以下数据来自 1.3 的局部验证。日常执行相关测试与示例，大模块做集成验证。当时以空构建目录执行 `sh scripts/check-workspace.sh`，138 项测试通过，14 个 Rust 示例逐一运行，详见[完整回归记录](acceptance/workspace.txt)。后续改进见[验收报告](acceptance/README.md#复验与观察)。
+
+## AG04、H03-R2、PL02 和 GO01 汇合
+
+[GO01](reviews/goal/planning.md) 两轮通过。主仓 17 项、独立 20 项，两边各两个示例，另补验两种重试。目标确认与首批受理均不证明任务已执行。四项汇合后格式、全目标检查、严格 Clippy 和工作区 601 项测试全部通过，忽略 0 项。AG04 的共享检查脚本重跑 AI 两种模式，各 320 项测试及 27 个示例入口，不含真实服务调用。
+
+R2/BATCH-AG04-H03-GO01-PL02 在 20d90ce05 和以上四项源码上执行，238 份输入在回归前后逐项相等。后续控制台和实际产品验收继续按总清单推进。
+
+```text
+746fa9beeedb0bfc3e284dd85d841e435854184527593619b8a4321d6541004c  before.sha256
+746fa9beeedb0bfc3e284dd85d841e435854184527593619b8a4321d6541004c  after.sha256
+689b67a8d958a2319de0b3453b9e3158f12f94013da0cfe01ae000e202aed5fb  results.txt
+0486c260eb073a23307a35104086e951f8e787e7359ab2025bb527369a7faa0e  files.sha256
+a57db69dedaaead86b56162545177ca5ce3a638222820a65e5633e725f1c4cd6  main.log
+3d4c1fa3ffdb4a9bc0720641a153e04826fe0b12a23a97336f0da1f9239a9b47  isolated.log
+```
