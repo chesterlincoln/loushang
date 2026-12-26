@@ -73,6 +73,7 @@ impl History {
 
 /// 一个产品工作区内的唯一内存账本。最多 256 次受理和合计 16384 次交接。
 pub struct Ledger {
+    archive: std::sync::OnceLock<[u8; 16]>,
     effects: BTreeSet<String>,
     scope: Scope,
     owner: Arc<()>,
@@ -91,6 +92,7 @@ impl Ledger {
         Ok(Self {
             // 只复制已校验的实际内容，不长期持有调用方多余的分配。
             scope: scope.clone(),
+            archive: std::sync::OnceLock::new(),
             effects: BTreeSet::new(),
             owner: Arc::new(()),
             works: BTreeMap::new(),
@@ -98,6 +100,26 @@ impl Ledger {
             batches: BTreeSet::new(),
             positions: BTreeSet::new(),
         })
+    }
+
+    /// 原账本随机标识，和完整 WorkId 共同定位已存历史，不提供权限。
+    /// 需要留存时，务必在任何外部操作前初始化并关联原库。
+    ///
+    /// # Panics
+    ///
+    /// 首次生成 UUID v4 要求操作系统随机源可用。失败时不得继续该次准备。
+    pub fn archive_id(&self) -> [u8; 16] {
+        *self
+            .archive
+            .get_or_init(|| *uuid::Uuid::new_v4().as_bytes())
+    }
+
+    // 只用于销毁单工作回放账本。将事件移交只读视图，不携带可写索引。
+    pub(super) fn into_replayed(self) -> Option<Vec<Entry>> {
+        if self.works.len() != 1 {
+            return None;
+        }
+        self.works.into_values().next().map(|h| h.entries)
     }
 
     // 仅供工作区内部的多批目标冻结原账本身份，调用方不能改绑。

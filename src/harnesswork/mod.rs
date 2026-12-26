@@ -1,4 +1,5 @@
-//! 工作受理、跨会话来源、尝试与可选派发控制。只供已核权的可信宿主在原进程内使用。
+//! 工作受理、跨会话来源、尝试与可选派发控制。只供已核权的可信宿主使用。
+//! 写入限定原进程和原账本。跨进程只能用 [`rebuild`] 读取独立确认的单工作历史。
 //!
 //! 每个作用域由唯一 [`Ledger`] 记录。用 [`Ledger::accept`] 冻结工作，
 //! [`Ledger::link`] 登记原会话已确认的引用，[`View::replay`] 只读重建一个截点。
@@ -105,7 +106,7 @@ impl std::fmt::Display for Error {
 
 impl std::error::Error for Error {}
 
-/// 原账本确认的进程内位置。仅用于取证和比较，不能用作写入许可。
+/// 原账本或单次只读重建中的进程内位置。仅用于取证和比较，不能用作写入许可。
 #[derive(Clone, Debug)]
 pub struct Receipt {
     owner: Arc<()>,
@@ -152,7 +153,7 @@ pub enum Event {
     Reported(attempts::Report, attempts::Finding),
 }
 
-/// 由工作账本产生的不可变历史项，可在原进程内复制保留。
+/// 不可变历史项，回执只能在同一账本或同一次重建内比较。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Entry {
     receipt: Receipt,
@@ -171,3 +172,5 @@ impl Entry {
 pub mod attempts;
 pub mod goal;
 pub mod lifecycle;
+
+pub mod rebuild;

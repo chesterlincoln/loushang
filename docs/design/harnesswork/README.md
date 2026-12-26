@@ -57,3 +57,5 @@ HW02 记录一次尝试的意图、来源、结果与独立检查。历史通过
 - [单工作派发与终局](04-lifecycle.md) · [评审](../../reviews/harnesswork/lifecycle.md) · [示例](../../../examples/work_lifecycle.rs) · [测试](../../../tests/work_lifecycle.rs)
 
 - [多批目标与隔离恢复](05-series.md) · [评审](../../reviews/goal/series.md) · [连续两批](../../../examples/goal_series.rs) · [显式激活](../../../examples/goal_activate.rs) · [契约测试](../../../tests/goal_series.rs)
+
+- [单工作只读重建](06-rebuild.md) · [评审](../../reviews/harnesswork/rebuild.md) · [示例](../../../examples/work_reopen.rs) · [测试](../../../tests/work_rebuild.rs)
