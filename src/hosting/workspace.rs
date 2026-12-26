@@ -3,11 +3,11 @@ use super::*;
 use rustix::fs::{Mode, OFlags, openat};
 use sha2::{Digest, Sha256};
 use std::{
-    fs::{File, OpenOptions, Permissions},
+    fs::{File, Metadata, Permissions, TryLockError},
     io::{Read, Write},
     os::{
         fd::AsRawFd,
-        unix::fs::{MetadataExt, OpenOptionsExt, PermissionsExt},
+        unix::fs::{MetadataExt, PermissionsExt},
     },
     path::{Path, PathBuf},
 };
@@ -17,6 +17,9 @@ const TOTAL: usize = 4 * 1024 * 1024;
 const SAFE: OFlags = OFlags::NOFOLLOW
     .union(OFlags::CLOEXEC)
     .union(OFlags::NONBLOCK);
+
+#[cfg(test)]
+mod tests;
 
 struct Snapshot {
     inputs: BTreeMap<String, String>,
@@ -58,18 +61,87 @@ fn hash(h: &mut Sha256, data: &[u8]) {
     h.update((data.len() as u64).to_be_bytes());
     h.update(data);
 }
-fn directory(path: &Path) -> Result<File, Error> {
-    OpenOptions::new()
-        .read(true)
-        .custom_flags((SAFE | OFlags::DIRECTORY).bits() as i32)
-        .open(path)
-        .map_err(|_| Error::Denied)
+fn path_error(error: rustix::io::Errno) -> Error {
+    use rustix::io::Errno;
+    match error {
+        Errno::MFILE | Errno::NFILE | Errno::IO | Errno::NOMEM => Error::Io,
+        _ => Error::Denied,
+    }
 }
+
+fn directory(path: &Path) -> Result<File, Error> {
+    openat(
+        rustix::fs::CWD,
+        path,
+        SAFE | OFlags::DIRECTORY | OFlags::RDONLY,
+        Mode::empty(),
+    )
+    .map(File::from)
+    .map_err(path_error)
+}
+// NOFOLLOW on the full path alone does not check the ancestors. O_PATH
+// traverses search-only directories without requiring directory listing.
+fn revisit(path: &Path) -> Result<File, Error> {
+    use std::path::Component;
+    let mut parts = path.components();
+    if parts.next() != Some(Component::RootDir) {
+        return Err(Error::Denied);
+    }
+    let flags = SAFE | OFlags::DIRECTORY | OFlags::PATH;
+    let mut dir = openat(rustix::fs::CWD, "/", flags, Mode::empty()).map_err(path_error)?;
+    for part in parts {
+        let Component::Normal(name) = part else {
+            return Err(Error::Denied);
+        };
+        dir = openat(&dir, name, flags, Mode::empty()).map_err(path_error)?;
+    }
+    openat(
+        dir,
+        ".",
+        SAFE | OFlags::DIRECTORY | OFlags::RDONLY,
+        Mode::empty(),
+    )
+    .map(File::from)
+    .map_err(path_error)
+}
+
+struct FileLock(File);
+
+impl FileLock {
+    fn acquire(file: File, exclusive: bool) -> Result<Self, Error> {
+        if exclusive {
+            file.try_lock()
+        } else {
+            file.try_lock_shared()
+        }
+        .map_err(lock_error)?;
+        Ok(Self(file))
+    }
+}
+impl Drop for FileLock {
+    fn drop(&mut self) {
+        // A concurrent fork may still have a duplicate until exec. Closing
+        // our descriptor alone need not release this open-description lock.
+        // Closing the File remains the fallback if unlocking fails.
+        let _ = self.0.unlock();
+    }
+}
+
+fn lock_error(error: TryLockError) -> Error {
+    match error {
+        TryLockError::WouldBlock => Error::Conflict,
+        _ => Error::Io,
+    }
+}
+
 fn identity(file: &File) -> Result<(u64, u64), Error> {
     let m = file.metadata().map_err(|_| Error::Io)?;
     Ok((m.dev(), m.ino()))
 }
 impl Workspace {
+    /// Open an authorized directory and read its declared inputs. A trusted
+    /// ancestor alias is resolved once. Never follow links in the stored
+    /// canonical location or in an input path.
     pub fn open(
         root: impl AsRef<Path>,
         grants: Vec<Grant>,
@@ -101,8 +173,11 @@ impl Workspace {
                 return Err(Error::Denied);
             }
         }
-        let root_fd = directory(root.as_ref())?;
-        let path = root.as_ref().canonicalize().map_err(|_| Error::Io)?;
+        // Reject a final symlink even with a trailing slash or dot.
+        // Components preserves ".." for the OS to resolve.
+        let supplied: PathBuf = root.as_ref().components().collect();
+        let root_fd = directory(&supplied)?;
+        let path = supplied.canonicalize().map_err(|_| Error::Io)?;
         let mut binding = Sha256::new();
         hash(&mut binding, path.as_os_str().as_encoded_bytes());
         let (device, inode) = identity(&root_fd)?;
@@ -129,6 +204,7 @@ impl Workspace {
         Ok(w)
     }
     /// Stable across reopens with the same directory, grants and command.
+    /// Describes the original binding, not a live authorization or position check.
     pub fn identity(&self) -> &str {
         &self.identity
     }
@@ -142,7 +218,7 @@ impl Workspace {
         if !self.grants.contains_key(path) {
             return Err(Error::Denied);
         }
-        if identity(&directory(&self.path)?)? != identity(&self.root)? {
+        if identity(&revisit(&self.path)?)? != identity(&self.root)? {
             return Err(Error::Conflict);
         }
         let mut fd = self.root.try_clone().map_err(|_| Error::Io)?;
@@ -155,26 +231,34 @@ impl Workspace {
                 SAFE | OFlags::DIRECTORY | OFlags::RDONLY,
                 Mode::empty(),
             )
-            .map_err(|_| Error::Denied)?
+            .map_err(path_error)?
             .into();
         }
         Ok((fd, name))
     }
-    fn input(&self, path: &str) -> Result<(String, std::fs::Metadata), Error> {
+    fn open_input(&self, path: &str) -> Result<File, Error> {
         let (dir, name) = self.parent(path)?;
-        let file: File = openat(&dir, name, SAFE | OFlags::RDONLY, Mode::empty())
-            .map_err(|_| Error::Denied)?
-            .into();
+        openat(&dir, name, SAFE | OFlags::RDONLY, Mode::empty())
+            .map(File::from)
+            .map_err(path_error)
+    }
+    fn input_meta(file: &File) -> Result<Metadata, Error> {
         let m = file.metadata().map_err(|_| Error::Io)?;
+        if m.nlink() == 0 {
+            return Err(Error::Conflict);
+        }
         if !m.is_file() || m.nlink() != 1 {
             return Err(Error::Denied);
         }
         if m.len() > MAX_FILE as u64 {
             return Err(Error::Limit);
         }
+        Ok(m)
+    }
+    fn read_input(file: &File) -> Result<(String, Metadata), Error> {
+        let m = Self::input_meta(file)?;
         let mut text = String::new();
-        (&file)
-            .take(MAX_FILE as u64 + 1)
+        file.take(MAX_FILE as u64 + 1)
             .read_to_string(&mut text)
             .map_err(|_| Error::Denied)?;
         let end = file.metadata().map_err(|_| Error::Io)?;
@@ -190,15 +274,21 @@ impl Workspace {
         Ok((text, m))
     }
     pub fn read(&self, path: &str) -> Result<String, Error> {
-        Ok(self.input(path)?.0)
+        Ok(Self::read_input(&self.open_input(path)?)?.0)
     }
     fn snapshot(&self) -> Result<Snapshot, Error> {
+        self.capture(|_, file| Self::read_input(&file))
+    }
+    fn capture(
+        &self,
+        mut read: impl FnMut(&str, File) -> Result<(String, Metadata), Error>,
+    ) -> Result<Snapshot, Error> {
         let mut version = Sha256::new();
         version.update(self.identity.as_bytes());
         let mut size = 0;
         let mut inputs = BTreeMap::new();
         for path in self.files() {
-            let (text, m) = self.input(path)?;
+            let (text, m) = read(path, self.open_input(path)?)?;
             size += text.len();
             if size > TOTAL {
                 return Err(Error::Limit);
@@ -312,6 +402,9 @@ impl Workspace {
     pub async fn finish_check(&mut self, check: &Check) -> Result<Effect, Error> {
         check::collect(&mut self.pending, check).await
     }
+    /// Consume a pre-approved plan. An uncollected check takes priority
+    /// (Busy). A competing write or changed input requires a fresh proposal
+    /// (Conflict). Reconcile Unknown with the original intent before proceeding.
     pub async fn execute(&mut self, plan: Plan, cancel: &Cancellation) -> Result<Effect, Error> {
         if self.pending.is_some() {
             return Err(Error::Busy);
@@ -320,48 +413,89 @@ impl Workspace {
             let handle = self.start_check(plan, cancel)?;
             return self.finish_check(&handle).await;
         }
+        self.write(plan, cancel, File::sync_all).await
+    }
+
+    // The private sync boundary lets tests force an ambiguous post-rename
+    // result. The public path always synchronizes the actual parent directory.
+    async fn write(
+        &self,
+        plan: Plan,
+        cancel: &Cancellation,
+        sync_parent: impl FnOnce(&File) -> std::io::Result<()>,
+    ) -> Result<Effect, Error> {
         if cancel.is_cancelled() {
             return Err(Error::Cancelled);
         }
-        let snapshot = self.snapshot()?;
+        let Operation::Write { path, text } = &plan.operation else {
+            return Err(Error::Denied);
+        };
+        if !self.writable(path) {
+            return Err(Error::Denied);
+        }
+
+        // Each fresh open owns its lock. Non-blocking acquisition lets
+        // overlapping read sets proceed and unwinds partial sets on failure.
+        let mut held = Vec::with_capacity(self.grants.len());
+        let mut mode = None;
+        let snapshot = self.capture(|name, file| {
+            // Never attempt a lock on a hard link or a special file.
+            Self::input_meta(&file)?;
+            let lock = FileLock::acquire(file, name == path)?;
+            let input = Self::read_input(&lock.0)?;
+            if name == path {
+                mode = Some(input.1.mode() & 0o777);
+            }
+            held.push(lock);
+            Ok(input)
+        })?;
         if self.version(&snapshot, &plan.operation)? != plan.version {
             return Err(Error::Conflict);
         }
+        let mode = mode.ok_or(Error::Denied)?;
+        let original = snapshot.inputs.get(path).ok_or(Error::Denied)?;
+        let before = format!("{:x}", Sha256::digest(original));
+        drop(snapshot);
         tokio::task::yield_now().await;
         if cancel.is_cancelled() {
             return Err(Error::Cancelled);
         }
-        match &plan.operation {
-            Operation::Write { path, text } => {
-                let (dir, name) = self.parent(path)?;
-                let (before, meta) = self.input(path)?;
-                let mut tmp =
-                    tempfile::NamedTempFile::new_in(format!("/proc/self/fd/{}", dir.as_raw_fd()))
-                        .map_err(|_| Error::Io)?;
-                tmp.write_all(text.as_bytes()).map_err(|_| Error::Io)?;
-                tmp.as_file()
-                    .set_permissions(Permissions::from_mode(meta.mode() & 0o777))
-                    .map_err(|_| Error::Io)?;
-                tmp.as_file().sync_all().map_err(|_| Error::Io)?;
-                if self.version(&self.snapshot()?, &plan.operation)? != plan.version
-                    || identity(&dir)? != identity(&self.parent(path)?.0)?
-                {
-                    return Err(Error::Conflict);
-                }
-                if cancel.is_cancelled() {
-                    return Err(Error::Cancelled);
-                }
-                let dest = tmp.path().with_file_name(name);
-                tmp.persist(dest).map_err(|_| Error::Io)?;
-                dir.sync_all().map_err(|_| Error::Unknown)?;
-                Ok(Effect::Written {
-                    before: format!("{:x}", Sha256::digest(before)),
-                    after: format!("{:x}", Sha256::digest(text)),
-                    diff: plan.preview,
-                })
+
+        let (dir, name) = self.parent(path)?;
+        let mut tmp = tempfile::NamedTempFile::new_in(format!("/proc/self/fd/{}", dir.as_raw_fd()))
+            .map_err(|_| Error::Io)?;
+        let publishing =
+            FileLock::acquire(tmp.as_file().try_clone().map_err(|_| Error::Io)?, true)?;
+        tmp.write_all(text.as_bytes()).map_err(|_| Error::Io)?;
+        let validate = || {
+            if self.version(&self.snapshot()?, &plan.operation)? != plan.version
+                || identity(&dir)? != identity(&self.parent(path)?.0)?
+            {
+                return Err(Error::Conflict);
             }
-            Operation::Check => Err(Error::Denied),
-        }
+            if cancel.is_cancelled() {
+                return Err(Error::Cancelled);
+            }
+            Ok(())
+        };
+        // Keep staging private until the approved mode and inputs are current.
+        validate()?;
+        tmp.as_file()
+            .set_permissions(Permissions::from_mode(mode))
+            .map_err(|_| Error::Io)?;
+        tmp.as_file().sync_all().map_err(|_| Error::Io)?;
+        validate()?;
+        let dest = tmp.path().with_file_name(name);
+        // Retain both generations until the commit's durability is known.
+        tmp.persist(dest).map_err(|_| Error::Io)?;
+        sync_parent(&dir).map_err(|_| Error::Unknown)?;
+        drop(publishing);
+        drop(held);
+        Ok(Effect::Written {
+            before,
+            after: format!("{:x}", Sha256::digest(text)),
+            diff: plan.preview,
+        })
     }
 }
 
