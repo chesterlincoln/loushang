@@ -156,7 +156,8 @@ impl Adapter for HttpAdapter {
         match response.status().as_u16() {
             200..=299 => {}
             401 | 403 => return Err(Auth),
-            408 | 429 | 500..=599 => return Err(CallError::Unavailable),
+            429 | 503 => return Err(CallError::Unavailable),
+            408 | 500..=599 => return Err(CallError::OutcomeUnknown),
             400..=499 => return Err(CallError::InvalidInput),
             _ => return Err(Invalid),
         }
@@ -165,7 +166,7 @@ impl Adapter for HttpAdapter {
         let mut frames = sse::Frames::default();
         let mut json = vec![];
         let mut size = 0;
-        while let Some(chunk) = response.chunk().await.map_err(net_error)? {
+        while let Some(chunk) = response.chunk().await.map_err(response_error)? {
             size += chunk.len();
             if size > 8 * 1024 * 1024 {
                 return Err(CallError::Limit);
@@ -193,10 +194,19 @@ impl Adapter for HttpAdapter {
 }
 
 fn net_error(e: reqwest::Error) -> CallError {
+    if e.is_connect() && !e.is_timeout() {
+        CallError::Unavailable
+    } else {
+        response_error(e)
+    }
+}
+
+// Once the response starts, a broken connection is not a refusal to connect.
+fn response_error(e: reqwest::Error) -> CallError {
     if e.is_timeout() {
         CallError::Timeout
     } else {
-        CallError::Unavailable
+        CallError::OutcomeUnknown
     }
 }
 

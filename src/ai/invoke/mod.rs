@@ -188,7 +188,10 @@ pub enum CallError {
     InvalidInput,
     Unsupported,
     Authentication,
+    /// A temporary refusal. Only retryable before any part and within the attempt limit.
     Unavailable,
+    /// Delivery or completion at the remote service could not be confirmed. Never auto-retry.
+    OutcomeUnknown,
     Timeout,
     IdleTimeout,
     Cancelled,
@@ -384,6 +387,9 @@ pub trait Adapter: Send + Sync {
     }
 
     fn prepare(&self, request: Request<'_>) -> Result<Value, CallError>;
+    /// Perform one transmission. Report uncertain delivery as OutcomeUnknown.
+    /// Unavailable permits the SDK to retry before the first part, if opted in.
+    /// Do not follow redirects, start detached jobs or retry internally.
     async fn send(&self, prepared: &Value, out: &Output) -> Result<(), CallError>;
 }
 
