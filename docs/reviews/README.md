@@ -66,6 +66,7 @@
 | [CP02 修复证据](production/repair-proof.md) | D4 前缀、终止条件和结案可信度 | 两份外评、F08、执行凭据与实际独立验收 |
 | [CP03 方法与检查](production/method-choice.md) | D2 两种来源、调整门槛与历史实施者隔离 | 两份外评、角色与工具实装、恢复与交付 |
 | [CP04 共享读取扩展](production/shared-contribution.md) | D1 两个产品独立装配、停用与释放 | 两份外评、其余贡献、运行中撤权和真实职责装配 |
+| [CP05 示例退出](production/honest-example.md) | D3 核对首个失败、终态、现场、清理和退出 | 两份外评、C-04 和审批预览写失败实测 |
 | [AP01 应用配对准入](apphost/option-admission.md) | D1 装配前拒绝、合法更正和旧操作核对 | 两份外评、HA02 联调、托管恢复和四端 |
 | [AP02 备注交接](apphost/note-handoff.md) | D2 控制代、只读重查与取消确认 | 两份外评、执行竞态、持久恢复和客户端 |
 | [UX01 草稿与输入](apphost/draft-limits.md) | D5 核对专用终端的跨窗前缀与拒绝恢复 | 新版两份外评、正式接入和四端实操 |
