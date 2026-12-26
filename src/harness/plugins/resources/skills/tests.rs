@@ -2,6 +2,9 @@ use super::*;
 use std::{cell::Cell, fs, sync::Arc};
 
 thread_local! {
+    pub(super) static OPEN_DIRS: Cell<usize> = const {Cell::new(0)};
+    pub(super) static OPEN_PROC: Cell<usize> = const {Cell::new(0)};
+    pub(super) static ITEMS: std::cell::RefCell<Vec<String>> = const {std::cell::RefCell::new(Vec::new())};
     pub(super) static OPEN_ITEMS: Cell<usize> = const {Cell::new(0)};
     pub(super) static OPEN_ROOTS: Cell<usize> = const {Cell::new(0)};
     pub(super) static READ_BYTES: Cell<usize> = const {Cell::new(0)};
@@ -226,7 +229,60 @@ fn leaf_reads_only_skill_even_with_sidecars_and_scripts() {
     fs::create_dir(path.join("scripts")).unwrap();
     fs::write(path.join("scripts/check.sh"), b"echo no").unwrap();
     READ_BYTES.set(0);
+    ITEMS.with_borrow_mut(Vec::clear);
+    OPEN_DIRS.set(0);
+    OPEN_PROC.set(0);
+    OPEN_ROOTS.set(0);
     let (plan, _) = pending(&Library::new().unwrap(), path);
+    assert_eq!(OPEN_ROOTS.get(), 2);
+    assert_eq!(OPEN_DIRS.get(), 2);
+    assert_eq!(OPEN_PROC.get(), 1);
+    ITEMS.with_borrow(|names| assert_eq!(names, &["SKILL.md", "SKILL.md"]));
     assert_eq!(plan.report().bytes_seen, RAW.len());
     assert_eq!(READ_BYTES.get(), RAW.len());
+}
+
+#[test]
+fn default_roots_no_scan_before_last_approval() {
+    use roots::{Check, Input, Layout};
+    let tmp = tempfile::tempdir().unwrap();
+    let cwd = tmp.path().join("project");
+    let home = tmp.path().join("user");
+    let high = cwd.join(".agents/skills");
+    fs::create_dir_all(&high).unwrap();
+    fs::write(high.join("SKILL.md"), RAW).unwrap();
+    OPEN_ROOTS.set(0);
+    let layout = Layout::resolve(
+        Input {
+            cwd: &cwd,
+            boundary: Some(&cwd),
+            user_home: &home,
+            platform_home: None,
+            resources: &[],
+            temporary: &[],
+        },
+        |_| Ok(()),
+    )
+    .unwrap();
+    assert_eq!(OPEN_ROOTS.get(), 0);
+    let lib = Library::new().unwrap();
+    for stage in 0..3 {
+        let mut reads = 0;
+        let result = layout.discover(&lib, vec![], Policy::default(), |q| {
+            if let Check::Read { index, .. } = q {
+                assert_eq!(reads, index);
+                reads += 1;
+            }
+            match (stage, q) {
+                (0, Check::Read { index: 3, .. })
+                | (1, Check::Inspect { .. })
+                | (2, Check::Legacy { .. }) => Err(Stop::Denied),
+                _ => Ok(()),
+            }
+        });
+        assert_eq!(result.err(), Some(roots::Error::Stopped(Stop::Denied)));
+        assert_eq!(reads, 4);
+        assert_eq!(OPEN_ROOTS.get(), 0);
+        assert!(lib.report().is_none());
+    }
 }

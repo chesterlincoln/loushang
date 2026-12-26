@@ -78,6 +78,8 @@
 
 [HM04 本机准备记录](reviews/harness/input-journal.md) 两轮经修订复评通过。主仓定向 66 项、4 例，另验同步故障、短写、进程退出和实盘 4096 批。不能将当前可见的历史作为原回执或发送证明。
 
+[PL05-R1 逐根核准 Skill 来源](reviews/plugins/skill-roots.md)在受信 Linux SDK 内通过。独立消费验证两种配置和撤权失效，真实宿主授权与多端使用仍待验。
+
 [H07 脱敏活动记录](reviews/harness/export.md) 两轮通过，主仓 34 项、隔离 16 项，另验四类执行方确认的 HTML 文案和引用。仅生成指定版本的静态网页或 JSONL，分享授权、保存、传输和分支操作待验。
 
 [H03-R2](reviews/harness/settlement.md) 两轮通过。主仓定向 66 项、独立 51 项并补验 2 项。当前仅支持原执行方存活时的会话重开，控制者备注不再解除未知结果。

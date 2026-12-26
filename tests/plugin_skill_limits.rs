@@ -179,7 +179,13 @@ fn refuse_special_files_and_never_include_paths_or_private_fragments_in_errors()
             .err()
             .unwrap()
     };
-    let socket = std::os::unix::net::UnixListener::bind(&path).unwrap();
+    // 套接字名有独立的长度上限。通过 PL05 已要求的 procfs 在原目录创建同一项，
+    // 扫描与清理仍走实际路径，避免临时目录前缀决定能否构造夹具。
+    use std::os::fd::AsRawFd;
+    let dir = fs::File::open(&d).unwrap();
+    let short = format!("/proc/self/fd/{}/SKILL.md", dir.as_raw_fd());
+    let socket = std::os::unix::net::UnixListener::bind(short).unwrap();
+    drop(dir);
     assert_eq!(scan(), Error::Root(0, Fault::Unsafe));
     drop(socket);
     fs::remove_file(&path).unwrap();

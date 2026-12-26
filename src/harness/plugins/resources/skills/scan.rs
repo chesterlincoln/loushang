@@ -63,7 +63,10 @@ fn open_root(path: &Path) -> Result<File, rustix::io::Errno> {
 }
 fn open(root: &File, name: &str, dir: bool) -> Out<File> {
     #[cfg(test)]
-    if !dir {
+    if dir {
+        tests::OPEN_DIRS.set(tests::OPEN_DIRS.get() + 1);
+    } else {
+        tests::ITEMS.with_borrow_mut(|names| names.push(name.to_owned()));
         tests::OPEN_ITEMS.set(tests::OPEN_ITEMS.get() + 1);
     }
     let access = if dir {
@@ -92,6 +95,8 @@ fn read(dir: &File, name: &str, r: &mut Report) -> Out<Vec<u8>> {
     }
     let amount = (r.policy.bytes - r.bytes_seen).min(MAX_BYTES);
     let mut buf = Vec::new();
+    #[cfg(test)]
+    tests::OPEN_PROC.set(tests::OPEN_PROC.get() + 1);
     File::open(format!("/proc/self/fd/{}", node.as_raw_fd()))?
         .take((amount + 1) as u64)
         .read_to_end(&mut buf)?;
@@ -367,7 +372,7 @@ pub(super) fn run(
     published: bool,
     poll: &mut impl FnMut() -> Result<(), Stop>,
 ) -> Result<(Report, Vec<Found>), Error> {
-    if roots.len() > 64
+    if roots.len() > MAX_ROOTS
         || policy.depth > 32
         || !(1..=4096).contains(&policy.entries)
         || !(1..=8388608).contains(&policy.bytes)
@@ -379,7 +384,7 @@ pub(super) fn run(
     for (i, root) in roots.iter().enumerate() {
         let path = root.path;
         if !path.is_absolute()
-            || path.as_os_str().as_bytes().len() > 4095
+            || path.as_os_str().as_bytes().len() > MAX_ROOT_PATH_BYTES
             || path.components().any(|c| c == Component::ParentDir)
         {
             return Err(Error::Root(i, Fault::Path));

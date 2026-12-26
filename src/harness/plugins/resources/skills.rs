@@ -1,7 +1,9 @@
 //! 已授权的 Skill 专用根和显式文本包，共用一个选择和读取入口。
 //! 宿主负责授权根、限制并存计划、串行化写者与策略变更，防止扫描时并发修改。
-//! 不解释脚本、发现默认路径或授权模型输入。参见 examples/plugin_skills.rs。
+//! Library 接收明示根。roots::Layout 从受信会话推导待审位置。参见 examples/plugin_skill_roots.rs。
+//! 两者都不解释脚本或授权模型输入。
 mod fingerprint;
+pub mod roots;
 mod scan;
 mod selection;
 #[cfg(test)]
@@ -14,6 +16,9 @@ use super::super::{
 };
 use super::{Action, Catalog, Kind, Package, Staging};
 use std::path::Path;
+
+const MAX_ROOTS: usize = 64;
+const MAX_ROOT_PATH_BYTES: usize = 4095;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 /// 优先级从高到低。Project 的值是宿主确认的祖先距离。
