@@ -14,6 +14,10 @@ struct Overlay {
 struct Binding {
     id: String,
     base_url: String,
+    #[serde(default, deserialize_with = "endpoint_label")]
+    region: Option<String>,
+    #[serde(default, deserialize_with = "endpoint_label")]
+    lane: Option<String>,
     display_name: String,
     protocol: Protocol,
     capabilities: Capabilities,
@@ -21,6 +25,15 @@ struct Binding {
     pricing: Option<Pricing>,
     #[serde(default)]
     defaults: Defaults,
+}
+
+// Missing means unspecified. Explicit null, empty or malformed labels are errors.
+fn endpoint_label<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<String>, D::Error> {
+    let label = String::deserialize(d)?;
+    if !valid_id(&label) {
+        return Err(serde::de::Error::custom("invalid endpoint label"));
+    }
+    Ok(Some(label))
 }
 
 fn parse<T: serde::de::DeserializeOwned>(data: &str) -> Result<T, CatalogError> {
@@ -44,12 +57,16 @@ pub(super) fn external(input: &str) -> Result<Vec<Model>, CatalogError> {
                 source: ModelSource::Explicit,
                 upstream: b.upstream_id.unwrap_or_else(|| id.model.clone()),
                 id,
-                protocol: b.protocol,
+                endpoint: EndpointFacts {
+                    protocol: b.protocol,
+                    base_url: b.base_url,
+                    region: b.region,
+                    lane: b.lane,
+                },
                 display_name: b.display_name,
                 capabilities: b.capabilities,
                 defaults: b.defaults,
                 pricing: b.pricing,
-                base_url: b.base_url,
                 auth: Authentication::Explicit,
                 transport: None,
             }
@@ -80,7 +97,7 @@ impl Model {
     fn validated(self) -> Result<Self, CatalogError> {
         let cap = &self.capabilities;
         let limit = cap.max_tokens.unwrap_or(cap.context_window);
-        if !valid_url(&self.base_url)
+        if !valid_url(self.base_url())
             || !valid_label(&self.display_name)
             || !valid_label(&self.upstream)
             || limit == 0
@@ -89,7 +106,7 @@ impl Model {
             || cap.output.is_empty()
             || cap
                 .provider_compaction
-                .is_some_and(|api| api != self.protocol || api != Protocol::OpenAiResponses)
+                .is_some_and(|api| api != self.protocol() || api != Protocol::OpenAiResponses)
             || (!cap.reasoning && (cap.reasoning_required || !cap.reasoning_efforts.is_empty()))
             || cap.reasoning_efforts.iter().any(|s| !valid_id(s))
             || self
@@ -170,6 +187,10 @@ struct Provider {
 struct Endpoint {
     api: Protocol,
     base_url: String,
+    #[serde(default, deserialize_with = "endpoint_label")]
+    region: Option<String>,
+    #[serde(default, deserialize_with = "endpoint_label")]
+    lane: Option<String>,
     base_url_env: Option<String>,
     auth: Option<Credentials>,
     #[serde(default)]
@@ -264,12 +285,16 @@ pub(super) fn builtin() -> Result<Catalog, CatalogError> {
                 let model = Model {
                     source: ModelSource::Builtin,
                     id,
-                    protocol: e.api,
                     display_name: entry.display_name,
                     capabilities: entry.capabilities,
                     defaults: entry.defaults,
                     pricing: entry.pricing,
-                    base_url: e.base_url.clone(),
+                    endpoint: EndpointFacts {
+                        protocol: e.api,
+                        base_url: e.base_url.clone(),
+                        region: e.region.clone(),
+                        lane: e.lane.clone(),
+                    },
                     auth: auth.clone(),
                     upstream,
                     transport: Some(transport),

@@ -151,17 +151,25 @@ pub enum Authentication {
     Explicit,
 }
 
+// All siblings in one source agree on these endpoint declarations.
+#[derive(Clone, PartialEq)]
+struct EndpointFacts {
+    protocol: Protocol,
+    base_url: String,
+    region: Option<String>,
+    lane: Option<String>,
+}
+
 /// An immutable route with resolved model-specific defaults.
 #[derive(Clone, PartialEq)]
 pub struct Model {
     source: ModelSource,
     id: ModelId,
-    protocol: Protocol,
+    endpoint: EndpointFacts,
     display_name: String,
     capabilities: Capabilities,
     defaults: Defaults,
     pricing: Option<Pricing>,
-    base_url: String,
     upstream: String,
     auth: Authentication,
     pub(in crate::ai) transport: Option<load::Transport>,
@@ -171,16 +179,14 @@ impl fmt::Debug for Model {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("Model")
             .field("id", &self.id)
-            .field("protocol", &self.protocol)
+            .field("protocol", &self.endpoint.protocol)
             .finish_non_exhaustive()
     }
 }
 
 impl Model {
     fn compatible_endpoint(&self, other: &Self) -> bool {
-        self.source == other.source
-            && self.protocol == other.protocol
-            && self.base_url == other.base_url
+        self.source == other.source && self.endpoint == other.endpoint
     }
 
     /// Origin of this binding, independent of the model name and host authorization.
@@ -197,7 +203,7 @@ impl Model {
         &self.capabilities
     }
     pub fn protocol(&self) -> Protocol {
-        self.protocol
+        self.endpoint.protocol
     }
     pub fn defaults(&self) -> &Defaults {
         &self.defaults
@@ -213,7 +219,15 @@ impl Model {
     }
     /// Declared URL. A runtime override needs independent authorization.
     pub fn base_url(&self) -> &str {
-        &self.base_url
+        &self.endpoint.base_url
+    }
+    /// Region declared by this route, not a guarantee of data residency.
+    pub fn region(&self) -> Option<&str> {
+        self.endpoint.region.as_deref()
+    }
+    /// Optional endpoint lane. Never used to disambiguate model selection.
+    pub fn lane(&self) -> Option<&str> {
+        self.endpoint.lane.as_deref()
     }
     pub fn is_builtin(&self) -> bool {
         self.transport.is_some()
@@ -240,7 +254,7 @@ impl fmt::Display for CatalogError {
             Self::Ambiguous(ids) => write!(f, "匹配到 {} 个端点，请使用完整模型标识", ids.len()),
             Self::InvalidCatalog => f.write_str("目录中存在无效的模型或端点声明"),
             Self::Duplicate(id) => write!(f, "重复的模型绑定 {id}"),
-            Self::EndpointConflict => f.write_str("不能覆盖已有端点的来源、地址或协议"),
+            Self::EndpointConflict => f.write_str("同一端点的来源、地址、协议、区域或通道冲突"),
             Self::InvalidData { line, column } => {
                 write!(f, "目录格式错误（行 {line}，列 {column}）")
             }

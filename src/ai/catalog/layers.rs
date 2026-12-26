@@ -54,10 +54,10 @@ fn apply(
                 return Err(CatalogError::Duplicate(id.clone()));
             }
             let key = (id.provider.clone(), id.endpoint.clone());
-            let (protocol, url) = endpoints
+            let previous = endpoints
                 .entry(key)
-                .or_insert_with(|| (model.protocol, model.base_url.clone()));
-            if *protocol != model.protocol || *url != model.base_url {
+                .or_insert_with(|| model.endpoint.clone());
+            if *previous != model.endpoint {
                 return Err(CatalogError::EndpointConflict);
             }
             model.source = source;

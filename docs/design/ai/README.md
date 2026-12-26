@@ -7,3 +7,4 @@
 - [传输与认证](03-transport.md)
 - [显式分层与来源隔离](04-layers.md) · [分层示例](../../../examples/model_layers.rs)
 - [R2 身份复审](../../reviews/ai/r2-identity.md) · [分层评审](../../reviews/ai/04-layers.md)
+- [端点区域与通道](05-endpoint.md) · [离线选择示例](../../../examples/endpoint_details.rs)
