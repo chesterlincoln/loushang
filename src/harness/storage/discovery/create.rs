@@ -1,8 +1,10 @@
 //! Reserve a new ID without ever entering the recovery path.
-use super::super::{Ancestor, ForkPoint, Published, Storage, encode_log, safe, validate};
+use super::super::{
+    Ancestor, ForkPoint, Published, Storage, admission, encode_log, safe, validate,
+};
 use super::{Binding, Error, File, Session, SessionDirectory, read_error};
 use rustix::{
-    fs::{AtFlags, Mode, OFlags, openat, statat},
+    fs::{AtFlags, statat},
     io::Errno,
 };
 use std::{io::Write, os::fd::AsRawFd, path::PathBuf};
@@ -35,39 +37,23 @@ impl SessionDirectory {
         validate(&binding)?;
         let bytes = encode_log(&binding, &ancestry, &[])?;
         self.verify()?;
-        // A fresh open file description per contender. Cloning the directory
-        // would share the flock and retain it for the lifetime of the scan.
-        let gate = File::from(
-            openat(
-                &self.root,
-                ".",
-                OFlags::RDONLY | OFlags::DIRECTORY | OFlags::CLOEXEC,
-                Mode::empty(),
-            )
-            .map_err(read_error)?,
-        );
-        Storage::lock(&gate)?;
         let id = &binding.session;
-        for ext in ["lock", "json", "inputs"] {
-            vacant(&gate, &format!("{id}.{ext}"))?;
-        }
-        let mut count = 0;
-        for item in rustix::fs::Dir::read_from(&gate).map_err(read_error)? {
-            let entry = item.map_err(read_error)?;
-            if matches!(entry.file_name().to_bytes(), b"." | b"..") {
-                continue;
+        let _reservation = admission::reserve(&self.root, 2, |gate| {
+            for ext in ["lock", "json", "inputs"] {
+                vacant(gate, &format!("{id}.{ext}"))?;
             }
-            count += 1;
-            if count > super::DIRECTORY_LIMIT - 2 {
-                return Err(Error::Capacity);
-            }
-        }
+            Ok(())
+        })?;
+        #[cfg(test)]
+        admission::pause(admission::Stage::Before);
         self.verify()?;
         let mut storage = self.reserve(id)?;
         self.verify()?;
         storage.publish_initial(&binding, &bytes)?;
         storage.ancestry = ancestry;
         self.verify()?;
+        #[cfg(test)]
+        admission::pause(admission::Stage::Verified);
         Session::attach(storage, binding, Vec::new())
     }
 

@@ -118,7 +118,7 @@ mod inspection;
 mod session;
 mod storage;
 pub use inspection::SessionSnapshot;
-pub use session::{Confirmation, Execution, Session};
+pub use session::{Confirmation, Execution, Session, inputs};
 pub use storage::{Ancestor, ForkPoint, ResumeSelection, SessionDirectory, SessionSummary};
 
 /// Authoritative classifications after termination and cleanup, or proof of no start.

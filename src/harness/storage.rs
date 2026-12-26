@@ -47,7 +47,9 @@ fn encode_log(b: &Binding, ancestry: &[Ancestor], entries: &[Entry]) -> Result<V
     .map_err(|_| Error::Io)?;
     Ok(bytes)
 }
+mod admission;
 mod discovery;
+mod inputs;
 pub use discovery::{ResumeSelection, SessionDirectory, SessionSummary};
 mod identity;
 pub(super) use identity::Origin;

@@ -3,10 +3,12 @@ use super::*;
 use Action::*;
 use std::collections::HashMap;
 
+pub mod inputs;
 mod naming;
 mod settlement;
 pub use settlement::{Confirmation, Execution};
 pub struct Session {
+    inputs: Option<inputs::Cache>,
     claimed: bool,
     disk: Option<storage::Storage>,
     poisoned: bool,
@@ -23,6 +25,7 @@ impl Session {
     fn memory(binding: Binding) -> Self {
         Self {
             claimed: false,
+            inputs: None,
             disk: None,
             poisoned: false,
             full: false,

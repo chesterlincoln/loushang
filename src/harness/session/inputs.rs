@@ -1,0 +1,261 @@
+//! Admission and withdrawal only. A trusted controller checks authority before
+//! each access, including lookups and retries. Never feed this file to a model.
+use super::{Binding, Error, Session};
+mod journal;
+use crate::agent::InputKind;
+use journal::{Envelope, validate};
+use serde::{Deserialize, Serialize};
+use std::sync::Arc;
+
+/// Only these user channels are editable. Mailbox belongs to the system.
+#[derive(Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Debug)]
+pub enum Lane {
+    Steering,
+    FollowUp,
+}
+
+impl TryFrom<InputKind> for Lane {
+    type Error = Error;
+    fn try_from(kind: InputKind) -> Result<Self, Error> {
+        match kind {
+            InputKind::Mailbox => Err(Error::Denied),
+            InputKind::Steering => Ok(Self::Steering),
+            InputKind::FollowUp => Ok(Self::FollowUp),
+        }
+    }
+}
+
+/// An admission or a targeted withdrawal. Neither operation starts work.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub enum Change {
+    Submit {
+        lane: Lane,
+        text: String,
+        configuration: String,
+    },
+    Withdraw {
+        target: String,
+    },
+}
+
+/// Frozen intent. The host authenticates the operator on every call.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Request {
+    pub id: String,
+    pub operator: String,
+    pub change: Change,
+}
+
+/// A durable queue fact. Positions and session revisions use separate sequences.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Record {
+    pub position: u64,
+    pub leaf: u64,
+    pub turn: Option<u64>,
+    pub request: Request,
+    anchor: [u8; 32],
+}
+
+/// Status of a submission in this snapshot, never proof of delivery.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Status {
+    Queued,
+    /// The original turn ended. A new turn cannot inherit this request.
+    Held,
+    /// Position of the withdrawal. The original request remains inspectable.
+    Withdrawn(u64),
+}
+
+/// Queue position only. An exact retry returns the original position.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Receipt {
+    pub position: u64,
+    pub fresh: bool,
+}
+
+/// Keep this in trusted host storage when continuity must be established.
+#[derive(Clone, PartialEq, Eq)]
+pub struct Checkpoint {
+    pub identity: String,
+    pub position: u64,
+    pub digest: [u8; 32],
+}
+/// An immutable snapshot. Retain the original when retrying a frozen request.
+#[derive(Clone)]
+pub struct View {
+    writer: Arc<()>,
+    file: Arc<Envelope>,
+    leaf: u64,
+    turn: Option<u64>,
+    anchor: [u8; 32],
+}
+// Never trust this cache until BOTH the session and the complete queue
+// file have been rechecked. The outstanding snapshots retain no file lock.
+pub(super) struct Cache {
+    view: View,
+    bytes: Vec<u8>,
+}
+
+impl View {
+    pub fn checkpoint(&self) -> Checkpoint {
+        Checkpoint {
+            identity: self.identity().into(),
+            position: self.records().len() as u64,
+            digest: self.file.digest,
+        }
+    }
+    /// Check a known prefix. A longer, valid history may already exist.
+    pub fn verify_prefix(&self, mark: &Checkpoint) -> Result<(), Error> {
+        let count = usize::try_from(mark.position).map_err(|_| Error::Stale)?;
+        if mark.identity != self.identity() || self.file.prefix(count)? != mark.digest {
+            return Err(Error::Stale);
+        }
+        Ok(())
+    }
+    pub fn identity(&self) -> &str {
+        self.file.identity()
+    }
+    /// Last session sequence in this view.
+    pub fn leaf(&self) -> u64 {
+        self.leaf
+    }
+    /// Sequence of the active Begin, if any.
+    pub fn turn(&self) -> Option<u64> {
+        self.turn
+    }
+    pub fn records(&self) -> &[Record] {
+        self.file.records()
+    }
+    pub fn find(&self, id: &str) -> Option<&Record> {
+        self.records().iter().find(|r| r.request.id == id)
+    }
+    /// Only submissions have a status. Absence is not evidence of non-execution.
+    pub fn status(&self, id: &str) -> Option<Status> {
+        let record = self.find(id)?;
+        if !matches!(record.request.change, Change::Submit { .. }) {
+            return None;
+        }
+        if let Some(w) = self
+            .records()
+            .iter()
+            .find(|r| matches!(&r.request.change, Change::Withdraw { target } if target == id))
+        {
+            Some(Status::Withdrawn(w.position))
+        } else if self.turn == record.turn {
+            Some(Status::Queued)
+        } else {
+            Some(Status::Held)
+        }
+    }
+}
+
+impl Session {
+    /// Opt in only while the session is empty. Never initialize during resume.
+    /// Creation shares the source lock with SessionDirectory::create.
+    /// Capacity or Busy at admission leaves the session writer usable.
+    pub fn create_inputs(&mut self) -> Result<View, Error> {
+        self.verify_owner()?;
+        if !self.log.is_empty() {
+            return Err(Error::State);
+        }
+        let disk = self.disk.as_ref().ok_or(Error::State)?;
+        if disk.read_inputs()?.is_some() {
+            return Err(Error::Conflict);
+        }
+        if self.inputs.is_some() {
+            return Err(Error::Stale);
+        }
+        // This is a pre-publication refusal, not an uncertain write.
+        let _reservation = disk.reserve_input_name()?;
+        let view = View::empty(self.binding.clone())?;
+        self.publish_inputs(view)
+    }
+
+    fn publish_inputs(&mut self, mut view: View) -> Result<View, Error> {
+        let bytes = Arc::make_mut(&mut view.file).encode()?;
+        let before = self.inputs.as_ref().map(|c| c.bytes.as_slice());
+        let disk = self.disk.as_ref().ok_or(Error::State)?;
+        if let Err(e) = disk.replace_inputs(before, &bytes) {
+            // Publication may already have succeeded. Fence the entire writer.
+            self.poisoned = true;
+            return Err(e);
+        }
+        self.inputs = Some(Cache {
+            view: view.clone(),
+            bytes,
+        });
+        Ok(view)
+    }
+
+    /// Reload under the session lock. On takeover, compare the returned
+    /// snapshot with the last trusted checkpoint before allowing any change.
+    pub fn inputs(&mut self) -> Result<View, Error> {
+        self.verify_owner()?;
+        let bytes = self
+            .disk
+            .as_ref()
+            .ok_or(Error::State)?
+            .read_inputs()?
+            .ok_or(Error::Stale)?;
+        let mut view = if let Some(cache) = &self.inputs {
+            if cache.bytes != bytes {
+                return Err(Error::Stale);
+            }
+            cache.view.clone()
+        } else {
+            View::decode(&bytes, &self.binding)?
+        };
+        view.advance(&self.log)?;
+        self.verify_owner()?;
+        self.inputs = Some(Cache {
+            view: view.clone(),
+            bytes,
+        });
+        Ok(view)
+    }
+
+    /// A receipt only confirms an entry in the input journal.
+    pub fn change_inputs(&mut self, base: &View, req: Request) -> Result<Receipt, Error> {
+        let mut now = self.inputs()?;
+        if now.identity() != base.identity() {
+            return Err(Error::Stale);
+        }
+        if let Some(old) = now.find(&req.id) {
+            return if old.request == req && old.leaf == base.leaf && old.anchor == base.anchor {
+                Ok(Receipt {
+                    position: old.position,
+                    fresh: false,
+                })
+            } else {
+                Err(Error::Conflict)
+            };
+        }
+        if !Arc::ptr_eq(&base.writer, &now.writer)
+            || base.anchor != now.anchor
+            || base.file.digest != now.file.digest
+        {
+            return Err(Error::Stale);
+        }
+        let position = now.records().len() as u64 + 1;
+        let record = Record {
+            position,
+            leaf: now.leaf,
+            turn: now.turn,
+            anchor: now.anchor,
+            request: req,
+        };
+        validate(now.records(), &record)?;
+        Arc::make_mut(&mut now.file).push(record);
+        self.publish_inputs(now)?;
+        Ok(Receipt {
+            position,
+            fresh: true,
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests;

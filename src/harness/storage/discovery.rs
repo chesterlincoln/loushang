@@ -6,8 +6,6 @@ use super::{
 use crate::harness::{Session, SessionSnapshot, State};
 use std::{collections::BTreeSet, path::Component, sync::Arc};
 
-const DIRECTORY_LIMIT: usize = 4096;
-
 mod create;
 mod resume;
 pub use resume::ResumeSelection;
@@ -61,17 +59,7 @@ impl SessionDirectory {
         }
         let root = private_root(path)?;
         let mut ids = BTreeSet::new();
-        let mut count = 0;
-        for entry in rustix::fs::Dir::read_from(&root).map_err(read_error)? {
-            let entry = entry.map_err(read_error)?;
-            let raw = entry.file_name().to_bytes();
-            if matches!(raw, b"." | b"..") {
-                continue;
-            }
-            count += 1;
-            if count > DIRECTORY_LIMIT {
-                return Err(Error::Capacity);
-            }
+        super::admission::scan(&root, |raw| {
             if let Ok(name) = std::str::from_utf8(raw)
                 && let Some(id) = name
                     .strip_suffix(".json")
@@ -80,7 +68,7 @@ impl SessionDirectory {
             {
                 ids.insert(id.to_owned());
             }
-        }
+        })?;
         let scan = Self {
             path: path.to_owned(),
             root,
