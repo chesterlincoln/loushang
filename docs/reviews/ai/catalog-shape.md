@@ -164,3 +164,21 @@ Codex、DeepSeek、Kimi 同版通过本节点。两方分别确认读到 Amber28
 725dc3a04846e9ec6335b68e27207c6307f4d0b91c341b4a37fa27522acf5a34 AI28-I1/mcp/request-01-kimi.md
    2026-12-26 12:50:34 UTC -> 2026-12-26 12:53:47 UTC returned e1125d02954313b11b563fda6208a9548cb7ce221e6e131d7a08165b6d5e16e1
 ```
+
+### RULES-R8 独立补审
+
+D3 及所引用的 D2 区间由 historical_design_a、historical_design_b 各自核验，均通过。随后 impl_a3、impl_b3 分别通读 I1 的 28 块并实算，均通过限定实现。两轮分别计入作者、两名独立 Codex 评审员与前述两份 MCP 回执。原有跨阶段补充意见不计入。重新核对旧对象许可、必需字段、明确空值、重复键及多层来源的失败原子性。采用同摘要消费证据，适用范围限于列明的入口和直接回归。未重读的依赖、上层发布及实际换号另验。
+
+独立 Codex 设计评审回执（各自的身份、实际 UTC、原件摘要、覆盖和意见见原文）。
+
+```text
+2dab2c180841437209263ab477e33ef02780424c5b98db543d86facd116c19f0  AI28-D3/design-a.md
+128ce359205747124f1cca78a365d70fb0eb9b0a38dd1184391e35fb439f70b3  AI28-D3/design-b.md
+```
+
+独立 Codex 实施评审回执（各自的身份、实际 UTC、原件摘要、覆盖和意见见原文）。
+
+```text
+8fc211d81ea693d68d3f109728d54763aea486fe1cf8d17ee0bf8e7f78a87cc7  AI28-I1/implementation-a.md
+3a148198696f29c89234749b1b423e6d0e14a345bde06cda3eaaaa530c052d29  AI28-I1/implementation-b.md
+```

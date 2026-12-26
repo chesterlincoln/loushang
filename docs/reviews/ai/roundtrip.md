@@ -37,3 +37,21 @@ d53a927e763268ca9d5c2747a209951040950e82f66816b53ca29727c5eda6be AI29-I1/mcp/req
 98dd8247ef0b26eb25211ae5df561eb381ce7b04bc06deb59200559d418f8388 AI29-I1/mcp/request-01-kimi.md
    2026-12-26 13:02:15 UTC -> 2026-12-26 13:05:16 UTC returned 5524d8b58febb3b724ac99016613d30fb91eb9216793f195aa5ee302f34d822e
 ```
+
+### RULES-R8 独立补审
+
+historical_design_a、historical_design_b 分别通过 D1。implementation_a2、implementation_b2 随后分别核实 I1 的 29 项和独立副本，均通过限定实现。两轮分别计入作者和原 MCP 回执，跨阶段合并补充意见不计入。设计补审的公开说明和脚本登记已在 I1 落实。采纳恢复时读回原配对的建议，由 H-05 与工作区持久化联验。合成示例的本地变量不能保证重启不丢失。更大历史的内存峰值、整包静态质量和变异仍留到汇合阶段。
+
+独立 Codex 设计评审回执（各自的身份、实际 UTC、原件摘要、覆盖和意见见原文）。
+
+```text
+74ee92936f6c44c1bd065430fc003b4900127bc06a7e0f820ea110530f1d5ea9  AI29-D1/design-a.md
+6d8c5d391de59674831b3a9a90898c51c5a5fa9ca58de0cb1cae4fcd8eb5d1fc  AI29-D1/design-b.md
+```
+
+独立 Codex 实施评审回执（各自的身份、实际 UTC、原件摘要、覆盖和意见见原文）。
+
+```text
+75529b907d0cc9768420016dd9234fb0703986a71d33d291a63a408d8c25b98e  AI29-I1/implementation-a.md
+57af207250f1ed9172de99a8e066a3366754258447456840e8e7f96e911bcff1  AI29-I1/implementation-b.md
+```
