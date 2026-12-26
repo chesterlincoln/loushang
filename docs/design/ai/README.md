@@ -5,3 +5,5 @@
 - [模型目录评审](../../reviews/ai/01-catalog.md)
 - [调用、流与唯一终态](02-invocation.md)
 - [传输与认证](03-transport.md)
+- [显式分层与来源隔离](04-layers.md) · [分层示例](../../../examples/model_layers.rs)
+- [R2 身份复审](../../reviews/ai/r2-identity.md) · [分层评审](../../reviews/ai/04-layers.md)

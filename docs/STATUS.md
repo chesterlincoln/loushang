@@ -4,7 +4,7 @@
 
 ## R2 恢复位置
 
-按[覆盖清单](reviews/coverage.md)从 SYS 整体职责、公共协议和 P01.1 模型来源开始。先核实 lane/gui 和工作树，盘点旧节点与自主设计，复查 AI04 原型、测试与使用者示例的实际版本。设计评审尚未通过，不得直接转正式实现。先验证 P01 的身份、协议、凭证与失败语义，再推进 Agent。授权切换和历史隔离保留给 P03、P07 与 P08 实际联调。
+按[覆盖清单](reviews/coverage.md)推进。[SYS](reviews/system/r2.md)已复跑六层独立示例，公共协议和跨轮工作记录仍待重审。[P01.1 身份和离线查询](reviews/ai/r2-identity.md)、[AI04 显式分层目录](reviews/ai/04-layers.md)各自通过两轮三方评审。仍须补齐端点声明，复验内置字段、外部校验与协议、凭证及失败语义。授权切换和历史隔离保留给 P03、P07 与 P08 联调。
 
 [交付任务](acceptance/product.md)尚未按 R2 运行。旧版调试构建、评审和测试数字不结转。面板运行状态以实际会话为准。
 
@@ -20,7 +20,7 @@
 
 | 自底向上 | 已实现并有测试的接口 | 仍有限制 |
 | --- | --- | --- |
-| AI | Catalog、Model、complete、stream、complete_structured、Adapter，三种 HTTP 协议 | 自定义绑定由 SDK 显式传入。未自动发现项目文件或按来源覆盖同名端点，不能推定目录里所有线路都在线可用 |
+| AI | Catalog、Model、complete、stream、complete_structured、Adapter，三种 HTTP 协议 | SDK 可显式组合用户和项目声明并按完整身份覆盖。宿主未自动发现项目文件，不能推定目录里所有线路都在线可用 |
 | Agent | run 和 Host 负责预算、采样、工具提交、拒绝和取消 | 执行串行，由宿主恢复事实。未做多 Agent 编排 |
 | Harness | Session、Product、Interaction、Registry、Work 提供会话、治理、扩展和履约投影 | 每个会话单写者。声明式插件可启停和调用已注册操作，不能加载外部代码。履约投影目前为修复方法设计 |
 | Production | Coding 通过 repair.v1 执行读取、审批替换和隔离复测 | 只处理获选的已有文本、固定命令。方法由产品实现，不能任意加载第三方方法 |

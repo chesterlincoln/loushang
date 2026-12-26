@@ -34,3 +34,7 @@
 ## 自定义来源的变化
 
 lane/gui 的 domain-model.md 规定同一完整身份按项目、用户、内置的优先级整体替换，保持地址、能力、上下文和默认值一致。同源冲突应拒绝。Rust SDK 支持独立目录与追加绑定，拒绝同 ID 覆盖。启动器只从内置目录选择，不自动信任仓库里的模型地址。后续如加入分层替换，需要独立确认凭证目的地、刷新失败和会话恢复语义。V02 不承诺兼容 Python 的自动发现与覆盖规则。
+
+## P01 首个节点的直接依据
+
+在 lane/gui 0ab5bc1c26d9，ai/ARD-003-core-freeze-contract.md 把目录解析与调用分开，允许自定义目录。ai/domain-model.md 的 Model 与 ModelSelection 确定了跨来源整项替换、完整身份恢复、同源冲突及歧义规则。ai/loushang-ai-public-api-design.md 将绑定置于构造阶段，调用不得切换端点。Rust 现有 with_json 是严格追加，保留这一行为。新增独立的显式分层构建入口，沿用 Rust 声明格式。项目文件发现、相同目录去重、信任确认与凭证存储归装配方。目录声明不被视作授权。Python 的配置历史不自动成为 Rust 持久化契约。

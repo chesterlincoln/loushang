@@ -100,12 +100,7 @@ impl HttpAdapter {
 impl Adapter for HttpAdapter {
     fn prepare(&self, r: Request<'_>) -> Result<Value, CallError> {
         let m = &self.model;
-        if r.model.id() != m.id()
-            || r.model.protocol() != m.protocol()
-            || r.model.base_url() != m.base_url()
-            || r.model.is_builtin() != m.is_builtin()
-            || r.model.upstream_id() != m.upstream_id()
-        {
+        if r.model != m {
             return Err(Auth);
         }
         let body = prepare::body(m, r)?;

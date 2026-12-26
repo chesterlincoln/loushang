@@ -1,5 +1,7 @@
 //! Immutable snapshots keep existing choices stable while new sources are loaded.
+mod layers;
 mod load;
+pub use layers::{CatalogLayers, ModelSource};
 
 use serde::Deserialize;
 use std::{fmt, str::FromStr, sync::OnceLock};
@@ -34,6 +36,10 @@ pub struct ModelId {
 }
 
 impl ModelId {
+    fn endpoint_key(&self) -> (&str, &str) {
+        (&self.provider, &self.endpoint)
+    }
+
     pub fn provider(&self) -> &str {
         &self.provider
     }
@@ -90,7 +96,7 @@ pub enum Modality {
     Image,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[non_exhaustive]
 pub struct Capabilities {
@@ -112,7 +118,7 @@ pub struct Capabilities {
 }
 
 /// Published rates per million tokens. Missing rates do not imply free usage.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[non_exhaustive]
 pub struct Pricing {
@@ -123,7 +129,7 @@ pub struct Pricing {
     pub cache_write: Option<f64>,
 }
 
-#[derive(Debug, Default, Clone, Deserialize)]
+#[derive(Debug, Default, Clone, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[non_exhaustive]
 pub struct Defaults {
@@ -146,8 +152,9 @@ pub enum Authentication {
 }
 
 /// An immutable route with resolved model-specific defaults.
-#[derive(Clone)]
+#[derive(Clone, PartialEq)]
 pub struct Model {
+    source: ModelSource,
     id: ModelId,
     protocol: Protocol,
     display_name: String,
@@ -170,6 +177,16 @@ impl fmt::Debug for Model {
 }
 
 impl Model {
+    fn compatible_endpoint(&self, other: &Self) -> bool {
+        self.source == other.source
+            && self.protocol == other.protocol
+            && self.base_url == other.base_url
+    }
+
+    /// Origin of this binding, independent of the model name and host authorization.
+    pub fn source(&self) -> ModelSource {
+        self.source
+    }
     pub fn id(&self) -> &ModelId {
         &self.id
     }
@@ -249,12 +266,35 @@ impl Catalog {
 
     /// Return a new snapshot or fail atomically, leaving every previous lookup unchanged.
     pub fn with_json(&self, input: &str) -> Result<Self, CatalogError> {
-        let mut models = self.0.to_vec();
-        models.extend(load::external(input)?);
-        Self::snapshot(models)
+        let additions = Self::validate_batch(load::external(input)?)?;
+        for new in &additions {
+            if self.get(&new.id).is_ok() {
+                return Err(CatalogError::Duplicate(new.id.clone()));
+            }
+            // Explicit routes can only share an endpoint with compatible explicit
+            // routes. Layered snapshots start without any Explicit routes, so the
+            // first sibling suffices and unrelated mixed endpoints stay untouched.
+            let endpoint = new.id.endpoint_key();
+            let index = self.0.partition_point(|m| m.id.endpoint_key() < endpoint);
+            if let Some(old) = self.0.get(index)
+                && old.id.endpoint_key() == endpoint
+                && !old.compatible_endpoint(new)
+            {
+                return Err(CatalogError::EndpointConflict);
+            }
+        }
+        let mut models = Vec::with_capacity(self.0.len() + additions.len());
+        models.extend_from_slice(&self.0);
+        models.extend(additions);
+        models.sort_unstable_by(|a, b| a.id.cmp(&b.id));
+        Ok(Self(models.into()))
     }
 
-    fn snapshot(mut models: Vec<Model>) -> Result<Self, CatalogError> {
+    fn snapshot(models: Vec<Model>) -> Result<Self, CatalogError> {
+        Ok(Self(Self::validate_batch(models)?.into()))
+    }
+
+    fn validate_batch(mut models: Vec<Model>) -> Result<Vec<Model>, CatalogError> {
         if models.is_empty() {
             return Err(CatalogError::InvalidCatalog);
         }
@@ -264,16 +304,11 @@ impl Catalog {
             if a.id == b.id {
                 return Err(CatalogError::Duplicate(b.id.clone()));
             }
-            if a.id.provider == b.id.provider
-                && a.id.endpoint == b.id.endpoint
-                && (a.protocol != b.protocol
-                    || a.base_url != b.base_url
-                    || a.is_builtin() != b.is_builtin())
-            {
+            if a.id.endpoint_key() == b.id.endpoint_key() && !a.compatible_endpoint(b) {
                 return Err(CatalogError::EndpointConflict);
             }
         }
-        Ok(Self(models.into()))
+        Ok(models)
     }
 
     /// Ascending by provider, endpoint, model (case-sensitive).

@@ -127,3 +127,35 @@ fn hints_are_protocol_specific_and_typed() {
         .insert("Authorization".into(), "hidden".into());
     assert!(hints.validate(Protocol::OpenAiCompletions).is_err());
 }
+
+#[test]
+fn old_http_credentials_reject_changed_auth_or_transport_metadata() {
+    use crate::ai::{Adapter, CallError, Context, Generation, HttpAdapter, Request};
+    let catalog = Catalog::builtin().unwrap();
+    let original = catalog.resolve("deepseek:deepseek-v4-pro").unwrap();
+    let adapter = HttpAdapter::api_key(original, "test-only").unwrap();
+    let mut auth = original.clone();
+    auth.auth = Authentication::Explicit;
+    let mut header = original.clone();
+    header
+        .transport
+        .as_mut()
+        .unwrap()
+        .headers
+        .insert("X-Client".into(), "new".into());
+    let mut hint = original.clone();
+    hint.transport.as_mut().unwrap().adapter.clear();
+    assert_ne!(hint, *original);
+    for changed in [auth, header, hint] {
+        assert_eq!(
+            adapter.prepare(Request {
+                model: &changed,
+                context: &Context::user("hello"),
+                generation: &Generation::default(),
+                streaming: false,
+                schema: None,
+            }),
+            Err(CallError::Authentication)
+        );
+    }
+}

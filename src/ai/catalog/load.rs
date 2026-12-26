@@ -41,6 +41,7 @@ pub(super) fn external(input: &str) -> Result<Vec<Model>, CatalogError> {
         .map(|b| {
             let id: ModelId = b.id.parse().map_err(|_| Invalid)?;
             Model {
+                source: ModelSource::Explicit,
                 upstream: b.upstream_id.unwrap_or_else(|| id.model.clone()),
                 id,
                 protocol: b.protocol,
@@ -188,7 +189,7 @@ struct Entry {
     adapter: BTreeMap<String, serde_json::Value>,
 }
 
-#[derive(Clone)]
+#[derive(Clone, PartialEq)]
 pub(in crate::ai) struct Transport {
     pub(in crate::ai) base_url_env: Option<String>,
     pub(in crate::ai) headers: BTreeMap<String, String>,
@@ -261,6 +262,7 @@ pub(super) fn builtin() -> Result<Catalog, CatalogError> {
                 };
                 transport.validate(e.api)?;
                 let model = Model {
+                    source: ModelSource::Builtin,
                     id,
                     protocol: e.api,
                     display_name: entry.display_name,
