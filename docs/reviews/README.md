@@ -51,6 +51,7 @@
 | [HR10 迟到备注](harness/note-target.md) | D2 原意图、重查和异祖先拒绝 | 两份外评、结案凭据和服务交接 |
 | [HR11 执行来源](harness/settlement-lineage.md) | D2 全部祖先、重开和已确认时的原件检查 | 两份外评、长历史代价、耐久性与真实执行清理 |
 | [HR12 持久取件](harness/staging.md) | D1 顺序、撤回、重演、已取未送和异常退出 | 两份外评、消息提交与清退 |
+| [HR13 上下文补充](harness/steering-context.md) | D3 同一选择的接管前后状态、队列后缀、回复编号 | 两份外评、可持久接管与所有历史消费者 |
 | [HA02 会话配对](harness/pairing-policy.md) | D1 直接调用时拒绝冲突配置、原号重试和历史重开 | 两份外评、应用装配和写者治理 |
 | [HA03 指定历史摘录](harness/history-authority.md) | D3 本地授权、错票与路由漂移、未知交付 | 两份外评、正式重试保护、持久授权与四端 |
 | [HA04 子任务撤权](harness/child-scope.md) | D1 父子许可、同步启动和释放 | 两份外评、真实子进程与持久接管 |
@@ -75,6 +76,7 @@
 | [AP01 应用配对准入](apphost/option-admission.md) | D1 装配前拒绝、合法更正和旧操作核对 | 两份外评、HA02 联调、托管恢复和四端 |
 | [AP02 备注交接](apphost/note-handoff.md) | D2 控制代、只读重查与取消确认 | 两份外评、执行竞态、持久恢复和客户端 |
 | [AP03 重新订阅](apphost/subscription.md) | D1 同名会话、旧信号与恢复全量观察 | 两份外评、托管与跨端切换 |
+| [AP04 实时进展](apphost/live-projection.md) | D2 观察隔离、确定未执行和未知结果 | 两份外评、日志领先、故障重开与正式入口 |
 | [UX01 草稿与输入](apphost/draft-limits.md) | D5 核对专用终端的跨窗前缀与拒绝恢复 | 新版两份外评、正式接入和四端实操 |
 
 ## R2 每轮如何判定
