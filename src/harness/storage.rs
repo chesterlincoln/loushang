@@ -28,7 +28,7 @@ struct Log<'a> {
     entries: std::borrow::Cow<'a, [Entry]>,
 }
 mod discovery;
-pub use discovery::{SessionDirectory, SessionSummary};
+pub use discovery::{ResumeSelection, SessionDirectory, SessionSummary};
 mod identity;
 pub(super) use identity::Origin;
 use identity::Published;
@@ -235,6 +235,12 @@ fn after_missing(dir: &File, name: &str, id: &str) -> Result<Option<File>, Error
 }
 
 impl Storage {
+    fn lock(marker: &File) -> Result<(), Error> {
+        marker.try_lock().map_err(|e| match e {
+            std::fs::TryLockError::WouldBlock => Error::Busy,
+            _ => Error::Io,
+        })
+    }
     pub(super) fn open(path: &Path, b: &Binding) -> Result<Self, Error> {
         let root = std::path::absolute(path).map_err(|_| Error::Io)?;
         let (dir, base) = directory(&root, b)?;
@@ -245,10 +251,7 @@ impl Storage {
             .open(base.join(format!("{}.lock", b.session)))
             .map_err(|_| Error::Io)?;
         safe(&lock, false)?;
-        lock.try_lock().map_err(|e| match e {
-            std::fs::TryLockError::WouldBlock => Error::Busy,
-            _ => Error::Io,
-        })?;
+        Self::lock(&lock)?;
         let path = base.join(format!("{}.json", b.session));
         Ok(Self {
             root,

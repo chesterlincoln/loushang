@@ -230,6 +230,7 @@ fn an_old_human_resolution_can_only_be_previewed() {
     let item = index.summary("archive").unwrap();
     assert_eq!(item.state(), &State::Idle);
     assert!(item.legacy_resolution());
+    assert_eq!(index.prepare_resume(&item).err(), Some(Error::Version));
     assert_eq!(index.preview(&item).unwrap().since(0).unwrap(), entries);
     assert_eq!(Session::open(dir.path(), b).err(), Some(Error::Version));
 }

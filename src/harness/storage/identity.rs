@@ -8,12 +8,27 @@ pub(super) struct Published {
 }
 
 impl Published {
+    pub(super) fn selected(file: File, digest: [u8; 32]) -> Result<Self, Error> {
+        if !matches_digest(&file, digest)? {
+            return Err(Error::Stale);
+        }
+        Ok(Self { file, digest })
+    }
+
     pub(super) fn new(file: File, bytes: &[u8]) -> Self {
         Self {
             file,
             digest: Sha256::digest(bytes).into(),
         }
     }
+}
+
+// Always called on a newly opened file description, at offset zero.
+fn matches_digest(file: &File, expected: [u8; 32]) -> Result<bool, Error> {
+    let mut digest = Sha256::new();
+    let bytes =
+        std::io::copy(&mut file.take(LIMIT as u64 + 1), &mut digest).map_err(|_| Error::Io)?;
+    Ok(bytes <= LIMIT as u64 && <[u8; 32]>::from(digest.finalize()) == expected)
 }
 
 fn same(current: &File, pinned: &File, dir: bool) -> Result<(), Error> {
@@ -56,10 +71,7 @@ impl Storage {
         }
         let file = options().open(&self.path).map_err(|_| Error::Io)?;
         same(&file, &expected.file, false)?;
-        let mut digest = Sha256::new();
-        let bytes =
-            std::io::copy(&mut file.take(LIMIT as u64 + 1), &mut digest).map_err(|_| Error::Io)?;
-        if bytes > LIMIT as u64 || <[u8; 32]>::from(digest.finalize()) != expected.digest {
+        if !matches_digest(&file, expected.digest)? {
             return Err(Error::Io);
         }
         Ok(())

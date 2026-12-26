@@ -6,6 +6,9 @@ use super::{
 use crate::harness::{Session, SessionSnapshot, State};
 use std::{collections::BTreeSet, path::Component, sync::Arc};
 
+mod resume;
+pub use resume::ResumeSelection;
+
 /// One bounded name scan. The caller must be authorized for the entire source.
 /// Retains the directory, never a session write lock. Scan again to refresh.
 pub struct SessionDirectory {
@@ -91,7 +94,7 @@ impl SessionDirectory {
 
     /// Validate and replay one selected file. A later selection may see newer data.
     pub fn summary(&self, id: &str) -> Result<SessionSummary, Error> {
-        let (s, fingerprint) = self.read(id)?;
+        let (s, fingerprint, _) = self.read(id)?;
         let legacy = s
             .since(0)?
             .iter()
@@ -109,17 +112,20 @@ impl SessionDirectory {
     /// Revalidate the exact selection before returning raw history. On Stale,
     /// refresh the selection. A successful preview does not reserve the version.
     pub fn preview(&self, item: &SessionSummary) -> Result<SessionSnapshot, Error> {
+        self.selected(item).map(|(view, _)| view)
+    }
+    fn selected(&self, item: &SessionSummary) -> Result<(SessionSnapshot, File), Error> {
         if !Arc::ptr_eq(&self.identity, &item.identity) {
             return Err(Error::Stale);
         }
-        let (s, fingerprint) = self.read(&item.binding.session)?;
+        let (s, fingerprint, file) = self.read(&item.binding.session)?;
         if fingerprint != item.fingerprint
             || s.binding() != &item.binding
             || s.revision() != item.revision
         {
             return Err(Error::Stale);
         }
-        Ok(s)
+        Ok((s, file))
     }
     fn verify(&self) -> Result<(), Error> {
         let identity = |f: &File| {
@@ -132,7 +138,7 @@ impl SessionDirectory {
         }
         Ok(())
     }
-    fn read(&self, id: &str) -> Result<(SessionSnapshot, [u8; 32]), Error> {
+    fn read(&self, id: &str) -> Result<(SessionSnapshot, [u8; 32], File), Error> {
         self.ids
             .binary_search_by(|s| s.as_str().cmp(id))
             .map_err(|_| Error::Invalid)?;
@@ -147,6 +153,6 @@ impl SessionDirectory {
         drop(bytes);
         let snapshot = Session::snapshot(binding, entries)?;
         self.verify()?;
-        Ok((snapshot, fingerprint))
+        Ok((snapshot, fingerprint, file))
     }
 }

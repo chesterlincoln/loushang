@@ -43,6 +43,14 @@ impl Session {
     ) -> std::result::Result<Self, Error> {
         let mut disk = storage::Storage::open(dir.as_ref(), &binding)?;
         let entries = disk.load(&binding)?;
+        Self::attach(disk, binding, entries)
+    }
+
+    pub(super) fn attach(
+        disk: storage::Storage,
+        binding: Binding,
+        entries: Vec<Entry>,
+    ) -> std::result::Result<Self, Error> {
         let mut s = Self::replay(binding, entries)?;
         if s.log
             .iter()
