@@ -5,3 +5,7 @@
 - [运行治理与模型上下文](02-governance.md) · [评审](../../reviews/harness/02-governance.md) · [公开示例](../../../examples/run.rs) · [契约测试](../../../tests/governance.rs)
 
 - [只读核对](03-inspection.md) · [评审](../../reviews/harness/inspection.md) · [公开示例](../../../examples/inspect_session.rs) · [查询](../../../tests/inspection.rs) · [磁盘](../../../tests/inspection_disk.rs)
+
+- [本地插件发现和预检](04-plugins.md) · [评审](../../reviews/plugins/manifest.md) · [公开示例](../../../examples/plugin_discovery.rs)
+
+- [失效写者和提交保护](05-writer.md) · [评审](../../reviews/harness/writer.md) · [公开示例](../../../examples/writer_identity.rs) · [替换及故障](../../../tests/writer_identity.rs)

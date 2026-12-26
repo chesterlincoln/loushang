@@ -1,6 +1,7 @@
 //! Single writer. Commit a validated transition before publishing its receipt.
 use super::*;
 use Action::*;
+use std::collections::HashMap;
 
 pub struct Session {
     disk: Option<storage::Storage>,
@@ -10,6 +11,7 @@ pub struct Session {
     binding: Binding,
     log: Vec<Entry>,
     state: State,
+    operations: HashMap<String, usize>,
     ids: HashSet<String>,
     queue: VecDeque<String>,
 }
@@ -23,6 +25,7 @@ impl Session {
             binding,
             log: vec![],
             state: State::Idle,
+            operations: HashMap::new(),
             ids: HashSet::new(),
             queue: VecDeque::new(),
         }
@@ -33,7 +36,7 @@ impl Session {
         dir: impl AsRef<std::path::Path>,
         binding: Binding,
     ) -> std::result::Result<Self, Error> {
-        let disk = storage::Storage::open(dir.as_ref(), &binding)?;
+        let mut disk = storage::Storage::open(dir.as_ref(), &binding)?;
         let entries = disk.load(&binding)?;
         let mut s = Self::replay(binding, entries)?;
         s.disk = Some(disk);
@@ -72,20 +75,32 @@ impl Session {
     pub fn since(&self, cursor: u64) -> std::result::Result<&[Entry], Error> {
         after(&self.log, cursor)
     }
+    fn verify_owner(&mut self) -> std::result::Result<(), Error> {
+        if self.poisoned
+            || self
+                .disk
+                .as_ref()
+                .is_some_and(|disk| disk.verify().is_err())
+        {
+            self.poisoned = true;
+            return Err(Error::Io);
+        }
+        Ok(())
+    }
     pub fn recover(&mut self) -> std::result::Result<(), Error> {
+        self.verify_owner()?;
         if !matches!(self.state, State::Idle | State::Unresolved(_)) {
             self.apply(&uuid::Uuid::new_v4().to_string(), Interrupt)?;
         }
         Ok(())
     }
     pub fn apply(&mut self, op: &str, a: Action) -> std::result::Result<Receipt, Error> {
-        if self.poisoned {
-            return Err(Error::Io);
-        }
+        self.verify_owner()?;
         if op.is_empty() || op.len() > 256 {
             return Err(Error::Invalid);
         }
-        if let Some(e) = self.log.iter().find(|e| e.op == op) {
+        if let Some(&index) = self.operations.get(op) {
+            let e = &self.log[index];
             return if e.action == a {
                 Ok(Receipt {
                     sequence: e.sequence,
@@ -190,7 +205,7 @@ impl Session {
             op: op.into(),
             action: a,
         });
-        if let Some(disk) = &self.disk
+        if let Some(disk) = &mut self.disk
             && let Err(e) = disk.save(&self.binding, &self.log, self.log.last().map(|e| &e.action))
         {
             self.log.pop();
@@ -198,6 +213,7 @@ impl Session {
             self.poisoned = e != Error::Capacity;
             return Err(e);
         }
+        self.operations.insert(op.into(), self.log.len() - 1);
         self.ids.extend(batch.iter().cloned());
         self.queue.extend(batch);
         if pop {
@@ -270,4 +286,61 @@ fn failure_after_rename_never_reissues_permission() {
     assert_eq!(s.state(), &State::Unresolved("save".into()));
     let r = s.apply("allow", a).unwrap();
     assert!(!r.fresh && !r.permits_execution());
+}
+
+#[cfg(test)]
+#[test]
+fn replacement_after_publish_never_moves_memory_or_grants_execution() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = tempfile::Builder::new()
+        .permissions(std::fs::Permissions::from_mode(0o700))
+        .tempdir()
+        .unwrap();
+    let mut s = Session::open(
+        dir.path(),
+        Binding {
+            session: "sync".into(),
+            product: "demo".into(),
+            workspace: "tmp".into(),
+            model: "demo".into(),
+        },
+    )
+    .unwrap();
+    s.apply(
+        "a",
+        Begin {
+            prompt: "report".into(),
+        },
+    )
+    .unwrap();
+    s.apply(
+        "b",
+        Assistant {
+            text: String::new(),
+            calls: vec!["save".into()],
+        },
+    )
+    .unwrap();
+    s.apply(
+        "c",
+        Propose {
+            call: "save".into(),
+            summary: "save".into(),
+            version: "v1".into(),
+            expires: 20,
+        },
+    )
+    .unwrap();
+    let decide = Decide {
+        approve: true,
+        proposal: 3,
+        version: "v1".into(),
+        now: 10,
+    };
+    s.disk.as_mut().unwrap().replace_after_publish = true;
+    assert_eq!(s.apply("d", decide.clone()), Err(Error::Io));
+    assert_eq!(s.state(), &State::Pending(3));
+    assert!(s.since(3).unwrap().is_empty());
+    assert_eq!(s.apply("d", decide), Err(Error::Io));
+    assert_eq!(s.recover(), Err(Error::Io));
 }

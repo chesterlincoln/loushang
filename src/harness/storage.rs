@@ -27,12 +27,19 @@ struct Log<'a> {
     binding: std::borrow::Cow<'a, Binding>,
     entries: std::borrow::Cow<'a, [Entry]>,
 }
+mod identity;
+use identity::Published;
+
 pub(super) struct Storage {
+    root: PathBuf,
+    published: Option<Published>,
     dir: File,
     lock: File,
     path: PathBuf,
     #[cfg(test)]
     pub(super) fail_sync: bool,
+    #[cfg(test)]
+    pub(super) replace_after_publish: bool,
 }
 fn safe(file: &File, dir: bool) -> Result<(), Error> {
     let m = file.metadata().map_err(|_| Error::Io)?;
@@ -81,8 +88,8 @@ fn directory(path: &Path, b: &Binding) -> Result<(File, PathBuf), Error> {
     Ok((dir, base))
 }
 
-fn decode(file: File, b: &Binding) -> Result<Vec<Entry>, Error> {
-    safe(&file, false)?;
+fn read_log(file: &File) -> Result<Vec<u8>, Error> {
+    safe(file, false)?;
     let mut bytes = Vec::new();
     file.take(LIMIT as u64 + 1)
         .read_to_end(&mut bytes)
@@ -90,15 +97,23 @@ fn decode(file: File, b: &Binding) -> Result<Vec<Entry>, Error> {
     if bytes.len() > LIMIT {
         return Err(Error::Capacity);
     }
+    Ok(bytes)
+}
+
+fn decode(file: File, b: &Binding) -> Result<Vec<Entry>, Error> {
+    parse(&read_log(&file)?, b)
+}
+
+fn parse(bytes: &[u8], b: &Binding) -> Result<Vec<Entry>, Error> {
     #[derive(Deserialize)]
     struct Header {
         format: u32,
     }
-    let header: Header = serde_json::from_slice(&bytes).map_err(|_| Error::Corrupt)?;
+    let header: Header = serde_json::from_slice(bytes).map_err(|_| Error::Corrupt)?;
     if header.format != 1 {
         return Err(Error::Version);
     }
-    let log: Log = serde_json::from_slice(&bytes).map_err(|_| Error::Corrupt)?;
+    let log: Log = serde_json::from_slice(bytes).map_err(|_| Error::Corrupt)?;
     if log.binding.as_ref() != b {
         return Err(Error::Binding);
     }
@@ -182,7 +197,8 @@ fn after_missing(dir: &File, name: &str, b: &Binding) -> Result<Option<File>, Er
 
 impl Storage {
     pub(super) fn open(path: &Path, b: &Binding) -> Result<Self, Error> {
-        let (dir, base) = directory(path, b)?;
+        let root = std::path::absolute(path).map_err(|_| Error::Io)?;
+        let (dir, base) = directory(&root, b)?;
         let lock = options()
             .write(true)
             .create(true)
@@ -196,6 +212,10 @@ impl Storage {
         })?;
         let path = base.join(format!("{}.json", b.session));
         Ok(Self {
+            root,
+            published: None,
+            #[cfg(test)]
+            replace_after_publish: false,
             dir,
             lock,
             path,
@@ -203,21 +223,24 @@ impl Storage {
             fail_sync: false,
         })
     }
-    pub(super) fn load(&self, b: &Binding) -> Result<Vec<Entry>, Error> {
+    pub(super) fn load(&mut self, b: &Binding) -> Result<Vec<Entry>, Error> {
+        let marked = self.check_marker()?;
         let file = match options().open(&self.path) {
             Ok(f) => f,
             Err(e) if e.kind() == ErrorKind::NotFound => {
-                if self.lock.metadata().map_err(|_| Error::Io)?.len() != 0 {
+                if marked {
                     return Err(Error::Corrupt);
                 }
                 self.save(b, &[], None)?;
-                self.mark()?;
                 return Ok(vec![]);
             }
             Err(_) => return Err(Error::Io),
         };
-        let entries = decode(file, b)?;
+        let bytes = read_log(&file)?;
+        let entries = parse(&bytes, b)?;
         self.mark()?;
+        self.published = Some(Published::new(file, &bytes));
+        self.verify()?;
         Ok(entries)
     }
     fn mark(&self) -> Result<(), Error> {
@@ -230,7 +253,7 @@ impl Storage {
         Ok(())
     }
     pub(super) fn save(
-        &self,
+        &mut self,
         b: &Binding,
         entries: &[Entry],
         action: Option<&Action>,
@@ -256,12 +279,27 @@ impl Storage {
         tmp.write_all(&bytes)
             .and_then(|_| tmp.as_file().sync_all())
             .map_err(|_| Error::Io)?;
-        tmp.persist(&self.path).map_err(|_| Error::Io)?;
+        // The old log must still be the one this writer started with.
+        self.verify()?;
+        let candidate = tmp.persist(&self.path).map_err(|_| Error::Io)?;
+        #[cfg(test)]
+        if self.replace_after_publish {
+            let other = tempfile::NamedTempFile::new_in(self.path.parent().ok_or(Error::Io)?)
+                .map_err(|_| Error::Io)?;
+            other.persist(&self.path).map_err(|_| Error::Io)?;
+        }
         #[cfg(test)]
         if self.fail_sync {
             return Err(Error::Io);
         }
-        self.dir.sync_all().map_err(|_| Error::Io)
+        self.dir.sync_all().map_err(|_| Error::Io)?;
+        if self.published.is_none() {
+            self.mark()?;
+        }
+        let published = Published::new(candidate, &bytes);
+        self.verify_published(&published)?;
+        self.published = Some(published);
+        Ok(())
     }
 }
 fn checksum(b: &Binding, entries: &[Entry]) -> Result<String, Error> {

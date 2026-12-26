@@ -1,0 +1,79 @@
+//! Keep descriptors alive to disambiguate inode reuse. Always compare the
+//! current names with the held objects, not just the original inode numbers.
+use super::{Digest, Error, File, LIMIT, MetadataExt, Read, Sha256, Storage, options, safe};
+
+pub(super) struct Published {
+    file: File,
+    digest: [u8; 32],
+}
+
+impl Published {
+    pub(super) fn new(file: File, bytes: &[u8]) -> Self {
+        Self {
+            file,
+            digest: Sha256::digest(bytes).into(),
+        }
+    }
+}
+
+fn same(current: &File, pinned: &File, dir: bool) -> Result<(), Error> {
+    safe(current, dir).map_err(|_| Error::Io)?;
+    let identity = |file: &File| {
+        file.metadata()
+            .map(|m| (m.dev(), m.ino()))
+            .map_err(|_| Error::Io)
+    };
+    if identity(current)? != identity(pinned)? {
+        return Err(Error::Io);
+    }
+    Ok(())
+}
+
+impl Storage {
+    // The marker is empty only during initialization or recovery of a
+    // newly published log whose creator did not finish marking it.
+    pub(super) fn check_marker(&self) -> Result<bool, Error> {
+        let root = options().open(&self.root).map_err(|_| Error::Io)?;
+        same(&root, &self.dir, true)?;
+        let lock = options()
+            .open(self.path.with_extension("lock"))
+            .map_err(|_| Error::Io)?;
+        same(&lock, &self.lock, false)?;
+        let mut bytes = Vec::new();
+        lock.take(2)
+            .read_to_end(&mut bytes)
+            .map_err(|_| Error::Io)?;
+        match bytes.as_slice() {
+            b"" => Ok(false),
+            b"1" => Ok(true),
+            _ => Err(Error::Corrupt),
+        }
+    }
+
+    pub(super) fn verify_published(&self, expected: &Published) -> Result<(), Error> {
+        if !self.check_marker().map_err(|_| Error::Io)? {
+            return Err(Error::Io);
+        }
+        let file = options().open(&self.path).map_err(|_| Error::Io)?;
+        same(&file, &expected.file, false)?;
+        let mut digest = Sha256::new();
+        let bytes =
+            std::io::copy(&mut file.take(LIMIT as u64 + 1), &mut digest).map_err(|_| Error::Io)?;
+        if bytes > LIMIT as u64 || <[u8; 32]>::from(digest.finalize()) != expected.digest {
+            return Err(Error::Io);
+        }
+        Ok(())
+    }
+
+    pub(in crate::harness) fn verify(&self) -> Result<(), Error> {
+        match &self.published {
+            Some(published) => self.verify_published(published),
+            None if !self.check_marker().map_err(|_| Error::Io)?
+                && matches!(std::fs::symlink_metadata(&self.path),Err(e) if e.kind()==std::io::ErrorKind::NotFound) =>
+            {
+                Ok(())
+            }
+            None => Err(Error::Io),
+        }
+    }
+}
