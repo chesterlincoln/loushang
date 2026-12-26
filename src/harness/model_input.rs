@@ -3,6 +3,7 @@
 //! Capture only from the same [ai::Recorder::record_attempt] callback.
 //! Contents can include reasoning, credentials supplied by users in text,
 //! source code and binary attachments. Never put these bytes in public logs.
+pub mod archive;
 mod encode;
 
 use crate::ai::{self, Message};
