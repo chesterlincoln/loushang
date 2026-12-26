@@ -23,3 +23,4 @@
 - [用量和费用估算](18-usage.md) · [识别未知费用](../../../examples/usage.rs)
 - [接收无歧义的 JSON](19-response-json.md) · [核对结构化报告](../../../examples/structured.rs)
 - [并行工具身份和确认](20-tool-events.md) · [观察双提案](../../../examples/tool_events.rs)
+- [Responses 确认契约](21-responses.md) · [区分四种回复结局](../../../examples/response_receipt.rs)

@@ -1,3 +1,4 @@
+mod responses;
 use super::*;
 use Protocol::{
     AnthropicMessages as Anthropic, OpenAiCompletions as Chat, OpenAiResponses as Responses,
@@ -26,6 +27,7 @@ fn stop(v: &Value) -> Result<Stop> {
 }
 
 pub(super) struct Decoder<'a> {
+    responses: responses::State,
     api: Protocol,
     out: &'a Output,
     stop: Option<Stop>,
@@ -41,6 +43,7 @@ pub(super) struct Decoder<'a> {
 impl<'a> Decoder<'a> {
     pub fn new(api: Protocol, out: &'a Output) -> Self {
         Self {
+            responses: responses::State::default(),
             api,
             out,
             stop: None,
@@ -221,48 +224,6 @@ impl<'a> Decoder<'a> {
         self.usage(&v["usage"]).await
     }
 
-    async fn response_end(&mut self, v: &Value, stream: bool) -> Result {
-        let status = string(&v["status"])?;
-        if !stream {
-            for (n, item) in list(&v["output"])?.iter().enumerate() {
-                match string(&item["type"])? {
-                    "message" => {
-                        for block in list(&item["content"])? {
-                            if block["type"] != "output_text" {
-                                return Err(Invalid);
-                            }
-                            self.text(&block["text"], false).await?;
-                        }
-                    }
-                    "function_call" => {
-                        self.tool(n as u32, &item["call_id"], &item["name"]).await?;
-                        self.arguments(n as u32, string(&item["arguments"])?)
-                            .await?;
-                    }
-                    "reasoning" => {
-                        for kind in ["summary", "content"] {
-                            if let Some(items) = item[kind].as_array() {
-                                for block in items {
-                                    self.text(&block["text"], true).await?;
-                                }
-                            }
-                        }
-                    }
-                    _ => return Err(Invalid),
-                }
-            }
-        }
-        self.stop = Some(match status {
-            "completed" if self.tools.is_empty() => Stop::Complete,
-            "completed" => Stop::ToolUse,
-            "incomplete" if v["incomplete_details"]["reason"] == "max_output_tokens" => {
-                Stop::Length
-            }
-            _ => return Err(Invalid),
-        });
-        self.usage(&v["usage"]).await
-    }
-
     async fn anthropic_block(&mut self, i: u32, b: &Value, stream: bool) -> Result {
         match string(&b["type"])? {
             "text" => self.text(&b["text"], false).await,
@@ -289,7 +250,7 @@ impl<'a> Decoder<'a> {
         }
         match self.api {
             Chat => self.chat(&v, false).await?,
-            Responses => self.response_end(&v, false).await?,
+            Responses => self.response_snapshot(&v, None).await?,
             Anthropic => {
                 for (n, b) in list(&v["content"])?.iter().enumerate() {
                     self.anthropic_block(n as u32, b, false).await?;
@@ -317,42 +278,7 @@ impl<'a> Decoder<'a> {
         }
         match self.api {
             Chat => self.chat(&v, true).await?,
-            Responses => match string(&v["type"])? {
-                "response.output_text.delta" => self.text(&v["delta"], false).await?,
-                "response.reasoning_summary_text.delta" | "response.reasoning_text.delta" => {
-                    self.text(&v["delta"], true).await?
-                }
-                "response.output_item.added" if v["item"]["type"] == "function_call" => {
-                    let t = &v["item"];
-                    self.tool(index(&v["output_index"])?, &t["call_id"], &t["name"])
-                        .await?;
-                }
-                "response.function_call_arguments.delta" => {
-                    self.arguments(index(&v["output_index"])?, string(&v["delta"])?)
-                        .await?
-                }
-                "response.function_call_arguments.done" => {
-                    let i = index(&v["output_index"])?;
-                    let complete = string(&v["arguments"])?;
-                    if let Some(parts) = self.fragments.get(&i) {
-                        if parts != complete {
-                            return Err(Invalid);
-                        }
-                    } else {
-                        self.arguments(i, complete).await?;
-                    }
-                    if !self.sealed.insert(i) {
-                        return Err(Invalid);
-                    }
-                }
-                "response.completed" | "response.incomplete" => {
-                    self.response_end(&v["response"], true).await?;
-                    self.end().await?;
-                    return Ok(true);
-                }
-                "response.failed" | "error" | "response.refusal.delta" => return Err(Invalid),
-                _ => {}
-            },
+            Responses => return self.response_event(&v).await,
             Anthropic => match string(&v["type"])? {
                 "ping" => {}
                 "message_start" if !self.started => {
