@@ -42,6 +42,8 @@
 
 [HOST04 工作区发现](reviews/hosting/discovery.md) 两轮通过。主仓与独立工程各 49 项及示例通过，另验读取失败和目录枚举中取消。可在明确获准的目录和后缀中按路径或字面量查找并复核命中，范围包括忽略文件，不能据此授予写入或外发。Coding 入口待联调。
 
+在 52f5bda07 上汇合 HC02、HW04、HOST04。格式、工作区全目标编译、严格 Clippy 和 920 项测试通过，无失败、无忽略。汇总含子进程重复执行的 fork_with_fresh_reader 共 921 次。七组分层检查通过，初次沙箱内 workspace 返回 Isolation，改用沙箱外同版归档复验。治理层故意注入反向依赖的编译失败是脚本的反例。R2/BATCH-R2-52f5bda07 中 337 份输入前后清单和干净归档核对相同，清单 SHA-256 为 `279d38fce8d8d79cb2be6ac61ae35702faad35ab85fb8122ebc2ba513bd4431d`，results.txt 为 `d8636c081c0333bc3bb523bb3953dfc188f9e873758463d805b5da7236d82205`，layers.log 为 `408a6e81e83196105cde7ce2aa7d5b3cbeb3309d69a8e274dd54b0aa191b7e14`。未验真实模型及四端。
+
 [H07 脱敏活动记录](reviews/harness/export.md) 两轮通过，主仓 34 项、隔离 16 项，另验四类执行方确认的 HTML 文案和引用。仅生成指定版本的静态网页或 JSONL，分享授权、保存、传输和分支操作待验。
 
 [H03-R2](reviews/harness/settlement.md) 两轮通过。主仓定向 66 项、独立 51 项并补验 2 项。当前仅支持原执行方存活时的会话重开，控制者备注不再解除未知结果。
