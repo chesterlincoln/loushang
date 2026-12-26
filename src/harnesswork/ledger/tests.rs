@@ -48,9 +48,11 @@ fn verify_indexes(ledger: &Ledger) {
     let mut operations = BTreeMap::new();
     let mut positions = BTreeSet::new();
     let mut batches = BTreeSet::new();
+    let mut effects = BTreeSet::new();
     for (key, h) in &ledger.works {
         let mut last = BTreeMap::new();
         let mut steps = BTreeSet::new();
+        let mut actions = Vec::new();
         for (i, e) in h.entries.iter().enumerate() {
             assert_eq!(e.receipt.work.id, *key);
             assert_eq!(e.receipt.sequence, i as u64);
@@ -70,12 +72,24 @@ fn verify_indexes(ledger: &Ledger) {
                     *previous = l.source.position;
                     &l.operation
                 }
+                Event::Attempted(a) => {
+                    assert!(effects.insert(a.effect.clone()));
+                    actions.push(i);
+                    &a.operation
+                }
+                Event::Reported(r, _) => {
+                    actions.push(i);
+                    &r.operation
+                }
             };
             assert!(operations.insert(op.clone(), e.receipt.clone()).is_none());
         }
+        assert_eq!(actions, h.actions);
+        assert_eq!(h.reader.is_some(), !actions.is_empty());
         assert_eq!(last, h.last);
         assert_eq!(steps, h.steps);
     }
+    assert_eq!(ledger.effects, effects);
     assert_eq!(ledger.operations, operations);
     assert_eq!(ledger.positions, positions);
     assert_eq!(ledger.batches, batches);
@@ -140,4 +154,103 @@ fn oversized_spare_capacity_is_not_retained() {
     assert!(l.operation.capacity() < 65536);
     assert!(l.source.version.capacity() < 65536);
     assert!(ledger.operations.keys().all(|k| k.capacity() < 65536));
+}
+
+use crate::harnesswork::attempts::{
+    Attempt, Evidence, Failure, Finding, Issue, Progress, Proof, Reader, Report,
+};
+use std::cell::Cell;
+
+#[derive(Default)]
+struct ReaderStub {
+    proof: Cell<Option<Proof>>,
+}
+impl Reader for ReaderStub {
+    fn read(&self, _: &Source) -> Result<Proof, Issue> {
+        self.proof.take().ok_or(Issue::Busy)
+    }
+    fn current(&self, _: &WorkId) -> Result<crate::harnesswork::attempts::Artifact, Issue> {
+        Err(Issue::Missing)
+    }
+}
+fn pair() -> Admission {
+    let mut spec = admission();
+    spec.steps.push(Step {
+        id: "check".into(),
+        role: "tester".into(),
+    });
+    spec
+}
+fn start() -> Attempt {
+    Attempt {
+        operation: "attempt".into(),
+        step: "read".into(),
+        actor: "alice".into(),
+        effect: "effect".into(),
+        subject: None,
+    }
+}
+
+#[test]
+fn rejected_intent_leaves_no_reader_or_effect_and_report_is_atomic() {
+    let spec = pair();
+    let mut ledger = Ledger::new(spec.work.scope.clone()).unwrap();
+    let zero = ledger.accept(spec.clone()).unwrap();
+    let wrong = Evidence::new(ReaderStub::default());
+    let source = Evidence::new(ReaderStub::default());
+    let mut bad = start();
+    bad.step = "check".into();
+    assert_eq!(ledger.attempt(&zero, bad, &wrong), Err(Error::Phase));
+    verify_indexes(&ledger);
+    let mut a = start();
+    a.actor.reserve(65536);
+    a.effect.reserve(65536);
+    let intent = ledger.attempt(&zero, a, &source).unwrap();
+    verify_indexes(&ledger);
+    assert!(ledger.effects.first().unwrap().capacity() < 1024);
+    let history = &ledger.works["run"];
+    assert!(Arc::ptr_eq(
+        history.reader.as_ref().unwrap(),
+        &source.identity
+    ));
+    let Event::Attempted(saved) = history.entries[1].event() else {
+        panic!()
+    };
+    assert!(saved.actor.capacity() < 1024);
+    let data = link(&spec, 1);
+    let head = ledger.link(&intent, data.clone()).unwrap();
+    let mut report = Report {
+        operation: "complete".into(),
+        attempt: intent.clone(),
+        link: head.clone(),
+    };
+    report.operation.reserve(65536);
+    assert_eq!(
+        ledger.report(&head, report.clone(), &source),
+        Err(Error::Evidence(Issue::Busy))
+    );
+    verify_indexes(&ledger);
+    let make_proof = || Proof {
+        source: data.source.clone(),
+        attempt: intent.clone(),
+        actor: start().actor,
+        effect: start().effect,
+        subject: None,
+        finding: Finding::Failed(Failure::Execution),
+    };
+    source.reader().proof.set(Some(make_proof()));
+    let end = ledger.report(&head, report, &source).unwrap();
+    let Event::Reported(r, _) = ledger.history(&spec.work).unwrap()[3].event() else {
+        panic!()
+    };
+    assert!(r.operation.capacity() < 1024);
+    verify_indexes(&ledger);
+    source.reader().proof.set(Some(make_proof()));
+    assert_eq!(
+        ledger.inspect(&end, &source),
+        Ok(Progress::Observed(
+            end.clone(),
+            Finding::Failed(Failure::Execution)
+        ))
+    );
 }

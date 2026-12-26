@@ -17,7 +17,11 @@ fn valid_origin(o: &Origin) -> bool {
     id(&o.store) && id(&o.session) && id(&o.branch)
 }
 
+mod attempts;
 struct History {
+    // 只索引尝试意图及其报告，按工作内位置交替追加。普通来源不会加入。
+    actions: Vec<usize>,
+    reader: Option<Arc<()>>,
     entries: Vec<Entry>,
     steps: BTreeSet<String>,
     last: BTreeMap<Origin, u64>,
@@ -55,6 +59,8 @@ impl History {
             }
         }
         Ok(Self {
+            actions: Vec::new(),
+            reader: None,
             entries: Vec::new(),
             steps,
             last,
@@ -64,6 +70,7 @@ impl History {
 
 /// 一个产品工作区内的唯一内存账本。最多 256 次受理和合计 16384 次交接。
 pub struct Ledger {
+    effects: BTreeSet<String>,
     scope: Scope,
     owner: Arc<()>,
     works: BTreeMap<String, History>,
@@ -81,6 +88,7 @@ impl Ledger {
         Ok(Self {
             // 只复制已校验的实际内容，不长期持有调用方多余的分配。
             scope: scope.clone(),
+            effects: BTreeSet::new(),
             owner: Arc::new(()),
             works: BTreeMap::new(),
             operations: BTreeMap::new(),
@@ -109,7 +117,7 @@ impl Ledger {
         let Some(receipt) = self.operations.get(operation) else {
             return Ok(None);
         };
-        // 序号由本实例签发，不超过全账本交接上限。
+        // 序号由本实例签发，最多 16384 条交接与 256 条意图和报告。
         let entries = self.history(receipt.work())?;
         let entry = entries
             .get(receipt.sequence as usize)

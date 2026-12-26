@@ -1,9 +1,11 @@
+use super::attempts::Progress;
 use super::{Admission, Entry, Error, Event, Link, Receipt};
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
 /// 仅表示指定历史截点的工作记录，不重新验证原始内容或交付有效性。
 pub struct View<'a> {
+    progress: Progress,
     admission: &'a Admission,
     head: &'a Receipt,
     latest: BTreeMap<&'a str, &'a Link>,
@@ -24,6 +26,7 @@ impl<'a> View<'a> {
         if head != cut || entries.len() != cut.sequence as usize + 1 {
             return Err(Error::History);
         }
+        let mut action = None;
         let mut latest = BTreeMap::new();
         for (i, entry) in entries.iter().enumerate() {
             let receipt = entry.receipt();
@@ -34,19 +37,27 @@ impl<'a> View<'a> {
                 return Err(Error::History);
             }
             if i > 0 {
-                let Event::Linked(link) = entry.event() else {
-                    return Err(Error::History);
-                };
-                latest.insert(link.step.as_str(), link);
+                match entry.event() {
+                    Event::Linked(link) => {
+                        latest.insert(link.step.as_str(), link);
+                    }
+                    Event::Attempted(_) | Event::Reported(_, _) => action = Some(entry),
+                    Event::Accepted(_) => return Err(Error::History),
+                }
             }
         }
         Ok(Self {
+            progress: Progress::recorded(action),
             admission,
             head,
             latest,
         })
     }
 
+    /// 该历史截点最后一次尝试的进展。无原库读取，不证明当前仍有效。
+    pub fn progress(&self) -> &Progress {
+        &self.progress
+    }
     /// 原受理版本的描述及产品快照引用。
     pub fn admission(&self) -> &Admission {
         self.admission

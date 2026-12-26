@@ -85,6 +85,16 @@ pub enum Error {
     Stale,
     History,
     Capacity,
+    /// 当前尝试阶段或方法形状不允许。
+    Phase,
+    /// 检查主体曾登记生产意图。
+    Participant,
+    /// 凭据与原关联或已记录的内容不符。
+    Mismatch,
+    /// 受测产物和当前版本不符。
+    Outdated,
+    /// 当前无法核实必要材料。
+    Evidence(attempts::Issue),
 }
 
 impl std::fmt::Display for Error {
@@ -123,12 +133,14 @@ impl Receipt {
     }
 }
 
-/// 工作受理和来源事实。交接不表示某一步已执行或检查已通过。
+/// 工作受理、来源、尝试与报告。仅凭交接不能证明已执行或通过。
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum Event {
     Accepted(Admission),
     Linked(Link),
+    Attempted(attempts::Attempt),
+    Reported(attempts::Report, attempts::Finding),
 }
 
 /// 由工作账本产生的不可变历史项，可在原进程内复制保留。
@@ -147,4 +159,5 @@ impl Entry {
     }
 }
 
+pub mod attempts;
 pub mod goal;
