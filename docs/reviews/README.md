@@ -32,8 +32,10 @@
 | [AG06 工具批](agent/tool-batch.md) | D2 分开历史去重、宿主拒绝、传输未知和缺失终态 | 两份外评、正式消费和持久化交接 |
 | [AG07 准备时停止](agent/prepare-cancellation.md) | D1 核对可唤醒与独立等待、错误优先和资源释放 | 两份外评、正式示例和消费者复验 |
 | [AG08 连续输入](agent/continuous-delivery.md) | D1 隔离宿主的续接、竞争、角色和错误 | 两份外评、持久会话、真实邮箱与单侧取消 |
+| [HR02 首条输入](harness/frozen-input.md) | D3 受信单写者的完整身份、版本与接管检查 | 两份外评、Run 和真实产品迁移 |
 | [HOST08 已写现场](hosting/write-proof.md) | D5 单文件首次冲突及后续读取失败 | 新版两份外评、写者互斥和 Coding 消费 |
 | [HOST09 私有状态](hosting/private-state.md) | D6 整组保留根、在途撤权、回收与交付前复核 | 新版两份外评、真实部署和持久恢复 |
+| [HOST11 协作保存](hosting/write-lock.md) | D2 受信目录内的冲突、限额和锁释放 | 两份外评、非协作编辑保全和真实双会话 |
 | [PL06 Skill 扫描](plugins/skill-scan.md) | D1 独立原型范围、资源上限与复杂度 | 两份外评、其余高分函数和正式复验 |
 | [UX01 草稿与输入](apphost/draft-limits.md) | D5 核对专用终端的跨窗前缀与拒绝恢复 | 新版两份外评、正式接入和四端实操 |
 
