@@ -31,3 +31,5 @@
 - [写权交接与解除占用](13-release.md) · [评审](../../reviews/harness/release.md) · [示例](../../../examples/transfer.rs) · [测试](../../../src/harness/storage/release.rs)
 
 - [按确认版本清理会话](14-retirement.md) · [评审](../../reviews/harness/retirement.md) · [示例](../../../examples/retirement.rs) · [测试](../../../tests/retirement.rs)
+
+- [上下文预算和整组装配](15-context.md) · [评审](../../reviews/harness/packing.md) · [示例](../../../examples/context_packing.rs) · [穷举对照](../../../tests/context_oracle.rs)
