@@ -22,5 +22,6 @@ jobs:
       - run: cargo fetch --locked
       - run: sh scripts/check-workspace.sh
       - run: /usr/bin/python3 scripts/acceptance/access.py
+      - run: /usr/bin/python3 scripts/acceptance/selection_test.py
       - run: /usr/bin/python3 scripts/acceptance/cli.py exercise
       - run: /usr/bin/python3 scripts/acceptance/tui.py

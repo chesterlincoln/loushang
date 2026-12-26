@@ -2,15 +2,34 @@
 
 from pathlib import Path
 import argparse
+import re
+from check import verify, verify_reproposal
+from progress import progress
 import subprocess
 import tempfile
 import pexpect
 import difflib
 
-parser = argparse.ArgumentParser()
-parser.add_argument("mode", choices=["exercise", "deepseek", "moonshot"])
+if not __debug__:
+    raise SystemExit("验收需要启用断言，请去掉 -O")
+parser = argparse.ArgumentParser(
+    allow_abbrev=False, description="exercise 离线。live 使用授权模型，可能计费。"
+)
+parser.add_argument("mode", choices=["exercise", "live"])
 parser.add_argument("--binary", default="target/debug/loushang")
+parser.add_argument("--model", action="append", metavar="PROVIDER:ENDPOINT:MODEL")
 args = parser.parse_args()
+if args.mode == "exercise":
+    if args.model:
+        parser.error("练习模式不允许指定模型")
+elif (
+    not args.model
+    or len(args.model) != 1
+    or not re.fullmatch(r"[\w.-]+(:[\w.-]+){2}", args.model[0], re.ASCII)
+):
+    parser.error(
+        "live 需要且只接受一个 --model provider:endpoint:model，运行 loushang models 查看"
+    )
 binary = str(Path(args.binary).resolve())
 home = Path(tempfile.mkdtemp(prefix="loushang-" + args.mode + "-"))
 print("Evidence", home, flush=True)
@@ -25,13 +44,9 @@ command = ["cli", "--state", str(state), "--root", str(root)]
 if args.mode == "exercise":
     command += ["--exercise"]
 else:
-    model = {
-        "deepseek": "deepseek:openai-completions:deepseek-v4-pro",
-        "moonshot": "moonshot:openai-completions:kimi-k3.1-pro",
-    }[args.mode]
     command += [
         "--model",
-        model,
+        args.model[0],
         "--read",
         "test_addition.py",
         "--edit",
@@ -59,7 +74,9 @@ def close(child):
 with (home / "terminal.txt").open("w") as log:
     c = run()
     c.logfile_read = log
-    c.expect("输入任务")
+    if c.expect(["输入任务", pexpect.EOF, pexpect.TIMEOUT], timeout=10):
+        c.close(force=True)
+        raise SystemExit(f"启动失败，请检查模型 ID、授权和 {home}/terminal.txt")
     if args.mode == "exercise":
         c.sendline("慢响应")
         c.expect("处理中")
@@ -80,24 +97,16 @@ with (home / "terminal.txt").open("w") as log:
     c.sendline(
         "修复 addition.py 中的加法。先读取两个授权文件，用 verify 复现失败，再用 write 仅修正减号为加号。为测试审批我会拒绝首次写入，收到拒绝后请用新的工具调用 ID 再申请一次相同的修改。我批准后请 verify 复测，最后总结。"
     )
-    refused = False
+    refused = None
+    approved = None
     checks = 0
-    for _ in range(10):
-        which = c.expect(
-            [
-                r"核对提案 #(\d+) 后输入",
-                "修复已验证",
-                "未完成 · ",
-                "请检查模型凭证",
-                "本轮已结束",
-            ]
-        )
+    answered = 0
+    while True:
+        item, result = progress(c, answered)
         log.flush()
-        if which != 0:
-            if which == 4:
-                c.expect("修复已验证", timeout=3)
+        if item is None:
             break
-        item = c.match.group(1)
+        answered += 1
         proposal = c.before.split("#" + item + " 请核对")[-1]
         if "只替换 addition.py" in proposal:
             if not refused:
@@ -105,10 +114,15 @@ with (home / "terminal.txt").open("w") as log:
                 c.sendline(":no " + item)
                 c.expect("已拒绝")
                 assert src.read_text() == original
-                refused = True
+                refused = item
                 print("write declined; unchanged", flush=True)
             else:
-                assert checks > 0 and "+    return a + b" in proposal
+                assert item != refused
+                assert not approved and checks > 0 and src.read_text() == original
+                assert (
+                    "-    return a - b" in proposal and "+    return a + b" in proposal
+                )
+                approved = item
                 c.sendline(":yes " + item)
                 print("write approved", flush=True)
         else:
@@ -120,11 +134,24 @@ with (home / "terminal.txt").open("w") as log:
     print("exit", rc, flush=True)
     if rc != 0:
         raise SystemExit(f"{args.mode} 任务未完成，详见 {home}/terminal.txt")
-    assert checks >= 2 and refused
+    assert checks >= 2 and refused and approved
+    log.flush()
+    first = (home / "terminal.txt").read_text()
+    if args.mode == "live":
+        assert f"模型  {args.model[0]} · " in first
+        assert "读取  def add(a, b):" in first
+        assert "读取  from addition import add" in first
+    before = first.index("未通过  Failed")
+    denied = first.index("审批  已拒绝", before)
+    write = first.index("执行结果  已写入", denied)
+    first.index("执行结果  Passed\nstdout\n2 checks passed", write)
+    snapshot = {p.name: p.read_bytes() for p in state.glob("*.json")}
+    verify_reproposal(snapshot, refused, approved)
     c = run()
     c.logfile_read = log
-    c.expect("修复已验证", timeout=10)
+    c.expect_exact("就绪  " + result + " · 输入任务", timeout=10)
     assert close(c) == 0
+assert snapshot == {p.name: p.read_bytes() for p in state.glob("*.json")}
 assert test.read_bytes() == expected
 assert src.read_text() == original.replace("a - b", "a + b")
 diff = "".join(
@@ -137,4 +164,5 @@ diff = "".join(
 )
 (home / "change.diff").write_text(diff)
 print(diff)
+verify(root)
 print("PASS", args.mode)

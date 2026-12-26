@@ -29,12 +29,12 @@ sample="$(mktemp -d)"
 
 `loushang models` 无需凭证，列出内置目录的 44 个绑定、协议、基础 URL 和工具支持。模型身份为 provider:endpoint:model。产品使用支持工具与环境变量 API Key 的绑定。需要外部令牌的绑定通过 [AI SDK](docs/design/ai/README.md) 使用。该目录对照 [Python 能力基准](docs/baseline/ai/README.md)，各端点实测状态见[验收记录](docs/acceptance/README.md#逐端点核对)。
 
-选择可发送给服务商的文件和测试输出，先自行检查敏感信息。以新建合成项目为例，通过安全的环境配置提供 DEEPSEEK_API_KEY，或配置 MOONSHOT_API_KEY 并换用 moonshot:openai-completions:kimi-k3.1-pro。发送任务会产生实际 API 费用。
+选择可发送给服务商的文件和测试输出，先自行检查敏感信息。从 `"$bin" models` 中选择支持工具调用和 API Key 的完整模型 ID，赋给 MODEL_ID。另行安全配置对应端点的环境凭证。发送任务会产生实际 API 费用。
 
 ```sh
 "$bin" sample --root "$sample/live"
 "$bin" cli --root "$sample/live" --state "$sample/state" \
-  --model deepseek:openai-completions:deepseek-v4-pro \
+  --model "${MODEL_ID:?请先用 models 选择完整 ID}" \
   --read test_addition.py --edit addition.py \
   --check /usr/bin/python3 -B test_addition.py
 ```
