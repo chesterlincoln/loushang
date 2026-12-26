@@ -1,4 +1,4 @@
-6a8f8c8c1  Linux x86_64  sh scripts/check-workspace.sh  exit 0
+c23d75ef1  Linux x86_64  sh scripts/check-workspace.sh  exit 0
 cargo install --path . --frozen --features desktop --debug --root <temp>/installed  exit 0
 
 data/models.json: OK
@@ -6,82 +6,82 @@ Running unittests src/lib.rs (target/debug/build/loushang/1876a247b69a7fdb/out/l
 test ai::http::sse::tests::crlf_cr_utf8_multiline_and_heartbeat ... ok
 test hosting::workspace::execute_checks_size_even_on_internally_corrupted_plan ... ok
 test harness::session::failure_after_rename_never_reissues_permission ... ok
-test ai::catalog::audit::hints_are_protocol_specific_and_typed ... ok
 test ai::http::tests::bound_credential_is_private ... ok
+test ai::catalog::audit::hints_are_protocol_specific_and_typed ... ok
 test ai::http::tests::replacement_after_record_cannot_use_credentials ... ok
 test ai::catalog::audit::each_binding_projects_effective_capabilities_defaults_rates_and_transport ... ok
-test ai::http::sse::oversize_frame_is_rejected ... ok
-test ai::http::tests::parallel_chat_tools_and_thinking ... ok
 test ai::http::tests::anthropic_thinking_block_is_not_answer_text ... ok
 test ai::http::tests::contradictory_final_tool_arguments_are_rejected ... ok
+test ai::http::sse::oversize_frame_is_rejected ... ok
+test ai::http::tests::parallel_chat_tools_and_thinking ... ok
+test ai::http::tests::cancelling_live_response_releases_socket ... ok
 test ai::http::tests::anthropic_rejects_wrong_delta_and_reopening_finished_block ... ok
 test ai::http::tests::responses_full_and_stream_reasoning_agree ... ok
-test ai::http::tests::cancelling_live_response_releases_socket ... ok
 test ai::http::tests::truncated_responses_and_partial_failures_do_not_expose_tools ... ok
-test ai::http::tests::three_protocols_send_frozen_bytes_and_pair_tool_results ... ok
 test ai::http::tests::textual_full_responses_and_sse_must_agree ... ok
+test ai::http::tests::three_protocols_send_frozen_bytes_and_pair_tool_results ... ok
 test ai::http::tests::interrupted_responses_http_errors_and_redirects_cannot_succeed ... ok
 test ai::http::tests::total_limits_and_temporary_service_error ... ok
-test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.81s
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.01s
 Running unittests src/main.rs (target/debug/build/loushang/650f99459b6b3774/out/loushang-650f99459b6b3774)
 test surface::http::tests::expire_before_bind_and_during_use ... ok
 test surface::http::tests::expiry_revokes_pending_even_with_busy_rpc ... ok
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
 Running tests/agent.rs (target/debug/build/loushang/a4ef5897daa40699/out/agent-a4ef5897daa40699)
-test cancellation_waits_for_result_commit_and_stops_the_batch ... ok
-test uncertain_first_result_stops_batch_and_next_turn ... ok
+test adapter_truncation_without_a_reply_is_not_a_tool_proposal ... ok
 test unknown_second_tool_blocks_the_entire_batch_before_commit ... ok
 test no_side_effect_before_commit_or_over_budget ... ok
-test refusal_is_visible_at_next_sampling_boundary ... ok
-test adapter_truncation_without_a_reply_is_not_a_tool_proposal ... ok
-test resumed_or_in_batch_duplicate_never_executes ... ok
-test partial_display_is_not_a_successful_reply ... ok
-test duplicate_on_next_turn_cannot_execute_twice ... ok
+test uncertain_first_result_stops_batch_and_next_turn ... ok
+test cancellation_waits_for_result_commit_and_stops_the_batch ... ok
 test new_run_observes_refusal_uses_new_id_and_gets_approval ... ok
-test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test partial_display_is_not_a_successful_reply ... ok
+test refusal_is_visible_at_next_sampling_boundary ... ok
+test duplicate_on_next_turn_cannot_execute_twice ... ok
+test resumed_or_in_batch_duplicate_never_executes ... ok
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
 Running tests/apphost.rs (target/debug/build/loushang/f4a305aa0c92c8e0/out/apphost-f4a305aa0c92c8e0)
 test unresolved_requires_one_owner_note_and_no_old_approval ... ok
 test fault_blocks_new_work_and_shutdown_waits_for_lock_release ... ok
+test one_authorized_effect_despite_repeated_delivery ... ok
 test observer_cannot_mutate_and_takeover_invalidates_the_offer ... ok
 test completed_operation_and_decision_survive_restart ... ok
-test one_authorized_effect_despite_repeated_delivery ... ok
-test explicit_shutdown_and_drop_keep_session_locked_through_cleanup ... ok
 test concurrent_delivery_has_one_effect ... ok
+test explicit_shutdown_and_drop_keep_session_locked_through_cleanup ... ok
 test idempotent_inputs_and_refusal_are_not_reissued ... ok
-test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
 Running tests/catalog.rs (target/debug/build/loushang/ac865413a6a263f2/out/catalog-ac865413a6a263f2)
+test external_data_fails_closed_without_echoing_input ... ok
 test replacement_snapshot_cannot_silently_retarget_a_saved_selection ... ok
 test same_endpoint_with_different_address_or_protocol_rejects_whole_update ... ok
-test external_data_fails_closed_without_echoing_input ... ok
 test repeated_input_and_invalid_capabilities_leave_the_snapshot_intact ... ok
 test invalid_and_unavailable_are_different_failures ... ok
-test persisted_id_is_strict_and_independent_of_registry_contents ... ok
-test unique_shorthand_round_trips_without_credential_access ... ok
 test ambiguous_choice_lists_both_channels_without_selecting_one ... ok
+test unique_shorthand_round_trips_without_credential_access ... ok
+test persisted_id_is_strict_and_independent_of_registry_contents ... ok
 test provider_auth_is_not_implicitly_shared_with_an_overlay ... ok
-test every_builtin_route_retains_source_metadata ... ok
 test explicit_overlay_cannot_redirect_an_existing_choice ... ok
+test every_builtin_route_retains_source_metadata ... ok
 test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
 Running tests/client.rs (target/debug/build/loushang/e09004de8cd98a66/out/client-e09004de8cd98a66)
-test output_is_inert_and_readable ... ok
 test approvals_need_one_positive_integer_and_cannot_be_pasted_as_a_chain ... ok
+test output_is_inert_and_readable ... ok
 test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 Running tests/coding.rs (target/debug/build/loushang/751544b1fa78bbfa/out/coding-751544b1fa78bbfa)
+test extension_uses_same_read_boundary ... ok
 test a_plugin_update_cannot_consume_old_authority ... ok
 test changed_inputs_do_not_start_and_closed_work_rejects_more_results ... ok
-test extension_uses_same_read_boundary ... ok
+test baseline_change_recheck_and_reopen ... ok
 test another_write_invalidates_a_pass_even_if_not_reverted ... ok
 test external_edit_invalidates_a_verified_result ... ok
-test baseline_change_recheck_and_reopen ... ok
 test reads_and_fake_tool_json_never_create_or_remove_proof ... ok
 test no_claim_without_complete_fresh_evidence ... ok
-test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
 Running tests/governance.rs (target/debug/build/loushang/b81eafdb9d54d638/out/governance-b81eafdb9d54d638)
-test approval_is_once_and_persisted_before_result ... ok
-test uncertain_effect_cannot_continue ... ok
 test failed_result_requires_reopen_and_never_reexecutes ... ok
 test no_effect_without_stable_fresh_approval ... ok
+test uncertain_effect_cannot_continue ... ok
 test substituted_calls_cannot_start_and_disconnect_closes_the_batch ... ok
+test approval_is_once_and_persisted_before_result ... ok
 test drift_or_invalid_ttl_closes_current_turn ... ok
 test model_binding_failure_precedes_begin_and_denial_reaches_next_sampling ... ok
 test real_driver_reopens_without_replay_and_only_resends_authorized_pairs ... ok
@@ -89,33 +89,33 @@ test expiry_and_cancellation_during_execution_are_distinct ... ok
 test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.01s
 Running tests/invocation.rs (target/debug/build/loushang/e7edfbd16e2a8a56/out/invocation-e7edfbd16e2a8a56)
 test complete_works_without_streaming_and_unsupported_inputs_fail_closed ... ok
-test prepare_rejection_does_not_start_call ... ok
 test cancellation_before_start_is_observable ... ok
-test recorder_failure_prevents_send ... ok
 test silent_eof_cannot_promote_a_partial_answer ... ok
-test usage_before_abrupt_eof_is_retained_in_outcome ... ok
+test recorder_failure_prevents_send ... ok
 test early_drop_has_one_cancelled_outcome ... ok
 test consumers_can_drain_events_or_request_just_the_result ... ok
+test single_outcome_after_use_or_interruption ... ok
 test usage_snapshots_count_reasoning_once_and_handle_missing_price ... ok
+test prepare_rejection_does_not_start_call ... ok
+test usage_before_abrupt_eof_is_retained_in_outcome ... ok
+test unknown_cache_usage_is_distinct_from_zero ... ok
 test finish_without_polling_any_events_and_byte_limit ... ok
 test malformed_schema_is_input_error ... ok
 test repeated_history_call_ids_are_invalid_even_in_repair_mode ... ok
-test tool_input_is_assembled_before_delivery ... ok
-test unknown_cache_usage_is_distinct_from_zero ... ok
-test single_outcome_after_use_or_interruption ... ok
 test notify_only_after_start_and_after_validation_or_abandonment ... ok
 test length_retains_text_but_never_exposes_calls_or_structured_success ... ok
+test tool_input_is_assembled_before_delivery ... ok
 test structured_answers_must_conform ... ok
 test reject_too_many_calls_or_oversize_arguments ... ok
 test interleaved_calls_are_ordered_and_repair_is_explicit ... ok
 test incomplete_untrusted_tools_and_extra_parts_never_succeed ... ok
-test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
 Running tests/launcher.rs (target/debug/build/loushang/b40be97adc9fe140/out/launcher-b40be97adc9fe140)
 test select_before_io_and_show_missing_key ... ok
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
 Running tests/lifecycle.rs (target/debug/build/loushang/ba69746c94c6e1a6/out/lifecycle-ba69746c94c6e1a6)
-test cancellation_on_successful_preparation_has_one_outcome ... ok
 test cancellation_inside_record_does_not_start_transport ... ok
+test cancellation_on_successful_preparation_has_one_outcome ... ok
 test real_stream_cancel_and_drop_release_backpressured_sender ... ok
 test recording_counts_toward_the_deadline ... ok
 test idle_and_overall_deadlines_are_distinct ... ok
@@ -123,10 +123,10 @@ test retry_is_scoped_to_one_call_and_stops_at_first_event ... ok
 test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
 Running tests/plugins.rs (target/debug/build/loushang/36796a5d89f181e7/out/plugins-36796a5d89f181e7)
 test cycles_never_activate ... ok
-test updates_require_an_explicit_new_revision ... ok
 test reject_malformed_oversize_and_spoofed_descriptions ... ok
-test no_implicit_grants_or_stale_handles ... ok
 test registration_is_atomic_and_respects_dependency_order ... ok
+test updates_require_an_explicit_new_revision ... ok
+test no_implicit_grants_or_stale_handles ... ok
 test only_explicit_regular_files_and_scoped_grants ... ok
 test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 Running tests/routes.rs (target/debug/build/loushang/639aae4327c08d61/out/routes-639aae4327c08d61)
@@ -136,40 +136,40 @@ test both_cache_durations_use_the_last_content_block ... ok
 test requested_options_are_mapped_or_refused ... ok
 test all_catalog_routes_can_prepare_without_exposing_auth ... ok
 test protocol_tools_headers_and_output_modes_for_every_route ... ok
-test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
 Running tests/session.rs (target/debug/build/loushang/edc599e7a527d94f/out/session-edc599e7a527d94f)
-test recovery_before_intent_never_revives_pending ... ok
-test exclusive_lock_reopen_and_binding ... ok
 test expired_and_stale_approvals_do_not_advance ... ok
+test recovery_before_intent_never_revives_pending ... ok
 test private_directory_and_single_link_required ... ok
-test batch_must_be_ordered_and_fully_resolved_before_success ... ok
-test unknown_effect_blocks_new_work_and_old_permissions ... ok
-test expired_pending_cannot_revive_after_reopen_with_clock_rollback ... ok
-test a_fresh_refusal_is_not_an_execution_permit ... ok
-test invalid_version_corruption_missing_log_and_invalid_names ... ok
-test io_failure_after_intent_freezes_until_reopen ... ok
 test recorded_result_survives_replay_and_blocks_duplicate_ids ... ok
+test invalid_version_corruption_missing_log_and_invalid_names ... ok
+test expired_pending_cannot_revive_after_reopen_with_clock_rollback ... ok
+test batch_must_be_ordered_and_fully_resolved_before_success ... ok
+test exclusive_lock_reopen_and_binding ... ok
+test a_fresh_refusal_is_not_an_execution_permit ... ok
+test unknown_effect_blocks_new_work_and_old_permissions ... ok
+test io_failure_after_intent_freezes_until_reopen ... ok
 test full_session_only_accepts_closeout ... ok
-test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.21s
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.44s
 Running tests/workspace.rs (target/debug/build/loushang/ecde2e5d90e49a35/out/workspace-ecde2e5d90e49a35)
-test changed_content_and_links_cannot_replace_originals ... ok
 test identity_and_fingerprint_include_paths_grants_and_exact_command ... ok
+test changed_content_and_links_cannot_replace_originals ... ok
 test cancel_after_validation_leaves_file_untouched ... ok
 test rejects_untrusted_grants_and_directory_links ... ok
-test only_selected_files_can_be_changed ... ok
 test check_fails_before_the_edit_and_preview_exposes_limits ... ok
+test only_selected_files_can_be_changed ... ok
 test nonprinting_format_and_variation_characters_are_explicit ... ok
 test same_content_in_another_workspace_does_not_authorize_a_write ... ok
 test stale_plans_cannot_write_or_verify_changed_files ... ok
 test write_limit_is_inclusive_in_utf8_bytes ... ok
-test invalid_utf8_and_normal_exit_with_child_keep_bounds ... ok
 test same_inputs_repeat_the_same_failure_until_an_approved_edit ... ok
+test invalid_utf8_and_normal_exit_with_child_keep_bounds ... ok
 test isolate_files_network_environment_and_drain_both_outputs ... ok
 test duplicate_grants_and_excessive_limits_fail ... ok
 test aggregate_size_also_limits_replacements ... ok
 test long_diff_escapes_hidden_text_and_preserves_mode ... ok
 test timeout_and_cancellation_reap_children_holding_pipes ... ok
-test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.52s
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.53s
 Doc-tests loushang
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 Running `target/debug/examples/agent`

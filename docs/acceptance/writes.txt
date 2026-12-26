@@ -1,0 +1,25 @@
+原生模型 deepseek:openai-completions:deepseek-v4-pro
+#10 Propose write bfc76f50c8c6ca47d1e503da88ab292ba2cbe14b4f3020145bc87108a5a3f68d.85a53a231f93f1b17c38fb91880e0e5f19a4cf1a752f7e9de392863aa3b79029
+#11 Decide #10 approve=False
+#13 Propose write a37418fb0e1e0ce6405bc781aed34adf34bb2b189138ce16aba05bca1f58df1e.85a53a231f93f1b17c38fb91880e0e5f19a4cf1a752f7e9de392863aa3b79029
+#14 Decide #13 approve=True
+#15 Result failed=False a37418fb0e1e0ce6405bc781aed34adf34bb2b189138ce16aba05bca1f58df1e.85a53a231f93f1b17c38fb91880e0e5f19a4cf1a752f7e9de392863aa3b79029
+--- a/addition.py
++++ b/addition.py
+@@ -1,2 +1,2 @@
+ def add(a, b):
+-    return a - b
++    return a + b
+
+离线练习
+#17 Propose write 7511c7e589dc59147a0bd6b1a83a0863df0a4330db32d5c92073f6b035a6d0eb.974c6ecddbf51189bd2c53ff883fc50c6e639c56f656465c16838fd9ca3477df
+#18 Decide #17 approve=False
+#20 Propose write 3daee0dd3dc6ee78bfe6062718b5750786482a0a33662d1a14ddb7259e29e1b7.974c6ecddbf51189bd2c53ff883fc50c6e639c56f656465c16838fd9ca3477df
+#21 Decide #20 approve=True
+#22 Result failed=False 3daee0dd3dc6ee78bfe6062718b5750786482a0a33662d1a14ddb7259e29e1b7.974c6ecddbf51189bd2c53ff883fc50c6e639c56f656465c16838fd9ca3477df
+--- a/addition.py
++++ b/addition.py
+@@ -1,2 +1,2 @@
+ def add(a, b):
+-    return a - b
++    return a + b

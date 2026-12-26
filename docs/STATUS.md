@@ -1,12 +1,26 @@
 # Loushang Rust V1 研发状态
 
-**Coding 已可本机试用，V1 整体验收未通过。** [逐项验收](acceptance/README.md) · [整体终审](reviews/system/acceptance.md) · [启动方法](../README.md) · [设计与评审索引](design/README.md)
+**Linux x86_64 的 Coding 已通过 V1 基线 1.3 验收。** [逐项验收](acceptance/README.md) · [整体终审](reviews/system/acceptance-1.3.md) · [启动方法](../README.md) · [设计与评审索引](design/README.md)
 
 ## 恢复入口
 
-先读 [AGENTS.md](../AGENTS.md) 和[基线 1.2](V1.md)。开发分支 rust/main，按授权本地提交，不推送。保留既有未跟踪的 .loushang/，不读取或提交。
+先读 [AGENTS.md](../AGENTS.md) 和[基线 1.3](V1.md)。开发分支 rust/main，按授权本地提交，不推送。保留既有未跟踪的 .loushang/，不读取或提交。
 
-已撤销把评审 MCP 嵌入产品的三次误改，恢复 bf6fb2004 的程序和原始验收记录。历史记录为基线 1.0，不能作为 1.2 放行依据。下一步对照 lane/gui 验证自定义模型目录，分别执行两家真实模型修复，重新验收四端与三方终审。
+已撤销把评审 MCP 嵌入产品的三次误改，恢复 bf6fb2004 的程序和原始验收记录。1.3 按用户要求取消对产品验收厂商的指定。已核对 lane/gui 0ab5bc1c26d9 与原生模型实测。59adba501 的[验收驱动](reviews/system/selection.md)与[整体终审](reviews/system/acceptance-1.3.md)已完成。产品重建自 c23d75ef1。四端共用本机调试构建 `target/v1-linux-x86_64/loushang`，远程 CI 和发布未执行。
+
+## 开发次序和实际边界
+
+最早的 5488563da 只用内存原型验证跨层协作。正式开发从 AI 目录与调用开始，在其上实现 Agent 循环，再补齐 AI 的 HTTP 协议，依次接入工作区、会话与治理、Coding、AppHost 和客户端。可用 `git log --reverse --oneline dd67b07ea..rust/main` 复核。以下是目前的程序边界，不能凭界面推断其他能力已经完成。
+
+| 自底向上 | 已实现并有测试的接口 | 仍有限制 |
+| --- | --- | --- |
+| AI | Catalog、Model、complete、stream、complete_structured、Adapter，三种 HTTP 协议 | 自定义绑定由 SDK 显式传入。未自动发现项目文件或按来源覆盖同名端点，不能推定目录里所有线路都在线可用 |
+| Agent | run 和 Host 负责预算、采样、工具提交、拒绝和取消 | 执行串行，由宿主恢复事实。未做多 Agent 编排 |
+| Harness | Session、Product、Interaction、Registry、Work 提供会话、治理、扩展和履约投影 | 每个会话单写者。声明式插件可启停和调用已注册操作，不能加载外部代码。履约投影目前为修复方法设计 |
+| Production | Coding 通过 repair.v1 执行读取、审批替换和隔离复测 | 只处理获选的已有文本、固定命令。方法由产品实现，不能任意加载第三方方法 |
+| AppHost 与端 | App、Client 给四端同一套会话操作与恢复入口 | 本机单工作区，未提供远程多实例管理或完整 Python GUI 命令集 |
+
+[逐层移除上层依赖的实测](acceptance/layers.md)覆盖六个独立调用示例。目前为一个 Cargo 包，模块边界由公开 API 和测试表达，尚未按独立 crate 隔离依赖。验收以 [V1](V1.md) 的具体用户任务为限。
 
 ## 里程碑
 
