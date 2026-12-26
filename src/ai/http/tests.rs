@@ -578,6 +578,7 @@ async fn excerpts_reach_the_wire_in_order_without_assistant_metadata() {
         }
     }
 }
+mod chat_messages;
 mod response_json;
 mod responses;
 mod retry;

@@ -8,7 +8,7 @@
 
 P01.2a 的 [AI10 正文与媒体预检](reviews/ai/10-preflight.md)已通过两轮三方评审。主工程及独立 AI 工程同一批 138 项测试通过，各运行 11 个示例入口。另复验 Agent 与治理 19 项及两个调用示例。[AI11 回复来源与历史摘录](reviews/ai/11-excerpts.md)两轮通过，工作区 223 项通过，独立 AI 工程 145 项、12 个示例入口通过，不再出现 restored_text 警告。[AI12 工具预检、历史配对与预览](reviews/ai/12-tools.md)两轮通过，工作区 236 项，独立 AI 工程 158 项及 13 个示例入口通过。[AI13 原生推理控制](reviews/ai/13-reasoning.md)两轮通过，两套 AI 工程各通过 172 项及 14 个示例入口。[AI15 断线与重发](reviews/ai/15-retry.md)两轮通过，工作区 255 项，独立 AI 工程 177 项及 15 个示例入口通过。[AI14 调用期限](reviews/ai/14-deadlines.md)两轮通过，两套 AI 工程各通过 191 项和 16 个示例入口，包含 AI15 联测。[AI16 只读观察](reviews/ai/16-observation.md)两轮通过，两套 AI 工程各 200 项及 17 个示例入口通过。[AI17 输出媒体](reviews/ai/17-response-media.md)两轮通过，10 项针对性测试通过。[AI18 用量与费用](reviews/ai/18-usage.md)两轮通过，115 项针对性测试和示例通过。[AI19 响应 JSON](reviews/ai/19-response-json.md)两轮通过，两套 AI 工程各 236 项和 20 个示例入口，另验数字特性合并 15 项。[AI20 工具事件](reviews/ai/20-tool-events.md)两轮通过，156 项针对性测试通过。
 
-P01.2d 的 [AI21 Responses 接收](reviews/ai/21-responses.md)两轮通过，157 项针对性测试通过。继续 Chat 与 Messages 以及出站请求、凭证和实际线路核验。当前仍在 AI 包，Agent 及以上的 R2 实现和验收未完成。研发证据见[逐包台账](reviews/ai/README.md)及工作目录外的 R2/reviews.zip。评审归档将各次否决与后续通过并列保留。
+P01.2d 的 [AI21 Responses 接收](reviews/ai/21-responses.md)两轮通过，157 项针对性测试通过。[AI22 Chat 和 Messages](reviews/ai/22-chat-messages.md)两轮通过。两个 AI 工程各 299 项及 23 个示例入口，工作区 377 项通过。继续出站请求、凭证、SSE 分帧和实际线路核验。当前仍在 AI 包，Agent 及以上的 R2 实现和验收未完成。研发证据见[逐包台账](reviews/ai/README.md)及工作目录外的 R2/reviews.zip。评审归档将各次否决与后续通过并列保留。
 
 [交付任务](acceptance/product.md)尚未按 R2 运行。旧版调试构建、评审和测试数字不结转。面板运行状态以实际会话为准。
 
