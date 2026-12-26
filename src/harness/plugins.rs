@@ -1,4 +1,6 @@
 //! Session-local declarative capabilities. The caller owns execution policy.
+pub mod manifest;
+
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
@@ -66,6 +68,54 @@ pub struct Registry {
 fn valid(id: &str) -> bool {
     (1..=64).contains(&id.len()) && id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
 }
+
+const MAX_BYTES: usize = 65_536;
+const MAX_PACKAGES: usize = 64;
+
+fn forbidden(ch: char) -> bool {
+    ch.is_control()
+        || matches!(ch, '\u{061c}' | '\u{200e}' | '\u{200f}' | '\u{2028}'..='\u{202e}' | '\u{2066}'..='\u{2069}')
+}
+
+impl Manifest {
+    // 两种入口共用字段约束，操作是否发布由 Registry 在安装或整组预检时判断。
+    fn valid_fields(&self) -> bool {
+        if self.version != 1
+            || !valid(&self.id)
+            || !(1..=32).contains(&self.capabilities.len())
+            || self.dependencies.len() > 16
+        {
+            return false;
+        }
+        let mut seen = BTreeSet::new();
+        for d in &self.dependencies {
+            if d == &self.id || !valid(d) || !seen.insert(d) {
+                return false;
+            }
+        }
+        seen.clear();
+        for c in &self.capabilities {
+            if !valid(&c.name)
+                || !valid(&c.operation)
+                || !seen.insert(&c.name)
+                || c.description.trim().is_empty()
+                || c.description.len() > 512
+                || c.description.chars().any(forbidden)
+            {
+                return false;
+            }
+        }
+        true
+    }
+
+    fn revision(&self, bytes: &[u8]) -> Revision {
+        Revision {
+            id: self.id.clone(),
+            digest: format!("{:x}", Sha256::digest(bytes)),
+        }
+    }
+}
+
 impl Registry {
     pub fn new(published: &[&str]) -> Result<Self, Error> {
         let operations: BTreeSet<_> = published.iter().map(|s| s.to_string()).collect();
@@ -91,51 +141,32 @@ impl Registry {
             .open(path)
             .map_err(|_| Error::Io)?;
         let m = file.metadata().map_err(|_| Error::Io)?;
-        if !m.is_file() || m.nlink() != 1 || m.len() > 65536 {
+        if !m.is_file() || m.nlink() != 1 || m.len() > MAX_BYTES as u64 {
             return Err(Error::Invalid);
         }
         let mut json = String::new();
-        file.take(65537)
+        file.take(MAX_BYTES as u64 + 1)
             .read_to_string(&mut json)
             .map_err(|_| Error::Invalid)?;
         self.install(&json)
     }
     pub fn install(&mut self, json: &str) -> Result<Revision, Error> {
-        if json.len() > 65536 || self.installed.len() >= 64 {
+        if json.len() > MAX_BYTES || self.installed.len() >= MAX_PACKAGES {
             return Err(Error::Invalid);
         }
         let data: Manifest = serde_json::from_str(json).map_err(|_| Error::Invalid)?;
-        let mut names = BTreeSet::new();
-        if data.version != 1
-            || !valid(&data.id)
-            || !(1..=32).contains(&data.capabilities.len())
-            || data.dependencies.len() > 16
+        if !data.valid_fields()
             || data
-                .dependencies
+                .capabilities
                 .iter()
-                .any(|d| d == &data.id || !valid(d) || !names.insert(d))
+                .any(|c| !self.published.contains(&c.operation))
         {
             return Err(Error::Invalid);
-        }
-        names.clear();
-        for c in &data.capabilities {
-            if !valid(&c.name)
-                || !names.insert(&c.name)
-                || c.description.trim().is_empty()
-                || c.description.len()>512
-                || c.description.chars().any(|x|x.is_control()||matches!(x,'\u{061c}'|'\u{200e}'|'\u{200f}'|'\u{2028}'..='\u{202e}'|'\u{2066}'..='\u{2069}'))
-                || !self.published.contains(&c.operation)
-            {
-                return Err(Error::Invalid);
-            }
         }
         if self.installed.contains_key(&data.id) {
             return Err(Error::Conflict);
         }
-        let rev = Revision {
-            id: data.id.clone(),
-            digest: format!("{:x}", Sha256::digest(json.as_bytes())),
-        };
+        let rev = data.revision(json.as_bytes());
         self.installed.insert(
             data.id.clone(),
             Installed {

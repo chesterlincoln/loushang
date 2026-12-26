@@ -118,8 +118,8 @@ consumer() (
 
 consumer stream ai
 consumer agent ai agent
-consumer governance ai agent harness
+consumer governance ai agent foundation harness
 consumer workspace hosting
-consumer coding ai agent harness hosting production
-consumer reading_room ai agent harness apphost
-consumer apphost ai agent harness hosting production apphost
+consumer coding ai agent foundation harness hosting production
+consumer reading_room ai agent foundation harness apphost
+consumer apphost ai agent foundation harness hosting production apphost
