@@ -56,6 +56,7 @@
 | [HW07 单工作索引](harnesswork/index-quality.md) | D2 深表、截点、分组核对和变异归因 | 两份外评、独立覆盖与最大合法历史 |
 | [CP01 工具整组切换](production/publish.md) | D1 真实读取、超限保留原表、换代收回旧批准 | 两份外评、真实授权、命令与写入 |
 | [CP03 方法与检查](production/method-choice.md) | D2 两种来源、调整门槛与历史实施者隔离 | 两份外评、角色与工具实装、恢复与交付 |
+| [CP04 共享读取扩展](production/shared-contribution.md) | D1 两个产品独立装配、停用与释放 | 两份外评、其余贡献、运行中撤权和真实职责装配 |
 | [AP01 应用配对准入](apphost/option-admission.md) | D1 装配前拒绝、合法更正和旧操作核对 | 两份外评、HA02 联调、托管恢复和四端 |
 | [UX01 草稿与输入](apphost/draft-limits.md) | D5 核对专用终端的跨窗前缀与拒绝恢复 | 新版两份外评、正式接入和四端实操 |
 
