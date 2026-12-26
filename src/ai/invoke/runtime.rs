@@ -208,14 +208,18 @@ struct Invocation {
 }
 
 impl Invocation {
-    fn prepare(&self) -> Result<Value, CallError> {
-        self.adapter.prepare(Request {
+    fn request(&self) -> Request<'_> {
+        Request {
             model: &self.model,
             context: &self.ctx,
             generation: &self.opts.generation,
             streaming: self.streaming,
             schema: self.schema.as_ref(),
-        })
+        }
+    }
+
+    fn prepare(&self) -> Result<Value, CallError> {
+        self.adapter.prepare(self.request())
     }
 
     async fn drive(
@@ -241,13 +245,14 @@ impl Invocation {
             }
             check_attempt(&cancel, deadline)?;
             if let Some(recorder) = &receipt.recorder {
-                let request = Prepared {
+                let prepared = Prepared {
                     call_id: &receipt.id,
                     attempt,
                     model: self.model.id(),
                     body: &body,
                 };
-                let recorded = time::timeout_at(deadline, recorder.record(request)).await;
+                let commit = recorder.record_attempt(self.request(), prepared);
+                let recorded = time::timeout_at(deadline, commit).await;
                 check_attempt(&cancel, deadline)?;
                 recorded
                     .map_err(|_| CallError::Timeout)?

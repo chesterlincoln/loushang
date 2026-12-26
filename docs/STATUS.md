@@ -44,6 +44,8 @@
 
 在 52f5bda07 上汇合 HC02、HW04、HOST04。格式、工作区全目标编译、严格 Clippy 和 920 项测试通过，无失败、无忽略。汇总含子进程重复执行的 fork_with_fresh_reader 共 921 次。七组分层检查通过，初次沙箱内 workspace 返回 Isolation，改用沙箱外同版归档复验。治理层故意注入反向依赖的编译失败是脚本的反例。R2/BATCH-R2-52f5bda07 中 337 份输入前后清单和干净归档核对相同，清单 SHA-256 为 `279d38fce8d8d79cb2be6ac61ae35702faad35ab85fb8122ebc2ba513bd4431d`，results.txt 为 `d8636c081c0333bc3bb523bb3953dfc188f9e873758463d805b5da7236d82205`，layers.log 为 `408a6e81e83196105cde7ce2aa7d5b3cbeb3309d69a8e274dd54b0aa191b7e14`。未验真实模型及四端。
 
+[AI27 发送前输入核对](reviews/ai/27-input.md) 两轮通过。主仓定向 66 项，独立 SDK 329 项及 28 个示例通过，另验丢弃流及并发决定。只在受信记录回调里关联修整后的逻辑请求与当次正文。逐采样会话绑定、持久提交和真实模型任务待验。
+
 [H07 脱敏活动记录](reviews/harness/export.md) 两轮通过，主仓 34 项、隔离 16 项，另验四类执行方确认的 HTML 文案和引用。仅生成指定版本的静态网页或 JSONL，分享授权、保存、传输和分支操作待验。
 
 [H03-R2](reviews/harness/settlement.md) 两轮通过。主仓定向 66 项、独立 51 项并补验 2 项。当前仅支持原执行方存活时的会话重开，控制者备注不再解除未知结果。

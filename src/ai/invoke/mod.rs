@@ -301,9 +301,25 @@ pub struct Prepared<'a> {
     pub body: &'a Value,
 }
 
+/// Trusted pre-send policy. Install only with permission to inspect the
+/// full logical request and provider payload, including private history.
+/// Keep both out of traces and logs. Prepared does not prove delivery.
 #[async_trait::async_trait]
 pub trait Recorder: Send + Sync {
     async fn record(&self, request: Prepared<'_>) -> Result<(), CallError>;
+    /// For each attempt still eligible to send, inspect the same validated
+    /// input as Adapter::prepare and the JSON it produced. Cancellation or
+    /// timeout can skip or drop this future, even after a partial commit.
+    /// The default delegates to record. Overrides own the whole decision,
+    /// including any previous policy. Return Ok only after required commits.
+    async fn record_attempt(
+        &self,
+        _logical: Request<'_>,
+        prepared: Prepared<'_>,
+    ) -> Result<(), CallError> {
+        self.record(prepared).await
+    }
+
     /// Notification only. Must not block, fail or initiate retries.
     fn finished(&self, _outcome: Outcome<'_>) {}
 }

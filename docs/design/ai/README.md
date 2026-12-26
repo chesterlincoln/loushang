@@ -30,3 +30,5 @@
 - [出站请求与凭证](23-outbound.md) · [检查工具流选项](../../../examples/outbound.rs)
 - [流式帧与字节上限](24-sse.md) · [处置中断](../../../examples/interrupted_stream.rs)
 - [账号与调用关联](25-request-headers.md) · [离线绑定](../../../examples/request_headers.rs)
+
+- [记录前核对上下文与正文](27-input.md) · [离线拒绝同名换址](../../../examples/input_gate.rs)
