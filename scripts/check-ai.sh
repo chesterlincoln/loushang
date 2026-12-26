@@ -28,5 +28,6 @@ cargo run --frozen --example tool_preview
 cargo run --frozen --example tool_events
 cargo run --frozen --example response_receipt
 cargo run --frozen --example stop_reason
+cargo run --frozen --example interrupted_stream
 cargo run --frozen --example outbound
 cargo run --frozen --example live

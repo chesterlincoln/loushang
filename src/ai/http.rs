@@ -9,6 +9,7 @@ use serde_json::{Value, json};
 mod decode;
 mod prepare;
 mod sse;
+const RESPONSE_LIMIT: usize = 8 * 1024 * 1024;
 
 pub struct HttpAdapter {
     model: Model,
@@ -174,22 +175,15 @@ impl Adapter for HttpAdapter {
         let mut decoder = decode::Decoder::new(api, out);
         let mut frames = sse::Frames::default();
         let mut json = vec![];
-        let mut size = 0;
         while let Some(chunk) = response.chunk().await.map_err(response_error)? {
-            size += chunk.len();
-            if size > 8 * 1024 * 1024 {
-                return Err(CallError::Limit);
-            }
             if streaming {
-                for &b in &chunk {
-                    if let Some(data) = frames.push(b)?
-                        && !data.is_empty()
-                        && decoder.event(&data).await?
-                    {
-                        return Ok(());
-                    }
+                if frames.receive(&chunk, &mut decoder).await? {
+                    return Ok(());
                 }
             } else {
+                if chunk.len() > RESPONSE_LIMIT - json.len() {
+                    return Err(CallError::Limit);
+                }
                 json.extend_from_slice(&chunk);
             }
         }

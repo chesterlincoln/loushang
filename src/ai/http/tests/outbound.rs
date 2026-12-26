@@ -110,6 +110,12 @@ async fn requests_match_the_preview_and_bound_authentication_on_the_wire() {
                 [auth]
             );
             assert_eq!(headers.matches("fAkE-TokEN").count(), 1);
+            let beta = values(&headers, "anthropic-beta");
+            if streaming && m.id().provider() == "anthropic" {
+                assert_eq!(beta, ["fine-grained-tool-streaming-2025-05-14"]);
+            } else {
+                assert!(beta.is_empty());
+            }
             for name in [
                 "anthropic-version",
                 "anthropic-beta",
@@ -131,6 +137,7 @@ async fn requests_match_the_preview_and_bound_authentication_on_the_wire() {
 #[tokio::test]
 async fn structured_constraints_reach_every_supported_route() {
     let catalog = Catalog::builtin().unwrap();
+    let source: Value = serde_json::from_str(include_str!("../../../../data/models.json")).unwrap();
     let schema = json!({"type":"object","required":["ok"],"properties":{"ok":{"type":"boolean"}},"additionalProperties":false});
     let mut count = 0;
     for m in catalog.models() {
@@ -166,7 +173,11 @@ async fn structured_constraints_reach_every_supported_route() {
         assert_eq!(bytes, serde_json::to_vec(b).unwrap());
         if m.protocol() == Responses {
             assert_eq!(b["text"]["format"]["schema"], schema);
-        } else if b["response_format"]["type"] == "json_object" {
+        } else if source["providers"][m.id().provider()]["endpoints"][m.id().endpoint()]["adapter"]
+            ["strictSchema"]
+            == false
+        {
+            assert_eq!(b["response_format"]["type"], "json_object");
             let instruction = &b["messages"][0];
             assert_eq!(instruction["role"], "system");
             assert!(
@@ -176,6 +187,8 @@ async fn structured_constraints_reach_every_supported_route() {
                     .contains(&schema.to_string())
             );
         } else {
+            assert_eq!(b["response_format"]["type"], "json_schema");
+            assert_eq!(b["response_format"]["json_schema"]["strict"], true);
             assert_eq!(b["response_format"]["json_schema"]["schema"], schema);
         }
         count += 1;

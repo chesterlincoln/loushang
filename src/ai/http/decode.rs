@@ -444,12 +444,21 @@ impl<'a> Decoder<'a> {
             .await
     }
 
-    pub async fn event(&mut self, data: &str) -> Result<bool> {
+    pub async fn event(&mut self, frame: &sse::Frame) -> Result<bool> {
+        if self.api == Chat && frame.name.is_some() {
+            return Err(Invalid);
+        }
+        let data = &frame.data;
         if self.api == Chat && data.trim() == "[DONE]" {
             self.end().await?;
             return Ok(true);
         }
         let v: Value = crate::ai::response_json::envelope(data.as_bytes())?;
+        if let Some(name) = frame.name.as_deref()
+            && v["type"] != name
+        {
+            return Err(Invalid);
+        }
         if !v["error"].is_null() || !v["refusal"].is_null() {
             return Err(Invalid);
         }

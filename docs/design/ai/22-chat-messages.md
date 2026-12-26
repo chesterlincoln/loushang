@@ -13,6 +13,8 @@
 | ToolUse | tool_calls | tool_use | 只将完整 Reply.calls 送交授权流程 |
 | Protocol | 缺少流结束标记、候选冲突等 | 块未闭合、消息终态不全等 | 丢弃临时提案，不自动重试 |
 
+上表适用于普通回复。[结构化调用](19-response-json.md)遇到长度截断时返回 CallError::Truncated，不能读取部分 JSON。
+
 流式 Chat 需要结束原因和后续 [DONE]，Messages 需要合法 message_delta 和后续 message_stop。完整回复直接核对结束原因。收到 ToolStarted 和 ToolFragment 均不能执行工具。已发布[用量](18-usage.md)是累计值，后来的缓存信息可能修正输入。非法计数和错层计数不能覆盖旧值。取消发生在排队中的用量发布之前时，[观察者](16-observation.md)与完成记录均保留上一个值。
 
 ## 实现和兼容性
