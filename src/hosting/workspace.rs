@@ -22,6 +22,7 @@ const SAFE: OFlags = OFlags::NOFOLLOW
 mod tests;
 
 pub mod discovery;
+pub mod edit;
 pub mod git;
 
 struct Snapshot {
@@ -342,7 +343,11 @@ impl Workspace {
         Ok(format!("{:x}", h.finalize()))
     }
     pub fn plan(&self, operation: Operation) -> Result<Plan, Error> {
-        let snap = self.snapshot()?;
+        self.plan_from(self.snapshot()?, operation)
+    }
+    // Callers that already checked a snapshot must not resample after the
+    // check. Preview, fingerprint and execution version share these bytes.
+    fn plan_from(&self, snap: Snapshot, operation: Operation) -> Result<Plan, Error> {
         let version = self.version(&snap, &operation)?;
         let preview = match &operation {
             Operation::Write { path, text } => {
