@@ -60,7 +60,7 @@ pub(super) struct Storage {
     root: PathBuf,
     published: Option<Published>,
     dir: File,
-    lock: File,
+    lock: HeldLock,
     path: PathBuf,
     #[cfg(test)]
     pub(super) fail_sync: bool,
@@ -264,13 +264,34 @@ fn after_missing(dir: &File, name: &str, id: &str) -> Result<Option<File>, Error
     existing(dir, name)?.map(Some).ok_or(Error::Corrupt)
 }
 
-impl Storage {
-    fn lock(marker: &File) -> Result<(), Error> {
+// flock belongs to the open file description. Closing this descriptor alone
+// leaves a passive fork/dup copy in control until its last close.
+struct HeldLock(File);
+
+impl HeldLock {
+    fn acquire(marker: File) -> Result<Self, Error> {
         marker.try_lock().map_err(|e| match e {
             std::fs::TryLockError::WouldBlock => Error::Busy,
             _ => Error::Io,
-        })
+        })?;
+        let held = Self(marker);
+        #[cfg(test)]
+        release::observe(&held.0);
+        Ok(held)
     }
+}
+
+impl Drop for HeldLock {
+    fn drop(&mut self) {
+        // On failure closing the file is still the last available fallback.
+        let _ = self.0.unlock();
+    }
+}
+
+#[cfg(test)]
+mod release;
+
+impl Storage {
     pub(super) fn open(path: &Path, b: &Binding) -> Result<Self, Error> {
         let root = std::path::absolute(path).map_err(|_| Error::Io)?;
         let (dir, base) = directory(&root, b)?;
@@ -281,7 +302,7 @@ impl Storage {
             .open(base.join(format!("{}.lock", b.session)))
             .map_err(|_| Error::Io)?;
         safe(&lock, false)?;
-        Self::lock(&lock)?;
+        let lock = HeldLock::acquire(lock)?;
         let path = base.join(format!("{}.json", b.session));
         Ok(Self {
             root,
@@ -319,10 +340,10 @@ impl Storage {
         Ok(entries)
     }
     fn mark(&self) -> Result<(), Error> {
-        if self.lock.metadata().map_err(|_| Error::Io)?.len() == 0 {
-            (&self.lock)
+        if self.lock.0.metadata().map_err(|_| Error::Io)?.len() == 0 {
+            (&self.lock.0)
                 .write_all(b"1")
-                .and_then(|_| self.lock.sync_all())
+                .and_then(|_| self.lock.0.sync_all())
                 .map_err(|_| Error::Io)?;
         }
         Ok(())

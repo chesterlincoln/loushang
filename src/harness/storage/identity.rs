@@ -53,7 +53,7 @@ impl Storage {
         let lock = options()
             .open(self.path.with_extension("lock"))
             .map_err(|_| Error::Io)?;
-        same(&lock, &self.lock, false)?;
+        same(&lock, &self.lock.0, false)?;
         let mut bytes = Vec::new();
         lock.take(2)
             .read_to_end(&mut bytes)
@@ -101,12 +101,12 @@ impl Storage {
         let marker = options()
             .open(self.path.with_extension("lock"))
             .map_err(|_| Error::Io)?;
-        same(&marker, &self.lock, false)?;
+        same(&marker, &self.lock.0, false)?;
         Ok(Origin { directory, marker })
     }
     pub(in crate::harness) fn matches_origin(&self, origin: &Origin) -> Result<(), Error> {
         same(&self.dir, &origin.directory, true)
-            .and_then(|_| same(&self.lock, &origin.marker, false))
+            .and_then(|_| same(&self.lock.0, &origin.marker, false))
             .map_err(|_| Error::Stale)
     }
 }

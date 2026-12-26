@@ -1,6 +1,6 @@
 //! Count the same raw names for discovery and both kinds of allocation.
 //! Only allocation takes the directory lock. Existing writers remain independent.
-use super::{Error, File, Storage, read_error};
+use super::{Error, File, HeldLock, read_error};
 use rustix::fs::{Dir, Mode, OFlags, openat};
 
 const DIRECTORY_LIMIT: usize = 4096;
@@ -31,7 +31,7 @@ pub(super) fn reserve(
     root: &File,
     needed: usize,
     check: impl FnOnce(&File) -> Result<(), Error>,
-) -> Result<File, Error> {
+) -> Result<HeldLock, Error> {
     let gate = File::from(
         openat(
             root,
@@ -41,9 +41,9 @@ pub(super) fn reserve(
         )
         .map_err(read_error)?,
     );
-    Storage::lock(&gate)?;
-    check(&gate)?;
-    visit(&gate, needed, |_| {})?;
+    let gate = HeldLock::acquire(gate)?;
+    check(&gate.0)?;
+    visit(&gate.0, needed, |_| {})?;
     Ok(gate)
 }
 

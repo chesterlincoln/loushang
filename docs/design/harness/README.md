@@ -27,3 +27,5 @@
   分支丢确认时先按原 ID 重扫。核对绑定、ancestry() 各段及截点和可信请求记录，再决定能否接管。来源不明或历史不符时保留请求并停止。
 
 - [连续输入的持久受理与撤回](11-queue.md) · [评审](../../reviews/harness/queue.md) · [示例](../../../examples/harness_queue.rs) · [测试](../../../tests/harness_queue.rs)
+
+- [写权交接与解除占用](13-release.md) · [评审](../../reviews/harness/release.md) · [示例](../../../examples/transfer.rs) · [测试](../../../src/harness/storage/release.rs)

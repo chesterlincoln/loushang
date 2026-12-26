@@ -92,10 +92,10 @@ impl ResumeSelection<'_> {
             log,
             digest,
         } = self;
-        Storage::lock(&marker)?;
+        let marker = super::super::HeldLock::acquire(marker)?;
         source.verify()?;
         let id = &view.binding.session;
-        same_file(&source.marked(id)?, &marker)?;
+        same_file(&source.marked(id)?, &marker.0)?;
         let current = source.required_file(id, "json")?;
         same_file(&current, &log)?;
         accessat(

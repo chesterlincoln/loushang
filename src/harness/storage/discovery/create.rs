@@ -69,8 +69,9 @@ impl SessionDirectory {
             _ => Error::Io,
         })?;
         safe(marker.as_file(), false)?;
-        Storage::lock(marker.as_file())?;
-        let lock = marker
+        let (file, temporary) = marker.into_parts();
+        let lock = super::super::HeldLock::acquire(file)?;
+        temporary
             .persist_noclobber(path.with_extension("lock"))
             .map_err(|e| occupied(e.error))?;
         Ok(Storage {
