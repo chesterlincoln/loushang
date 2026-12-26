@@ -21,6 +21,7 @@ const SAFE: OFlags = OFlags::NOFOLLOW
 #[cfg(test)]
 mod tests;
 
+pub mod create;
 pub mod discovery;
 pub mod edit;
 pub mod git;

@@ -320,3 +320,35 @@ impl GitSnapshot {
         })
     }
 }
+
+// The exact name has its own metadata grant. Reject a file in an
+// ancestor or a tracked subtree below it, including index-only changes.
+// An absent worktree entry by itself could be a user's local deletion.
+pub(super) fn vacancy(root: &File, name: &str, c: &Cancellation) -> Result<[u8; 32], InspectError> {
+    check(c)?;
+    let mut r = reader::Reader::open(root, c)?;
+    let key = name.as_bytes();
+    for path in r.staged.keys() {
+        check(c)?;
+        if path == key
+            || path.strip_prefix(key).is_some_and(|p| p.starts_with(b"/"))
+            || key
+                .strip_prefix(path.as_slice())
+                .is_some_and(|p| p.starts_with(b"/"))
+        {
+            return Err(Error::Conflict.into());
+        }
+    }
+    if r.entry(name)?.is_some() {
+        return Err(Error::Conflict.into());
+    }
+    r.confirm(root)?;
+    let (dev, ino) = identity(&r.dir)?;
+    Ok(Sha256::new()
+        .chain_update(dev.to_be_bytes())
+        .chain_update(ino.to_be_bytes())
+        .chain_update(r.head)
+        .chain_update(r.index)
+        .finalize()
+        .into())
+}
