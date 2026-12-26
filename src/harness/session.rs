@@ -104,6 +104,18 @@ impl Session {
     pub fn since(&self, cursor: u64) -> std::result::Result<&[Entry], Error> {
         after(&self.log, cursor)
     }
+    /// Latest committed position for an active sampling writer.
+    pub(super) fn sampling_head(&mut self) -> std::result::Result<u64, Error> {
+        self.verify_owner()?;
+        if self.state != State::Running || !self.queue.is_empty() {
+            return Err(Error::State);
+        }
+        self.log
+            .last()
+            .map(|entry| entry.sequence)
+            .ok_or(Error::State)
+    }
+
     fn verify_owner(&mut self) -> std::result::Result<(), Error> {
         if self.poisoned
             || self

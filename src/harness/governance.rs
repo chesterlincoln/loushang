@@ -253,4 +253,4 @@ impl Run<'_> {
         Ok(out)
     }
 }
-pub use super::runtime::{Start, Turn};
+pub use super::runtime::{Recording, Sampling, Start, Turn};

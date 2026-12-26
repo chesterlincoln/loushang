@@ -7,7 +7,7 @@ use crate::{
     agent::{self, Failure},
     ai::{self, Message},
 };
-use std::collections::VecDeque;
+use std::{collections::VecDeque, sync::Arc};
 
 pub enum Start {
     Replayed(u64),
@@ -31,9 +31,63 @@ impl Turn {
     }
 }
 
+/// Main request or tool continuation. Positions are local to the original
+/// session source. The host must bind its own authority and storage identity.
+#[non_exhaustive]
+pub struct Sampling<'a> {
+    pub binding: &'a super::Binding,
+    /// Sequence of this task's committed Begin.
+    pub begin: u64,
+    /// Latest committed sequence after any tool batch.
+    pub head: u64,
+    /// One-based Agent round in this task. Provider retries share a round.
+    pub round: u16,
+    pub product_revision: &'a str,
+    /// Compare the full binding, not only the catalog ID.
+    pub model: &'a ai::Model,
+}
+
+/// Trusted per-sample policy. See the sampling example for offline usage.
+pub trait Recording: Send {
+    /// Check authority and provide the recorder for all attempts of one
+    /// logical call. Stay bounded, synchronous and free of external effects.
+    /// Reject with Failure::Policy or Failure::Storage. Commit in the recorder.
+    /// A successful bind may be followed by cancellation or preflight failure
+    /// without any record. The reported turn count is not a count of binds.
+    fn bind(&mut self, site: Sampling<'_>) -> Result<Arc<dyn ai::Recorder>, Failure>;
+}
+
 impl Run<'_> {
+    /// Use a fresh recording decision at each sampling boundary. Reject a
+    /// second policy in turn.options.recorder before admission, even for replay.
+    /// Replays never sample. Inspect the finished report for bind or recording
+    /// failures. Admission and finalization errors are returned directly.
+    /// Cancel via the turn token and await cleanup. As with start, schedule
+    /// this on a worker suitable for synchronous session storage access.
+    pub async fn start_recorded(
+        &mut self,
+        op: &str,
+        prompt: &str,
+        turn: Turn,
+        recording: &mut dyn Recording,
+    ) -> Result<Start, Failure> {
+        if turn.options.recorder.is_some() {
+            return Err(Failure::Policy);
+        }
+        self.start_inner(op, prompt, turn, Some(recording)).await
+    }
+
     /// Wait to completion, including the cleanup of a cancelled tool.
     pub async fn start(&mut self, op: &str, prompt: &str, turn: Turn) -> Result<Start, Failure> {
+        self.start_inner(op, prompt, turn, None).await
+    }
+    async fn start_inner(
+        &mut self,
+        op: &str,
+        prompt: &str,
+        turn: Turn,
+        recording: Option<&mut dyn Recording>,
+    ) -> Result<Start, Failure> {
         if self.session.binding().model != turn.model.id().to_string()
             || op.trim().is_empty()
             || op.len() > 128
@@ -77,6 +131,8 @@ impl Run<'_> {
         let limits = turn.limits;
         let token = turn.options.cancellation.clone();
         let mut host = Driver {
+            recording,
+            begin: receipt.sequence,
             run: self,
             turn,
             context,
@@ -130,13 +186,15 @@ fn history(log: &[Entry]) -> Vec<Message> {
     messages
 }
 
-struct Driver<'a, 's> {
+struct Driver<'a, 's, 'r> {
+    begin: u64,
+    recording: Option<&'r mut dyn Recording>,
     run: &'a mut Run<'s>,
     turn: Turn,
     context: ai::Context,
     revision: String,
 }
-impl Driver<'_, '_> {
+impl Driver<'_, '_, '_> {
     fn validate(&self) -> Result<(), Failure> {
         if self.revision.is_empty()
             || self.run.product.revision() != self.revision
@@ -148,16 +206,39 @@ impl Driver<'_, '_> {
     }
 }
 #[async_trait::async_trait]
-impl agent::Host for Driver<'_, '_> {
-    async fn prepare(&mut self, _: u16) -> Result<agent::Sample, Failure> {
+impl agent::Host for Driver<'_, '_, '_> {
+    async fn prepare(&mut self, round: u16) -> Result<agent::Sample, Failure> {
         self.validate()?;
+        let recorder = if let Some(r) = self.recording.as_deref_mut() {
+            let head = self
+                .run
+                .session
+                .sampling_head()
+                .map_err(|_| Failure::Storage)?;
+            if self.turn.options.cancellation.is_cancelled() {
+                return Err(Failure::Cancelled);
+            }
+            Some(r.bind(Sampling {
+                binding: self.run.session.binding(),
+                begin: self.begin,
+                head,
+                round,
+                product_revision: &self.revision,
+                model: &self.turn.model,
+            })?)
+        } else {
+            self.turn.options.recorder.clone()
+        };
         let o = &self.turn.options;
         let options = ai::CallOptions {
+            // AI must see cancellation before send even if the Agent task
+            // has not been polled since the recorder returned.
+            cancellation: o.cancellation.clone(),
             timeout: o.timeout,
             idle_timeout: o.idle_timeout,
             max_attempts: o.max_attempts,
             generation: o.generation.clone(),
-            recorder: o.recorder.clone(),
+            recorder,
             trace: o.trace.clone(),
             adapter: o.adapter.clone(),
             ..Default::default()
