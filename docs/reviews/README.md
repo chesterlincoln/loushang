@@ -32,8 +32,12 @@
 | [AG06 工具批](agent/tool-batch.md) | D2 分开历史去重、宿主拒绝、传输未知和缺失终态 | 两份外评、正式消费和持久化交接 |
 | [AG07 准备时停止](agent/prepare-cancellation.md) | D1 核对可唤醒与独立等待、错误优先和资源释放 | 两份外评、正式示例和消费者复验 |
 | [AG08 连续输入](agent/continuous-delivery.md) | D1 隔离宿主的续接、竞争、角色和错误 | 两份外评、持久会话、真实邮箱与单侧取消 |
+| [AG09 邮箱交付](agent/mailbox.md) | D1 空查顺序、两类消息并存和单侧撤回 | 两份外评、迟到结果与持久交付 |
 | [HR02 首条输入](harness/frozen-input.md) | D3 受信单写者的完整身份、版本与接管检查 | 两份外评、Run 和真实产品迁移 |
+| [HR03 运行准入](harness/run-admission.md) | D2 重复提交、策略变化与首条通知后失联 | 两份外评、HR02、真实控制者与发送授权 |
 | [HR04 中断核实](harness/settlement-recheck.md) | D1 核对旧意图、迟到备注和重查权限 | 两份外评、执行凭据、H-01 和 AppHost 汇合 |
+| [HR05 超限恢复](harness/limit-recovery.md) | D2 工具计数、重开核对、严格重名拒绝和本地预检 | 两份外评、真实续调与跨文件恢复 |
+| [HR06 会话状态机](harness/transition-quality.md) | D1 保持审批与发布顺序，复核复杂度与变异 | 两份外评、统一覆盖口径和正式汇合 |
 | [HOST08 已写现场](hosting/write-proof.md) | D5 单文件首次冲突及后续读取失败 | 新版两份外评、写者互斥和 Coding 消费 |
 | [HOST09 私有状态](hosting/private-state.md) | D6 整组保留根、在途撤权、回收与交付前复核 | 新版两份外评、真实部署和持久恢复 |
 | [HOST11 协作保存](hosting/write-lock.md) | D2 受信目录内的冲突、限额和锁释放 | 两份外评、非协作编辑保全和真实双会话 |
