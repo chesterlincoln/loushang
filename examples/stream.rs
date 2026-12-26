@@ -14,7 +14,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
     }
     let result = reply.finish().await?;
-    println!("\n{} · {:?}", result.model, result.stop);
+    let (model_id, protocol) = result.origin();
+    println!("\n{model_id} · {protocol} · {:?}", result.stop);
     let schema = json!({"type":"object","required":["language"],"properties":{"language":{"type":"string"}}});
     let detection = ai::complete_structured(
         model,

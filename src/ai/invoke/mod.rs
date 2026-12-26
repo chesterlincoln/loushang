@@ -19,9 +19,12 @@ pub struct ToolCall {
     pub arguments: Value,
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, PartialEq)]
 #[non_exhaustive]
 pub enum Message {
+    /// Host-approved visible history, with no implied provenance, stop or tools.
+    /// Keep its original position, normally before the next user message.
+    AssistantText(String),
     User(String),
     UserContent(Vec<Content>),
     Assistant(Box<Reply>),
@@ -30,6 +33,18 @@ pub enum Message {
         content: String,
         failed: bool,
     },
+}
+
+impl std::fmt::Debug for Message {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            Self::AssistantText(_) => "AssistantText(..)",
+            Self::User(_) => "User(..)",
+            Self::UserContent(_) => "UserContent(..)",
+            Self::Assistant(_) => "Assistant(..)",
+            Self::Tool { .. } => "Tool{..}",
+        })
+    }
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -92,7 +107,9 @@ struct ReasoningOrigin {
 #[derive(Clone, PartialEq)]
 #[non_exhaustive]
 pub struct Reply {
+    source: (ModelId, crate::ai::Protocol),
     reasoning_origin: Option<Arc<ReasoningOrigin>>,
+    /// Editable label. Use [Self::origin] to inspect the model chosen at generation.
     pub model: ModelId,
     pub text: String,
     pub reasoning: String,
@@ -116,22 +133,11 @@ impl std::fmt::Debug for Reply {
 }
 
 impl Reply {
-    /// Restored visible excerpts have no permission to replay private reasoning.
-    pub(crate) fn restored_text(model: ModelId, text: String) -> Self {
-        Self {
-            reasoning_origin: None,
-            model,
-            text,
-            reasoning: String::new(),
-            calls: vec![],
-            usage: Usage::default(),
-            stop: Stop::Complete,
-            cost: None,
-            repairs: 0,
-            images: vec![],
-        }
+    /// Immutable identity and protocol selected for the request. This does not
+    /// authenticate an adapter or prove that the public contents are unedited.
+    pub fn origin(&self) -> (&ModelId, crate::ai::Protocol) {
+        (&self.source.0, self.source.1)
     }
-
     fn capture_origin(mut self, model: &Model) -> Self {
         if !self.reasoning.is_empty() {
             self.reasoning_origin = Some(Arc::new(ReasoningOrigin {
@@ -372,6 +378,11 @@ pub enum Part {
 
 #[async_trait::async_trait]
 pub trait Adapter: Send + Sync {
+    /// Opt in only when assistant excerpts are preserved. Must be side-effect free.
+    fn supports_assistant_text(&self) -> bool {
+        false
+    }
+
     fn prepare(&self, request: Request<'_>) -> Result<Value, CallError>;
     async fn send(&self, prepared: &Value, out: &Output) -> Result<(), CallError>;
 }
@@ -411,6 +422,7 @@ mod history_tests {
             arguments: json!({}),
         };
         let restored = Reply {
+            source: (model.id().clone(), model.protocol()),
             model: model.id().clone(),
             reasoning_origin: None,
             text: "visible".into(),

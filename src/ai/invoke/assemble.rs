@@ -153,6 +153,7 @@ impl Assembly {
         Ok(Answer {
             value,
             reply: Reply {
+                source: (model.id().clone(), model.protocol()),
                 reasoning_origin: None,
                 model: model.id().clone(),
                 text: self.text,

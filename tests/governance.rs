@@ -380,6 +380,9 @@ use serde_json::{Value, json};
 struct Author;
 #[async_trait::async_trait]
 impl Adapter for Author {
+    fn supports_assistant_text(&self) -> bool {
+        true
+    }
     fn prepare(&self, input: Input<'_>) -> Result<Value, CallError> {
         if let Some(Message::Tool { id, .. }) = input.context.messages.last() {
             assert_eq!(id, "call_11");
@@ -388,7 +391,21 @@ impl Adapter for Author {
             );
         }
         if matches!(input.context.messages.last(),Some(Message::User(t)) if t=="history") {
-            assert!(input.context.messages.iter().all(|m|matches!(m,Message::User(_))||matches!(m,Message::Assistant(r)if r.calls.is_empty()&&r.reasoning.is_empty())));
+            assert!(input.context.messages.iter().all(|m| match m {
+                Message::User(_) | Message::AssistantText(_) => true,
+                Message::Assistant(r) => r.calls.is_empty() && r.reasoning.is_empty(),
+                _ => false,
+            }));
+            if input.context.messages.len() != 1 {
+                assert_eq!(
+                    input.context.messages,
+                    [
+                        Message::User("save".into()),
+                        Message::AssistantText("saved".into()),
+                        Message::User("history".into()),
+                    ]
+                );
+            }
         }
         Ok(match input.context.messages.last() {
             Some(Message::Tool { failed, .. }) => json!(if *failed { "declined" } else { "saved" }),

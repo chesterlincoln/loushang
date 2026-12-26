@@ -98,6 +98,9 @@ impl HttpAdapter {
 
 #[async_trait::async_trait]
 impl Adapter for HttpAdapter {
+    fn supports_assistant_text(&self) -> bool {
+        true
+    }
     fn prepare(&self, r: Request<'_>) -> Result<Value, CallError> {
         let m = &self.model;
         if r.model != m {

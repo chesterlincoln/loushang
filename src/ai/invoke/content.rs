@@ -91,7 +91,7 @@ pub(in crate::ai) fn check_content(model: &Model, ctx: &Context) -> Result<(), C
     }
     for message in &ctx.messages {
         match message {
-            Message::User(text) => budget.text(text)?,
+            Message::AssistantText(text) | Message::User(text) => budget.text(text)?,
             Message::UserContent(parts) => {
                 if parts.is_empty() {
                     return Err(Invalid);

@@ -521,3 +521,50 @@ async fn anthropic_rejects_wrong_delta_and_reopening_finished_block() {
         assert_eq!(read_wire(Anthropic, frames, false).await, Err(Invalid));
     }
 }
+
+#[tokio::test]
+async fn excerpts_reach_the_wire_in_order_without_assistant_metadata() {
+    for api in [Chat, Responses, Anthropic] {
+        let m = model(api);
+        let mut ctx = Context::user("first");
+        ctx.messages
+            .push(Message::AssistantText(" 已获准\n".into()));
+        ctx.messages.push(Message::User("next".into()));
+        ctx.tools.push(Tool {
+            name: "read".into(),
+            description: "view".into(),
+            parameters: json!({"type":"object","required":["path"]}),
+        });
+        for streaming in [false, true] {
+            let (adapter, peer) = server(&m, "200 OK", tool_result(api, streaming));
+            let opts = CallOptions::with_adapter(adapter);
+            let reply = if streaming {
+                stream(&m, ctx.clone(), opts)
+                    .await
+                    .unwrap()
+                    .finish()
+                    .await
+                    .unwrap()
+            } else {
+                complete(&m, ctx.clone(), opts).await.unwrap()
+            };
+            assert_eq!(reply.origin(), (m.id(), api));
+            let (_, body) = peer.join().unwrap();
+            let wire: Value = serde_json::from_slice(&body).unwrap();
+            let rows = &wire[if api == Responses {
+                "input"
+            } else {
+                "messages"
+            }];
+            assert_eq!(rows.as_array().unwrap().len(), 3);
+            let text = if api == Anthropic {
+                json!([{"type":"text","text":" 已获准\n"}])
+            } else {
+                json!(" 已获准\n")
+            };
+            assert_eq!(rows[0]["role"], "user");
+            assert_eq!(rows[1], json!({"role":"assistant","content":text}));
+            assert_eq!(rows[2]["role"], "user");
+        }
+    }
+}

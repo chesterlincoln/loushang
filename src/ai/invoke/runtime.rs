@@ -266,6 +266,15 @@ fn start(
     }
     let runtime = tokio::runtime::Handle::try_current().map_err(|_| CallError::Unsupported)?;
     let checks = validate::options(model, &mut ctx, &opts, streaming, schema.as_ref())?;
+    if let Some(adapter) = &opts.adapter
+        && ctx
+            .messages
+            .iter()
+            .any(|m| matches!(m, Message::AssistantText(_)))
+        && !adapter.supports_assistant_text()
+    {
+        return Err(CallError::Unsupported);
+    }
     let adapter: Arc<dyn Adapter> = match opts.adapter.clone() {
         Some(a) => a,
         None => Arc::new(crate::ai::HttpAdapter::from_env(model)?),

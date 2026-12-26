@@ -63,7 +63,7 @@ impl Run<'_> {
         let log = self.session.since(0).map_err(|_| Failure::Storage)?;
         self.ui.committed(log.last().ok_or(Failure::Storage)?);
         let mut messages = if turn.include_history {
-            history(log, &turn.model)
+            history(log)
         } else {
             vec![]
         };
@@ -93,7 +93,7 @@ impl Run<'_> {
     }
 }
 
-fn history(log: &[Entry], model: &ai::Model) -> Vec<Message> {
+fn history(log: &[Entry]) -> Vec<Message> {
     // Retain at most four completed conversations. Exclude reasoning, observations
     // and unmatched batches. Policy to resend these excerpts is explicit.
     let mut pairs = VecDeque::new();
@@ -125,10 +125,7 @@ fn history(log: &[Entry], model: &ai::Model) -> Vec<Message> {
     let mut messages = vec![];
     for (prompt, answer) in pairs {
         messages.push(Message::User(prompt.clone()));
-        messages.push(
-            ai::Reply::restored_text(model.id().clone(), answer.chars().take(4096).collect())
-                .into(),
-        );
+        messages.push(Message::AssistantText(answer.chars().take(4096).collect()));
     }
     messages
 }
@@ -215,5 +212,47 @@ impl agent::Host for Driver<'_, '_> {
             failed: out.failed,
         });
         Ok(agent::Control::Continue)
+    }
+}
+
+#[cfg(test)]
+mod excerpt_tests {
+    use super::*;
+
+    #[test]
+    fn limit_history_to_four_successes_and_truncate_by_unicode_scalar() {
+        let mut log = Vec::new();
+        for turn in 0..6 {
+            for action in [
+                Action::Begin {
+                    prompt: format!("question {turn}"),
+                },
+                Action::Assistant {
+                    text: format!("{}tail", "答".repeat(4096)),
+                    calls: vec![],
+                },
+                Action::Finish {
+                    success: turn != 3,
+                    reason: "done".into(),
+                },
+            ] {
+                let sequence = log.len() as u64 + 1;
+                log.push(Entry {
+                    sequence,
+                    op: sequence.to_string(),
+                    action,
+                });
+            }
+        }
+        let expected: Vec<_> = [1, 2, 4, 5]
+            .into_iter()
+            .flat_map(|turn| {
+                [
+                    Message::User(format!("question {turn}")),
+                    Message::AssistantText("答".repeat(4096)),
+                ]
+            })
+            .collect();
+        assert_eq!(history(&log), expected);
     }
 }

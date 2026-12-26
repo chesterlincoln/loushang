@@ -13,3 +13,4 @@
 - [生效默认值与上游名称](08-defaults.md) · [覆盖参数示例](../../../examples/model_defaults.rs)
 - [目录校验与候选发布](09-validation.md) · [扩展示例](../../../examples/extend_catalog.rs)
 - [正文与媒体输入](10-preflight.md) · [离线图文预览](../../../examples/media_preview.rs)
+- [回复来源与历史摘录](11-excerpts.md) · [恢复摘录](../../../examples/resume_text.rs) · [读取来源](../../../examples/stream.rs)

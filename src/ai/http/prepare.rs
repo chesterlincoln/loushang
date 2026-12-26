@@ -238,6 +238,14 @@ fn messages(m: &Model, ctx: &Context, b: &mut Value) -> Result<(), CallError> {
     let mut tool_group = false;
     for message in &ctx.messages {
         match message {
+            Message::AssistantText(text) => {
+                let content = if api == Anthropic {
+                    json!([{"type":"text","text":text}])
+                } else {
+                    json!(text)
+                };
+                items.push(json!({"role":"assistant","content":content}));
+            }
             Message::User(text) => {
                 let value = if api == Anthropic {
                     json!([{"type":"text","text":text}])

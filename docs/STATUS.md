@@ -6,7 +6,7 @@
 
 按[覆盖清单](reviews/coverage.md)推进。[SYS](reviews/system/r2.md)已复跑六层独立示例，公共协议和跨轮工作记录仍待重审。[P01.1 身份和离线查询](reviews/ai/r2-identity.md)、[AI04 显式分层目录](reviews/ai/04-layers.md)各自通过两轮三方评审。[AI05 区域与通道](reviews/ai/05-endpoint.md)和[AI06 历史推理](reviews/ai/06-history.md)均已完成两轮三方评审。P01.1d 的[内置认证优先级](reviews/ai/07-auth.md)两轮通过。[AI08 生效默认值和上游名称](reviews/ai/08-defaults.md)两轮通过。[AI09 声明校验](reviews/ai/09-validation.md)两轮通过。P01.1 的历史对象联合核对仍须在 AI 包集成时复验。协议、凭证实发及失败语义仍待审。跨账号和工作区的授权切换及历史隔离待 P03、P07 与 P08 联调。
 
-P01.2a 的 [AI10 正文与媒体预检](reviews/ai/10-preflight.md)已通过两轮三方评审。主工程及独立 AI 工程同一批 138 项测试通过，各运行 11 个示例入口。另复验 Agent 与治理 19 项及两个调用示例。当前继续 [P01.2a 历史摘录与工具、参数](baseline/ai/preflight.md)，独立工程的 restored_text 警告仍在。当前仍在 AI 包，Agent 及以上的 R2 实现和验收未完成。研发证据见[逐包台账](reviews/ai/README.md)及工作目录外的 R2/reviews.zip。评审归档将各次否决与后续通过并列保留。
+P01.2a 的 [AI10 正文与媒体预检](reviews/ai/10-preflight.md)已通过两轮三方评审。主工程及独立 AI 工程同一批 138 项测试通过，各运行 11 个示例入口。另复验 Agent 与治理 19 项及两个调用示例。[AI11 回复来源与历史摘录](reviews/ai/11-excerpts.md)两轮通过，工作区 223 项通过，独立 AI 工程 145 项、12 个示例入口通过，不再出现 restored_text 警告。下一项继续 P01.2a 的工具预检、配对与推理参数。当前仍在 AI 包，Agent 及以上的 R2 实现和验收未完成。研发证据见[逐包台账](reviews/ai/README.md)及工作目录外的 R2/reviews.zip。评审归档将各次否决与后续通过并列保留。
 
 [交付任务](acceptance/product.md)尚未按 R2 运行。旧版调试构建、评审和测试数字不结转。面板运行状态以实际会话为准。
 
