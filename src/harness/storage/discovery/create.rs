@@ -43,7 +43,7 @@ impl SessionDirectory {
         let storage = self.install_reserved(&binding, &bytes, ancestry)?;
         #[cfg(test)]
         admission::pause(admission::Stage::Verified);
-        Session::attach(storage, binding, Vec::new())
+        Session::attach(storage, binding, Vec::new(), None)
     }
 
     // The caller keeps the directory reservation through Session::attach.

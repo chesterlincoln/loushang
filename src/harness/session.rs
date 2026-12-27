@@ -72,13 +72,14 @@ impl Session {
     ) -> std::result::Result<Self, Error> {
         let mut disk = storage::Storage::open(dir.as_ref(), &binding)?;
         let entries = disk.load(&binding)?;
-        Self::attach(disk, binding, entries)
+        Self::attach(disk, binding, entries, None)
     }
 
     pub(super) fn attach(
         disk: storage::Storage,
         binding: Binding,
         entries: Vec<Entry>,
+        inputs: Option<inputs::Cache>,
     ) -> std::result::Result<Self, Error> {
         let mut s = Self::replay(binding, entries)?;
         if s.log
@@ -88,6 +89,7 @@ impl Session {
             return Err(Error::Version);
         }
         s.disk = Some(disk);
+        s.inputs = inputs;
         s.recover()?;
         Ok(s)
     }

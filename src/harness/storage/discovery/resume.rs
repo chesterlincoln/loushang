@@ -6,7 +6,7 @@ use super::{
     Error, File, MetadataExt, Session, SessionDirectory, SessionSnapshot, SessionSummary,
     read_error,
 };
-use crate::harness::inputs::{Checkpoint, View, at_snapshot};
+use crate::harness::inputs::{Cache, Checkpoint, View, at_snapshot};
 use rustix::fs::{Access, AtFlags, accessat};
 use std::{io::Read, os::fd::AsRawFd, path::PathBuf};
 
@@ -106,6 +106,10 @@ impl ResumeSelection<'_> {
     /// For queue-enabled sessions, require the exact trusted queue head under
     /// the writer lock before any recovery write. Missing or changed heads are
     /// stale. After recovery starts, I/O failure can mean an unknown outcome.
+    /// The writer remembers the checked queue. Recheck your trusted
+    /// checkpoint on the first read. If the file disappeared or its
+    /// readable bytes changed, stop on Stale and verify the original
+    /// source. Do not create another queue or fall back to plain resume.
     pub fn resume_at_inputs(self, expected: &Checkpoint) -> Result<Session, Error> {
         Self::take_over(self.acquire()?, Some(expected))
     }
@@ -121,14 +125,15 @@ impl ResumeSelection<'_> {
         (mut disk, view): (Storage, SessionSnapshot),
         expected: Option<&Checkpoint>,
     ) -> Result<Session, Error> {
-        if let Some(expected) = expected {
-            let bytes = disk.read_inputs()?.ok_or(Error::Stale)?;
-            if at_snapshot(&bytes, &view)?.checkpoint() != *expected {
-                return Err(Error::Stale);
+        let inputs = match expected {
+            Some(mark) => {
+                let bytes = disk.read_inputs()?.ok_or(Error::Stale)?;
+                Some(Cache::checked(bytes, &view, mark)?)
             }
-        }
+            None => None,
+        };
         disk.ancestry = view.ancestry;
-        Session::attach(disk, view.binding, view.entries)
+        Session::attach(disk, view.binding, view.entries, inputs)
     }
 
     pub(super) fn acquire(self) -> Result<(Storage, SessionSnapshot), Error> {

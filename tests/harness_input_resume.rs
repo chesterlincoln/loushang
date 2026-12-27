@@ -230,3 +230,139 @@ fn read_only_source_supports_preview_but_never_recovers_the_session() {
         .unwrap();
     assert_eq!(writer.state(), &State::Idle);
 }
+
+#[test]
+fn the_first_read_after_takeover_must_remember_the_confirmed_withdrawal() {
+    let (home, dir, mut writer, _) = running();
+    let queue = home.path().join("report.inputs");
+    let log = home.path().join("report.json");
+    let view = writer.inputs().unwrap();
+    writer.change_inputs(&view, edit("detail")).unwrap();
+    let prior = fs::read(&queue).unwrap();
+    let accepted = writer.inputs().unwrap();
+    writer
+        .change_inputs(
+            &accepted,
+            Request {
+                id: "cancel".into(),
+                operator: "editor".into(),
+                change: Change::Withdraw {
+                    target: "detail".into(),
+                },
+            },
+        )
+        .unwrap();
+    let mark = writer.inputs().unwrap().checkpoint();
+    let confirmed = fs::read(&queue).unwrap();
+    drop(writer);
+    let item = dir.summary("report").unwrap();
+    let mut owner = dir
+        .prepare_resume(&item)
+        .unwrap()
+        .resume_at_inputs(&mark)
+        .unwrap();
+    let recovered = fs::read(&log).unwrap();
+    fs::write(&queue, &prior).unwrap();
+    let stale = owner.inputs();
+    assert_eq!(stale.err(), Some(Error::Stale));
+    assert_eq!(
+        owner.change_inputs(&view, edit("detail")),
+        Err(Error::Stale)
+    );
+    assert_eq!(fs::read(&log).unwrap(), recovered);
+    assert_eq!(fs::read(&queue).unwrap(), prior);
+    fs::write(&queue, &confirmed).unwrap();
+    let current = owner.inputs().unwrap();
+    assert!(current.checkpoint() == mark);
+    assert_eq!(current.status("detail"), Some(Status::Withdrawn(2)));
+    assert_eq!(current.leaf(), 2);
+    assert_eq!(current.turn(), None);
+}
+
+#[test]
+fn an_empty_session_cannot_recreate_a_lost_queue_after_takeover() {
+    let home = tempfile::Builder::new()
+        .permissions(fs::Permissions::from_mode(0o700))
+        .tempdir()
+        .unwrap();
+    let dir = SessionDirectory::scan(home.path()).unwrap();
+    let mut s = dir
+        .create(Binding {
+            session: "report".into(),
+            product: "notes".into(),
+            model: "local".into(),
+            workspace: "library".into(),
+        })
+        .unwrap();
+    let trusted = s.create_inputs().unwrap().checkpoint();
+    drop(s);
+    let dir = SessionDirectory::scan(home.path()).unwrap();
+    let item = dir.summary("report").unwrap();
+    let mut writer = dir
+        .prepare_resume(&item)
+        .unwrap()
+        .resume_at_inputs(&trusted)
+        .unwrap();
+    let queue = home.path().join("report.inputs");
+    let saved = home.path().join("saved");
+    fs::rename(&queue, &saved).unwrap();
+    assert_eq!(writer.create_inputs().err(), Some(Error::Stale));
+    assert!(!queue.exists());
+    fs::rename(saved, &queue).unwrap();
+    assert!(writer.inputs().unwrap().checkpoint() == trusted);
+}
+
+#[test]
+fn an_exact_retry_must_recheck_the_queue_before_returning_an_old_receipt() {
+    for missing in [false, true] {
+        let (home, dir, mut writer, _) = running();
+        let original = writer.inputs().unwrap();
+        let request = edit("group");
+        let admitted = writer.change_inputs(&original, request.clone()).unwrap();
+        let mark = writer.inputs().unwrap().checkpoint();
+        drop(writer);
+        let item = dir.summary("report").unwrap();
+        let mut owner = dir
+            .prepare_resume(&item)
+            .unwrap()
+            .resume_at_inputs(&mark)
+            .unwrap();
+        let queue = home.path().join("report.inputs");
+        let log = home.path().join("report.json");
+        let history = fs::read(&log).unwrap();
+        let saved = home.path().join("saved");
+        fs::rename(&queue, &saved).unwrap();
+        if !missing {
+            fs::write(&queue, b"invalid").unwrap();
+            fs::set_permissions(&queue, fs::Permissions::from_mode(0o600)).unwrap();
+        }
+        assert_eq!(
+            owner.change_inputs(&original, request.clone()),
+            Err(Error::Stale)
+        );
+        if missing {
+            assert_eq!(
+                fs::metadata(&queue).unwrap_err().kind(),
+                std::io::ErrorKind::NotFound
+            );
+        } else {
+            assert_eq!(fs::read(&queue).unwrap(), b"invalid");
+        }
+        fs::rename(&saved, &queue).unwrap();
+        use std::os::unix::fs::MetadataExt;
+        // A duplicate admission must not republish even identical queue bytes.
+        let pinned = fs::File::open(&queue).unwrap();
+        let before = fs::read(&queue).unwrap();
+        let retry = owner.change_inputs(&original, request).unwrap();
+        let held = pinned.metadata().unwrap();
+        let current = fs::metadata(&queue).unwrap();
+        assert_eq!((held.dev(), held.ino()), (current.dev(), current.ino()));
+        assert_eq!(fs::read(&queue).unwrap(), before);
+        assert_eq!(retry.position, admitted.position);
+        assert!(!retry.fresh);
+        let view = owner.inputs().unwrap();
+        assert!(view.checkpoint() == mark);
+        assert_eq!(view.status("group"), Some(Status::Held));
+        assert_eq!(fs::read(&log).unwrap(), history);
+    }
+}

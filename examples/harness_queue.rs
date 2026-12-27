@@ -43,7 +43,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         ("fix", Lane::Steering, "按分馆统计"),
     ] {
         let current = writer.inputs()?;
-        current.verify_prefix(&expected)?;
+        if current.checkpoint() != expected {
+            return Err("队列进度已变化，暂停受理并核对原记录".into());
+        }
         let request = Request {
             id: id.into(),
             operator: "librarian".into(),
@@ -60,6 +62,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         if proof.request != request
             || proof.leaf != current.leaf()
             || proof.turn != current.turn()
+            || !receipt.fresh
+            || proof.position != expected.position + 1
+            || proof.position != confirmed.checkpoint().position
             || proof.position != receipt.position
             || confirmed.status(id) != Some(Status::Queued)
         {
@@ -82,7 +87,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     let mut resumed = selected.resume_at_inputs(&expected)?;
     let recovered = resumed.inputs()?;
-    if recovered.status("next") != Some(Status::Held) {
+    if recovered.checkpoint() != expected
+        || recovered.status("next") != Some(Status::Held)
+        || recovered.status("fix") != Some(Status::Held)
+    {
         return Err("请复核原任务".into());
     }
     // Withdraw the old follow-up. Simulate losing its acknowledgement.
@@ -105,6 +113,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     drop(resumed);
     // Review the only unacknowledged request before any recovery write.
     let selected = dir.prepare_resume(&idle)?;
+    if selected.snapshot().binding() != &binding
+        || selected.snapshot().revision() != recovered.leaf()
+    {
+        return Err("会话已变化，暂停核对".into());
+    }
     let checked = selected.preview_inputs(&expected)?;
     let proof = checked.find("cancel-month").ok_or("撤回结果未知")?;
     if proof.position != expected.position + 1
@@ -119,7 +132,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     expected = checked.checkpoint();
     let mut writer = selected.resume_at_inputs(&expected)?;
     let final_view = writer.inputs()?;
-    if final_view.status("fix") != Some(Status::Held) {
+    if final_view.checkpoint() != expected
+        || final_view.status("next") != Some(Status::Withdrawn(expected.position))
+        || final_view.status("fix") != Some(Status::Held)
+    {
         return Err("请复核补充内容".into());
     }
     writeln!(

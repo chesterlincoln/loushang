@@ -94,12 +94,45 @@ pub struct View {
 }
 // Never trust this cache until BOTH the session and the complete queue
 // file have been rechecked. The outstanding snapshots retain no file lock.
-pub(super) struct Cache {
+pub(in crate::harness) struct Cache {
     view: View,
     bytes: Vec<u8>,
 }
 
+impl Cache {
+    // Keep the exact bytes and a new writer identity even before the first read.
+    pub(in crate::harness) fn checked(
+        bytes: Vec<u8>,
+        snapshot: &crate::harness::SessionSnapshot,
+        expected: &Checkpoint,
+    ) -> Result<Self, Error> {
+        let view = at_snapshot(&bytes, snapshot)?;
+        if view.checkpoint() != *expected {
+            return Err(Error::Stale);
+        }
+        Ok(Self { view, bytes })
+    }
+}
+
+impl Record {
+    fn repeated_receipt(&self, base: &View, request: &Request) -> Result<Receipt, Error> {
+        if self.request != *request || self.leaf != base.leaf || self.anchor != base.anchor {
+            return Err(Error::Conflict);
+        }
+        Ok(Receipt {
+            position: self.position,
+            fresh: false,
+        })
+    }
+}
+
 impl View {
+    fn same_snapshot(&self, base: &Self) -> bool {
+        Arc::ptr_eq(&self.writer, &base.writer)
+            && self.anchor == base.anchor
+            && self.file.digest == base.file.digest
+    }
+
     pub fn checkpoint(&self) -> Checkpoint {
         Checkpoint {
             identity: self.identity().into(),
@@ -193,6 +226,9 @@ impl Session {
 
     /// Reload under the session lock. On takeover, compare the returned
     /// snapshot with the last trusted checkpoint before allowing any change.
+    /// After exact takeover this also checks the first reload against
+    /// the bytes retained at handoff. A missing or changed queue must
+    /// be investigated before retrying with the verified original.
     pub fn inputs(&mut self) -> Result<View, Error> {
         self.verify_owner()?;
         let bytes = self
@@ -201,14 +237,7 @@ impl Session {
             .ok_or(Error::State)?
             .read_inputs()?
             .ok_or(Error::Stale)?;
-        let mut view = if let Some(cache) = &self.inputs {
-            if cache.bytes != bytes {
-                return Err(Error::Stale);
-            }
-            cache.view.clone()
-        } else {
-            View::decode(&bytes, &self.binding)?
-        };
+        let mut view = self.input_snapshot(&bytes)?;
         view.advance(&self.log)?;
         self.verify_owner()?;
         self.inputs = Some(Cache {
@@ -218,6 +247,16 @@ impl Session {
         Ok(view)
     }
 
+    fn input_snapshot(&self, bytes: &[u8]) -> Result<View, Error> {
+        let Some(cache) = &self.inputs else {
+            return View::decode(bytes, &self.binding);
+        };
+        if cache.bytes != bytes {
+            return Err(Error::Stale);
+        }
+        Ok(cache.view.clone())
+    }
+
     /// A receipt only confirms an entry in the input journal.
     pub fn change_inputs(&mut self, base: &View, req: Request) -> Result<Receipt, Error> {
         let mut now = self.inputs()?;
@@ -225,19 +264,9 @@ impl Session {
             return Err(Error::Stale);
         }
         if let Some(old) = now.find(&req.id) {
-            return if old.request == req && old.leaf == base.leaf && old.anchor == base.anchor {
-                Ok(Receipt {
-                    position: old.position,
-                    fresh: false,
-                })
-            } else {
-                Err(Error::Conflict)
-            };
+            return old.repeated_receipt(base, &req);
         }
-        if !Arc::ptr_eq(&base.writer, &now.writer)
-            || base.anchor != now.anchor
-            || base.file.digest != now.file.digest
-        {
+        if !now.same_snapshot(base) {
             return Err(Error::Stale);
         }
         let position = now.records().len() as u64 + 1;
