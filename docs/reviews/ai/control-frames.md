@@ -28,3 +28,7 @@ ebdc331e279748eb461559064c62a10931b347d79d32a4e9feb0b8d0395c820e AI38-D1/design-
 93835cbfa20f8b7441fe3b638ba1059d2186db53a4b253a077ad9baef9789042  AI38-D1/mcp/full-01-deepseek.md
 f8e6334bf1aade3cb84936f7c282e4ef07b405662d6131aa6ddb0d08dcc0f2b4  AI38-D1/mcp/full-01-kimi.md
 ```
+
+## AI38-I1 · 合版实施
+
+C1–3 的控制字段、进度及标注身份在本机合成范围取得五份明确通过。共用的 Responses 回归存在未登记工具导致的假阳性，联合候选不合入。按[联合证据、各方结论及 R5 复验](response-events.md)复审同版交付及跨项影响。未验线上兼容。

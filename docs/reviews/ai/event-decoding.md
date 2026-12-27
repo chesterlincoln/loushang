@@ -77,3 +77,7 @@ ad5d3437d47cf09b5051f75018f218c9421b5a879d93e7d7a6fc063eb892f38a  AI31-D3/design
 fc60f2dec5a2bca046f56455df62be8f7ddc9f1c255919f2e544549e55db4d8a  AI31-D3/mcp/full-01-deepseek.md
 7714977ac8156a02dfff01bd8bb473aafc83191a5e102b7aee07e454dc468d69  AI31-D3/mcp/full-01-kimi.md
 ```
+
+## AI31-I1 · 合版实施
+
+E1–3 及 E1a/b 的公共入口、名称与错误时序在本机合成范围取得五份明确通过。共用的 Responses 回归存在未登记工具导致的假阳性，联合候选不合入。按[联合证据、各方结论及 R5 复验](response-events.md)复审同版交付及跨项影响。未验线上兼容。

@@ -12,9 +12,9 @@
 
 [AI30 账号与传输](reviews/ai/wire-matrix.md)设计及实施均取得五份限定通过。当前清单 44 条路由，核对 88 次普通请求、34 次结构化请求和 10 条结构化拒绝路径。[AI32 回环期限](reviews/ai/loopback.md)已在该版基础上完成设计与实施评审。两项均不涵盖真实授权、线上模型或产品请求期限。
 
-[AI35 响应恢复](reviews/ai/response-matrix.md)已完成两轮限定评审与独立下游验证。三协议均核对新旧提案参数，真实传输另验。[AI36 Messages 交错](reviews/ai/message-frames.md)已补齐 D2 五份限定设计结论，协议实现与汇合待验。
+[AI35 响应恢复](reviews/ai/response-matrix.md)已完成两轮限定评审与独立下游验证。三协议均核对新旧提案参数，真实传输另验。[AI36 Messages 交错](reviews/ai/message-frames.md)已补齐 D2 五份限定设计结论，合版实施待复审。
 
-[AI31 事件解码](reviews/ai/event-decoding.md) D3、[AI37 分片确认](reviews/ai/response-events.md) D2 和 [AI38 控制事件](reviews/ai/control-frames.md) D1 补齐五方限定设计评审。与 AI36 一起核对实际解码器、独立下游、身份、交错及扩展字段兼容。
+[AI31 事件解码](reviews/ai/event-decoding.md) D3、[AI37 分片确认](reviews/ai/response-events.md) D2 和 [AI38 控制事件](reviews/ai/control-frames.md) D1 补齐五方限定设计评审。与 AI36 联合实施。I1 因 AI37 的错层字段测试会提前失败而未通过。I2 已用单字段变异、内部回归及独立下游复验，等待同版确认。
 
 [AI34 撤回回调许可](reviews/ai/attempt-guard.md)已完成正式 SDK 离线消费与两轮评审。关闭后拒绝新回调，另行取消在途调用并核对退出。外部发送结果仍需对账。
 

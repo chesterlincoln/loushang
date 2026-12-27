@@ -36,3 +36,7 @@ ee72aad6d96cdfb5f923450a59a0ada45ff16d74eca20c978a9e6a89e85beebc  AI36-D2/mcp/fu
 802eac8479cbd0251b445843fcf2200dfc7393ef9be9611a019575d015fa1b6a  AI36-D2/mcp/full-03-deepseek.md
 d6e20265cceeb2cdc855afed129299cad1b25a55b8f25a4a47f9447dd9072e36  AI36-D2/mcp/full-03-kimi.md
 ```
+
+## AI36-I1 · 合版实施
+
+M1–5 的交错块、签名及整批结束在本机合成范围取得五份明确通过。共用的 Responses 回归存在未登记工具导致的假阳性，联合候选不合入。按[联合证据、各方结论及 R5 复验](response-events.md)复审同版交付及跨项影响。未验线上兼容。
