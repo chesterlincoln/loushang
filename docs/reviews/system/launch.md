@@ -103,3 +103,19 @@ R17.1 作者自评通过，A、B、C、D 均未通过。核实 A-1、B17-1、C-1
 - B.md · /root/roots_d3_b · `1cec962ae0deab444aa23fa641611643a9e594a135d8e43d7e48b63c3ecf41c5`
 - C.md · /root/roots_d3_c · `c431ffab61f0ea8a26a547434eb6e3ca8445d9c6e8ad33056e9bee02a7b9d0e7`
 - D.md · /root/roots_d3_d · `22df488fff7473d42014d9b8c57bf2c116684c39bf38e7b7f609380088c23b1b`
+
+## D4 · R03 与 R04 设计
+
+R01 后的 113ebc117 至 1103c1abe 相关 AI 文件无变动。A、B、C 并行，随后 D。每人审完整两项，两项各五份明确通过。
+
+- [R03](../../proposals/r03.md) 宿主逐次授权。记录提交时撤销的旧接口和只删提交前复核的变体都观察到回环连接，恢复原型后拒绝。采纳 A03-1、B03、C03-1、D03-1，实施必须核实构造后 URL 偏离、零提交、本地错误、取消、拒录和三协议头，计时监听不单独证明无迟发。
+- [R04](../../proposals/r04.md) 有效选项。只看目录的两个误判分别为允许关闭但不可编码、默认档并未写入。A04-1、B04、C04-1、D04-1 在实施时加入自选适配器可接受同项的正例和编码膨胀拒绝。由实际编码器报告本地决策，不回读试验字段。
+- R03 负责 http.rs，R04 负责 prepare.rs，交接点保持 body 原调用。两者须合流复验并分别取实施结论。尚无真实服务、账号管理或四端结论。
+
+[D4 原件与五份回执](launch-d4.zip) · 32 件 · 文件摘要 `b80f3ba3873bc66b4f428707b764500427402c90dbffd6b7b2d72efa5129e5a0` · manifest `3ec5bf6572781bacfc905f300874dc9d6d7a1381b824f607db2f3699abf92ee8`。
+
+- author.md · /root · `4ec867056e2923fd1166e7ab1369dc9358a8d07ff8b40135a74f11c37938c5d0`
+- A.md · /root/ai_d4_a · `82cd70e0b5330818ef3534a6d262d36a78c7ad875b5f3653cc203eec9fd9e99c`
+- B.md · /root/ai_d4_b · `7fae071480b80f4c47222b36a55f2c676ddec619f464c0931a8813db60d8a3cb`
+- C.md · /root/ai_d4_c · `092b4b4437ef427c5c1f27e757d728ce695fb0a7c633b65540c147ab91d96616`
+- D.md · /root/ai_d4_d · `0291972be61ea32a648a86e91650d87e61f513cc854380745e08ecaef58d3710`
