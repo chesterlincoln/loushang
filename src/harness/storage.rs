@@ -34,6 +34,20 @@ pub(super) struct History {
     pub(super) entries: Vec<Entry>,
     pub(super) ancestry: Vec<Ancestor>,
 }
+
+fn byte_limit(action: Option<&Action>) -> usize {
+    match action {
+        Some(Action::Settled { .. } | Action::Finish { .. }) => LIMIT,
+        // op <= 256, note/call <= 512 bytes, at most six bytes per
+        // escaped input byte. Unresolved is only reachable after
+        // approval (28 MiB ceiling). Leave 6 KiB for Settled after Note.
+        Some(Action::Note { .. }) => LIMIT - 6144,
+        Some(Action::Interrupt) => LIMIT - 4096,
+        Some(Action::Result { .. }) => LIMIT - 8192,
+        _ => LIMIT - RESERVE,
+    }
+}
+
 fn encode_log(b: &Binding, ancestry: &[Ancestor], entries: &[Entry]) -> Result<Vec<u8>, Error> {
     if !ancestry.is_empty() {
         return branch::encode(b, ancestry, entries);
@@ -73,17 +87,20 @@ fn safe(file: &File, dir: bool) -> Result<(), Error> {
     if !dir && m.is_file() && m.nlink() == 0 {
         return Err(Error::Busy);
     }
-    if m.uid() != rustix::process::getuid().as_raw()
-        || m.mode() & 0o077 != 0
-        || if dir {
-            !m.is_dir()
-        } else {
-            !m.is_file() || m.nlink() != 1
-        }
-    {
+    if !private(&m) {
         return Err(Error::Denied);
     }
-    Ok(())
+    if dir {
+        m.is_dir().then_some(()).ok_or(Error::Denied)
+    } else if m.is_file() && m.nlink() == 1 {
+        Ok(())
+    } else {
+        Err(Error::Denied)
+    }
+}
+
+fn private(m: &std::fs::Metadata) -> bool {
+    m.uid() == rustix::process::getuid().as_raw() && m.mode() & 0o077 == 0
 }
 fn options() -> OpenOptions {
     let mut o = OpenOptions::new();
@@ -161,13 +178,16 @@ fn parse_log(bytes: &[u8], expected: Option<&Binding>) -> Result<History, Error>
         return Err(Error::Version);
     }
     let log: Log = serde_json::from_slice(bytes).map_err(|_| Error::Corrupt)?;
-    if log.format != format(&log.entries)
-        || (log.format >= 2
-            && log
-                .entries
-                .iter()
-                .any(|e| matches!(e.action, Action::Resolve { .. })))
-    {
+    decode_root(log, expected)
+}
+
+fn decode_root(log: Log<'_>, expected: Option<&Binding>) -> Result<History, Error> {
+    let legacy_resolution = log.format >= 2
+        && log
+            .entries
+            .iter()
+            .any(|e| matches!(e.action, Action::Resolve { .. }));
+    if log.format != format(&log.entries) || legacy_resolution {
         return Err(Error::Version);
     }
     let b = log.binding.as_ref();
@@ -447,25 +467,30 @@ impl Storage {
         action: Option<&Action>,
     ) -> Result<(), Error> {
         let bytes = encode_log(b, &self.ancestry, entries)?;
-        let budget = match action {
-            Some(Action::Settled { .. } | Action::Finish { .. }) => LIMIT,
-            // op <= 256, note/call <= 512 bytes, at most six bytes per
-            // escaped input byte. Unresolved is only reachable after
-            // approval (28 MiB ceiling). Leave 6 KiB for Settled after Note.
-            Some(Action::Note { .. }) => LIMIT - 6144,
-            Some(Action::Interrupt) => LIMIT - 4096,
-            Some(Action::Result { .. }) => LIMIT - 8192,
-            _ => LIMIT - RESERVE,
-        };
-        if bytes.len() > budget {
+        if bytes.len() > byte_limit(action) {
             return Err(Error::Capacity);
         }
+        let tmp = self.stage_log(&bytes)?;
+        let candidate = self.publish_log(tmp)?;
+        self.sync_directory()?;
+        if self.published.is_none() {
+            self.mark()?;
+        }
+        self.confirm_log(candidate, &bytes)
+    }
+
+    fn stage_log(&self, bytes: &[u8]) -> Result<tempfile::NamedTempFile, Error> {
         let mut tmp = tempfile::NamedTempFile::new_in(self.path.parent().ok_or(Error::Io)?)
             .map_err(|_| Error::Io)?;
-        tmp.write_all(&bytes)
+        tmp.write_all(bytes)
             .and_then(|_| tmp.as_file().sync_all())
             .map_err(|_| Error::Io)?;
-        // The old log must still be the one this writer started with.
+        Ok(tmp)
+    }
+
+    fn publish_log(&self, tmp: tempfile::NamedTempFile) -> Result<File, Error> {
+        // Check the previous log or its expected absence on first open.
+        // Explicit creation uses publish_initial and cannot overwrite a name.
         self.verify()?;
         let candidate = tmp.persist(&self.path).map_err(|_| Error::Io)?;
         #[cfg(test)]
@@ -474,11 +499,11 @@ impl Storage {
                 .map_err(|_| Error::Io)?;
             other.persist(&self.path).map_err(|_| Error::Io)?;
         }
-        self.sync_directory()?;
-        if self.published.is_none() {
-            self.mark()?;
-        }
-        let published = Published::new(candidate, &bytes);
+        Ok(candidate)
+    }
+
+    fn confirm_log(&mut self, candidate: File, bytes: &[u8]) -> Result<(), Error> {
+        let published = Published::new(candidate, bytes);
         self.verify_published(&published)?;
         self.published = Some(published);
         Ok(())
@@ -730,6 +755,87 @@ mod tests {
             fs::write(&file, &bytes).unwrap();
             assert_eq!(Session::inspect(home.path(), &binding).err(), Some(error));
             assert_eq!(fs::read(&file).unwrap(), bytes);
+        }
+    }
+
+    #[test]
+    fn closeout_budgets_leave_room_for_the_next_required_action() {
+        use crate::harness::Disposition;
+        let limit = 32 * 1024 * 1024;
+        let budget = |action| byte_limit(Some(&action));
+        assert_eq!(byte_limit(None), 28 * 1024 * 1024);
+        assert_eq!(
+            budget(Action::Result {
+                call: "write".into(),
+                content: String::new(),
+                failed: true
+            }),
+            limit - 8192
+        );
+        assert_eq!(
+            budget(Action::Note {
+                note: "已检查".into()
+            }),
+            limit - 6144
+        );
+        assert_eq!(budget(Action::Interrupt), limit - 4096);
+        assert_eq!(
+            budget(Action::Settled {
+                decision: 4,
+                call: "write".into(),
+                outcome: Disposition::Failed
+            }),
+            limit
+        );
+        assert_eq!(
+            budget(Action::Finish {
+                success: false,
+                reason: "停止".into()
+            }),
+            limit
+        );
+    }
+
+    #[test]
+    fn newer_formats_reject_legacy_resolutions_before_replay() {
+        let (home, binding) = fixture();
+        drop(Session::open(home.path(), binding.clone()).unwrap());
+        let path = home.path().join("reader.json");
+        let note = Action::Note {
+            note: "观察".into(),
+        };
+        let rename = Action::Rename {
+            expected: 0,
+            name: "摘要".into(),
+        };
+        for (format, action) in [(2, note), (3, rename)] {
+            let entries = vec![
+                Entry {
+                    sequence: 1,
+                    op: "one".into(),
+                    action,
+                },
+                Entry {
+                    sequence: 2,
+                    op: "two".into(),
+                    action: Action::Resolve {
+                        note: "旧版".into(),
+                    },
+                },
+            ];
+            let bytes = serde_json::to_vec(&Log {
+                format,
+                digest: checksum(&binding, &entries).unwrap(),
+                binding: Cow::Borrowed(&binding),
+                entries: Cow::Borrowed(&entries),
+            })
+            .unwrap();
+            fs::write(&path, &bytes).unwrap();
+            assert_eq!(
+                Session::inspect(home.path(), &binding).err(),
+                Some(Error::Version)
+            );
+            assert_eq!(fs::read(&path).unwrap(), bytes);
         }
     }
 }

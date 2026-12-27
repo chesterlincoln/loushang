@@ -20,6 +20,8 @@
 
 [HR17 历史摘录](reviews/harness/answer-excerpts.md) D1 和 I1 各获五份通过。助手转向工具核实时，下一次请求不再携带已被取代的初稿。34 项定向测试和两套下游配置通过。更早问答可能补位，真实外发仍需重新核权与核算预算。下一步核对会话存储的失败语义和补充输入的提交与消费。
 
+[HR18 会话读写](reviews/harness/storage-contract.md) 设计及实施各获五份通过。真实文件验证完整编码的字节边界、超限后重取批准、同步失败和目录占名。108 项定向测试通过。两处修改文件报告的最高 CRAP 为 9。补充输入实验复现接管后首次读取可能接受缺少撤回记录的旧队列，空会话还可能重建丢失的队列。HR19R 先修复这一缺口，再继续验证本地收录与真实消费。
+
 [HA02 会话配对](reviews/harness/pairing-policy.md)、[AP01 装配准入](reviews/apphost/option-admission.md)及 [HA05 执行恢复](reviews/harness/execution-recovery.md) 已核对变更前的五份设计回执。HA02-I1 与 AP01-I1 已合入，普通及受管入口在发布前复验工具配对。HA05-I1 与 AP07-I3 汇合，仅覆盖同一进程内原执行者凭据。托管记录及跨进程恢复仍待核对。
 
 [AI41 解码器质量](reviews/ai/decoder-quality.md)的设计与本机等价整理实施已通过。按协议拆分解码，纠正 Responses 的用量说明，保留进度和终态对照测试。真实服务与上层集成仍需独立验收。

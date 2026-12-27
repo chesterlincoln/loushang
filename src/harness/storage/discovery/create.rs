@@ -1,15 +1,13 @@
 //! Reserve a new ID without ever entering the recovery path.
 use super::super::{
-    Ancestor, ForkPoint, Published, Storage, admission, encode_log, occupied, reserve_marker,
-    validate,
+    Ancestor, ForkPoint, Storage, admission, encode_log, occupied, reserve_marker, validate,
 };
 use super::{Binding, Error, File, Session, SessionDirectory, read_error};
 use rustix::{
     fs::{AtFlags, statat},
     io::Errno,
 };
-use std::{io::Write, os::fd::AsRawFd, path::PathBuf};
-use tempfile::NamedTempFile;
+use std::{os::fd::AsRawFd, path::PathBuf};
 
 impl SessionDirectory {
     /// Create an empty session for an already authorized, newly allocated ID.
@@ -39,23 +37,38 @@ impl SessionDirectory {
         let bytes = encode_log(&binding, &ancestry, &[])?;
         self.verify()?;
         let id = &binding.session;
-        let _reservation = admission::reserve(&self.root, 2, |gate| {
+        let _reservation = self.reserve_names(id)?;
+        #[cfg(test)]
+        admission::pause(admission::Stage::Before);
+        let storage = self.install_reserved(&binding, &bytes, ancestry)?;
+        #[cfg(test)]
+        admission::pause(admission::Stage::Verified);
+        Session::attach(storage, binding, Vec::new())
+    }
+
+    // The caller keeps the directory reservation through Session::attach.
+    fn install_reserved(
+        &self,
+        binding: &Binding,
+        bytes: &[u8],
+        ancestry: Vec<Ancestor>,
+    ) -> Result<Storage, Error> {
+        self.verify()?;
+        let mut storage = self.reserve(&binding.session)?;
+        self.verify()?;
+        storage.publish_initial(binding, bytes)?;
+        storage.ancestry = ancestry;
+        self.verify()?;
+        Ok(storage)
+    }
+
+    fn reserve_names(&self, id: &str) -> Result<super::super::HeldLock, Error> {
+        admission::reserve(&self.root, 2, |gate| {
             for ext in ["lock", "json", "inputs"] {
                 vacant(gate, &format!("{id}.{ext}"))?;
             }
             Ok(())
-        })?;
-        #[cfg(test)]
-        admission::pause(admission::Stage::Before);
-        self.verify()?;
-        let mut storage = self.reserve(id)?;
-        self.verify()?;
-        storage.publish_initial(&binding, &bytes)?;
-        storage.ancestry = ancestry;
-        self.verify()?;
-        #[cfg(test)]
-        admission::pause(admission::Stage::Verified);
-        Session::attach(storage, binding, Vec::new())
+        })
     }
 
     fn reserve(&self, id: &str) -> Result<Storage, Error> {
@@ -87,17 +100,8 @@ fn vacant(dir: &File, name: &str) -> Result<(), Error> {
 }
 
 impl Storage {
-    fn initial_file(&self, bytes: &[u8]) -> Result<NamedTempFile, Error> {
-        let mut tmp =
-            NamedTempFile::new_in(self.path.parent().ok_or(Error::Io)?).map_err(|_| Error::Io)?;
-        tmp.write_all(bytes)
-            .and_then(|_| tmp.as_file().sync_all())
-            .map_err(|_| Error::Io)?;
-        Ok(tmp)
-    }
-
     fn publish_initial(&mut self, b: &Binding, bytes: &[u8]) -> Result<(), Error> {
-        let tmp = self.initial_file(bytes)?;
+        let tmp = self.stage_log(bytes)?;
         if self.check_marker()? {
             return Err(Error::Conflict);
         }
@@ -106,10 +110,7 @@ impl Storage {
             .persist_noclobber(&self.path)
             .map_err(|e| occupied(e.error))?;
         self.confirm_initial_publication()?;
-        let published = Published::new(file, bytes);
-        self.verify_published(&published)?;
-        self.published = Some(published);
-        Ok(())
+        self.confirm_log(file, bytes)
     }
 }
 
