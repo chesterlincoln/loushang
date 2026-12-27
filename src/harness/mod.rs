@@ -114,6 +114,7 @@ impl std::fmt::Display for Error {
 }
 impl std::error::Error for Error {}
 
+pub mod children;
 pub mod context;
 mod inspection;
 pub mod model_input;
