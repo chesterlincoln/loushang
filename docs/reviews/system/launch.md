@@ -686,3 +686,27 @@ A20-1、B20-1、C20-1、D24-D1 采纳。Harness 实施补祖先同号与同步�
 - B.md · /root/sessions_d24_b · `1ca04b16b2de4e0d1a2f906f9bb00a16fcc69223ed62c13ab031a50d9e9eb895`
 - C.md · /root/sessions_d24_c · `f9f7ab40063521b7c7de1116d0d61c86c52584484282965b14ffe792406122c5`
 - D.md · /root/sessions_d24_d · `fa30c8c4ddfad8017993e810e78f7a88823e7d62fd994bb21569352b8829704a`
+
+## D25 · R22-A 分支设计未通过
+
+b72cb8905。按 D24 同批独立派发，作者、B 通过，A、C、D 否决。采纳 A22-1、C22-1、D25-D1。校验了分支之前的扫描，未计入新副本，目录项限额也不能确保 256 个候选和 32 MiB 共同预算。R22-A 重开，增加竞争、隐藏占用及越界后仍可重选的证据。采纳 B22-1、D25-D2，区分最后检查与不可抢占发布，补取消与丢回执。原型仅留卷内，R24 不放行。
+
+[D25 原件与五份回执](launch-d25.zip) · 16 件 · 文件摘要 `7360c5e76863d9306aa8cba26668272ed7970aa790273c9a4499e094e86c3f1e` · manifest `c7dd2fe2ae05185c58eb603db0c708bb14b5615ce8379697800953b123241913`。
+
+- author.md · /root · `9b4db64e0bfe7067a93f7a3c6a939a3775755c10cb794d4322457a096a0b20ee`
+- A.md · /root/sessions_d24_a · `54bbc677a25e565f426d650b9ad66e646ea1707c9bcd29af615105894680d6c9`
+- B.md · /root/sessions_d24_b · `6a10cb46d2b9fcc78ded63c572f356600e92d9d36561e9a46121d93342528f01`
+- C.md · /root/sessions_d24_c · `24eed7494b2dc00c50df556344b6d3172d19da74cb6cb5a243990b0868f602cb`
+- D.md · /root/sessions_d24_d · `f510ba4708c93b007b3fb6289368c2f2877234cdda2769e3db8bab669ea6d8c7`
+
+## D26 · R19 按号回查设计未通过
+
+848ef8c06。/root/first_r19 制作，/root 复核联签，同 D24 派发。作者、A 通过，B、C、D 否决。采纳 B19-1、C19-1、D26-D1。原型把显式查询与同号重交共用账号检查，核实仍要求原模型账号，与 D1 不符。重开独立读取权限、按号取原意图、换账号、撤权与原件不变对照。A19-1 保留给后续正式一次发布及应用级唯一调度。原型仅留卷内，未放行。
+
+[D26 原件与五份回执](launch-d26.zip) · 28 件 · 文件摘要 `a5d389c59fbf30d6cc645b1c656845b54552e3a7406091df3504e6ea2de8b6db` · manifest `a2f7993254b4919135d5337b17f702ca2eb5990aba59f0c47b5ebaf6a1bbc9bb`。
+
+- author.md · /root · `cc4ce65005f59bdee325a5b783edd60b8ece8d3f1db091ecb016d4fef1c6e2ff`
+- A.md · /root/sessions_d24_a · `bbd698cdd17b3ce94c81408743834a400f42aba7f94c8a6bef5888fe1c87d3b7`
+- B.md · /root/sessions_d24_b · `eadd386fadb474bfd77111ea93eabfdcea8bb4e35b0100cc0b45f87f997b14d1`
+- C.md · /root/sessions_d24_c · `84533c2f859e44947a45ea1a0e7ae190e37f93d8f87547e35e20357361aba95b`
+- D.md · /root/sessions_d24_d · `5670ea9357d48fac633451fa67aa0e37f67f38dfb0c38b2b2abd093a7dda521f`
