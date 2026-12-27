@@ -1694,3 +1694,15 @@ I62-L1，STATUS 下部旧“恢复入口”中的推送约定仅限该历史批�
 - B.md · /root/record_d57_b · `4c1d708ed26e06fff78ee6ed17e852eeaf91938acea09c0f219cfcfa52f6101c`
 - C.md · /root/record_d57_c · `b78f564094a89944360dccda8e6f89e9275bf66d661c8cada442b5591b683d06`
 - D.md · /root/record_d57_d · `d7312f0eee974c2e2149831b38706adf0ebbbba65b7e34785cbab647acabc71d`
+
+### I60 · K03 私有本地安装库实施未通过
+
+作者自评通过，四席均指出严格的进程创建掩码可能使暂存文件失去属主读位，发布成功后原件及索引均不可重读。核对 disk.rs 的创建、同步及发布链，确认未校验实际读权限。采纳该阻断并安排在普通账户复现，覆盖新建、更新、拒绝及重开。采纳位置串持久化与失答操作提示建议。D 提及的 49、71 为变异后在正常路径断言失败，原代码对照见 root.log 和 final-sdk.log。原候选只存档，不移除已过设计原型，不作为依赖。
+
+[I60 原件与五份回执](launch-i60.zip) · 47 件 · 文件摘要 `594135d62e10a4c45555a0938caeedf23cf823cdd0f40e244e85561ac613f0a8` · manifest `339076e0397d6e84d9c689d524d78c018f907e9cb0bc89b6a919055457ec131c`。
+
+- author.md · /root · `95846bde6806452fb62ec6bb19bc3035c5557a765ca9b73e5de92429e4ceb4f8`
+- A.md · /root/local_i60_a · `20acc61dc79367c3bb20b4770ea97b8a4bc96621321043c97ff42aa01a3f2af5`
+- B.md · /root/local_i60_b · `f8715e876eab23df495bae9fac176c47e6651bd37004ffcb5912daf44fdbbe3a`
+- C.md · /root/local_i60_c · `21536116e98929600a66df296042a5b5c8f44f1ebddac548cfee0ab9989c1fa7`
+- D.md · /root/local_i60_d · `64afc4a8a4b8ece9f8d871caf6e31b79672247e910fd39a50c5297dded0e6632`
