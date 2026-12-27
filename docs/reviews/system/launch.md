@@ -361,3 +361,15 @@ A1、B1、C1、D-1 要求实施复验错位后暂扣剩余事件，排除等到�
 - B.md · /root/join_i13_b · `94a40175934b49c62c35a33eb3072a639307bbde2213e9bb723467a3350605a5`
 - C.md · /root/join_i13_c · `b8a01090eba3a9655e00d40916b0fc528dae3bb3de2abb6c9b9b38f7edd86405`
 - D.md · /root/join_i13_d · `4ece60e9c5c6423a462a7a8a137bdc08558a8a3f3b034b0e74af449c6e45467e`
+
+## D12 · R31-B 受管会话工具发布设计未通过
+
+基线 bffa6c0fa，/root/tool_scope 设计，作者先签，独立 A–C 并发，D 在空位补入。作者、A、B、D 通过，C1 阻断。A、B、D 也指出同一边界未实测。原表已发布后，Publish 已允许、Read 单独拒绝时，原型先停用再核读权。普通无权命令不影响已有发布的说明未区分这一情形，过期视图还可能先暴露冲突。采纳，保持未通过。下一版需先明确停用权来自何种授权，以初拒、读拒、再次核权失败、恢复和过期重发证明行为。D 建议的多工具顺序、记录入口冲突由实施轮复核。不沿用通过票，不启动实施。仅存冻结材料与文本日志。
+
+[D12 原件与五份回执](launch-d12.zip) · 21 件 · 文件摘要 `fbbe5f134a82897bbdcc610f7fe05fc7fe2af607717408bbaccdba23857ebd63` · manifest `21ed5156da472874cab8bea20dd7e99f8790eb80b94a98f9e5739136c5a329c3`。
+
+- author.md · /root · `32492de952ce2d96de8cf64479c4b942acdc33bba0806b872ea2c3ddda4ca093`
+- A.md · /root/bind_d12_a · `9c45517afecd3404f62055948bb8d499c6fb9992673ff2d103ee82db4592a125`
+- B.md · /root/bind_d12_b · `626dacda2656d335433b27555bfa15a457f19254ec8b4db4b00c75b245aa6329`
+- C.md · /root/bind_d12_c · `a6f0158011009e32022d292d490f8b00f744dcbdf7cbb63bea212f06aba41975`
+- D.md · /root/bind_d12_d · `d8719dd4533fc396c7cbe4de082d9c672032bc31dfdc8b6c702519addfd5705c`
