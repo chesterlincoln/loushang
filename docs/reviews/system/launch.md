@@ -1639,3 +1639,17 @@ D59-L1（A–D）正式实施必须隔离持久格式，核实链与修订、重
 - B.md · /root/design_5960_b · `55ea5d4c42934faf5a0d5210b68adf02742bab1697c480a1c2d80d28f1eced24`
 - C.md · /root/design_5960_c · `b155b50542bb140788f4210d9cddd53887aa6c17eea4470b984d687b30240198`
 - D.md · /root/design_5960_d · `aabcd69025d71b8e558bbce282faa956cfc42bdeadac488f2768025eecdd0527`
+
+## D60 · R34-B 装配与执行服务端口设计复审通过
+
+作者和新四席独立通过清单 39 件 4461 行。D56 原调用键不含首次审批影响，受信登记后变更权限仍投递一次。P1–4 改为借用固定 Proposal，首次提出前比对调用、摘要、版本及完整影响，批准后沿用实际计划核实。八例覆盖首次变化、批准后变参、失权取消、错误清理声明和职责隔离，五个错误消费反例编译失败。弱化比对后再次检出误投。仅有文字和退出状态证据。
+
+D60-L1（四席）试验登记不能证明持久性。I57 实施需在进入投递临界区前持久登记可能交付，实测跨界失答及重启后拒绝未投递报告、重派和签认。另验原号在线回执、无队列、旧档。D60-L2 由 R40–41 和实际接入方验证执行与清理，产品不能自行证明效果。
+
+[D60 原件与五份回执](launch-d60.zip) · 39 件 · 文件摘要 `21ff533a6206d2c0828a43eecc19a63e40748454458aabcff37ddfc816009fc7` · manifest `f8ff41e5d94e67f37d4dbdebad8b24d4d86dea1cf3774d8e7f674fbe7c451f49`。
+
+- author.md · /root · `b7794edddda2a5af32aa6802d9853e1a4335249fac050c917d177401531baddf`
+- A.md · /root/design_5960_a · `37fc0d809d9ad5cd2bbcce597bb290c0cd2166d84f3642e6a188a042a2054e77`
+- B.md · /root/design_5960_b · `392142944b50f035095aace34980e193b70015f20c5fcaed10cbb82a02c5dc19`
+- C.md · /root/design_5960_c · `72f5faead58742dbf732c8ade4f47b098ed085702a5d9bdaf7e8c7f228e594ac`
+- D.md · /root/design_5960_d · `400fa5b86ad93667935bc6b5ce3d5c4754f6d79c18f51e36510e224bfbd01fdd`
