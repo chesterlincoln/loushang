@@ -55,3 +55,22 @@ c233c4793e9e62d38ab1f8a1816a16c7f5181b2b83a1b926b2b713e61e3ddc4e  AG06-D2/design
 d8847ca61707dba1a310d35b07425fef7fa55662a5180b544b63850f159d9675  AG06-D2/mcp/full-03-kimi.md
 3f854cf9514a7e2b2f67cea3586805b9c091d5242cde45e68680a5036860bf65  AG06-D2/mcp/index.md
 ```
+
+## AG06-I1 正式 SDK 消费
+
+[使用方式和边界](../../design/agent/08-tool-batch.md) · [库存示例](../../../examples/agent_batch.rs) · [契约测试](../../../tests/agent_batch.rs)。取证基线 f6006d918。清单 1–110 的路径、摘要与全行区间见原卷和 index.tsv，交付取 34–39。核对并入前 AI、Agent、依赖、门禁及所改文档的底本无变化。未改驱动和公开类型。
+
+- I1–I3。用一次库存查询区分有回执、失联和未交付。原示例把第三项换名仍会报告成功。最初编译与改动重叠，只采信 baseline.log 串行重建的反例。现逐条核完整批次，错误尾项退出 1。补验历史去重发生在哪一层、明确失败后继续、失联即停、缺 End 和回填上限。测试适配器分开准备、片段与坏尾，发送复杂度从 18 降至 8。
+- I4。常规与隔离门禁各 2 项单元、97 项集成测试及 8 次示例调用。另核 9 项工具事件和断流示例。独立工程两种流配置各 7 项及示例通过，误引 Harness 报 E0432。24 和 80 列无色终端核对输出及退出码，宽度估算不能替代视觉验收。
+- I5。Dryer 0.8 对两份源码未报重复。已选 27/87 处变异及 9 项定向改错均检出。AG06-I1-R1 由 Agent 维护者在宏插桩或宿主变化时复核其余候选。异步函数行数据有缺口，保留复杂度，不能认定全量 CRAP 达标。以实测轨迹及变异限定这次结论。R2 沿用 AG06-L1，在生产宿主接入前由 Harness 和执行方核对来源、完整参数、当前授权、原子占号与重启核实。没有产品 UI、并行执行或真实服务结论。
+
+作者自评后，独立 Codex impl_a114、impl_b114 及 DeepSeek、Kimi 对同一卷均明确限定通过。依据核查，五份结论范围一致。外评关于持久核实、授权与重启的意见按 R2 保留，工具覆盖的限制按 R1 处理。实施轮只确认单进程、串行、单次传输的公开 SDK 消费与门禁。
+
+```text
+fa126887020f3a40d1a1a67b1e5d05d89ab737f545a479fffe3c02412a35f21b  AG06-I1/request.txt
+909b91be97a7c09fcdd91f3d46f64cb4bd4f956a8967208aba0b747b9b43088f  AG06-I1/self.md
+a019b654444178e83b3b99976de77b09c38f472c5efd622f1a770bb8ddff064e  AG06-I1/implementation-a.md
+6f00aef003ae57536d7f81e944338dfb251c496e88100060079ea17b6986a87e  AG06-I1/implementation-b.md
+10bf24a7fbbcf8fd9638aa0823d44ad643f661f52483edd114ae4145b9064015  AG06-I1/mcp/full-01-deepseek.md
+afce9a7435416ca1ef8acf915605e0f6a42f762dea68de1e382f3e27eaeedc5c  AG06-I1/mcp/full-01-kimi.md
+```
