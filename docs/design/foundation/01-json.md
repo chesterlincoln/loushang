@@ -2,6 +2,12 @@
 
 [基准与消费者](../../baseline/foundation/json.md) · [已通过的 D1 契约](../../proposals/foundation-json.md) · [评审](../../reviews/foundation/json.md) · [完整示例](../../../examples/bounded_json.rs)
 
+## 独立使用
+
+没有产品运行时也能检查清单。把 `src/foundation` 作为 Rust 2024 库的公开模块，只需直接依赖 serde 1、serde_json 1 的默认特性。消费端按库名引入公开类型。当前未单独发包。按[最小复验](../../proposals/g02-foundation.md)运行[隔离脚本](../../../prototypes/g02-foundation/check.sh)，可对照默认依赖与启用任意精度数字的第二种宿主。相同输入必须得到相同受检值。
+
+示例对标准输出的每次写入和最后刷新检查错误。失败时返回非零，已写出的部分不撤回。上层必须核实退出状态和完整回执。SDK 本身只返回值或错误，不持有 I/O 资源。
+
 ## 使用
 
 执行 `cargo run --frozen -p loushang --example bounded_json`。先在读取端设上限，并保证截断的消息不会被当作完整消息。示例保留整数修订 9007199254740993，拒绝解码后重名的字段和不符合业务约束的 1.0。末尾演示同一值按不同输出上限重试。

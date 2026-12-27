@@ -119,3 +119,17 @@ R01 后的 113ebc117 至 1103c1abe 相关 AI 文件无变动。A、B、C 并行�
 - B.md · /root/ai_d4_b · `7fae071480b80f4c47222b36a55f2c676ddec619f464c0931a8813db60d8a3cb`
 - C.md · /root/ai_d4_c · `092b4b4437ef427c5c1f27e757d728ce695fb0a7c633b65540c147ab91d96616`
 - D.md · /root/ai_d4_d · `0291972be61ea32a648a86e91650d87e61f513cc854380745e08ecaef58d3710`
+
+## I4 · G02-Foundation 与 R17-R 实施
+
+基线 896d6fc30。按空位分批 A、B、C、D。作者和四席通过 G02-Foundation 合 G07-F01。复用 D3 同版独立 SDK 两配置八项测试，最终 [bounded_json](../../../examples/bounded_json.rs) 两种配置仍输出原来五行，两次写满都退出 1，无 panic，旧版实测 101。五个 SDK 源文件和主锁未改。字节上限从大于变为大于等于时定向测试失败。A2、C-F1 及其他历史提示保留给 G07，现有编码、解析、数字、对象处理的四处复杂度分别 24、18、13、10，未换算 CRAP。G03 仍须逐个对照消费者。
+
+R17-R 作者原自评通过，四名评审均未通过。核实 A1、B1、C-R1、D-R1。SDK 已拒绝恢复，但旧示例在目录移走时报 Denied，登记文件含非法字节时只报 InvalidData，两者漏掉 RR2 的恢复指引。分别复现为退出 1、标准输出空，须同时保留原因和恢复步骤。另行改例复审。初版原型满盘误退 0 已在进入本轮前修复。
+
+[I4 原件与五份回执](launch-i4.zip) · 29 件 · 文件摘要 `31a210158677aef29651b6731470b4473f98bcec83e21081598f9c3ba3aeb950` · manifest `cdf8b331198def84a5b8599e37a2e1401476def657b3efec1bb25fb04b9ed89d`。
+
+- author.md · /root · `be103d09336420476ca5e9dc809b07a6800f52567582af7cf214363c4a0bfd60`
+- A.md · /root/roots_i4_a · `1a15966f6b036a1e8db4bf21142d270f578a45a2bd38fee2229486c99fee56f1`
+- B.md · /root/roots_i4_b · `3b19c0c166aa5716c4e1686ad07a495e1cf665da30eab33f661f8b40aca270dd`
+- C.md · /root/roots_i4_c · `cbc4597ca5d413d470cb616c88fe40485271339f383575693b0cae330b2e61cc`
+- D.md · /root/roots_i4_d · `47a31fb4151493b708ad8db717d43d923fa9bd9149dabbb514bf3331f8652482`

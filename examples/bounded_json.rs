@@ -2,6 +2,7 @@
 //! 使用 cargo run --frozen -p loushang --example bounded_json。
 //! 实际接收消息时要先限制读取量，避免截断或提前分配超大缓冲区。
 use loushang::foundation::json::{Error, Json, Kind, Limits};
+use std::io::{self, Write};
 
 fn inspect(input: &[u8]) -> Result<String, Box<dyn std::error::Error>> {
     let limits = Limits {
@@ -29,17 +30,21 @@ fn inspect(input: &[u8]) -> Result<String, Box<dyn std::error::Error>> {
     Ok(receipt.encode(limits)?)
 }
 
-fn main() -> Result<(), Box<dyn std::error::Error>> {
-    println!("{}", inspect(br#"{"revision":9007199254740993}"#)?);
+fn check_revisions(output: &mut impl Write) -> Result<(), Box<dyn std::error::Error>> {
+    writeln!(output, "{}", inspect(br#"{"revision":9007199254740993}"#)?)?;
     for input in [
         br#"{"revision":1,"\u0072evision":2}"#.as_slice(),
         br#"{"revision":1.0}"#,
     ] {
         match inspect(input) {
             Ok(_) => return Err("意外接受无效清单".into()),
-            Err(e) => println!("拒绝清单，{e}"),
+            Err(e) => writeln!(output, "拒绝清单，{e}")?,
         }
     }
+    Ok(())
+}
+
+fn retry_encoding(output: &mut impl Write) -> Result<(), Box<dyn std::error::Error>> {
     // 按较小的下游限额尝试编码。如有其他允许的通道，原值仍可重用。
     let note = Json::new(Kind::String("文".into()), Limits::default())?;
     let small = Limits {
@@ -47,10 +52,18 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         ..Limits::default()
     };
     match note.encode(small) {
-        Err(Error::Bytes) => println!("输出超限，保留原值"),
+        Err(Error::Bytes) => writeln!(output, "输出超限，保留原值")?,
         Err(other) => return Err(other.into()),
         Ok(_) => return Err("意外接受超限输出".into()),
     }
-    println!("{}", note.encode(Limits { bytes: 5, ..small })?);
+    writeln!(output, "{}", note.encode(Limits { bytes: 5, ..small })?)?;
+    Ok(())
+}
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let mut output = io::stdout().lock();
+    check_revisions(&mut output)?;
+    retry_encoding(&mut output)?;
+    output.flush()?;
     Ok(())
 }
