@@ -78,6 +78,13 @@ if set(deps["tokio"]["features"]) != expected:
     sys.exit("独立工程的 tokio features 与预期不符")
 print("已核对独立工程的直接依赖和 tokio features")
 PY
+    # 只让 AI 契约测试控制虚拟时间，保持运行时依赖不变。
+    if [ "$sdk" = ai ] && [ -z "$client" ]; then
+        cat >> "$work/Cargo.toml" <<'TOML'
+[dev-dependencies]
+tokio = { version = "1", features = ["test-util"] }
+TOML
+    fi
     for name in $tests; do cp "tests/$name.rs" "$work/tests/"; done
     for name in $examples; do cp "examples/$name.rs" "$work/examples/"; done
     if [ -n "$client" ]; then

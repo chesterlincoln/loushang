@@ -32,6 +32,30 @@ fn opaque_id(value: &str) -> Option<HeaderValue> {
     Some(header)
 }
 
+fn auth_scheme(model: &Model, bearer: bool) -> Result<(&str, &str), CallError> {
+    Ok(match (model.authentication(), bearer) {
+        (Authentication::ApiKey { header, prefix, .. }, false) => {
+            (header.as_str(), prefix.as_str())
+        }
+        (Authentication::OAuthBearer, true) | (Authentication::Explicit, true) => {
+            ("Authorization", "Bearer ")
+        }
+        (Authentication::Explicit, false) if model.protocol() == Protocol::AnthropicMessages => {
+            ("x-api-key", "")
+        }
+        (Authentication::Explicit, false) => ("Authorization", "Bearer "),
+        _ => return Err(Auth),
+    })
+}
+
+fn encode_body(body: &Value) -> Result<Vec<u8>, CallError> {
+    let bytes = serde_json::to_vec(body).map_err(|_| CallError::InvalidInput)?;
+    if bytes.len() > 16 * 1024 * 1024 {
+        return Err(CallError::Limit);
+    }
+    Ok(bytes)
+}
+
 impl HttpAdapter {
     /// Bind an already authorized account and token to the built-in OpenAI coding route.
     /// The host must verify account ownership and isolate history before constructing this adapter.
@@ -94,21 +118,7 @@ impl HttpAdapter {
         if secret.is_empty() || !secret.bytes().all(|b| b.is_ascii_graphic()) {
             return Err(Auth);
         }
-        let (header, prefix) = match (model.authentication(), bearer) {
-            (Authentication::ApiKey { header, prefix, .. }, false) => {
-                (header.as_str(), prefix.as_str())
-            }
-            (Authentication::OAuthBearer, true) | (Authentication::Explicit, true) => {
-                ("Authorization", "Bearer ")
-            }
-            (Authentication::Explicit, false)
-                if model.protocol() == Protocol::AnthropicMessages =>
-            {
-                ("x-api-key", "")
-            }
-            (Authentication::Explicit, false) => ("Authorization", "Bearer "),
-            _ => return Err(Auth),
-        };
+        let (header, prefix) = auth_scheme(model, bearer)?;
         let mut value = HeaderValue::from_str(&format!("{prefix}{secret}")).map_err(|_| Auth)?;
         value.set_sensitive(true);
         let auth = (
@@ -151,31 +161,12 @@ impl HttpAdapter {
         }
         h
     }
-}
 
-#[async_trait::async_trait]
-impl Adapter for HttpAdapter {
-    fn supports_assistant_text(&self) -> bool {
-        true
-    }
-    fn prepare(&self, r: Request<'_>) -> Result<Value, CallError> {
-        let m = &self.model;
-        if r.model != m {
-            return Err(Auth);
-        }
-        r.preflight()?;
-        let body = prepare::body(m, r)?;
-        if serde_json::to_vec(&body)
-            .map_err(|_| CallError::InvalidInput)?
-            .len()
-            > 16 * 1024 * 1024
-        {
-            return Err(CallError::Limit);
-        }
-        Ok(json!({"body":body,"headers":self.headers(&body)}))
-    }
-
-    async fn send(&self, prepared: &Value, out: &Output) -> Result<(), CallError> {
+    fn build_request(
+        &self,
+        prepared: &Value,
+        out: &Output,
+    ) -> Result<(Client, reqwest::Request, bool), CallError> {
         if !out.is_frozen(prepared) {
             return Err(CallError::InvalidInput);
         }
@@ -192,6 +183,19 @@ impl Adapter for HttpAdapter {
             .https_only(!cfg!(test))
             .build()
             .map_err(|_| CallError::Unavailable)?;
+        let request = self
+            .request_headers(&client, &headers)?
+            .body(encode_body(body)?)
+            .build()
+            .map_err(unconfirmed_error)?;
+        Ok((client, request, streaming))
+    }
+
+    fn request_headers(
+        &self,
+        client: &Client,
+        headers: &Value,
+    ) -> Result<reqwest::RequestBuilder, CallError> {
         let mut request = client
             .post(&self.endpoint)
             .header(CONTENT_TYPE, "application/json")
@@ -211,54 +215,93 @@ impl Adapter for HttpAdapter {
             }
             request = request.header(key, value.as_str().ok_or(Invalid)?);
         }
-        let bytes = serde_json::to_vec(body).map_err(|_| CallError::InvalidInput)?;
-        if bytes.len() > 16 * 1024 * 1024 {
+        Ok(request)
+    }
+}
+
+#[async_trait::async_trait]
+impl Adapter for HttpAdapter {
+    fn supports_assistant_text(&self) -> bool {
+        true
+    }
+    fn prepare(&self, r: Request<'_>) -> Result<Value, CallError> {
+        let m = &self.model;
+        if r.model != m {
+            return Err(Auth);
+        }
+        r.preflight()?;
+        let body = prepare::body(m, r)?;
+        encode_body(&body)?;
+        Ok(json!({"body":body,"headers":self.headers(&body)}))
+    }
+
+    async fn send(&self, prepared: &Value, out: &Output) -> Result<(), CallError> {
+        let (client, request, streaming) = self
+            .build_request(prepared, out)
+            .inspect_err(|_| out.report_transport(Transport::LocalFailure))?;
+        let response = client
+            .execute(request)
+            .await
+            .map_err(|e| net_error(e, out))?;
+        let status = response.status().as_u16();
+        out.report_transport(Transport::HttpStatus(status));
+        check_status(status)?;
+        let mut decoder = decode::Decoder::new(self.model.protocol(), out);
+        if streaming {
+            receive_stream(response, &mut decoder).await
+        } else {
+            decoder.full(read_json(response).await?).await
+        }
+    }
+}
+
+fn check_status(status: u16) -> Result<(), CallError> {
+    match status {
+        200..=299 => Ok(()),
+        401 | 403 => Err(Auth),
+        429 | 503 => Err(CallError::Unavailable),
+        408 | 500..=599 => Err(CallError::OutcomeUnknown),
+        400..=499 => Err(CallError::InvalidInput),
+        _ => Err(Invalid),
+    }
+}
+
+async fn receive_stream(
+    mut response: reqwest::Response,
+    decoder: &mut decode::Decoder<'_>,
+) -> Result<(), CallError> {
+    let mut frames = sse::Frames::default();
+    while let Some(chunk) = response.chunk().await.map_err(unconfirmed_error)? {
+        if frames.receive(&chunk, decoder).await? {
+            return Ok(());
+        }
+    }
+    Err(Invalid)
+}
+
+async fn read_json(mut response: reqwest::Response) -> Result<Value, CallError> {
+    let mut json = vec![];
+    while let Some(chunk) = response.chunk().await.map_err(unconfirmed_error)? {
+        if chunk.len() > RESPONSE_LIMIT - json.len() {
             return Err(CallError::Limit);
         }
-        let mut response = request.body(bytes).send().await.map_err(net_error)?;
-        match response.status().as_u16() {
-            200..=299 => {}
-            401 | 403 => return Err(Auth),
-            429 | 503 => return Err(CallError::Unavailable),
-            408 | 500..=599 => return Err(CallError::OutcomeUnknown),
-            400..=499 => return Err(CallError::InvalidInput),
-            _ => return Err(Invalid),
-        }
-        let api = self.model.protocol();
-        let mut decoder = decode::Decoder::new(api, out);
-        let mut frames = sse::Frames::default();
-        let mut json = vec![];
-        while let Some(chunk) = response.chunk().await.map_err(response_error)? {
-            if streaming {
-                if frames.receive(&chunk, &mut decoder).await? {
-                    return Ok(());
-                }
-            } else {
-                if chunk.len() > RESPONSE_LIMIT - json.len() {
-                    return Err(CallError::Limit);
-                }
-                json.extend_from_slice(&chunk);
-            }
-        }
-        if streaming {
-            return Err(Invalid);
-        }
-        decoder
-            .full(crate::ai::response_json::envelope(&json)?)
-            .await
+        json.extend_from_slice(&chunk);
     }
+    crate::ai::response_json::envelope(&json)
 }
 
-fn net_error(e: reqwest::Error) -> CallError {
+fn net_error(e: reqwest::Error, out: &Output) -> CallError {
     if e.is_connect() && !e.is_timeout() {
+        out.report_transport(Transport::ConnectFailed);
         CallError::Unavailable
     } else {
-        response_error(e)
+        unconfirmed_error(e)
     }
 }
 
-// Once the response starts, a broken connection is not a refusal to connect.
-fn response_error(e: reqwest::Error) -> CallError {
+// Preserve the existing error mapping for request construction and response reads.
+// Neither failure is a refusal to connect.
+fn unconfirmed_error(e: reqwest::Error) -> CallError {
     if e.is_timeout() {
         CallError::Timeout
     } else {

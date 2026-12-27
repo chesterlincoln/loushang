@@ -93,6 +93,10 @@ impl Recorder for Protected<dyn Recorder> {
         let _permit = self.enter()?;
         self.inner.record_attempt(r, p).await
     }
+    fn finished_with_transport(&self, o: Outcome<'_>, attempts: &[loushang::ai::Transport]) {
+        // Preserve the original terminal recipient even after new borrows stop.
+        self.inner.finished_with_transport(o, attempts);
+    }
     fn finished(&self, o: Outcome<'_>) {
         self.inner.finished(o);
     }

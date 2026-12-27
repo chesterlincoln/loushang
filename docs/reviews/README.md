@@ -60,7 +60,7 @@
 | [AI37 交错确认](ai/response-events.md) | D2 五方通过身份、交错和整批拒绝设计，I2 合版限定通过 | 存量质量、真实路由及产品集成 |
 | [AI38 控制事件](ai/control-frames.md) | D1 五方通过保活、进度、标注与工具预览设计，I2 合版限定通过 | 存量质量、真实路由及产品集成 |
 | [AI41 解码器质量](ai/decoder-quality.md) | D1 与 I2 通过，I1 未通过。三协议解码等价对照与终态用量复验已完成 | Q4a–c 按变化复核，真实服务另验 |
-| [AI42 逐次传输](ai/transport.md) | D1 五份通过，区分受信适配器的观察和整次逻辑结果 | 正式实现、HTTP、并发和包装器兼容待验 |
+| [AI42 逐次传输](ai/transport.md) | D1、I1 各五份通过，实测 HTTP 回环、并发封存与包装器转交 | 旧关闭提示、HR24 上层接入与恢复另验 |
 | [AG06 工具批](agent/tool-batch.md) | D2、I1 串行 SDK 消费与门禁限定通过 | 生产授权、持久化交接与恢复 |
 | [AG07 准备时停止](agent/prepare-cancellation.md) | D1、I1 独立 SDK 核对运行取消、错误优先与释放 | 真实资源期限、授权与进程恢复 |
 | [AG08 连续输入](agent/continuous-delivery.md) | D1、I1 通过隔离宿主的续接、竞争、角色和错误 | 持久会话、动态授权与真实邮箱 |

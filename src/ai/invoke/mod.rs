@@ -322,6 +322,20 @@ pub trait Recorder: Send + Sync {
 
     /// Notification only. Must not block, fail or initiate retries.
     fn finished(&self, _outcome: Outcome<'_>) {}
+
+    /// One terminal notification for the original call, including stream drop.
+    /// Slot zero is attempt one. The slice has exactly `outcome.attempts` entries.
+    /// A planned retry does not count. Preflight and initial prepare failures
+    /// before startup have no notification. Missing evidence stays unknown.
+    ///
+    /// The default calls [Self::finished] once. Overrides own all notification
+    /// duties. Decorators must forward this method to preserve observations.
+    /// Qualify the trait when an extension uses the same name. Do not block,
+    /// fail or retry. Receiving this callback does not establish durable storage,
+    /// worker termination or permission to resume.
+    fn finished_with_transport(&self, outcome: Outcome<'_>, _attempts: &[Transport]) {
+        self.finished(outcome);
+    }
 }
 
 pub struct Outcome<'a> {
@@ -431,6 +445,8 @@ mod content;
 mod control;
 pub use control::ResolvedReasoning;
 mod runtime;
+mod transport;
+pub use transport::Transport;
 mod validate;
 pub use runtime::{Output, ReplyStream, complete, complete_structured, stream};
 

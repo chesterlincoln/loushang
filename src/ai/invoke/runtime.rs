@@ -21,6 +21,7 @@ pub struct ReplyStream {
 }
 
 struct Receipt {
+    observations: transport::Observations,
     id: String,
     monitor: CallMonitor,
     delivery: Delivery,
@@ -62,15 +63,20 @@ impl ReplyStream {
     }
     fn notify(&mut self, result: Result<Stop, CallError>) {
         if let Some(receipt) = self.observer.take() {
+            let mut attempts = receipt.observations.seal();
             receipt.log(Stage::Finished(result.clone()));
             if let Some(recorder) = &receipt.recorder {
                 let snapshot = receipt.monitor.snapshot();
-                recorder.finished(Outcome {
-                    call_id: &receipt.id,
-                    attempts: snapshot.attempt,
-                    result,
-                    usage: &snapshot.usage,
-                });
+                attempts.truncate(usize::from(snapshot.attempt));
+                recorder.finished_with_transport(
+                    Outcome {
+                        call_id: &receipt.id,
+                        attempts: snapshot.attempt,
+                        result,
+                        usage: &snapshot.usage,
+                    },
+                    &attempts,
+                );
             }
         }
     }
@@ -103,6 +109,7 @@ fn check_attempt(cancel: &Cancellation, deadline: Instant) -> Result<Instant, Ca
 
 /// Borrowed by one send future. Await every emission in order and propagate errors.
 pub struct Output {
+    attempt: u16,
     media: content::OutputMedia,
     prepared: Arc<Value>,
     state: tokio::sync::Mutex<State>,
@@ -115,6 +122,15 @@ pub struct Output {
 }
 
 impl Output {
+    /// Report one firsthand observation during this send. Repeating the same
+    /// fact is harmless. Different facts, explicit Unknown or Conflict, and
+    /// status codes outside 100..=999 permanently mark this attempt Conflict.
+    /// Reports after terminal sealing are ignored, including races with drop.
+    /// Does not emit a part, change deadlines, authorize a retry or wait for a reader.
+    pub fn report_transport(&self, fact: Transport) {
+        self.receipt.observations.report(self.attempt, fact);
+    }
+
     pub(in crate::ai) fn is_frozen(&self, body: &Value) -> bool {
         std::ptr::eq(self.prepared.as_ref(), body)
     }
@@ -140,50 +156,53 @@ impl Output {
 
     async fn accept(&self, assembly: &mut Assembly, part: Part) -> Result<(), CallError> {
         self.check()?;
-        let progress = match &part {
-            Part::Text(s) | Part::Reasoning(s) | Part::Arguments { fragment: s, .. } => {
-                !s.is_empty()
-            }
-            Part::Usage(u) => *u != Usage::default(),
-            _ => true,
-        };
+        let progress = advances(&part);
         let publish = self.media.check(&part)?;
         let event = assembly.push(part)?;
+        let now = self.check()?;
         if !publish {
             // Count heartbeats against the block budget and never retry them.
-            self.check()?;
             return Ok(());
         }
-        let now = self.check()?;
         if progress {
             self.idle_until.send_replace(now + self.idle_limit);
         }
-        if let Some(event) = event {
-            let permit = match self.events.try_reserve() {
-                Ok(permit) => permit,
-                Err(mpsc::error::TrySendError::Closed(_)) => return Err(CallError::Cancelled),
-                Err(mpsc::error::TrySendError::Full(_)) => {
-                    // The consumer, not the provider, now controls progress.
-                    // Keep the total limit armed and preserve unspent idle time.
-                    let paused = self.check()?;
-                    let remaining = self.idle_until.send_replace(self.deadline) - paused;
-                    let permit = self
-                        .events
-                        .reserve()
-                        .await
-                        .map_err(|_| CallError::Cancelled)?;
-                    self.idle_until.send_replace(Instant::now() + remaining);
-                    permit
-                }
-            };
-            self.check()?;
-            if let Event::Usage(u) = &event {
-                self.receipt.monitor.usage(u);
-            }
-            permit.send(event);
+        match event {
+            Some(event) => self.publish(event).await,
+            None => Ok(()),
         }
+    }
+
+    async fn publish(&self, event: Event) -> Result<(), CallError> {
+        let permit = self.reserve().await?;
+        self.check()?;
+        if let Event::Usage(u) = &event {
+            self.receipt.monitor.usage(u);
+        }
+        permit.send(event);
         Ok(())
     }
+
+    async fn reserve(&self) -> Result<mpsc::Permit<'_, Event>, CallError> {
+        Ok(match self.events.try_reserve() {
+            Ok(permit) => permit,
+            Err(mpsc::error::TrySendError::Closed(_)) => return Err(CallError::Cancelled),
+            Err(mpsc::error::TrySendError::Full(_)) => {
+                // The consumer, not the provider, now controls progress.
+                // Keep the total limit armed and preserve unspent idle time.
+                let paused = self.check()?;
+                let remaining = self.idle_until.send_replace(self.deadline) - paused;
+                let permit = self
+                    .events
+                    .reserve()
+                    .await
+                    .map_err(|_| CallError::Cancelled)?;
+                self.idle_until.send_replace(Instant::now() + remaining);
+                permit
+            }
+        })
+    }
+
     async fn idle(&self) {
         let mut updates = self.idle_until.subscribe();
         loop {
@@ -194,6 +213,14 @@ impl Output {
                 _=time::sleep_until(deadline)=>return,
             }
         }
+    }
+}
+
+fn advances(part: &Part) -> bool {
+    match part {
+        Part::Text(s) | Part::Reasoning(s) | Part::Arguments { fragment: s, .. } => !s.is_empty(),
+        Part::Usage(u) => *u != Usage::default(),
+        _ => true,
     }
 }
 
@@ -222,6 +249,76 @@ impl Invocation {
         self.adapter.prepare(self.request())
     }
 
+    async fn record(
+        &self,
+        receipt: &Receipt,
+        attempt: u16,
+        body: &Value,
+        cancel: &Cancellation,
+        deadline: Instant,
+    ) -> Result<(), CallError> {
+        check_attempt(cancel, deadline)?;
+        if let Some(recorder) = &receipt.recorder {
+            let prepared = Prepared {
+                call_id: &receipt.id,
+                attempt,
+                model: self.model.id(),
+                body,
+            };
+            let commit = recorder.record_attempt(self.request(), prepared);
+            let recorded = time::timeout_at(deadline, commit).await;
+            check_attempt(cancel, deadline)?;
+            recorded
+                .map_err(|_| CallError::Timeout)?
+                .map_err(|_| CallError::Recording)?;
+        }
+        check_attempt(cancel, deadline)?;
+        Ok(())
+    }
+
+    async fn retry(
+        &self,
+        receipt: &Receipt,
+        previous: u16,
+        cancel: &Cancellation,
+    ) -> Result<(Arc<Value>, Instant), CallError> {
+        receipt.log(Stage::Retry);
+        time::sleep(monitor::retry_delay(previous)).await;
+        if cancel.is_cancelled() {
+            return Err(CallError::Cancelled);
+        }
+        receipt.log(Stage::Preparing);
+        let deadline = Instant::now() + self.opts.timeout;
+        let next = self.prepare();
+        check_attempt(cancel, deadline)?;
+        Ok((Arc::new(next?), deadline))
+    }
+
+    // None permits only the next in-call retry, before any output.
+    async fn transmit(&self, output: Output) -> Result<Option<Assembly>, CallError> {
+        output.receipt.log(Stage::Sending);
+        output.check()?;
+        let sent = tokio::select! {biased;
+            _=time::sleep_until(output.deadline)=>return Err(CallError::Timeout),
+            _=output.idle()=>return Err(CallError::IdleTimeout),
+            result=self.adapter.send(&output.prepared,&output)=>result,
+        };
+        // A single poll may have consumed the whole budget without yielding.
+        output.check()?;
+        let state = output.state.into_inner();
+        if let Some(e) = state.failed {
+            return Err(e);
+        }
+        if sent == Err(CallError::Unavailable)
+            && state.assembly.count == 0
+            && output.attempt < self.opts.max_attempts
+        {
+            return Ok(None);
+        }
+        sent?;
+        Ok(Some(state.assembly))
+    }
+
     async fn drive(
         self,
         mut body: Arc<Value>,
@@ -232,34 +329,12 @@ impl Invocation {
     ) -> Result<Answer, CallError> {
         for attempt in 1..=self.opts.max_attempts {
             if attempt > 1 {
-                receipt.log(Stage::Retry);
-                time::sleep(monitor::retry_delay(attempt - 1)).await;
-                if cancel.is_cancelled() {
-                    return Err(CallError::Cancelled);
-                }
-                receipt.log(Stage::Preparing);
-                deadline = Instant::now() + self.opts.timeout;
-                let next = self.prepare();
-                check_attempt(&cancel, deadline)?;
-                body = Arc::new(next?);
+                (body, deadline) = self.retry(&receipt, attempt - 1, &cancel).await?;
             }
-            check_attempt(&cancel, deadline)?;
-            if let Some(recorder) = &receipt.recorder {
-                let prepared = Prepared {
-                    call_id: &receipt.id,
-                    attempt,
-                    model: self.model.id(),
-                    body: &body,
-                };
-                let commit = recorder.record_attempt(self.request(), prepared);
-                let recorded = time::timeout_at(deadline, commit).await;
-                check_attempt(&cancel, deadline)?;
-                recorded
-                    .map_err(|_| CallError::Timeout)?
-                    .map_err(|_| CallError::Recording)?;
-            }
-            check_attempt(&cancel, deadline)?;
+            self.record(&receipt, attempt, &body, &cancel, deadline)
+                .await?;
             let output = Output {
+                attempt,
                 media: content::OutputMedia::for_model(&self.model),
                 prepared: body.clone(),
                 state: tokio::sync::Mutex::new(State {
@@ -273,29 +348,10 @@ impl Invocation {
                 events: events.clone(),
                 receipt: receipt.clone(),
             };
-            receipt.log(Stage::Sending);
-            output.check()?;
-            let sent = tokio::select! {biased;
-                _=time::sleep_until(deadline)=>return Err(CallError::Timeout),
-                _=output.idle()=>return Err(CallError::IdleTimeout),
-                result=self.adapter.send(&body,&output)=>result,
-            };
-            // A single poll may have consumed the whole budget without yielding.
-            output.check()?;
-            let state = output.state.into_inner();
-            if let Some(e) = state.failed {
-                return Err(e);
-            }
-            if sent == Err(CallError::Unavailable)
-                && state.assembly.count == 0
-                && attempt < self.opts.max_attempts
-            {
+            let Some(assembly) = self.transmit(output).await? else {
                 continue;
-            }
-            sent?;
-            let result = state
-                .assembly
-                .finish(&self.model, &self.checks, &self.opts.generation);
+            };
+            let result = assembly.finish(&self.model, &self.checks, &self.opts.generation);
             check_attempt(&cancel, deadline)?;
             return result;
         }
@@ -331,6 +387,7 @@ fn start(
     let id = uuid::Uuid::new_v4().to_string();
     let monitor = CallMonitor::new(&id, opts.max_attempts);
     let receipt = Arc::new(Receipt {
+        observations: transport::Observations::new(opts.max_attempts),
         id,
         monitor: monitor.clone(),
         delivery: Delivery::default(),
@@ -407,6 +464,7 @@ mod tests {
         let deadline = Instant::now() + Duration::from_secs(600);
         let remaining = Duration::from_secs(30);
         let output = Output {
+            attempt: 1,
             media: content::OutputMedia {
                 text: true,
                 image: false,
@@ -422,6 +480,7 @@ mod tests {
             idle_limit: Duration::from_secs(300),
             idle_until: watch::channel(Instant::now() + remaining).0,
             receipt: Arc::new(Receipt {
+                observations: transport::Observations::new(1),
                 id: "test".into(),
                 monitor: CallMonitor::new("test", 1),
                 delivery: Delivery::default(),
