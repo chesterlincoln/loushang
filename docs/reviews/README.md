@@ -82,7 +82,7 @@
 | [HR11 执行来源](harness/settlement-lineage.md) | D2 全部祖先、重开和已确认时的原件检查 | 补齐独立评审、长历史代价、耐久性与真实执行清理 |
 | [HR12 持久取件](harness/staging.md) | D1 顺序、撤回、重演、已取未送和异常退出 | 补齐独立评审、消息提交与清退 |
 | [HR13 上下文补充](harness/steering-context.md) | D3 同一选择的接管前后状态、队列后缀、回复编号 | 补齐独立评审、可持久接管与所有历史消费者 |
-| [HA02 会话配对](harness/pairing-policy.md) | D1、I1 直接调用时拒绝冲突配置、原号重试和历史重开 | AP01 装配、持久记录门和执行者联调 |
+| [HA02 会话配对](harness/pairing-policy.md) | D1、I1 直接调用时拒绝冲突配置、原号重试和历史重开 | AP01 受管入口、持久记录门和执行者联调 |
 | [HA03 指定历史摘录](harness/history-authority.md) | D3 本地授权、错票与路由漂移、未知交付 | 补齐独立评审、正式重试保护、持久授权与四端 |
 | [HA04 子任务撤权](harness/child-scope.md) | D1 父子许可、同步启动和释放 | 补齐独立评审、真实子进程与持久接管 |
 | [HOST09 私有状态](hosting/private-state.md) | D7 设计与 I4 独立 SDK 限定通过，保留根、撤权与回收 | 正式接入、类型化结果、真实部署和持久恢复 |
@@ -104,7 +104,7 @@
 | [CP06 写后归属](production/repair-binding.md) | D2 旧日志拒绝、首次缺证停止和三项漂移 | 补齐独立评审、取消与正式路径 F08 |
 | [CP07 取消与签收](production/repair-cancellation.md) | D2 最后复测与签收边界、收据保管 | 补齐独立评审、正式 F08 和真实失联恢复 |
 | [CP08 逐项复核](production/worktree-review.md) | D2 和 I1 限定通过，合成仓库写后核查与取消 | 真实仓库、持久归因及在途依赖汇合 |
-| [AP01 应用配对准入](apphost/option-admission.md) | D1 装配前拒绝、合法更正和旧操作核对 | 实施复审、HA02 联调、托管恢复和四端 |
+| [AP01 应用配对准入](apphost/option-admission.md) | D1、I1 在 HA02 上核实普通装配拒绝、更正和原号重开 | AP07-I3 受管入口、托管恢复和四端 |
 | [AP02 备注交接](apphost/note-handoff.md) | D2 控制代、只读重查与取消确认 | 补齐独立评审、执行竞态、持久恢复和客户端 |
 | [AP03 重新订阅](apphost/subscription.md) | D1 同名会话、旧信号与恢复全量观察 | 补齐独立评审、托管与跨端切换 |
 | [AP04 实时进展](apphost/live-projection.md) | D2 观察隔离、确定未执行和未知结果 | 补齐独立评审、日志领先、故障重开与正式入口 |

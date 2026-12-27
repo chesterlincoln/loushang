@@ -8,7 +8,7 @@
 
 依照[现行规范](../AGENTS.md#4-两轮独立评审)，作者自评后并行委派四名独立 Codex 评审者，设计、实现和终审分别取证。此前 [RULES-R8](reviews/system/quality-rules.md) 及下列外部回执保留实际身份，未闭合轮次按现行规则补审。
 
-[HA02 会话配对](reviews/harness/pairing-policy.md)、[AP01 装配准入](reviews/apphost/option-admission.md)及 [HA05 执行恢复](reviews/harness/execution-recovery.md) 已核对变更前的五份设计回执。HA02-I1 已通过直接调用范围的实施评审。HA05-I1 通过同进程隔离实现评审，未合入。AP01、受管服务汇合与四端接管仍待核对。
+[HA02 会话配对](reviews/harness/pairing-policy.md)、[AP01 装配准入](reviews/apphost/option-admission.md)及 [HA05 执行恢复](reviews/harness/execution-recovery.md) 已核对变更前的五份设计回执。HA02-I1 已通过直接调用范围的实施评审。HA05-I1 通过同进程隔离实现评审，未合入。AP01-I1 已通过普通装配实施评审，严格配对配置在服务发布前复验。受管入口、持久记录门和四端接管仍待同版核对。
 
 [AI41 解码器质量](reviews/ai/decoder-quality.md)的本机等价整理设计已通过。新增实测固定了两项工具同时出现、单独一小时分桶错误和失败整包的用量记录。仍待实施复验和评审。
 

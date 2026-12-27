@@ -116,7 +116,19 @@ impl Inner {
     }
 }
 impl App {
+    /// Check before acquiring a session. This neither grants authority nor
+    /// establishes whether an earlier request was accepted. [App::open]
+    /// validates the final turn again.
+    pub fn check_pairing(turn: &Turn) -> Result<(), Error> {
+        if turn.options.pairing != crate::ai::Pairing::Strict {
+            return Err(Error::StrictPairingRequired);
+        }
+        Ok(())
+    }
+
     /// The caller binds a trusted product and its workspace before issuing clients.
+    /// Check the model and session state before requiring strict tool pairing.
+    /// An error releases the supplied session without undoing prior recovery.
     pub fn open(
         session: Session,
         product: impl Product + 'static,
@@ -125,25 +137,18 @@ impl App {
         if session.binding().model != turn.model.id().to_string() {
             return Err(Error::Conflict);
         }
-        let unresolved = matches!(session.state(), State::Unresolved(_));
-        if !unresolved && session.state() != &State::Idle {
-            return Err(Error::Busy);
-        }
+        let (phase, status) = match session.state() {
+            State::Idle => (Phase::Idle, "就绪"),
+            State::Unresolved(_) => (Phase::Unresolved, "结果不明，等待原执行方确认"),
+            _ => return Err(Error::Busy),
+        };
+        Self::check_pairing(&turn)?;
         let mut s = Inner {
-            phase: if unresolved {
-                Phase::Unresolved
-            } else {
-                Phase::Idle
-            },
+            phase,
             lines: vec![],
             writer: Uuid::new_v4(),
             draft: String::new(),
-            status: if unresolved {
-                "结果不明，等待原执行方确认"
-            } else {
-                "就绪"
-            }
-            .into(),
+            status: status.into(),
             preview: None,
             closing: false,
             note: false,

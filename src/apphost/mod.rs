@@ -40,6 +40,8 @@ pub enum Error {
     Busy,
     Stale,
     Invalid,
+    /// Reconfigure the turn explicitly before opening this service.
+    StrictPairingRequired,
     Closed,
 }
 impl std::fmt::Display for Error {
