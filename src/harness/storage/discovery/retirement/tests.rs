@@ -111,3 +111,28 @@ fn cleanup_needs_the_original_source_and_an_exclusive_writer() {
     assert_eq!(dir.finish_retirement(&receipt), Err(Error::Corrupt));
     assert!(root.path().join("draft.inputs").exists());
 }
+
+#[test]
+fn approved_plan_recovers_each_interruption_without_repeating_retirement() {
+    use super::retention::{Block, Removal};
+    for stage in [Stage::Unlinked, Stage::Prepared, Stage::Published] {
+        let (root, source, target, queue) = fixture();
+        let plan = Removal::plan(&target, "retire", Some(&queue)).unwrap();
+        STOP.set(Some(Stage::Published));
+        let failure = Err(Block::Storage(Error::Io));
+        assert_eq!(plan.retire(&source, Some(&queue), |_| Ok(())), failure);
+        assert!(root.path().join("draft.inputs").exists());
+        let receipt = source.retirement("draft").unwrap().unwrap();
+        drop(source);
+        let current = SessionDirectory::scan(root.path()).unwrap();
+        STOP.set(Some(stage));
+        assert_eq!(plan.finish(&current, |_| Ok(())), failure);
+        assert!(!root.path().join("draft.inputs").exists());
+        drop(current);
+        let fresh = SessionDirectory::scan(root.path()).unwrap();
+        let closed = plan.finish(&fresh, |_| Ok(())).unwrap();
+        assert!(!closed.remaining_inputs);
+        assert_eq!(closed.transaction, receipt.transaction);
+        assert_eq!(closed.selection, target.retirement_key(Some(&queue)));
+    }
+}

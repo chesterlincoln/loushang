@@ -1070,3 +1070,17 @@ A35-L1、B16-1、C、D-L1 同意。只在离线同步任务内演示交接，不
 - B.md · /root/role_i35_b · `89ed848a8326e237f8f9c18ae1eb4960a4452d468e64e0a3bbe27f1055e24286`
 - C.md · /root/role_i35_c · `4bc8c7b23f5b12972357f9b75e9d23989a73f4958e8d5665f260d40698ec503d`
 - D.md · /root/role_i35_d · `4431752a559a7049839472558fffff7f4083d5e2adccb9e2207b4a9cb825b2b4`
+
+## I36 · R24 受保护清理与原事务收尾实施通过
+
+39b640f3a 上 /root 先签。与 I35 同批分卷，四个全新评审者不继承对话，按名额分批。五份通过 D1–4。撤下四件原型。验证 32 MiB 临界重开、256 可预览与 257 阻止新单但不挡原单、后代与并发分支、队列检查点更换、收尾中断，十项独立下游、原契约七项、内部四项。首次裁剪单测缺测试资源，补同版夹具与单测依赖后通过。五件实测最高 CRAP 9，初始化器重复保留独立消费，候选上限变异已识别。
+
+A36-L1、B24-1、C、D-L1 接受。仅验证本地协作目录及同进程重开。U07 负责真实登记、跨进程重启、授权和履约引用排他，J05 核披露前复权和真实界面，不把内部 Block 直接交给用户。已收录输入仍拒绝清理，R22-B 与 R25 联验。
+
+[I36 原件与五份回执](launch-i36.zip) · 33 件 · 文件摘要 `dfee3327196af52e3e5ef6d25a77373d02782965b70ff717de5f1287606552d0` · manifest `9ab9aa4170a31e0846dcad71dfb558573b1dfce37c2bbca59bf2771a09cf44d6`。
+
+- author.md · /root · `a6b6b7383716339307ac77f17584a13613a42434a32cf6d3a7dde2c37da03e79`
+- A.md · /root/role_i35_a · `d4338d34d00536d76c338c9a69de277cb7db90dea24d1615dd4de7c0d0b45d23`
+- B.md · /root/role_i35_b · `f1bcad10e539628b5f130505041413c5abfa719a9b4760bcce1d96816abc2ed4`
+- C.md · /root/role_i35_c · `786c6f31938fce8a5e24ede1fa44fd25542272ce6eeca500366ec5d49ee85ff9`
+- D.md · /root/role_i35_d · `489575430fcfb6242a06b361bd466923c93c17c224bf0bfcee4d3f6220eede80`

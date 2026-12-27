@@ -10,7 +10,7 @@ mod create;
 mod resume;
 mod retirement;
 pub use resume::ResumeSelection;
-pub use retirement::Retirement;
+pub use retirement::{Retirement, retention};
 
 /// One bounded name scan. The caller must be authorized for the entire source.
 /// Retains the directory, never a session write lock. Scan again to refresh.

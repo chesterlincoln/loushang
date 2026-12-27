@@ -1,3 +1,9 @@
+//! Check local branch references before retiring one idle session.
+//!
+//! Trusted hosts must serialize writes, authority changes and external references.
+//! Protect the original source, operation, binding, selection and checkpoint in
+//! independent storage. Never pass a client-supplied plan through as authority.
+//! Recheck permissions before returning any result. See the cleanup example.
 use super::{Checkpoint, Retirement, retirement_queue};
 use crate::harness::{
     Binding, Error, SessionDirectory, SessionSummary,
@@ -6,6 +12,7 @@ use crate::harness::{
 use std::fs::File;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// The host could not clear a hold. None of these states permit removal.
 pub enum Hold {
     Denied,
     InUse,
@@ -14,6 +21,7 @@ pub enum Hold {
 }
 
 #[derive(Debug, PartialEq, Eq)]
+/// Internal diagnostics. Do not disclose hidden branches or protected records.
 pub enum Block {
     Held(Hold),
     Descendant,
@@ -33,6 +41,12 @@ impl std::fmt::Display for Block {
 }
 impl std::error::Error for Block {}
 
+/// The original intent, not an authorization or a unique source identity.
+///
+/// Each check receives the opened directory. Compare it against the registered
+/// root. Recheck the original principal, lease, cancellation and all outstanding
+/// obligations. Keep checks synchronous and non-reentrant. A failure is final
+/// for this attempt. After the last check the storage step cannot be cancelled.
 pub struct Removal {
     pub binding: Binding,
     pub revision: u64,
@@ -41,6 +55,7 @@ pub struct Removal {
 }
 
 impl Removal {
+    /// Bind an operation to a reviewed version and the entire known queue.
     pub fn plan(
         item: &SessionSummary,
         operation: &str,
@@ -57,6 +72,7 @@ impl Removal {
         })
     }
 
+    /// Read-only preflight. Drops all locks before returning.
     pub fn inspect(
         &self,
         source: &SessionDirectory,
@@ -70,6 +86,8 @@ impl Removal {
         check(&source.root).map_err(Block::Held)
     }
 
+    /// Recheck every local branch and replace only the approved history.
+    /// On lost confirmation preserve the intent and reconcile with [Self::finish].
     pub fn retire(
         &self,
         source: &SessionDirectory,
@@ -82,6 +100,9 @@ impl Removal {
         Ok(current.retire(&item, &self.operation, queue)?)
     }
 
+    /// Reconcile a release that was admitted by [Self::retire]. The host must
+    /// rule out any reuse of the operation or reintroduction of the retired ID.
+    /// This never starts a retirement or resumes a session writer.
     pub fn finish(
         &self,
         source: &SessionDirectory,

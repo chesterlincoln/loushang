@@ -3,16 +3,8 @@ set -eu
 umask 077
 sdk=harness
 . ./scripts/check-sdk.sh
-p="$root/prototypes/r24"
-base=../src/harness/storage/discovery
-mkdir -p "$base/retirement"
-cp "$p/retention.rs" "$base/retirement/"
-echo 'pub mod retention;' >> "$base/retirement.rs"
-echo 'pub use retirement::retention;' >> "$base.rs"
-echo 'pub use discovery::retention;' >> ../src/harness/storage.rs
-echo 'pub use storage::retention;' >> ../src/harness/mod.rs
-cp "$p/tests/retain.rs" tests/
-cp "$p/examples/cleanup.rs" examples/
+cp "$root/tests/retain.rs" tests/
+cp "$root/examples/cleanup.rs" examples/
 cargo metadata --offline --filter-platform x86_64-unknown-linux-gnu --manifest-path ../Cargo.toml --format-version 1 >/dev/null
 cargo clippy --frozen --manifest-path ../Cargo.toml --lib -- -D warnings
 cargo clippy --frozen --test retain --example cleanup -- -D warnings

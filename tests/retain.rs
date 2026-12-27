@@ -230,3 +230,87 @@ fn a_larger_receipt_does_not_prevent_cleanup_at_the_source_limit() {
     assert!(!dir.path().join("root.inputs").exists());
     assert!(reopened.summary("sibling").is_ok());
 }
+
+#[test]
+fn a_retired_intermediate_does_not_hide_a_live_grandchild() {
+    let (home, source, plan) = setup();
+    let parent = source.summary("root").unwrap();
+    drop(source.fork(&parent, ForkPoint::Tip, "child").unwrap());
+    let next = SessionDirectory::scan(home.path()).unwrap();
+    let child = next.summary("child").unwrap();
+    drop(next.fork(&child, ForkPoint::Tip, "leaf").unwrap());
+    // A legacy source may already have retired the intermediate history.
+    next.retire(&child, "past", None).unwrap();
+    assert_eq!(plan.inspect(&source, None, free), Err(Block::Descendant));
+    assert_eq!(plan.retire(&source, None, free), Err(Block::Descendant));
+    source.preview(&parent).unwrap();
+}
+
+#[test]
+fn no_branch_can_enter_between_last_check_and_publication() {
+    use std::{sync::mpsc, thread, time::Duration};
+    let (dir, source, plan) = setup();
+    let competing = SessionDirectory::scan(dir.path()).unwrap();
+    let parent = competing.summary("root").unwrap();
+    let (gate, ready) = mpsc::sync_channel(0);
+    let (done, release) = mpsc::sync_channel(0);
+    let timeout = Duration::from_secs(5);
+    let first = Cell::new(true);
+    let stop_at_last_check = |_: &File| {
+        if !first.replace(false) {
+            gate.send(()).unwrap();
+            release.recv_timeout(timeout).unwrap();
+        }
+        Ok(())
+    };
+    thread::scope(|scope| {
+        scope.spawn(move || {
+            ready.recv_timeout(timeout).unwrap();
+            let result = competing.fork(&parent, ForkPoint::Tip, "late");
+            assert!(matches!(result, Err(Error::Busy)));
+            done.send(()).unwrap();
+        });
+        plan.retire(&source, None, stop_at_last_check).unwrap();
+    });
+    assert!(!dir.path().join("late.lock").exists());
+    assert!(!dir.path().join("late.json").exists());
+}
+
+#[test]
+fn new_cleanup_stops_at_257_but_old_queue_can_still_be_reconciled() {
+    let dir = home();
+    let start = SessionDirectory::scan(dir.path()).unwrap();
+    let mut owner = start.create(binding()).unwrap();
+    let queue = owner.create_inputs().unwrap().checkpoint();
+    drop(owner);
+    let source = SessionDirectory::scan(dir.path()).unwrap();
+    let item = source.summary("root").unwrap();
+    let old = Removal::plan(&item, "previous", Some(&queue)).unwrap();
+    old.retire(&source, Some(&queue), free).unwrap();
+    for n in 1..=255 {
+        let next = Binding {
+            session: format!("other{n}"),
+            ..binding()
+        };
+        drop(source.create(next).unwrap());
+    }
+    let full = SessionDirectory::scan(dir.path()).unwrap();
+    assert_eq!(full.ids().len(), 256);
+    let target = full.summary("other7").unwrap();
+    let new = Removal::plan(&target, "new", None).unwrap();
+    new.inspect(&full, None, free).unwrap();
+    let last = Binding {
+        session: "last".into(),
+        ..binding()
+    };
+    drop(full.create(last).unwrap());
+    let current = SessionDirectory::scan(dir.path()).unwrap();
+    assert_eq!(current.ids().len(), 257);
+    assert_eq!(
+        new.retire(&current, None, free),
+        Err(Block::Storage(Error::Capacity))
+    );
+    full.preview(&target).unwrap();
+    assert!(!old.finish(&current, free).unwrap().remaining_inputs);
+    assert!(!dir.path().join("root.inputs").exists());
+}

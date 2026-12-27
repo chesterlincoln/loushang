@@ -146,7 +146,7 @@ pub mod tools;
 pub use inspection::SessionSnapshot;
 pub use session::{Confirmation, Execution, ExecutionRecovery, Session, inputs};
 pub use storage::{
-    Ancestor, ForkPoint, ResumeSelection, Retirement, SessionDirectory, SessionSummary,
+    Ancestor, ForkPoint, ResumeSelection, Retirement, SessionDirectory, SessionSummary, retention,
 };
 
 /// Authoritative classifications after termination and cleanup, or proof of no start.

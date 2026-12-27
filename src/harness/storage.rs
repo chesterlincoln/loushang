@@ -66,7 +66,7 @@ mod discovery;
 #[cfg(test)]
 mod input_replay;
 mod inputs;
-pub use discovery::{ResumeSelection, Retirement, SessionDirectory, SessionSummary};
+pub use discovery::{ResumeSelection, Retirement, SessionDirectory, SessionSummary, retention};
 mod identity;
 pub(super) use identity::Origin;
 use identity::Published;

@@ -130,6 +130,12 @@ fn do_not_destroy_a_held_input_or_a_replaced_queue() {
     drop(s);
     let dir = SessionDirectory::scan(root.path()).unwrap();
     let item = dir.summary("record").unwrap();
+    use loushang::harness::retention::{Block, Removal};
+    let pending = Removal::plan(&item, "pending", Some(&held)).unwrap();
+    assert_eq!(
+        pending.inspect(&dir, Some(&held), |_| Ok(())),
+        Err(Block::Storage(Error::State))
+    );
     for mark in [None, Some(&empty)] {
         assert_eq!(dir.retire(&item, "remove", mark).err(), Some(Error::Stale));
     }
@@ -152,6 +158,12 @@ fn do_not_destroy_a_held_input_or_a_replaced_queue() {
     .unwrap();
     let latest = s.inputs().unwrap().checkpoint();
     drop(s);
+    for mark in [&held, &latest] {
+        assert_eq!(
+            pending.retire(&dir, Some(mark), |_| Ok(())),
+            Err(Block::Storage(Error::Stale))
+        );
+    }
     assert_eq!(
         dir.retire(&item, "remove", Some(&held)).err(),
         Some(Error::Stale)

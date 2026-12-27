@@ -7,6 +7,7 @@ use rustix::fs::{AtFlags, unlinkat};
 use serde::{Deserialize, Serialize};
 use std::{io::Write, os::fd::AsRawFd};
 
+pub mod retention;
 #[cfg(test)]
 mod tests;
 
