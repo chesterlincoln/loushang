@@ -14,3 +14,5 @@
 - [保护空缺位置的新建](07-create.md) · [评审](../../reviews/hosting/create.md) · [示例](../../../examples/workspace_create.rs) · [测试](../../../tests/workspace_create.rs)
 
 - [授权读取的错误分类](08-read-fault.md) · [评审](../../reviews/hosting/read-fault.md) · [示例](../../../examples/workspace_read_fault.rs) · [测试](../../../tests/workspace_read_fault.rs)
+
+- [无需配置检查的文件工作区](13-file-access.md) · [评审](../../reviews/hosting/file-access.md) · [示例](../../../examples/workspace_files.rs) · [测试](../../../tests/workspace_files.rs)

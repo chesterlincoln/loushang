@@ -16,6 +16,8 @@
 
 [HOST09 私有状态](reviews/hosting/private-state.md) D7 设计限定通过。正式接入正在核对已有会话写权和绑定失效。四端退出依据与收尾必须分开验证。
 
+[HOST13 文件工作区](reviews/hosting/file-access.md)已完成两轮评审。通过公开接口独立读取和编辑，无需预设命令。
+
 [CP08 逐项复核](reviews/production/worktree-review.md)已完成受控示例与测试的两轮评审。合成仓库中保留暂存、未暂存和未跟踪内容，能区分写入成功与写后核验中断。普通仓库与真实授权仍开放。
 
 **交付阻断 F08。** 在 1ea8fcbee 隔离工程的公开 Coding 和 Session 路径，外部只改变目标、对照文件或检查脚本，均可能让未修好的批准版本显示 Verified，重开后仍然如此。[复现与复验条件](reviews/coverage.md#f08-修复结果的归属)。当前不得据此签收。

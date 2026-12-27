@@ -260,3 +260,28 @@ async fn create_faults_do_not_extend_or_revive_a_grant() {
     assert_eq!(fresh.observe(&w, &c).unwrap(), Presence::MatchesCreation);
     assert_eq!(w.read("new"), Err(Error::Denied));
 }
+
+#[tokio::test]
+async fn file_only_check_never_samples_a_body_or_starts_an_owner() {
+    let (dir, configured) = fixture();
+    let grants = configured.files().map(|path| Grant {
+        path: path.into(),
+        writable: configured.writable(path),
+    });
+    let mut w = Workspace::open_files(dir.path(), grants.collect()).unwrap();
+    let cancel = Cancellation::new();
+    let direct = configured.plan(Operation::Check).unwrap();
+    let via_execute = configured.plan(Operation::Check).unwrap();
+
+    // Keep both probes armed across all three rejections. A swallowed read
+    // error would consume the first probe and make the final read succeed.
+    schedule(1, Box::new(|_| Some((b"", io::ErrorKind::Other))));
+    trials::install(Some(Box::new(|_| false)));
+    assert_eq!(w.plan(Operation::Check).err(), Some(Error::Denied));
+    assert_eq!(w.start_check(direct, &cancel).err(), Some(Error::Denied));
+    assert_eq!(w.execute(via_execute, &cancel).await, Err(Error::Denied));
+    assert!(w.pending_check().is_none());
+    assert!(trials::take().is_some());
+    assert_eq!(w.read("config"), Err(Error::Io));
+    assert_eq!(w.read("config").unwrap(), "config");
+}

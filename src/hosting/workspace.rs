@@ -23,6 +23,7 @@ mod read_faults;
 #[cfg(test)]
 mod tests;
 
+mod access;
 pub mod create;
 pub mod discovery;
 pub mod edit;
@@ -37,7 +38,7 @@ pub struct Workspace {
     path: PathBuf,
     root: File,
     grants: BTreeMap<String, bool>,
-    command: Command,
+    command: Option<Command>,
     scope: uuid::Uuid,
     identity: String,
     pending: Option<check::Pending>,
@@ -159,50 +160,35 @@ impl Workspace {
         grants: Vec<Grant>,
         command: Command,
     ) -> Result<Self, Error> {
-        if grants.len() > 64
-            || command.timeout.is_zero()
-            || command.timeout > Duration::from_secs(60)
-            || command.argv.len() > 64
-            || command.argv.iter().any(|s| s.len() > 4096)
-        {
-            return Err(Error::Limit);
-        }
-        if grants.is_empty()
-            || !command.argv.first().is_some_and(|s| {
-                s.strip_prefix("/usr/bin/")
-                    .is_some_and(|n| !n.contains('/') && valid(n))
-            })
-            || command
-                .argv
-                .iter()
-                .any(|s| s.chars().any(char::is_control) || visible(s) != *s)
-        {
-            return Err(Error::Denied);
-        }
-        let mut selected = BTreeMap::new();
-        for g in grants {
-            if !valid(&g.path) || selected.insert(g.path, g.writable).is_some() {
-                return Err(Error::Denied);
-            }
-        }
+        Self::open_bound(root, grants, Some(command))
+    }
+
+    /// Open authorized inputs with the same file rules as [Self::open],
+    /// without configuring a program. Planning a check returns [Error::Denied].
+    ///
+    /// For trusted hosts only. A read-only grant protects that existing file.
+    /// Creation and Git access require their own authorization by the host.
+    pub fn open_files(root: impl AsRef<Path>, grants: Vec<Grant>) -> Result<Self, Error> {
+        Self::open_bound(root, grants, None)
+    }
+
+    /// Configuration only. Never evidence that a check was authorized.
+    pub fn can_check(&self) -> bool {
+        self.command.is_some()
+    }
+
+    fn open_bound(
+        root: impl AsRef<Path>,
+        grants: Vec<Grant>,
+        command: Option<Command>,
+    ) -> Result<Self, Error> {
+        let selected = access::select(grants, command.as_ref())?;
         // Reject a final symlink even with a trailing slash or dot.
         // Components preserves ".." for the OS to resolve.
         let supplied: PathBuf = root.as_ref().components().collect();
         let root_fd = directory(&supplied)?;
         let path = supplied.canonicalize().map_err(|_| Error::Io)?;
-        let mut binding = Sha256::new();
-        hash(&mut binding, path.as_os_str().as_encoded_bytes());
-        let (device, inode) = identity(&root_fd)?;
-        binding.update(device.to_be_bytes());
-        binding.update(inode.to_be_bytes());
-        for (name, writable) in &selected {
-            hash(&mut binding, name.as_bytes());
-            binding.update([*writable as u8]);
-        }
-        for arg in &command.argv {
-            hash(&mut binding, arg.as_bytes())
-        }
-        binding.update(command.timeout.as_nanos().to_be_bytes());
+        let identity = access::binding(&path, &root_fd, &selected, command.as_ref())?;
         let w = Self {
             path,
             root: root_fd,
@@ -213,7 +199,7 @@ impl Workspace {
             latest: std::sync::OnceLock::new(),
             #[cfg(test)]
             fail_parent_sync: false,
-            identity: format!("{:x}", binding.finalize()),
+            identity,
         };
         w.snapshot()?;
         Ok(w)
@@ -360,44 +346,51 @@ impl Workspace {
         Ok(format!("{:x}", h.finalize()))
     }
     pub fn plan(&self, operation: Operation) -> Result<Plan, Error> {
+        if operation == Operation::Check && !self.can_check() {
+            return Err(Error::Denied);
+        }
         self.plan_from(self.snapshot()?, operation)
+    }
+    fn preview_write(snap: &Snapshot, path: &str, text: &str) -> Result<String, Error> {
+        let before = snap.inputs.get(path).ok_or(Error::Denied)?;
+        let diff = similar::TextDiff::configure()
+            .timeout(Duration::from_millis(200))
+            .diff_lines(before.as_str(), text);
+        // A deadline may yield a coarser edit. Never display an incomplete edit.
+        let mut old = String::new();
+        let mut new = String::new();
+        for change in diff.iter_all_changes() {
+            if change.tag() != similar::ChangeTag::Insert {
+                old.push_str(change.value())
+            }
+            if change.tag() != similar::ChangeTag::Delete {
+                new.push_str(change.value())
+            }
+        }
+        if &old != before || new != text {
+            return Err(Error::Conflict);
+        }
+        Ok(format!(
+            "只替换 {path}，上限 256 KiB\n{}",
+            diff.unified_diff()
+                .header(&format!("a/{path}"), &format!("b/{path}"))
+        ))
     }
     // Callers that already checked a snapshot must not resample after the
     // check. Preview, fingerprint and execution version share these bytes.
     fn plan_from(&self, snap: Snapshot, operation: Operation) -> Result<Plan, Error> {
         let version = self.version(&snap, &operation)?;
         let preview = match &operation {
-            Operation::Write { path, text } => {
-                let before = snap.inputs.get(path).ok_or(Error::Denied)?;
-                let diff = similar::TextDiff::configure()
-                    .timeout(Duration::from_millis(200))
-                    .diff_lines(before, text);
-                // A deadline may yield a coarser edit. Never display an incomplete edit.
-                let mut old = String::new();
-                let mut new = String::new();
-                for change in diff.iter_all_changes() {
-                    if change.tag() != similar::ChangeTag::Insert {
-                        old.push_str(change.value())
-                    }
-                    if change.tag() != similar::ChangeTag::Delete {
-                        new.push_str(change.value())
-                    }
-                }
-                if &old != before || &new != text {
-                    return Err(Error::Conflict);
-                }
+            Operation::Write { path, text } => Self::preview_write(&snap, path, text)?,
+            Operation::Check => {
+                let command = self.command.as_ref().ok_or(Error::Denied)?;
                 format!(
-                    "只替换 {path}，上限 256 KiB\n{}",
-                    diff.unified_diff()
-                        .header(&format!("a/{path}"), &format!("b/{path}"))
+                    "只读验证 {:?}，输入 {:?}，限时 {:?}，无网络，输出各限 64 KiB，临时区和构建区各 64 MiB，不回写仓库",
+                    command.argv,
+                    self.files().collect::<Vec<_>>(),
+                    command.timeout
                 )
             }
-            Operation::Check => format!(
-                "只读验证 {:?}，输入 {:?}，限时 {:?}，无网络，输出各限 64 KiB，临时区和构建区各 64 MiB，不回写仓库",
-                self.command.argv,
-                self.files().collect::<Vec<_>>(),
-                self.command.timeout
-            ),
         };
         Ok(Plan {
             fingerprint: format!("{:x}", snap.version.finalize()),
@@ -406,6 +399,18 @@ impl Workspace {
             preview: visible(&preview),
         })
     }
+    fn check_inputs(&self, plan: &Plan) -> Result<(Command, Snapshot), Error> {
+        if plan.operation != Operation::Check {
+            return Err(Error::Denied);
+        }
+        let command = self.command.as_ref().ok_or(Error::Denied)?;
+        let snapshot = self.snapshot()?;
+        if self.version(&snapshot, &plan.operation)? != plan.version {
+            return Err(Error::Conflict);
+        }
+        Ok((command.clone(), snapshot))
+    }
+
     /// Accept one pre-approved check. Acceptance is not proof of launch.
     pub fn start_check(&mut self, plan: Plan, cancel: &Cancellation) -> Result<Check, Error> {
         if self.pending.is_some() {
@@ -414,14 +419,8 @@ impl Workspace {
         if cancel.is_cancelled() {
             return Err(Error::Cancelled);
         }
-        if plan.operation != Operation::Check {
-            return Err(Error::Denied);
-        }
-        let snapshot = self.snapshot()?;
-        if self.version(&snapshot, &plan.operation)? != plan.version {
-            return Err(Error::Conflict);
-        }
-        let pending = check::Pending::start(self.command.clone(), snapshot.inputs, cancel)?;
+        let (command, snapshot) = self.check_inputs(&plan)?;
+        let pending = check::Pending::start(command, snapshot.inputs, cancel)?;
         let handle = pending.handle.clone();
         self.pending = Some(pending);
         Ok(handle)

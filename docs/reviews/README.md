@@ -69,6 +69,7 @@
 | [HA04 子任务撤权](harness/child-scope.md) | D1 父子许可、同步启动和释放 | 两份外评、真实子进程与持久接管 |
 | [HOST09 私有状态](hosting/private-state.md) | D7 设计限定通过，保留根、撤权与交互退出 | 正式接入、类型化结果、真实部署和持久恢复 |
 | [HOST12 单文件撤销](hosting/undo.md) | D2 反向替换与结果不明时的现场保护 | 两份外评、竞争、权限、多文件与真实恢复 |
+| [HOST13 文件工作区](hosting/file-access.md) | D2 与 I1 限定通过，无命令实例可读写且拒绝检查 | 私有根汇合、真实授权和 W-05 |
 | [PL06 Skill 扫描](plugins/skill-scan.md) | D1 独立原型范围、资源上限与复杂度 | 两份外评、其余高分函数和正式复验 |
 | [PL07 Skill 选择](plugins/skill-selection.md) | D2 三套构建的同根绑定、预览和拒绝，局部复杂度复算 | 两份外评、正式装配和真实代次验证 |
 | [PL08 索引换代](plugins/generation.md) | D1 旧查询收尾、撤下与释放 | 两份外评、票据主体、真实装载与异步清理 |
