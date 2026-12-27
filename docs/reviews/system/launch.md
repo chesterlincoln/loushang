@@ -1682,3 +1682,15 @@ I62-L1，STATUS 下部旧“恢复入口”中的推送约定仅限该历史批�
 - B.md · /root/compact_i58_b · `1155aba9ee4a0af03af2514a514bc49971964dcfec7aa025fee3d8e8cd9122e0`
 - C.md · /root/compact_i58_c · `d68146f73daa70df62a59a6ba5a412cc1d43d21ec1d0de54035ae84373923871`
 - D.md · /root/compact_i58_d · `96589b341bf250416a9837003483668357aa7819fb15887e3ed92573934aee18`
+
+### D57 · R28-A 带队列采样设计未通过
+
+作者原自评通过，四席独立审查均未通过。采纳 A1、B1、C1、D1，交还时丢失记录故障、提前释放队列写者和控制代，外层失败也会跳过核对。隔离副本在查完答复时用同一绑定开第二写者，原版未返回 Busy，已复现。采纳 C、D 关于通知的意见，读取权数量不能代表实际报告。采纳各席的工具结果、两份准备、追问收录与分派断言建议。下版保留首轮失败证据，分别验证交还前后次序、通知缺失与停止语义。未放行实施。
+
+[D57 原件与五份回执](launch-d57.zip) · 32 件 · 文件摘要 `5618013d94c617620edd53254ee98d5e05ce37d5c57d64b40ed6c13a8fddc568` · manifest `7f720286db210c5c7bf9b051ff599d2d7c8d6255164192b165019866e738b118`。
+
+- author.md · /root · `114570ecc5d6ccd0d9a41152f32c21118ce82eef99960215705d6d8fcc05e81b`
+- A.md · /root/record_d57_a · `bc62f328dbe7ae88f322599de63c6e7d341532409aeee88bd80229f0b819c5be`
+- B.md · /root/record_d57_b · `4c1d708ed26e06fff78ee6ed17e852eeaf91938acea09c0f219cfcfa52f6101c`
+- C.md · /root/record_d57_c · `b78f564094a89944360dccda8e6f89e9275bf66d661c8cada442b5591b683d06`
+- D.md · /root/record_d57_d · `d7312f0eee974c2e2149831b38706adf0ebbbba65b7e34785cbab647acabc71d`
