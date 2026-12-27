@@ -387,3 +387,17 @@ A1、B1、C1、D-1 要求实施复验错位后暂扣剩余事件，排除等到�
 - B.md · /root/batch_i14_b · `01e298a8047f1d87d31d116627357c2b917a55b717e35773e57a78c294eea3be`
 - C.md · /root/batch_i14_c · `6c390cbe48147acecb412cf529dda22cba4da76ce3881193ee70f3100ccd80c8`
 - D.md · /root/batch_i14_d · `23ab3fdc88c01ee2999aadb54aa932371b68aacd6e85192a87daa29615b08a88`
+
+## D13 · R31-B 受管会话工具发布修订设计
+
+基线 bffa6c0fa，/root/tool_scope 设计，集成作者先签，其余名额用于独立设计，四名无继承新席按空位逐人复审全件。D12-C1 已解决。采用发布权含停用权，只有能暂停整个装配的主体应当取得该权力。若须先有读权才能停用，策略更新时可能保留已不应曝光的工具。首次无发布权无影响。有发布权则先停用，读取被拒不能探知视图是否过期。Policy 后重获读权查询状态，重新确认整表并复核两权才能重启。
+
+旧版配合新契约实测错误地提前给出 Stale。格式修正后同一隔离工程 9 项通过，含六种权限时序、恢复以及实际执行次数。示例重开确认拒绝，写满失败，两种上层误引均编译拒绝。仅核文字和日志。五方明确通过 B1–5 所限单进程独占写者、静态受信产品、本地控制设计。B-01–04 仍开放，正式实施复核当前 AI 输入、多工具顺序、记录参数冲突与 G07。原型 15 秒批复时间不能直接推广到真实长提案，交 R32。
+
+[D13 原件与五份回执](launch-d13.zip) · 26 件 · 文件摘要 `5539371d9f08818a0c44121f2abe7506e5f0e0ca56d93c5f452e9ef75b73447d` · manifest `cd478aa460dba72b3b28d26eaff8c43ce53068c66de4049b73f8796b6aa34ffe`。
+
+- author.md · /root · `11a35a92efdd6bdad4f3f56b633a9e4d561ac6e793e067aa8e840c05f22c7d0f`
+- A.md · /root/bind_d13_a · `71c317ce0e7b2aeb1511fff4adeca36ba1b28fab60929f382e68153719fcb5c7`
+- B.md · /root/bind_d13_b · `50b64046a8af4495cca7345506cd9b4037c12f849308cc668fe5a2e9e2a2e1a3`
+- C.md · /root/bind_d13_c · `b0366e0b1710d4de016cc0afd1f0c6d46f6f1232691b3e32d0e9e4f1f16d0118`
+- D.md · /root/bind_d13_d · `d901639c5e2a3c1f7c15bcd5fab092954e87fedfbdc760fa29ca44f19c892323`
