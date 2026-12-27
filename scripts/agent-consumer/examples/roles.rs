@@ -1,4 +1,4 @@
-use desk::{Desk, Next, Request, Reviewer};
+use desk::roles::{Desk, Next, Request, Reviewer};
 use loushang::{
     agent::{Exit, Limits},
     ai::Cancellation,

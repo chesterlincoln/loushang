@@ -14,3 +14,4 @@
 12. [消息簿与库存工单两种宿主](11-host.md) · [契约测试](../../../scripts/agent-consumer/tests/contract.rs) · [示例](../../../scripts/agent-consumer/examples/desk.rs)
 13. [盘点时变更要求、处理观察缺口和分段额度](12-shift-budget.md) · [输入与游标](../../proposals/r12-13.md) · [逐项核对与余额](../../proposals/r14.md)
 14. [同单分库停止与核对回收](13-audit.md) · [契约](../../../scripts/agent-consumer/tests/audit.rs) · [示例](../../../scripts/agent-consumer/examples/audit.rs)
+15. [实施、隔离检查与退回](14-roles.md) · [契约](../../../scripts/agent-consumer/tests/roles.rs) · [示例](../../../scripts/agent-consumer/examples/roles.rs)

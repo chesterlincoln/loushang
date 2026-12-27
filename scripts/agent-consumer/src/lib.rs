@@ -2,6 +2,7 @@
 pub mod audit;
 pub mod budget;
 mod offline;
+pub mod roles;
 pub mod shift;
 pub use offline::{Mode, Probe};
 

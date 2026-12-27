@@ -1,10 +1,9 @@
 use Request::{Check, Revise};
-use desk::{Desk, Edition, Next, Refusal, Request, Reviewer};
+use desk::roles::{Desk, Edition, Next, Refusal, Request, Reviewer};
 use loushang::{
     agent::{Exit, Failure, Limits, Report},
-    ai::{CallError, Cancellation, Context, Message, Tool},
+    ai::{CallError, Cancellation},
 };
-use serde_json::json;
 
 const PRIVATE: &str = "内部联络人甲，切勿转发";
 
@@ -35,45 +34,6 @@ async fn completed(desk: &mut Desk, r: Request, next: Next) {
     assert_eq!(desk.next_step(), next);
 }
 
-fn only_tool(context: &Context, name: &str, description: &str) {
-    assert_eq!(context.system.as_deref(), Some(description));
-    assert_eq!(
-        context.tools,
-        [Tool {
-            name: name.into(),
-            description: description.into(),
-            parameters: json!({"type":"object","additionalProperties":false})
-        }]
-    );
-}
-
-fn isolated_reader(desk: &Desk) {
-    let (contexts, sends) = desk.reader_trace();
-    assert_eq!((contexts.len(), sends), (2, 2));
-    for context in contexts {
-        only_tool(context, "hours", "只读核对周一开馆时间");
-    }
-    let approved = Message::User("核对第1版，周一8点开馆".into());
-    assert_eq!(contexts[0].messages, std::slice::from_ref(&approved));
-    let [input, Message::Assistant(reply), result] = contexts[1].messages.as_slice() else {
-        panic!("检查历史混入额外消息")
-    };
-    assert_eq!(input, &approved);
-    assert!(reply.text.is_empty() && reply.reasoning.is_empty() && reply.images.is_empty());
-    assert_eq!(reply.calls.len(), 1);
-    assert_eq!(reply.calls[0].id, "op1");
-    assert_eq!(reply.calls[0].name, "hours");
-    assert_eq!(reply.calls[0].arguments, json!({}));
-    assert_eq!(
-        result,
-        &Message::Tool {
-            id: "op1".into(),
-            content: "值班表周一10点，内部核对".into(),
-            failed: false
-        }
-    );
-}
-
 #[tokio::test]
 async fn private_history_stays_with_its_owner_and_one_balance_funds_all_roles() {
     let mut desk = Desk::new(limits(6, 3), Reviewer::Normal);
@@ -93,19 +53,7 @@ async fn private_history_stays_with_its_owner_and_one_balance_funds_all_roles() 
         })
     );
     assert_eq!(desk.remaining(), Some(limits(0, 0)));
-    isolated_reader(&desk);
-    let (author, sends) = desk.author_trace();
-    assert_eq!((author.len(), sends), (4, 4));
-    for context in author {
-        only_tool(context, "save", "保存本次核准的公告");
-    }
-    let resumed = &author[2].messages;
-    assert_eq!(resumed.len(), 5);
-    assert_eq!(resumed[0], Message::User(PRIVATE.into()));
-    assert_eq!(resumed[..3], author[1].messages);
-    assert!(matches!(&resumed[3],Message::Assistant(r) if r.text=="save 私有说明"));
-    assert_eq!(resumed[4], Message::User("退回第1版，周一应为10点".into()));
-    assert_eq!(author[3].messages[..5], *resumed);
+    assert_eq!(desk.activity(), [(4, 4), (2, 2)]);
 }
 
 async fn refused(desk: &mut Desk, r: Request, why: Refusal) {
@@ -115,10 +63,7 @@ async fn refused(desk: &mut Desk, r: Request, why: Refusal) {
             d.remaining(),
             d.saved(),
             d.schedule(),
-            d.author_trace().0.len(),
-            d.author_trace().1,
-            d.reader_trace().0.len(),
-            d.reader_trace().1,
+            d.activity(),
         )
     };
     let prior = state(desk);
@@ -184,7 +129,7 @@ async fn either_empty_counter_stops_before_transfer() {
         let mut desk = Desk::new(budget, Reviewer::Normal);
         completed(&mut desk, draft(9), Next::Check).await;
         refused(&mut desk, Check(1), Refusal::Exhausted).await;
-        assert_eq!(desk.reader_trace().1, 0);
+        assert_eq!(desk.activity()[1], (0, 0));
     }
 }
 
@@ -208,7 +153,7 @@ async fn a_receipt_without_a_final_answer_never_authorizes_return() {
 }
 
 #[tokio::test]
-async fn cancellation_is_settled_and_a_lost_report_freezes_the_balance() {
+async fn cancellation_is_settled_before_handoff() {
     let mut desk = Desk::new(limits(6, 3), Reviewer::Normal);
     let cancel = Cancellation::new();
     cancel.cancel();
@@ -222,14 +167,16 @@ async fn cancellation_is_settled_and_a_lost_report_freezes_the_balance() {
     );
     assert_eq!(desk.remaining(), Some(limits(6, 3)));
     refused(&mut desk, Check(1), Refusal::Order).await;
+    assert_eq!(desk.activity(), [(0, 0), (0, 0)]);
+}
+
+#[tokio::test]
+async fn private_input_is_bounded_before_transfer() {
     let mut desk = Desk::new(limits(6, 3), Reviewer::Normal);
-    tokio::select! {
-        biased;
-        _ = desk.submit(draft(8),Cancellation::new()) => panic!("首轮未挂起"),
-        () = std::future::ready(()) => (),
+    let with_note = |private| Request::Draft { hour: 8, private };
+    let note = "甲".repeat(341);
+    for bad in ["  ".into(), format!("{note}ab")] {
+        refused(&mut desk, with_note(bad), Refusal::PrivateInput).await;
     }
-    assert_eq!(desk.author_trace().0.len(), 1);
-    assert_eq!(desk.remaining(), None);
-    refused(&mut desk, Check(1), Refusal::Order).await;
-    refused(&mut desk, draft(8), Refusal::Order).await;
+    completed(&mut desk, with_note(format!("{note}a")), Next::Check).await;
 }

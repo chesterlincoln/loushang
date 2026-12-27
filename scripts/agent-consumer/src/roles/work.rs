@@ -1,4 +1,4 @@
-use crate::{Edition, Next, Reviewer, offline::Offline};
+use super::{Edition, Next, Reviewer, offline::Offline};
 use loushang::{
     agent::{Control, Failure, Host, Sample},
     ai::*,
@@ -13,7 +13,11 @@ use std::sync::{
 pub(super) struct Session {
     pub history: Vec<Message>,
     pub record: Option<Edition>,
-    prepared: Vec<Context>,
+    prepares: usize,
+    #[cfg(test)]
+    pub snapshots: Vec<Context>,
+    #[cfg(test)]
+    pub hold: Option<tokio::sync::oneshot::Sender<()>>,
     sends: Arc<AtomicUsize>,
     fixture: Reviewer,
 }
@@ -25,8 +29,8 @@ impl Session {
             ..Self::default()
         }
     }
-    pub fn trace(&self) -> (&[Context], usize) {
-        (&self.prepared, self.sends.load(Ordering::Relaxed))
+    pub fn counts(&self) -> (usize, usize) {
+        (self.prepares, self.sends.load(Ordering::Relaxed))
     }
 }
 
@@ -95,7 +99,7 @@ impl Worker<'_> {
 #[async_trait::async_trait]
 impl Host for Worker<'_> {
     async fn prepare(&mut self, _: u16) -> Result<Sample, Failure> {
-        let model = Catalog::from_json(include_str!("../../data/lab.json"))
+        let model = Catalog::from_json(include_str!("../../../data/lab.json"))
             .and_then(|c| c.resolve("lab/writer").cloned())
             .map_err(|_| Failure::Policy)?;
         let (name, description) = self.command();
@@ -108,7 +112,16 @@ impl Host for Worker<'_> {
                 parameters: json!({"type":"object","additionalProperties":false}),
             }],
         };
-        self.session.prepared.push(context.clone());
+        self.session.prepares += 1;
+        #[cfg(test)]
+        {
+            self.session.snapshots.push(context.clone());
+            if let Some(entered) = self.session.hold.take() {
+                // 测试只在已准备且未出站的确定位置丢弃驱动。
+                entered.send(()).map_err(|_| Failure::Unresolved)?;
+                std::future::pending::<()>().await;
+            }
+        }
         Ok(Sample {
             model,
             context,

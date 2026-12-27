@@ -1056,3 +1056,17 @@ A1、D-L1 独占夹具的 FIFO 只作注入。查询名不承诺跨断电。U03�
 - B.md · /root/search_d38_b · `e77f71cb54c20fc908a411032ea150a22f313ea7ae068e0615eda03da8fd897f`
 - C.md · /root/search_d38_c · `6e1616fdffcfb5b863bbe184069766edfcade7809da23bd2615009d35549caa4`
 - D.md · /root/search_d38_d · `508951509bf332e7c7bf2756393315f1c4991c562c304902743e08c4a32a3a21`
+
+## I35 · R16 实施、只读核对与退回的独立下游通过
+
+bb33d7708，/root/consumer_r11 先签，/root 联签后 I35 与 I36 同批分卷，按可用名额依次派四个无继承新席，各自独立覆盖全部。五份通过 D1–4。迁移六件原型，原始消息探针仅测试可见。公告私信 1024 字节可用、1025 拒绝。隔离 41 项、六例、切换配置另八项及示例、九处故障反例。六件新增 Rust 实测最高 CRAP 8。
+
+A35-L1、B16-1、C、D-L1 同意。只在离线同步任务内演示交接，不产生未结副作用。后续压缩须另存历史调用号。R40–44 负责真实身份、回收、撤权、持久消息和重启，真实模型、四端另验。
+
+[I35 原件与五份回执](launch-i35.zip) · 34 件 · 文件摘要 `998f90c614c617fe298dbd5647f4f834be70e03d823c3f18d7d44379e5568a79` · manifest `7e41350c86490f2f51eceeb92a0aa21be264458a786cfb9cc9c10f3fc9db631a`。
+
+- author.md · /root · `dadefa21271ee6255d3ed344ec9536031404f85e146629e7eca1e433d806fd05`
+- A.md · /root/role_i35_a · `9238285644bb35966c0b9c0aa9d3576a5df9f431756dd8cd4c706a10b1383277`
+- B.md · /root/role_i35_b · `89ed848a8326e237f8f9c18ae1eb4960a4452d468e64e0a3bbe27f1055e24286`
+- C.md · /root/role_i35_c · `4bc8c7b23f5b12972357f9b75e9d23989a73f4958e8d5665f260d40698ec503d`
+- D.md · /root/role_i35_d · `4431752a559a7049839472558fffff7f4083d5e2adccb9e2207b4a9cb825b2b4`

@@ -1,10 +1,12 @@
 //! 一份开馆公告。只有宿主能查看两侧记录、核准版本和发起交接。
 mod offline;
+#[cfg(test)]
+mod tests;
 mod work;
 
 use loushang::{
     agent::{self, Exit, Limits, Report},
-    ai::{Cancellation, Context, Message},
+    ai::{Cancellation, Message},
 };
 pub use offline::Reviewer;
 use work::{Session, Task, Worker};
@@ -26,6 +28,7 @@ pub enum Refusal {
     Order,
     Version,
     InvalidHour,
+    PrivateInput,
     Exhausted,
 }
 
@@ -68,22 +71,27 @@ impl Desk {
         self.reader.record
     }
 
-    // 原型探针，仅供拥有者核对实际准备的全部输入和发送次数。
-    pub fn author_trace(&self) -> (&[Context], usize) {
-        self.author.trace()
+    /// 依次返回编写者、检查者的准备与发送次数，不保留诊断用的私信副本。
+    pub fn activity(&self) -> [(usize, usize); 2] {
+        [self.author.counts(), self.reader.counts()]
     }
-    pub fn reader_trace(&self) -> (&[Context], usize) {
-        self.reader.trace()
+
+    fn draft(hour: u8, private: String) -> Result<(Task, String), Refusal> {
+        if hour >= 24 {
+            return Err(Refusal::InvalidHour);
+        }
+        if private.len() > 1024 || private.trim().is_empty() {
+            return Err(Refusal::PrivateInput);
+        }
+        Ok((
+            Task::Save(Edition { version: 1, hour }),
+            private.into_boxed_str().into_string(),
+        ))
     }
 
     fn accept(&self, request: Request) -> Result<(Task, String), Refusal> {
         match (self.next, request) {
-            (Next::Draft, Request::Draft { hour, private }) => {
-                if hour >= 24 {
-                    return Err(Refusal::InvalidHour);
-                }
-                Ok((Task::Save(Edition { version: 1, hour }), private))
-            }
+            (Next::Draft, Request::Draft { hour, private }) => Self::draft(hour, private),
             (Next::Check, Request::Check(version)) => {
                 let draft = self.current(version)?;
                 Ok((

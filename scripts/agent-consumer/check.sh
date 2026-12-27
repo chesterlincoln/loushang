@@ -2,13 +2,14 @@
 # 由 check-agent.sh --consumer 在独立的 desk 工程里载入。
 set -eu
 source="$root/scripts/agent-consumer"
-mkdir src/shift src/budget src/audit run
+mkdir src/shift src/budget src/audit src/roles run
+cp "$source/src/roles/offline.rs" "$source/src/roles/work.rs" "$source/src/roles/tests.rs" src/roles/
 cp "$source/src/audit/device.rs" "$source/src/audit/offline.rs" src/audit/
-cp "$source/src/audit.rs" "$source/src/shift.rs" "$source/src/budget.rs" src/
+cp "$source/src/roles.rs" "$source/src/audit.rs" "$source/src/shift.rs" "$source/src/budget.rs" src/
 cp "$source/src/shift/inbox.rs" src/shift/
 cp "$source/src/budget/inventory.rs" src/budget/
-cp "$source/tests/audit.rs" "$source/tests/inputs.rs" "$source/tests/cursor.rs" "$source/tests/budget.rs" "$root/tests/mail.rs" tests/
-cp "$source/examples/audit.rs" "$source/examples/counter.rs" "$source/examples/watch.rs" "$source/examples/budget.rs" examples/
+cp "$source/tests/roles.rs" "$source/tests/audit.rs" "$source/tests/inputs.rs" "$source/tests/cursor.rs" "$source/tests/budget.rs" "$root/tests/mail.rs" tests/
+cp "$source/examples/roles.rs" "$source/examples/audit.rs" "$source/examples/counter.rs" "$source/examples/watch.rs" "$source/examples/budget.rs" examples/
 
 check_contract() {
     count=$1
@@ -39,7 +40,9 @@ check_contract 1 --test mail follow_up_alone_cannot_release_wait -- --exact
 check_contract 4 --test cursor
 check_contract 8 --test budget
 check_contract 9 --test audit
-for example in desk counter watch budget audit; do check_example "$example"; done
+check_contract 2 --lib roles::tests
+check_contract 8 --test roles
+for example in desk counter watch budget audit roles; do check_example "$example"; done
 
 # 只改临时库的离线模型，复用同一份分段查询程序和测试。
 grep -q '"stream": true' ../data/lab.json
