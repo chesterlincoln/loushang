@@ -83,6 +83,7 @@
 | [CP05 示例退出](production/honest-example.md) | D3 核对首个失败、终态、现场、清理和退出 | 两份外评、C-04 和审批预览写失败实测 |
 | [CP06 写后归属](production/repair-binding.md) | D2 旧日志拒绝、首次缺证停止和三项漂移 | DeepSeek 送审受阻、取消与正式路径 F08 |
 | [CP07 取消与签收](production/repair-cancellation.md) | D2 最后复测与签收边界、收据保管 | 两份外评、正式 F08 和真实失联恢复 |
+| [CP08 逐项复核](production/worktree-review.md) | D2 和 I1 限定通过，合成仓库写后核查与取消 | 真实仓库、持久归因及在途依赖汇合 |
 | [AP01 应用配对准入](apphost/option-admission.md) | D1 装配前拒绝、合法更正和旧操作核对 | 两份外评、HA02 联调、托管恢复和四端 |
 | [AP02 备注交接](apphost/note-handoff.md) | D2 控制代、只读重查与取消确认 | 两份外评、执行竞态、持久恢复和客户端 |
 | [AP03 重新订阅](apphost/subscription.md) | D1 同名会话、旧信号与恢复全量观察 | 两份外评、托管与跨端切换 |
