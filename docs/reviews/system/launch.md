@@ -947,3 +947,17 @@ A1、B1、C1、D-L1 由 Coding 实施核同长度段外变更的摘要失配、�
 - B.md · /root/copy_i31_b · `8bc3e1c0afdda16a140fe8814fcd305220bbf30327f79ba76c3a839baf3f04be`
 - C.md · /root/copy_i31_c · `34ce751aefbf1d8667cd24daa31413670a6a255fcce2c1c9cabec3b302a6a8a8`
 - D.md · /root/copy_i31_d · `904d8997197659bccc8775fd35f346ec1abc34b345bf785f5558986becb9a052`
+
+## I32 · R26-A 模型输入窗口实施通过
+
+1f522d626 上 /root/meter_r26 先签、/root 联签。与 I33 同批分卷，均为不继承上下文的新四席，按余位排队。D1–4 五份通过。原型五件移除。独立下游九项、原投影五项、五处变异、换计量器、终端 32 与 48 列核实。公开接口区分未知和估算，超额拒发。最高 CRAP 8。未引入 HR25 待审改动。
+
+R26A-L1、L2 与四席建议均接受。严格预算由宿主取得准确计量或停发。R26-B 须联 R14、R25、R28 核原单余额、重试、授权及实际归档，J10 对照拒发前后。此轮无真实模型或四端验收。
+
+[I32 原件与五份回执](launch-i32.zip) · 28 件 · 文件摘要 `be7941ee8d6e7050bc773e4dbd0dd4aefcb45c7a6adc3f8e4e92fb7032205aca` · manifest `3149bfaa9aea30632fae2bb544064e75b7ca7535e7dbfdfb53ff302d4bcb7461`。
+
+- author.md · /root · `630a4ab433de96f20a458e635b98016ffeb0989a5825e6fa3e516502cb70d36d`
+- A.md · /root/limit_i32_a · `66c0b7093b9225732f8648eeaea6c31654fca327dad278147f75fd58ed946462`
+- B.md · /root/limit_i32_b · `ac5fe0713b428397d4b53ac95129ba8e6ac83ca29940066793d16cc328889fab`
+- C.md · /root/limit_i32_c · `2bd887492884b424b80aadf626857081f6fa60623a6bb662c0245219e9eb8bdf`
+- D.md · /root/limit_i32_d · `bb26c7024003c723531beb55d459b0aaa3651f49e034bc489f9ddd9869f71c54`

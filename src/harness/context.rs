@@ -1,9 +1,10 @@
-//! Deterministic budgets and atomic group selection for authorized items.
-//! No tokenizer, message interpretation, persistence or model dispatch.
+//! Budgets for authorized groups and complete logical requests.
+//! No tokenizer, persistence or model dispatch.
 //! Treat even omitted items and their identifiers as sensitive.
 use std::collections::HashSet;
 
 pub mod reduction;
+pub mod window;
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum Error {

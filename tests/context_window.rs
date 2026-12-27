@@ -14,7 +14,7 @@ const NORMAL: Window = Window {
     ceiling: None,
 };
 fn model() -> ai::Model {
-    ai::Catalog::from_json(include_str!("../route.json"))
+    ai::Catalog::from_json(include_str!("../data/route.json"))
         .unwrap()
         .resolve("lab/editor")
         .unwrap()
@@ -219,4 +219,112 @@ fn reserving_the_entire_window_leaves_zero_and_cannot_expand_the_route() {
     assert_eq!(limit(512).unwrap().balance, Short(1));
     assert_eq!(limit(9000).unwrap().balance, Available(3583));
     assert_eq!(limit(0), Err(Invalid));
+}
+
+#[test]
+fn invalid_policy_or_output_never_reaches_meter() {
+    let (m, c) = (model(), Context::user("核对"));
+    for (percent, ceiling, output, error) in [
+        (0, None, Some(1), Invalid),
+        (101, None, Some(1), Invalid),
+        (80, Some(0), Some(1), Invalid),
+        (80, None, None, MissingOutputLimit),
+        (80, None, Some(0), Invalid),
+        (80, None, Some(2049), Invalid), // Above maxTokens but within window.
+        (80, Some(511), Some(512), OutputTooLarge),
+    ] {
+        let g = ai::Generation {
+            max_output_tokens: output,
+            ..Default::default()
+        };
+        let result = Window { percent, ceiling }.assess(&request(&m, &c, &g), |_| {
+            panic!("meter ran before validation")
+        });
+        assert_eq!(result, Err(error));
+    }
+}
+
+fn route() -> Value {
+    serde_json::from_str(include_str!("../data/route.json")).unwrap()
+}
+
+#[test]
+fn route_defaults_cannot_expand_declared_capacity() {
+    let mut source = route();
+    let defaults = &mut source["bindings"][0]["defaults"];
+    defaults["contextWindow"] = json!(8193);
+    assert!(matches!(
+        ai::Catalog::from_json(&source.to_string()),
+        Err(ai::CatalogError::InvalidCatalog)
+    ));
+    source["bindings"][0]["defaults"] = json!({});
+    let catalog = ai::Catalog::from_json(&source.to_string()).unwrap();
+    let m = catalog.resolve("lab/editor").unwrap();
+    let (c, g) = (Context::user("核对"), generation());
+    let room = NORMAL.assess(&request(m, &c, &g), |_| Measured(1)).unwrap();
+    assert_eq!(room.window, 8192);
+}
+
+#[tokio::test]
+async fn supported_media_needs_a_different_meter() {
+    let mut source = route();
+    let caps = &mut source["bindings"][0]["capabilities"];
+    caps["input"] = json!(["text", "image"]);
+    caps["attachment"] = json!(true);
+    let catalog = ai::Catalog::from_json(&source.to_string()).unwrap();
+    let m = catalog.resolve("lab/editor").unwrap();
+    let image = ai::Content::Image {
+        media_type: "image/png".into(),
+        bytes: vec![1, 2],
+    };
+    let attachment = ai::Content::Attachment {
+        media_type: "application/pdf".into(),
+        bytes: vec![3],
+    };
+    let mut reply = ai::complete(
+        m,
+        Context {
+            messages: vec![Message::User("发票".into()), Message::User("打印".into())],
+            ..Default::default()
+        },
+        ai::CallOptions::with_adapter(Local(Arc::default())),
+    )
+    .await
+    .unwrap();
+    reply.images.push(image.clone());
+    let g = generation();
+    for message in [
+        Message::UserContent(vec![ai::Content::Text("资料".into()), image]),
+        Message::UserContent(vec![attachment]),
+        Message::Assistant(Box::new(reply)),
+    ] {
+        let mut c = Context::user("核对");
+        c.messages.push(message);
+        let r = request(m, &c, &g);
+        assert_eq!(NORMAL.assess(&r, estimate_text), Err(UnknownInput));
+        let mut calls = 0;
+        let room = NORMAL
+            .assess(&r, |input| {
+                calls += 1;
+                assert!(std::ptr::eq(input, &r));
+                Measured(100)
+            })
+            .unwrap();
+        assert_eq!(calls, 1);
+        assert_eq!(room.balance, Available(3176));
+    }
+}
+
+#[test]
+fn projection_limits_are_unknown_even_after_preflight() {
+    let (m, g) = (model(), generation());
+    let many = Context {
+        messages: vec![Message::User("x".into()); 8193],
+        ..Default::default()
+    };
+    // The UTF-8 payload fits AI's 16 MiB check. Each NUL needs six JSON bytes.
+    for c in [many, Context::user("\0".repeat(6 * 1024 * 1024))] {
+        let r = request(&m, &c, &g);
+        assert_eq!(NORMAL.assess(&r, estimate_text), Err(UnknownInput));
+    }
 }

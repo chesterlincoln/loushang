@@ -8,7 +8,7 @@ fn main() -> io::Result<()> {
     let mut out = io::stdout().lock();
     show(&mut out, None)?;
     let catalog =
-        ai::Catalog::from_json(include_str!("../route.json")).map_err(io::Error::other)?;
+        ai::Catalog::from_json(include_str!("../data/route.json")).map_err(io::Error::other)?;
     let model = catalog.resolve("lab/editor").map_err(io::Error::other)?;
     show(&mut out, Some(model))
 }
@@ -50,7 +50,7 @@ fn write_balance(
         .map_err(|_| io::Error::other("预算不可用"))?;
     match (room.input, room.balance) {
         (Count::Estimated(n), Balance::Available(left)) => {
-            writeln!(out, "估算输入 {n}，预留输出 {}，余量 {left}", room.output)
+            writeln!(out, "估算输入{n} 预留输出{} 余量{left}", room.output)
         }
         (_, Balance::Short(_)) => writeln!(out, "缩窗后容量不足，未发送"),
         _ => Err(io::Error::other("缺少估算")),

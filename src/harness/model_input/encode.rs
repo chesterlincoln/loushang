@@ -261,3 +261,12 @@ pub(super) fn logical(r: &ai::Request<'_>) -> Result<Vec<u8>, Error> {
         },
     })
 }
+
+impl super::Projection {
+    /// Reuse the same limits as capture, reserving a single JSON node for
+    /// the absent prepared body. Only the byte count leaves this module.
+    pub(in crate::harness) fn logical_len(r: &ai::Request<'_>) -> Option<u64> {
+        super::validate(r, &Value::Null).ok()?;
+        u64::try_from(logical(r).ok()?.len()).ok()
+    }
+}
