@@ -1,8 +1,8 @@
-# Loushang Rust V1 实施清单
+# Loushang Rust V1 历史整改清单
 
 2026-12-27 · rust/main @ 00a284021 · [已评审路线](../proposals/r2-delivery-route.md) · [R2](../GOAL.md) · [节点证据](../reviews/README.md) · [验收原文](../acceptance/product.md)
 
-**研发暂停。** 恢复后先做 00，再按 01 分工。这里的空框表示本次交接还没有签收，旧代码和局部结果可以复用。勾选时在同行追加证据链接、核对人及日期。改动影响原结论时撤勾并记录原因，保留旧证据。
+现行派工和交付依据见[完整实施清单](../work/README.md)。以下 36 张旧卡仅用于重放历史问题。HR25 的三个在途文件按工作区路径标注，旧版 D2 摘要对应原件。
 
 ## 00 开工前由集成负责人核对
 
@@ -20,8 +20,8 @@
 | 进程维护者 | [W-04](#w-04) 对照 HOST10 D4，核对已有未启动与真实 127 用例和隔离 I3 | 受管与无命令两种工作区的启动、终态、清理矩阵，D4 未过不合入 I3 |
 | 模型与工具维护者 | [AI-01](#ai-01)、[AI-03](#ai-03) 分别核旧证据，满足前置后转 AI-02、AG-02 | 可沿用和待补格、绑定指纹与交付次数。把 AG-02 移交 H-01，AI-02 移交 H-04 |
 
-- [ ] HR25.1 读取[原始交接](../reviews/harness/invocation-recovery.md)和 HR24、AP09。核 D3 适用性，把现有 [journal](../../src/harness/model_input/journal.rs)、[gate](../../src/harness/model_input/gate.rs) 和 [示例](../../examples/invocation_recovery.rs) 逐项对齐。变化涉及公开语义则先退设计。
-- [ ] HR25.2 对照 I-A、I-B 核双根、损坏、配额、写入和同步失败、强退读回、异常交还、取消后再等及迟到回调。检查 [重启用例](../../tests/invocation_restart.rs) 与 [错误用例](../../tests/invocation_errors.rs) 的实跑版本和退出状态，只补缺失证据。
+- [ ] HR25.1 读取[原始交接](../reviews/harness/invocation-recovery.md)和 HR24、AP09。核 D3 适用性，把现有 [journal](../../src/harness/model_input/journal.rs)、[gate](../../src/harness/model_input/gate.rs)和示例 `examples/invocation_recovery.rs` 逐项对齐。变化涉及公开语义则先退设计。
+- [ ] HR25.2 对照 I-A、I-B 核双根、损坏、配额、写入和同步失败、强退读回、异常交还、取消后再等及迟到回调。检查重启用例 `tests/invocation_restart.rs` 与错误用例 `tests/invocation_errors.rs` 的实跑版本和退出状态，只补缺失证据。
 - [ ] HR25.3 按 I-C 核对重复、复杂度、覆盖率遗漏和关键变异。把正式设计、使用说明、测试、示例与实跑记录一起冻结，实施五份通过前保留候选，不向依赖者放行。
 - [ ] HR25.4 I-D 由宿主与 Coding 在 H-07、APP-02 汇合时签收。在已产生副作用但回执未落盘处中断，对照从未启动，重开检查原执行次数、原件独立保管、控制代次、旧写者权限和待核实项。未知不重做。此项不反向阻塞局部验证。
 
