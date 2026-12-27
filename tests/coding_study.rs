@@ -95,24 +95,26 @@ fn nearby_lines_keep_their_version_and_endings() {
 
 #[test]
 fn all_three_queries_detect_changes_outside_the_window() {
-    for query in [Query::List, Query::Path("a.rs"), Query::Literal("hit")] {
-        let host = Local::new("hit\nold\n");
-        let task = host.task();
-        let scope = Scope::open(&task, ".", &["rs"]).unwrap();
-        let stop = Cancellation::new();
-        let report = scope.discovery().inspect(query, &stop).unwrap();
-        let f = &report.files()[0];
-        let mut wrong = permit(&scope, f, 1..=1);
-        wrong.digest[0] ^= 1;
-        assert!(matches!(
-            scope.select(&[wrong], &stop),
-            Err(Error::Conflict)
-        ));
-        let study = scope.select(&[permit(&scope, f, 1..=1)], &stop).unwrap();
-        let args = ask(&study, 0, 1, 1);
-        assert_eq!(read(&study, args.clone(), false)["text"], "hit\n");
-        fs::write(host.file("a.rs"), "hit\nchanged\n").unwrap();
-        assert_eq!(read(&study, args, true)["code"], "stale");
+    for changed in ["hit\nchanged\n", "hit\nnew\n"] {
+        for query in [Query::List, Query::Path("a.rs"), Query::Literal("hit")] {
+            let host = Local::new("hit\nold\n");
+            let task = host.task();
+            let scope = Scope::open(&task, ".", &["rs"]).unwrap();
+            let stop = Cancellation::new();
+            let report = scope.discovery().inspect(query, &stop).unwrap();
+            let f = &report.files()[0];
+            let mut wrong = permit(&scope, f, 1..=1);
+            wrong.digest[0] ^= 1;
+            assert!(matches!(
+                scope.select(&[wrong], &stop),
+                Err(Error::Conflict)
+            ));
+            let study = scope.select(&[permit(&scope, f, 1..=1)], &stop).unwrap();
+            let args = ask(&study, 0, 1, 1);
+            assert_eq!(read(&study, args.clone(), false)["text"], "hit\n");
+            fs::write(host.file("a.rs"), changed).unwrap();
+            assert_eq!(read(&study, args, true)["code"], "stale");
+        }
     }
 }
 
@@ -374,3 +376,41 @@ fn exact_wire_budget_includes_metadata() {
     assert_eq!(sample(fitting, false).to_string().len(), 8192);
     assert_eq!(sample(fitting + 1, true)["code"], "budget");
 }
+
+#[test]
+fn moving_the_hit_requires_searching_and_authorizing_again() {
+    let host = Local::new("old\nhit\nend\n");
+    let task = host.task();
+    let scope = Scope::open(&task, ".", &["rs"]).unwrap();
+    let stop = Cancellation::new();
+    let find = || {
+        scope
+            .discovery()
+            .inspect(Query::Literal("hit"), &stop)
+            .unwrap()
+    };
+    let first = find();
+    let original = &first.files()[0];
+    let n = original.locations()[0].line;
+    let old = scope
+        .select(&[permit(&scope, original, n..=n)], &stop)
+        .unwrap();
+    let args = ask(&old, 0, n, n);
+    assert_eq!(read(&old, args.clone(), false)["text"], "hit\n");
+    fs::write(host.file("a.rs"), "new\nend\nhit\n").unwrap();
+    assert_eq!(read(&old, args.clone(), true)["code"], "stale");
+    let latest = find();
+    let found = &latest.files()[0];
+    let line = found.locations()[0].line;
+    assert_eq!((n, line), (2, 3));
+    let renewed = scope
+        .select(&[permit(&scope, found, line..=line)], &stop)
+        .unwrap();
+    assert_eq!(read(&renewed, args, true)["code"], "version");
+    let out = read(&renewed, ask(&renewed, 0, line, line), false);
+    assert_eq!(out["range"], json!([3, 3]));
+    assert_eq!(out["text"], "hit\n");
+}
+
+#[path = "coding_study/managed.rs"]
+mod managed;

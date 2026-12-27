@@ -1,5 +1,5 @@
 //! 已确认本地读取整个临时目录，仅允许模型看两个指定范围。
-#[path = "locate/local.rs"]
+#[path = "read_lines/local.rs"]
 mod local;
 use local::{Host, ModelStub};
 use loushang::{

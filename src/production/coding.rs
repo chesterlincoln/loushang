@@ -17,6 +17,7 @@ pub mod extensions;
 mod files;
 pub mod project;
 mod projection;
+pub mod study;
 use files::FILES;
 
 const BUILTINS: [&str; 3] = ["read", "write", "verify"];

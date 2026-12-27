@@ -961,3 +961,18 @@ R26A-L1、L2 与四席建议均接受。严格预算由宿主取得准确计量�
 - B.md · /root/limit_i32_b · `ac5fe0713b428397d4b53ac95129ba8e6ac83ca29940066793d16cc328889fab`
 - C.md · /root/limit_i32_c · `2bd887492884b424b80aadf626857081f6fa60623a6bb662c0245219e9eb8bdf`
 - D.md · /root/limit_i32_d · `bb26c7024003c723531beb55d459b0aaa3651f49e034bc489f9ddd9869f71c54`
+
+## I33 · K36 受管行段读取实施通过
+
+33a705a91 上 /root/profile_k34 先签、/root 联签。与 I32 同批分卷，四个新席不继承对话，按名额排队。D1–5 五份明确通过。撤下五件原型。完整包与独立下游各十三项、内部两项，摘要删减与反转、写入批准与拒绝、取消和撤权、32 列终端及误引均有记录。首次链接失败，随后另见配额问题，重试通过，未断定根因。
+
+- A-L1 宏展开只映射部分行，9.4 为工具可测最高值，写入有实际断言，G07 下次插桩复查。B-L1、D-L1 与作者 L1 仅验证返回点取消，Hosting 接入核慢读回收，不能保证中断系统调用。
+- C-L1 与作者 L2–3 采用实测整读开销。245810 字节样本已知路径与位置四次读取，文字搜索五次。K35 接入限制累计读取并复查版本，不能缓存替代授权。真实模型、动态外发、跨端与交付另验。
+
+[I33 原件与五份回执](launch-i33.zip) · 47 件 · 文件摘要 `d4ffb977101507ff8adce530bfa73b906d9e2a6d9fc10087e0f9c8b23c36a3f7` · manifest `b4e858cf42f6d4defb5dfe773aaa31e18a91c580304357185b5c9b7a54922b35`。
+
+- author.md · /root · `4aa420d564a39b22906384ecb3ac50e36b70baf300f40a129b6da02e698e475b`
+- A.md · /root/limit_i32_a · `c698145d26f47fba3418c2f4ba4c814ac9ae5a6edb4cf354d9920aba1a79a0bf`
+- B.md · /root/limit_i32_b · `e13c89ce2d55bcb75cca1ea985c4a47a133d5b86643a329db9cdef69add2feb0`
+- C.md · /root/limit_i32_c · `a35ac91462db5d998a399fb4ee9cfeb5af378fcd698a84da41266db7b273d0d2`
+- D.md · /root/limit_i32_d · `a2c694b47924181946e6a7b0fe144bbdcbbbf9467cbd405b92ea7957141c8038`

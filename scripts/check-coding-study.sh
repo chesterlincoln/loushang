@@ -1,5 +1,5 @@
 #!/bin/sh
-# 固定基线的仓库根目录。只在新目录中给 SDK 增加一个原型模块。
+# 在仓库根运行。可指定专用绝对路径 CARGO_TARGET_DIR 复用工具链缓存。
 set -eu
 umask 077
 root=$(pwd -P)
@@ -11,9 +11,8 @@ cp -R src/agent src/ai src/foundation src/harness src/hosting "$out/sdk/src/"
 cp -R src/production/coding src/production/coding.rs "$out/sdk/src/production/"
 cp data/models.json data/lab.json data/route.json "$out/sdk/data/"
 cp Cargo.lock "$out/"
-cp -R prototypes/k36/examples prototypes/k36/tests "$out/"
-cp prototypes/k36/study.rs "$out/sdk/src/production/coding/"
-echo "pub mod study;" >> "$out/sdk/src/production/coding.rs"
+cp -R examples/read_lines.rs examples/read_lines "$out/examples/"
+cp -R tests/coding_study.rs tests/coding_study "$out/tests/"
 sed -En '1,/^\[dependencies\]/p; /^\[features\]/q; /^(serde|serde_json|url|async-trait|jsonschema|tokio-util|getrandom|uuid|base64|reqwest|sha2|sha1|flate2|similar|tempfile|rustix) =/p' Cargo.toml > "$out/sdk/Cargo.toml"
 echo 'tokio = { version = "1", features = ["rt","macros","sync","time"] }' >> "$out/sdk/Cargo.toml"
 cd "$out"
@@ -60,11 +59,11 @@ PY
 cargo fmt --all -- --check
 cargo clippy --frozen -p loushang --lib -- -D warnings
 cargo clippy --frozen --all-targets -- -D warnings
-cargo test --frozen --test reading > result || { cat result; exit 1; }
+cargo test --frozen --test coding_study > result || { cat result; exit 1; }
 cat result
-grep -q '^test result: ok\. 10 passed; 0 failed; 0 ignored;' result
-cargo build --frozen --example locate
-exe="$CARGO_TARGET_DIR/debug/examples/locate"
+grep -q '^test result: ok\. 13 passed; 0 failed; 0 ignored;' result
+cargo build --frozen --example read_lines
+exe="$CARGO_TARGET_DIR/debug/examples/read_lines"
 env -i TMPDIR="$out/run" "$exe" > actual
 diff -u - actual <<'EXPECTED'
 bill.rs 第 2–3 行传入 unit。

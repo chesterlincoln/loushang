@@ -1,4 +1,7 @@
-//! 临时装配，只放入隔离 SDK。宿主持有原登记和接收方许可。
+//! 在同一受管任务中阅读核准片段，按需加入独立许可的整文工具。
+//! 仅供受信宿主。首次核密、接收者、历史、存储和累计披露额度由宿主核准。
+#[cfg(test)]
+mod tests;
 use super::{
     Coding,
     project::{Profile, Project},
@@ -23,10 +26,12 @@ use std::ops::RangeInclusive;
 use uuid::Uuid;
 
 const NAME: &str = "read_lines";
+/// 由同一份项目登记派生的本地检索范围，不授予外发权。
 pub struct Scope<'a> {
     task: &'a Project,
     search: Discovery,
 }
+/// 宿主已核准的原候选、从 1 开始的闭区间和整篇原文摘要。
 pub struct Window<'a> {
     pub file: &'a Found,
     pub lines: RangeInclusive<usize>,
@@ -38,6 +43,7 @@ struct Source<'a> {
     digest: [u8; 32],
     version: String,
 }
+/// 未发布的静态工具装配。通过 Managed 以当前 revision 和同一取消信号运行。
 pub struct Study<'a> {
     scope: &'a Scope<'a>,
     sources: Vec<Source<'a>>,
@@ -47,15 +53,18 @@ pub struct Study<'a> {
 }
 
 impl<'a> Scope<'a> {
+    /// 调用前须允许本地扫描此目录及后缀下的全部候选。
     pub fn open(task: &'a Project, tree: &str, suffixes: &[&str]) -> Result<Self, Error> {
         Ok(Self {
             task,
             search: task.analysis(tree, suffixes)?,
         })
     }
+    /// 受信宿主使用原实例查找并核密，调用完成前保留原报告。
     pub fn discovery(&self) -> &Discovery {
         &self.search
     }
+    /// 逐项重核一至八个不同路径。失败时整组拒绝。空文件只允许 1..=1。
     pub fn select<'s>(
         &'s self,
         windows: &[Window<'s>],
@@ -187,6 +196,7 @@ impl Study<'_> {
         }
         Ok(())
     }
+    /// 绑定前最多追加一次。整文路径和行段路径不能重叠，追加后须使用新版本。
     pub fn with_files(
         mut self,
         mode: Profile,
@@ -200,6 +210,8 @@ impl Study<'_> {
         self.check_paths(&selected)?;
         let workspace = self.scope.task.files(mode, approved, selected)?;
         let coding = Coding::for_files(workspace, plugins)?;
+        #[cfg(test)]
+        tests::after_io(&self.stop);
         if self.stop.is_cancelled() {
             return Err(Error::Cancelled);
         }
@@ -278,6 +290,8 @@ impl Product for Study<'_> {
             );
         }
         let result = self.lines(c);
+        #[cfg(test)]
+        tests::after_io(&self.stop);
         Request::Observed(if self.stop.is_cancelled() {
             cancelled()
         } else {
