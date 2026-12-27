@@ -1,23 +1,23 @@
-//! D59 黑盒试用。宿主独占管理目录，先核调用权限、来源和预期，再交入完整原件。
+//! 保管离线安装记录和不可变原件。安装不启用，不继承批准。宿主独占管理目录，先核调用权限、来源和预期，再交入完整原件。
 use super::{
     MAX_BYTES,
     author::{Artifact, Pin, verify},
     digest, valid,
 };
-use serde::{Deserialize, Serialize};
 use std::path::Path;
 
-mod fixture;
-use fixture::Disk;
+mod disk;
+mod ledger;
+use disk::Disk;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Action {
     Install,
     Update,
     Repair,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Refusal {
     Package { at: String },
     Stale,
@@ -27,7 +27,7 @@ pub enum Refusal {
     WrongRevision,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Receipt {
     pub product: String,
     pub workspace: String,
@@ -61,6 +61,7 @@ impl std::fmt::Display for Error {
 }
 impl std::error::Error for Error {}
 
+/// 独占一个产品工作区的私有目录。用完即释放，遇 Uncertain 须释放后重新独占打开。
 pub struct Store {
     disk: Disk,
     product: String,
@@ -104,12 +105,13 @@ impl Store {
 
     /// 仅限宿主新分配的空目录。缺失的旧记录不能走此入口重建。
     pub fn create(root: &Path, product: &str, workspace: &str) -> Result<Self, Error> {
-        let store = Self::bind(root, product, workspace)?;
+        let mut store = Self::bind(root, product, workspace)?;
         store.disk.require_empty()?;
         store.save(&[])?;
         Ok(store)
     }
 
+    /// 以原先保管的映射重开已有库，缺失、错域或记录损坏均停止。
     pub fn open(root: &Path, product: &str, workspace: &str) -> Result<Self, Error> {
         let store = Self::bind(root, product, workspace)?;
         store.rows()?;
@@ -117,17 +119,19 @@ impl Store {
     }
 
     fn rows(&self) -> Result<Vec<Receipt>, Error> {
-        self.disk.load(&self.product, &self.workspace)
+        ledger::decode(&self.disk.index()?, &self.product, &self.workspace)
     }
 
-    fn save(&self, rows: &[Receipt]) -> Result<(), Error> {
-        self.disk.save(&self.product, &self.workspace, rows)
+    fn save(&mut self, rows: &[Receipt]) -> Result<(), Error> {
+        let index = ledger::encode(&self.product, &self.workspace, rows)?;
+        self.disk.commit(&index)
     }
 
     pub fn revision(&self) -> Result<u64, Error> {
         Ok(revision(&self.rows()?))
     }
 
+    /// 当前成功选择，不证明原件仍可用。读取时须再调用 read。
     pub fn selected(&self, id: &str) -> Result<Option<Receipt>, Error> {
         if !valid(id) {
             return Err(Error::Invalid);
@@ -164,7 +168,7 @@ impl Store {
         pin: &Pin,
         bytes: &[u8],
     ) -> Result<Receipt, Error> {
-        check_request(operation, source, pin, bytes)?;
+        check_request(operation, source, pin, bytes.len())?;
         Ok(Receipt {
             product: self.product.clone(),
             workspace: self.workspace.clone(),
@@ -210,10 +214,14 @@ impl Store {
         if let Some(saved) = recorded(&rows, row.clone())? {
             return Ok(saved);
         }
-        if rows.len() >= 128 {
+        if rows.len() >= ledger::LIMIT {
             return Err(Error::Full);
         }
-        row.outcome = decide(&rows, &row, pin, bytes);
+        row.outcome = decide(&rows, &row, || {
+            verify(bytes, Some(pin))
+                .map(|_| ())
+                .map_err(|e| Refusal::Package { at: e.at })
+        });
         if let Ok(next) = row.outcome {
             self.disk.stage(next, bytes)?;
         }
@@ -235,22 +243,26 @@ fn recorded(rows: &[Receipt], mut request: Receipt) -> Result<Option<Receipt>, E
     Ok(Some(request))
 }
 
-fn check_request(operation: &str, source: &str, pin: &Pin, bytes: &[u8]) -> Result<(), Error> {
+fn check_request(operation: &str, source: &str, pin: &Pin, length: usize) -> Result<(), Error> {
     check(operation)?;
     check(source)?;
-    if !valid(&pin.id) || pin.release == 0 || bytes.len() > MAX_BYTES || !sha(&pin.sha256) {
+    if !valid(&pin.id) || pin.release == 0 || length > MAX_BYTES || !sha(&pin.sha256) {
         return Err(Error::Invalid);
     }
     Ok(())
 }
 
-fn decide(rows: &[Receipt], row: &Receipt, pin: &Pin, bytes: &[u8]) -> Result<u64, Refusal> {
+fn decide(
+    rows: &[Receipt],
+    row: &Receipt,
+    verify_package: impl FnOnce() -> Result<(), Refusal>,
+) -> Result<u64, Refusal> {
     let latest = revision(rows);
     if row.expected != latest {
         return Err(Refusal::Stale);
     }
-    verify(bytes, Some(pin)).map_err(|e| Refusal::Package { at: e.at })?;
-    placement(current(rows, &pin.id), row)?;
+    verify_package()?;
+    placement(current(rows, &row.id), row)?;
     Ok(latest + 1)
 }
 

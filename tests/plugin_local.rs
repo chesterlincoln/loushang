@@ -5,7 +5,12 @@ use loushang::harness::plugins::{
         Error, Refusal, Store,
     },
 };
-use std::{env, fs, path::PathBuf, process::Command};
+use std::{
+    env, fs,
+    os::unix::{fs::DirBuilderExt, process::ExitStatusExt},
+    path::{Path, PathBuf},
+    process::Command,
+};
 
 const ORIGINAL: &[u8] = include_bytes!("../data/resources/review.bundle");
 
@@ -32,19 +37,30 @@ fn newer() -> (Pin, Vec<u8>) {
     )
 }
 
-fn directory(name: &str) -> PathBuf {
+struct PrivateDir(PathBuf);
+impl std::ops::Deref for PrivateDir {
+    type Target = Path;
+    fn deref(&self) -> &Path {
+        &self.0
+    }
+}
+impl Drop for PrivateDir {
+    fn drop(&mut self) {
+        fs::remove_dir_all(&self.0).unwrap();
+    }
+}
+
+fn directory(name: &str) -> PrivateDir {
     let unique = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .unwrap()
         .as_nanos();
-    let path = env::current_dir()
-        .unwrap()
-        .join(format!("{name}-{}-{unique}", std::process::id()));
-    fs::create_dir(&path).unwrap();
-    path
+    let path = env::temp_dir().join(format!("{name}-{}-{unique}", std::process::id()));
+    fs::DirBuilder::new().mode(0o700).create(&path).unwrap();
+    PrivateDir(path)
 }
 
-fn installed(name: &str) -> (PathBuf, Store) {
+fn installed(name: &str) -> (PrivateDir, Store) {
     let path = directory(name);
     let mut store = Store::create(&path, "desk", "reader").unwrap();
     let old = store
@@ -58,7 +74,8 @@ fn installed(name: &str) -> (PathBuf, Store) {
 #[test]
 fn independent_record() {
     let root = directory("local");
-    let source = directory("inbox").join("bundle");
+    let inbox = directory("inbox");
+    let source = inbox.join("bundle");
     fs::write(&source, ORIGINAL).unwrap();
     let mut store = Store::create(&root, "desk", "reader").unwrap();
     let old = store
@@ -266,7 +283,7 @@ fn compare_and_repeat() {
 
 #[test]
 fn deliberate_transitions() {
-    let (_, mut s) = installed("actions");
+    let (_root, mut s) = installed("actions");
     let (next, v3) = newer();
     let altered = Pin {
         sha256: "1c4b03ab50e2e747c50ddba9e881c6a8264b3285d9349667c544cd1b161da9c5".into(),
@@ -328,48 +345,78 @@ fn deliberate_transitions() {
     assert_eq!(s.read("go").unwrap().bytes(), v3);
 }
 
+// 只向子进程本次更新注入故障。调用顺序为重开目录、原件、目录、索引、目录。
 #[test]
+#[ignore = "需 Linux strace，独立脚本和实施验收包含此测试"]
 fn interrupted_update() {
     let (next, v3) = newer();
-    if let Some(root) = env::var_os("K03_TEST_ROOT") {
-        let mut s = Store::open(&PathBuf::from(root), "desk", "reader").unwrap();
-        let _ = s.apply("change", Update, 1, "press", &next, &v3).unwrap();
-        panic!("未触发演练断点");
+    if let Ok(point) = env::var("K03_TEST_POINT") {
+        let mut s = Store::open(&env::current_dir().unwrap(), "desk", "reader").unwrap();
+        let result = s.apply("change", Update, 1, "press", &next, &v3);
+        if point == "space" {
+            assert_eq!(result, Err(Error::Full));
+            assert_eq!(s.lookup("change").unwrap(), None);
+        } else {
+            assert_eq!(point, "uncertain");
+            assert_eq!(result, Err(Error::Uncertain));
+            assert_eq!(
+                s.confirm("change", Update, 1, "press", &next, &v3),
+                Err(Error::Uncertain)
+            );
+            assert_eq!(
+                s.apply("another", Repair, 1, "press", &pin(), ORIGINAL),
+                Err(Error::Uncertain)
+            );
+        }
+        return;
     }
-    let (root, store) = installed("interrupt");
-    drop(store);
-    for point in ["staged", "committed"] {
-        let status = Command::new(env::current_exe().unwrap())
-            .args(["--exact", "interrupted_update"])
-            .env("K03_TEST_ROOT", &root)
-            .env("K03_FIXTURE_EXIT", point)
+    for (point, fault) in [
+        ("space", "error=ENOSPC:when=4"),
+        ("staged", "signal=SIGKILL:when=3"),
+        ("committed", "signal=SIGKILL:when=5"),
+        ("uncertain", "error=EIO:when=5"),
+    ] {
+        let (root, store) = installed(point);
+        drop(store);
+        let status = Command::new("strace")
+            .args(["-f", "-qq", "-o", "/dev/null", "-e"])
+            .arg(format!("inject=fsync:{fault}"))
+            .arg(env::current_exe().unwrap())
+            .args(["--exact", "--ignored", "interrupted_update"])
+            .current_dir(&*root)
+            .env("K03_TEST_POINT", point)
             .status()
             .unwrap();
-        assert_eq!(status.code(), Some(86));
+        if fault.starts_with("signal=") {
+            assert_eq!(status.signal(), Some(9));
+        } else {
+            assert!(status.success());
+        }
         let mut s = Store::open(&root, "desk", "reader").unwrap();
         let observed = s.confirm("change", Update, 1, "press", &next, &v3).unwrap();
         assert_eq!(observed, s.lookup("change").unwrap());
-        if point == "staged" {
+        if matches!(point, "staged" | "space") {
             assert_eq!(observed, None);
             assert_eq!(s.revision().unwrap(), 1);
             assert_eq!(s.selected("review").unwrap().unwrap().operation, "add");
         } else {
-            let committed = observed.unwrap();
-            assert_eq!(committed.outcome, Ok(2));
-            assert_eq!(
-                s.apply("change", Update, 1, "press", &next, &v3).unwrap(),
-                committed
-            );
-            assert_eq!(s.revision().unwrap(), 2);
-            assert_eq!(s.read("change").unwrap().bytes(), v3);
+            assert_eq!(observed.as_ref().unwrap().outcome, Ok(2));
         }
+        let result = s.apply("change", Update, 1, "press", &next, &v3).unwrap();
+        assert_eq!(result.outcome, Ok(2));
+        if let Some(committed) = observed {
+            assert_eq!(result, committed);
+        }
+        assert_eq!(s.revision().unwrap(), 2);
+        assert_eq!(s.lookup("another").unwrap(), None);
+        assert_eq!(s.read("change").unwrap().bytes(), v3);
         assert_eq!(s.read("add").unwrap().bytes(), ORIGINAL);
     }
 }
 
 #[test]
 fn two_plugins_one_inventory() {
-    let (_, mut s) = installed("two");
+    let (_root, mut s) = installed("two");
     let second = Pin {
         id: "second".into(),
         sha256: "082ae7c469ea0bbe406f8526bc62008784882f35f870ee995b509d9e17455d42".into(),
@@ -406,7 +453,7 @@ fn two_plugins_one_inventory() {
 
 #[test]
 fn invalid_envelopes_do_not_reserve_a_number() {
-    let (_, mut s) = installed("limit");
+    let (_root, mut s) = installed("limit");
     let missing = Pin {
         sha256: String::new(),
         ..pin()
@@ -433,7 +480,7 @@ fn invalid_envelopes_do_not_reserve_a_number() {
     assert_eq!(s.selected("review").unwrap().unwrap().operation, "retry");
 }
 
-// 仅此项注入夹具故障。损坏内容可按原身份修复，损坏管理记录不能靠外来包重建。
+// 主动损坏独占测试库。损坏内容可按原身份修复，损坏管理记录不能靠外来包重建。
 #[test]
 fn repair_does_not_trust_broken_content() {
     let (root, mut s) = installed("repair");
@@ -463,7 +510,7 @@ fn repair_does_not_trust_broken_content() {
 
 #[test]
 fn full_book_still_answers_existing_operations() {
-    let (_, mut s) = installed("full");
+    let (_root, mut s) = installed("full");
     let first = s.lookup("add").unwrap().unwrap();
     for i in 1..128 {
         assert_eq!(
@@ -509,7 +556,7 @@ fn lost_conflict() {
         let mut child = Command::new(env::current_exe().unwrap());
         child
             .args(["--exact", "lost_conflict"])
-            .env("K03_CONFLICT_ROOT", &root)
+            .env("K03_CONFLICT_ROOT", &*root)
             .env_remove("K03_ALTERED");
         if action == Install {
             child.env("K03_ALTERED", "1");
@@ -525,4 +572,205 @@ fn lost_conflict() {
         assert_eq!(s.revision().unwrap(), 1);
         assert_eq!(s.read("add").unwrap().bytes(), ORIGINAL);
     }
+}
+
+#[test]
+fn private_root_and_exclusive_owner() {
+    use std::os::unix::fs::{PermissionsExt, symlink};
+    if let Some(path) = env::var_os("K03_BUSY_ROOT") {
+        assert_eq!(
+            Store::open(&PathBuf::from(path), "desk", "reader").err(),
+            Some(Error::Busy)
+        );
+        return;
+    }
+    let (root, store) = installed("exclusive");
+    let status = Command::new(env::current_exe().unwrap())
+        .args(["--exact", "private_root_and_exclusive_owner"])
+        .env("K03_BUSY_ROOT", &*root)
+        .status()
+        .unwrap();
+    assert!(status.success());
+    drop(store);
+
+    let alias = directory("alias");
+    let link = alias.join("elsewhere");
+    symlink(&*root, &link).unwrap();
+    assert!(Store::open(&link, "desk", "reader").is_err());
+    fs::set_permissions(&*root, fs::Permissions::from_mode(0o755)).unwrap();
+    assert_eq!(
+        Store::open(&root, "desk", "reader").err(),
+        Some(Error::Invalid)
+    );
+    fs::set_permissions(&*root, fs::Permissions::from_mode(0o700)).unwrap();
+    fs::hard_link(root.join("index"), alias.join("shared")).unwrap();
+    assert_eq!(
+        Store::open(&root, "desk", "reader").err(),
+        Some(Error::Damaged)
+    );
+    fs::remove_file(alias.join("shared")).unwrap();
+    assert_eq!(
+        Store::open(&root, "desk", "reader")
+            .unwrap()
+            .revision()
+            .unwrap(),
+        1
+    );
+}
+
+// 只在新子进程设置掩码，避免并发测试互相改变进程状态。
+fn masked_writer(root: &Path, action: &str, fault: Option<&str>) {
+    let mut child = Command::new("sh");
+    // 模拟设置权限未生效时保留可读位。仅核对内容，无法发现缺少属主写位。
+    let mask = if fault == Some("retval=0:when=2") {
+        "0277"
+    } else {
+        "0477"
+    };
+    child.args(["-c", r#"umask "$1"; shift; exec "$@""#, "writer", mask]);
+    if let Some(fault) = fault {
+        child
+            .args(["strace", "-f", "-qq", "-o", "/dev/null", "-e"])
+            .arg(format!("inject=fchmod:{fault}"));
+    }
+    let status = child
+        .arg(env::current_exe().unwrap())
+        .args(["--exact", "publish_under_restrictive_mask"])
+        .env("K03_MASK_ACTION", action)
+        .current_dir(root)
+        .status()
+        .unwrap();
+    assert!(status.success());
+}
+
+#[test]
+fn publish_under_restrictive_mask() {
+    use std::os::unix::fs::MetadataExt;
+    let (next, v3) = newer();
+    if let Ok(action) = env::var("K03_MASK_ACTION") {
+        let root = env::current_dir().unwrap();
+        if action == "create" {
+            let mut s = Store::create(&root, "desk", "reader").unwrap();
+            assert_eq!(
+                s.apply("add", Install, 0, "press", &pin(), ORIGINAL)
+                    .unwrap()
+                    .outcome,
+                Ok(1)
+            );
+            return;
+        }
+        let mut s = Store::open(&root, "desk", "reader").unwrap();
+        if action == "reject" {
+            assert_eq!(
+                s.apply("bad", Update, 1, "press", &next, b"{")
+                    .unwrap()
+                    .outcome,
+                Err(Refusal::Package { at: "$".into() })
+            );
+            return;
+        }
+        let result = s.apply("go", Update, 1, "press", &next, &v3);
+        if action == "fail" {
+            assert_eq!(result, Err(Error::Unavailable));
+        } else {
+            assert_eq!(result.unwrap().outcome, Ok(2));
+        }
+        return;
+    }
+    let fresh = directory("fresh");
+    masked_writer(&fresh, "create", None);
+    assert_eq!(
+        Store::open(&fresh, "desk", "reader")
+            .unwrap()
+            .read("add")
+            .unwrap()
+            .bytes(),
+        ORIGINAL
+    );
+    let (root, s) = installed("mask");
+    drop(s);
+    masked_writer(&root, "reject", None);
+    masked_writer(&root, "update", None);
+    for file in ["index", "package-1", "package-2"] {
+        assert_eq!(
+            fs::metadata(root.join(file)).unwrap().mode() & 0o7777,
+            0o600
+        );
+    }
+    let s = Store::open(&root, "desk", "reader").unwrap();
+    assert_eq!(
+        s.confirm("add", Install, 0, "press", &pin(), ORIGINAL)
+            .unwrap()
+            .unwrap()
+            .outcome,
+        Ok(1)
+    );
+    assert_eq!(
+        s.confirm("go", Update, 1, "press", &next, &v3)
+            .unwrap()
+            .unwrap()
+            .outcome,
+        Ok(2)
+    );
+    assert_eq!(
+        s.confirm("bad", Update, 1, "press", &next, b"{")
+            .unwrap()
+            .unwrap()
+            .outcome,
+        Err(Refusal::Package { at: "$".into() })
+    );
+    assert_eq!(s.read("add").unwrap().bytes(), ORIGINAL);
+    assert_eq!(s.read("go").unwrap().bytes(), v3);
+}
+
+#[test]
+#[ignore = "需 strace 注入暂存文件描述符权限故障"]
+fn permission_failure_keeps_previous_index() {
+    let (root, s) = installed("preserve");
+    let original = fs::read(root.join("index")).unwrap();
+    drop(s);
+    for fault in [
+        "error=EPERM:when=1",
+        "error=EPERM:when=2",
+        "retval=0:when=2",
+    ] {
+        masked_writer(&root, "fail", Some(fault));
+        assert_eq!(fs::read(root.join("index")).unwrap(), original);
+        assert!(!root.join("pending").exists());
+        let s = Store::open(&root, "desk", "reader").unwrap();
+        assert_eq!(s.lookup("go").unwrap(), None);
+        assert_eq!(s.revision().unwrap(), 1);
+        assert_eq!(s.selected("review").unwrap().unwrap().operation, "add");
+        assert_eq!(s.read("add").unwrap().bytes(), ORIGINAL);
+    }
+    masked_writer(&root, "update", None);
+    assert_eq!(
+        Store::open(&root, "desk", "reader")
+            .unwrap()
+            .read("go")
+            .unwrap()
+            .bytes(),
+        newer().1
+    );
+}
+
+#[test]
+fn rejected_json_positions_survive_reopen() {
+    let (root, mut s) = installed("position");
+    let (next, _) = newer();
+    let bad = b"{\n\"bundle_version\":\"bad\"}";
+    let row = s.apply("type", Update, 1, "press", &next, bad).unwrap();
+    let Err(Refusal::Package { at }) = &row.outcome else {
+        panic!("应拒绝字段类型错误")
+    };
+    let (line, column) = at.split_once(':').unwrap();
+    assert_eq!(line, "2");
+    assert!(column.parse::<usize>().unwrap() > 0);
+    drop(s);
+    let s = Store::open(&root, "desk", "reader").unwrap();
+    assert_eq!(
+        s.confirm("type", Update, 1, "press", &next, bad).unwrap(),
+        Some(row)
+    );
+    assert_eq!(s.read("add").unwrap().bytes(), ORIGINAL);
 }

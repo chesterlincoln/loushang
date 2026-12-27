@@ -9,6 +9,13 @@ use std::{
     path::PathBuf,
 };
 
+fn management_error(error: Error) -> Box<dyn std::error::Error> {
+    match error {
+        Error::Uncertain => "停止写入，用原目录 --check 重查".into(),
+        other => other.into(),
+    }
+}
+
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut args = env::args_os().skip(1);
     let root = PathBuf::from(args.next().ok_or("需要私有目录的绝对路径")?);
@@ -28,13 +35,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     if !check_only {
         let mut store = match Store::create(&root, product, workspace) {
             Err(Error::Conflict) => return Err("目录非空，请用 --check 重查".into()),
-            result => result?,
+            result => result.map_err(management_error)?,
         };
-        store.apply(operation, action, before, source, &expected, original)?;
+        store
+            .apply(operation, action, before, source, &expected, original)
+            .map_err(management_error)?;
     }
 
     // 此处不依赖 apply 的响应。只读重查不得重新提交或拿当前源文件来代替来件。
-    let store = Store::open(&root, product, workspace)?;
+    let store = Store::open(&root, product, workspace).map_err(management_error)?;
     let saved = match store.confirm(operation, action, before, source, &expected, original) {
         Ok(Some(receipt)) => receipt,
         Ok(None) => return Err("无终局，停止并核实原请求".into()),

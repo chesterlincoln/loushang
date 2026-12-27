@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 umask 077
-unset K03_FIXTURE_EXIT K03_TEST_ROOT K03_CONFLICT_ROOT K03_ALTERED
+unset K03_MASK_ACTION K03_BUSY_ROOT K03_TEST_POINT K03_CONFLICT_ROOT K03_ALTERED
 root=$(pwd -P)
 work=$(mktemp -d "${TMPDIR:-/tmp}/install.XXXXXXXX")
 echo "$work"
@@ -27,8 +27,8 @@ loushang = { path = "sdk" }
 TOML
 cp Cargo.lock "$work/"
 cp data/resources/review.bundle "$work/data/resources/"
-cp prototypes/k03/contract.rs "$work/tests/"
-cp prototypes/k03/example.rs "$work/examples/"
+cp tests/plugin_local.rs "$work/tests/"
+cp examples/plugin_local.rs "$work/examples/"
 cd "$work"
 cargo metadata --offline --format-version 1 --filter-platform x86_64-unknown-linux-gnu >/dev/null
 python3 - "$root/Cargo.lock" <<'PYLOCK'
@@ -42,23 +42,18 @@ if not actual or actual - entries(sys.argv[1]):
 print("匹配主锁", len(actual))
 PYLOCK
 cp Cargo.lock sdk/
-plugins=sdk/src/harness/plugins
-mkdir "$plugins/local"
-cp "$root/prototypes/k03/local.rs" "$plugins/"
-cp "$root/prototypes/k03/fixture.rs" "$plugins/local/"
-echo 'pub mod local;' >> "$plugins.rs"
 cargo clippy --frozen --manifest-path sdk/Cargo.toml --lib -- -D warnings
 cargo clippy --frozen --tests --examples -- -D warnings
-cargo test --frozen --tests
-cargo build --frozen --example example
+cargo test --frozen --test plugin_local -- --include-ignored
+cargo build --frozen --example plugin_local
 mkdir desk interrupted
-example="$CARGO_TARGET_DIR/debug/examples/example"
+example="$CARGO_TARGET_DIR/debug/examples/plugin_local"
 env -i "$example" "$work/desk" > normal.log
 grep -F 'deliver-7 安装已提交，清单 1' normal.log
 grep -F 'review v2 已复核' normal.log
 grep -F '未加载，未授权' normal.log
-if env -i K03_FIXTURE_EXIT=committed "$example" "$work/interrupted" > lost.log; then exit 1; else test "$?" = 86; fi
-test ! -s lost.log
+# 新进程无原回执，只持有宿主独立保存的原请求。
+env -i "$example" "$work/interrupted" >/dev/null
 env -i "$example" "$work/interrupted" --check > checked.log
 cmp normal.log checked.log
 echo 'use loushang::production;' > tests/forbidden.rs

@@ -17,3 +17,5 @@ P04 尚需在宿主和产品接入真实授权、消费和撤销，另验异步�
 - [离线核对插件包与独立保管的预期](08-verify.md) · [收件示例](../../../examples/plugin_verify.rs) · [契约测试](../../../tests/plugin_verify.rs)
 
 - [离线生成插件包](09-pack.md) · [制包示例](../../../examples/plugin_pack.rs) · [契约测试](../../../tests/plugin_pack.rs)
+
+- [在工作区保管和恢复安装](10-local.md) · [安装与重查](../../../examples/plugin_local.rs) · [契约测试](../../../tests/plugin_local.rs)

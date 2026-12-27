@@ -1744,3 +1744,17 @@ D62 同轮附卷。git diff --check 报 attach.py 末行多余空行，仅去掉
 - B.md · /root/cust_i57_b · `4d91e71a16ad3ce1d23bcda09bcfa1fe4e5cb4b8ebd2474ffd262d096e631eb3`
 - C.md · /root/cust_i57_c · `ca2bfb3fa942d613e0d67fa01d5270067404b826ca37587f421c12a835dd1964`
 - D.md · /root/cust_i57_d · `7dcff72d8e95277db7f76666246accf7cb315c5d98699c3ca722aad73e9fbb29`
+
+### I63 · K03 本地插件安装、修复、更新与原号确认
+
+d053c8cab 至 4b78a8835 无相关变动。/root/k01_packs 核对 I60 退回原因后复现并修正，作者组先签，独立席按空位分批覆盖原件。D59 D1–6 本地范围五份通过。11 件正式交付与卷内逐件相同，五件原型与原协议归档后移出。非特权进程严格掩码使旧版升版和拒绝均能发布不可读索引。修订在独占新建描述符上设定并验明私有权限，改名前受限复读，失败不发布。新建、更新、拒绝、权限设置和复读失败、清障、旧号、终局位置与失答提示均见 evidence.md。原 12 项消费、2 项内部及版本进位数据按同条件复用，改动项另复验，并非全量重跑。
+
+B01 采纳，K01 错误位置格式有变化时同步复核存储与重开。C1 采纳，宿主批量维护前按含拒绝的终局数而非修订号预算，本版限 128。D-01 采纳，介质扩大时另验真实掉电与恢复。A 的使用边界保留到接入，未验视觉、装载、激活与授权。仅本地库实施可用。
+
+[I63 原件与五份回执](launch-i63.zip) · 81 件 · 文件摘要 `102f1c7c9674083c1ca5f8e9e048f85c2dab28eb67dca0daf9e5450eadb2fc7a` · manifest `c70f82f68a0b19959067f665d0f6e7de6f0f4c5f5470f307040c364471da5d73`。
+
+- author.md · /root · `f309a22c2414a8c8aacf2ead8135b57ec07374f0a0a0476f483417a0177ebbb4`
+- A.md · /root/local_i63_a · `c76d7514754bd1ffbf497294a7e1cca2b9fef8f06d8438e90781645e37e4571b`
+- B.md · /root/local_i63_b · `2a6bd8a4c769a37c36b716ff2d40f9ea34902daa68b8f8a583f256b91f09bd21`
+- C.md · /root/local_i63_c · `72aac686835a3556006636cd5594d033043e182d911829fbbe445defcac542ef`
+- D.md · /root/local_i63_d · `c48467bc3f61f45a0b9edb7f87a56cfb4bee3f107f2837912f28de545ca9ef76`
