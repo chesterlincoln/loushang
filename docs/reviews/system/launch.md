@@ -161,3 +161,19 @@ R17-R 作者原自评通过，四名评审均未通过。核实 A1、B1、C-R1�
 - B.md · /root/ai_i6_b · `5428aebbe3b82322afe7a3da5c3eed6d90daed3a43a87fe03cc2652677855038`
 - C.md · /root/ai_i6_c · `008745dd680eb68d5877be1c478c9909abef6fc8f19476fd1848805e2e9724d0`
 - D.md · /root/ai_i6_d · `384c23d287e184d25938cc1103a9e4be7ed102634af30ef1e8ef930c3cf213af`
+
+## D5 · 独立工具消费和单份目录设计
+
+A、B、C 并发，补 D。作者及四席分别通过 [G02 工具](../../proposals/g02-tools.md)和 [G03 单份目录](../../proposals/g03-catalog.md)限定设计。设计分别取 896d6fc30 和 fa3f9aeae，未纳入未提交的 HR25。正式消费重新取 ab819496a 的提交树。
+
+工具 A1、B1、C1、D-02 采纳。三项实测能区分重复处理与新批准，当前只数成功结果，实施须逐项核对重开后原调用、决定和唯一结果，含拒绝的内容与失败标志。同名恢复后旧请求仍可获新批准的反例归 R31，显式换代仅供对照。
+
+目录 A2、B2、C2、D-03 采纳。SDK 原错误的联合输出检出身份，逐种格式的判定须拆开复验。实施简化计量控制流，核配额同时耗尽及字符串转义。R02 另验分层优先级，U49 另验受限读入与整批提交。两项无完整质量结论，未放行下游。
+
+[D5 原件与五份回执](launch-d5.zip) · 34 件 · 文件摘要 `27cbebc3f34589509f9b79ce40f41ae6b9c7e86be1c2769df0db84683af8babf` · manifest `9bdf5b66dc96583adccddbceb345d0ed94c425ef91aeb9da6846780bd5b743cc`。
+
+- author.md · /root · `ce7a6ad3e0a3cfc360c80723f4399e268fc289297176c04db0646b962d51c34a`
+- A.md · /root/boundary_d5_a · `622e7afad3ad1bc489f025e3e3eaa4c5e0598fdf9c483809ee111d6206a02451`
+- B.md · /root/boundary_d5_b · `a8f42ff0b36659a4588918bde53f5e557986a117abd1943412b67f972f2f9309`
+- C.md · /root/boundary_d5_c · `5e63c1d4d7988f88d935589ca3e9c8a9fc4161ead262c444eed5f57038206d6d`
+- D.md · /root/boundary_d5_d · `5be59c8e9d3fa513a4bf7d000eb17efbecc4e6b34bdcb0ebfe779e4c4e782af1`
