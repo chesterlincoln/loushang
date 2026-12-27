@@ -1168,3 +1168,17 @@ A-L1、B、C、D 与 KS-L1–3 采纳。实施须单独生成查找和选段说�
 - B.md · /root/next_d41_b · `1c582840e87663286c701cb3d3f6204f2a940cddf64e1dc520a615cd2a97d98d`
 - C.md · /root/next_d41_c · `f46223b66e7b892e9540f7c5be65e389933816154aa5dd6df0fefbc3524c6413`
 - D.md · /root/next_d41_d · `93ca87b73d302d18957288ca378bc7d85012e3b3ddfd3f8fa68ff1640e2f4b01`
+
+## D43 · U03-B 在命令行查找项目文件设计通过
+
+43cc3aec9 加 I40，登记依赖已于 94c6bd12d 放行。/root 自评后同 D41、D42 分卷派无继承 A、B、C、D。B1–5 五份明确通过。独立工程的本机原型真实键盘 36×24，自动 PTY 40×24 和 80×24，查找和重开有记录。首版预览后重画过多，已改为显示结果与操作。三项变异检出，CRAP 峰值 9。
+
+A-L1、B-L1、C-L1、D-L1 采纳。正式实施补实际参数互斥与帮助、缺配置和空配置、单端重定向、EOF、超长输入、扫描超限、显示失败、关闭故障和长行折行。仅限部署者已显式配置的单人前台。没有像素或辅助技术证明。持久登记、会话和完整 J18 另验。
+
+[D43 原件与五份回执](launch-d43.zip) · 27 件 · 文件摘要 `f49e6f94193921b0cf3988213f8362d5d87b5d73b01a1f360096d53546cc8785` · manifest `78c24aa5849e999cbc3d6933e83e23dddedebe73bbd3da7a7081809b5a268405`。
+
+- author.md · /root · `e9234257309f542addd03d3b65be4e98c538f2c714033618dce34aaffb3c20fc`
+- A.md · /root/next_d41_a · `177b6769eeb956f0b71dd6421b96a6d6718a6684ff9fdc239ea54ad8c2380022`
+- B.md · /root/next_d41_b · `2cda86f649367ea43e8169892a9b1e099338ba492c7e5e8f191e7c3af9ceae38`
+- C.md · /root/next_d41_c · `43770b7795de20669d286c2684dbd744edc67899b17ca57a74df1d1c5f038e32`
+- D.md · /root/next_d41_d · `885811fcf772967ed1057c5b357b443707334d765e918749768652f73c40b6c2`
