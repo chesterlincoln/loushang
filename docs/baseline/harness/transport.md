@@ -33,3 +33,30 @@ hr24_lifecycle 在同一 Rust 提交复核了 src/ai/invoke、src/ai/http.rs 和
 下一步应从 AI 层验证传输方如何报告亲见事实，区分本地未启动、收到 HTTP 响应和仍无法断定。旧适配器缺明确信息时必须保留未知。产品还须处理跨进程持久化、可信外部核实、现行权限与后续处置。仅凭状态码不能承诺安全重发。
 
 原件见 R2/HR24-study 的 upstream.md、lifecycle.md、observation.md、run.sh 和 run.log。evidence.sha256 摘要为 97474ddf767c06a28c6b14c62d290814416d03350c8a9d829b806372ab41d580。
+
+## 再测受信宿主的接收路径
+
+2026 年 12 月 27 日复核 lane/gui 仍在 0ab5bc1c26d96ef4d420b35e1fc5448f96c4e40f，docs/internals 未变。上游 model-input-persistence-capacity-recovery.md 第 324–363 行另要求一次逻辑终局关联全部有序准备，保留终态、受限错误字段和可用用量，禁止改写准备快照。崩溃失去终局时保留未知。Rust 需分别验证通知接收、原写者持久化和重启核对。
+
+用 AI42-I1 候选 584b303e50be6f741d9ac3bb11cc91c9d1546f133558a26bc6500c4da1224cff 复做上表实验。沿用原 Harness、Agent 和 Worker，按输入摘要核同。仅测试工程在 Recording 外包装受信记录器，原样转交两种准备方法及终态，以容量一的通道收集一次逻辑调用。逐例核对任务第一轮、原准备调用号、观察顺序、SDK 结果和接收端实际收件数。
+
+| 场景 | 观察序列 | SDK 结果 |
+| --- | --- | --- |
+| 确认中取消 | Unknown | Cancelled |
+| 两次拒连 | ConnectFailed、ConnectFailed | Unavailable |
+| 收齐直接关闭 | Unknown | OutcomeUnknown |
+| 两次 503 | HttpStatus(503)、HttpStatus(503) | Unavailable |
+| 408 | HttpStatus(408) | OutcomeUnknown |
+| 503 后收齐直接关闭 | HttpStatus(503)、Unknown | OutcomeUnknown |
+
+确认中取消仍出现 Interrupted，观察和准备写者交接互不替代。相同 Unknown 对应零次或一次完整收件。实验通道只适用于一次绑定，无法直接拿到 Authority 分配的 Site。若完全依赖发送前的准备查找身份，就会遗漏已绑定但首次准备失败的情形。若在终态回调借用 Gate 写者，阻塞写入或等待者消失时会与通知相互等待。
+
+hr24_observer 对照 Rust 3c4c13611 的 runtime.rs、model_input/gate.rs 与 agent/drive.rs。受理重放不绑定，绑定后可能未进 AI，工具后续重新绑定。模型回复后还有 Agent 预算、会话提交与发布，整次运行报告不能替代每次采样的终态。原 Gate 的 Attempt 未实现终态回调。保管端必须能保留没有通知的绑定，不能只遍历已到达的通知。
+
+实验和静态核查见 R2/HR24-probe 的 consumer.md、probe.py、wrap.rs、run.sh、run.log、public.err 和 input.sha256。evidence.sha256 的 SHA-256 为 90ce00aa50a1b926e8241fafecf33763f8349f5c7ad3f9562273e6c0f6383909。该实验没有运行正式接收机制或跨进程恢复。
+
+### 受管 AppHost 差分
+
+hr24_app_probe 在同一 AI42-I1 源码下实测 App::open 和 App::open_guarded。离线适配器用同一调用重试，先报告 503，后报告 200，各次均到达准备回调。只实现旧方法的记录器在两个入口都收到一次旧通知。实现两种方法的记录器在普通入口收到完整序列，在受管入口只收到旧方法，丢失整份切片。四组均完成任务、关停并重开会话，透明转发断言仍失败。src/apphost/service/attempt.rs 的 Checked 只覆盖旧方法，受管任务走 Run::start，该路径没有接入 Gate。
+
+R2/HR24-app 的 evidence.sha256 摘要为 0314bf542a5254907d3114039ace1c81311764c93147a71d6568e792fc7fe76c。first/run.exit 为 1。受管入口后续须重验完整转发、授权与撤权，未收到切片不能视作收到两个 Unknown。未使用实际模型服务。
