@@ -1,5 +1,7 @@
 # Harness
 
+- [恢复前确认主历史](31-history-progress.md) · [示例](../../../examples/history_progress.rs) · [契约测试](../../../tests/history_progress.rs) · [评审](../../reviews/harness/history-progress.md)
+
 - [会话动作与发布顺序](30-transition.md) · [示例](../../../examples/transition.rs) · [批次与重试](../../../tests/transition_edges.rs) · [写者失效](../../../tests/save_denied.rs)
 
 - [子任务收尾与交接](29-child-control.md) · [示例](../../../examples/children.rs) · [契约测试](../../../tests/children.rs)

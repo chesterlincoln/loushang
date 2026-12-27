@@ -128,6 +128,8 @@ impl std::error::Error for Error {}
 pub mod children;
 pub mod context;
 mod inspection;
+mod progress;
+pub use progress::HistoryCheckpoint;
 pub mod model_input;
 pub mod registry;
 pub mod review_window;
