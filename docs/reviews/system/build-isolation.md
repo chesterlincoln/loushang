@@ -40,7 +40,7 @@ fb2e5d86a97d7be08d96cf0055bd03376f3eb0eae98e016c21ebb3c71c636085 QA02-D1/self.md
 | 盘点 | 原节点与最新补卷 | 已核实的范围 |
 | --- | --- | --- |
 | B2.1 | [HR06-D2](../harness/transition-quality.md) | 两版各 69 项，26 份覆盖文件逐件关联，限定口径的复杂度与覆盖重算 |
-| B2.2 | [HM05-D7](../harness/preparation-gate.md) | D6 背景源码不全被否决。D7 补原文与差异，20 项、外部示例、非法消费及提前释放反例 |
+| B2.2 | [HM05-D7](../harness/preparation-gate.md) | D6 背景源码不全被否决。D7 补原文与差异，20 项、外部示例、非法消费及提前释放反例。12 月 27 日同版补审通过，仅第 42 件 SDK 的 HG1–3 设计 |
 | B2.3 | [HR01-D4](../harness/resolve-identity.md) | 九个独立目录，历史调用身份和错误复用对照。12 月 27 日同版补审通过，仅 H-01a 设计及 E1–6 |
 | B2.4 | [AI29-D2](../ai/roundtrip.md) | 预检及消费程序构建与输出。12 月 27 日同版补审通过，仅 E1–E4 |
 | B2.5 | [AI28-D4](../ai/catalog-shape.md) | 内置故障、正确来源及上层误引的实际成品或失败位置。12 月 27 日同版补审通过，仅 E1–E5 |
