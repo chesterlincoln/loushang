@@ -29,6 +29,8 @@
 
 [HC03 短会话窗口](harness/review-window.md)通过受信本机只读复核的两轮评审。模型输入压缩与跨进程恢复另验。
 
+[AP05 单项交付查询](apphost/result-status.md)两轮限定通过。产品签收、并发读取和展示另验。
+
 ## 设计已通过，等待实施汇合
 
 [HOST08 已写现场](hosting/write-proof.md)的 D5 已完成五份限定评审。正式合入前核实 W-01、W-02，另审 Coding 的签收路径。F08 仍为交付阻断。
