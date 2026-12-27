@@ -864,3 +864,17 @@ A1、B1、C 席意见由实施区分检查点计算错误与过期。D-1 实施�
 - B.md · /root/save_d32_b · `39cafa5aea49b1aa365822afe320b08cfe8e112a76dae21f65ce166835779fb8`
 - C.md · /root/save_d32_c · `f4a4e8327116682953839af0d8154b311b6e6fe89764a17d61e2697df66e8721`
 - D.md · /root/save_d32_d · `94c71618b89e5b5e161ba61f3d659c095840b1e1eb0d7ef3a00d3e0f1f6a8fb2`
+
+## I30 · R15 单项停止与撤单实施通过
+
+基线 6a5ffd5db，/root/consumer_r11 制作、/root 复核联签，I29、I30 同批分卷，作者先签，无继承独立 A、B、C 后补 D，五方同版明确通过。原 Host、PendingWork 及一个驱动。补同单停止先交、读数迟到、失败位和一次通知。C01 的握手早退先复现两秒超时，现已验证首项后撤单只派一次。隔离 SDK 31 项含九项盘点、五例与写满、另一配置八项与 budget、误引和七个故障反例均符合预期。新增五件 Rust 的最高 CRAP 8.1。
+
+A15-1、B01、C1、D-L1 由 R40、R41 复验。单线程模拟设备允许人工确认和等待，丢控制后须另有撤单令牌。真实进程的分权、期限、代次、撤权与回收另核，持久认领、重启和四端仍开放。
+
+[I30 原件与五份回执](launch-i30.zip) · 41 件 · 文件摘要 `a302cb06f5371f85564e6e22ea69e22fd72d8cbec5ff4a78c726202dcaa55446` · manifest `5601925ff4ff50e6a0d16eb16ef1ff9e884b03160790ff0ad70c833858d1384a`。
+
+- author.md · /root · `451112dcc4d4f62eac0401dd5858c38c7bb7fa43765b9ccadaaa36c09cc30bb2`
+- A.md · /root/admit_i29_a · `6755d9cba9813874ab1f36e0b2eb85bce2065fa5f36376c7836c1b0c6bb5245e`
+- B.md · /root/admit_i29_b · `233e9ceaf36e25a041a3915f3594e0fd74634a6a39d9563c807cd6c25b03cfc1`
+- C.md · /root/admit_i29_c · `ff1e8f3d24917617ad19a43dcdbf0d7cbfdc516ef11865578033ed9004a66c09`
+- D.md · /root/admit_i29_d · `7bd23b60c1cf152a08a5b9a462b6319ebec0ef0addb5447776b7399aafc7a17a`

@@ -63,6 +63,20 @@ impl Audit {
         let token = self.cancellation();
         Ok(agent::run(&mut Driver(self), Limits { turns: 4, tools: 2 }, token).await)
     }
+
+    /// 控制方只做可中断的模拟握手。若本单提前退出，不再等尚未派发的动作。
+    /// 控制完成时仍须驱动原运行，直至收到报告。
+    pub async fn run_with(&mut self, control: impl Future<Output = ()>) -> Result<Report, Failure> {
+        let run = self.run();
+        tokio::pin!(run);
+        tokio::select! {
+            // 已结束的单据先拒绝重入，不再轮询控制分支。
+            biased;
+            done = &mut run => done,
+            () = control => run.await,
+        }
+    }
+
     pub fn reconcile(&self) -> Result<[State; 2], Failure> {
         if !self.started {
             return Err(Failure::Policy);

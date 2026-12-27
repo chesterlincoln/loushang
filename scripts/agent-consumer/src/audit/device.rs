@@ -7,9 +7,9 @@ pub enum Zone {
     East,
     West,
 }
-pub(crate) const ZONES: [Zone; 2] = [Zone::East, Zone::West];
+pub(super) const ZONES: [Zone; 2] = [Zone::East, Zone::West];
 impl Zone {
-    pub(crate) fn id(self) -> &'static str {
+    pub(super) fn id(self) -> &'static str {
         match self {
             Self::East => "east",
             Self::West => "west",
@@ -21,7 +21,7 @@ impl Zone {
             Self::West => 4,
         }
     }
-    pub(crate) fn text(self, state: State) -> String {
+    pub(super) fn text(self, state: State) -> String {
         let label = match self {
             Self::East => "东库",
             Self::West => "西库",
@@ -43,13 +43,13 @@ pub enum State {
     Stopped,
 }
 impl State {
-    pub(crate) fn terminal(self) -> bool {
+    pub(super) fn terminal(self) -> bool {
         matches!(self, Self::Read(_) | Self::Stopped)
     }
 }
 
 pub struct Device {
-    pub(crate) states: watch::Sender<[State; 2]>,
+    pub(super) states: watch::Sender<[State; 2]>,
     pub preparing: Notify,
     pub permit: Notify,
     pub entered: Notify,
@@ -59,7 +59,7 @@ pub struct Device {
 }
 
 impl Device {
-    pub(crate) fn new() -> Self {
+    pub(super) fn new() -> Self {
         Self {
             states: watch::Sender::new([State::Idle; 2]),
             preparing: Notify::new(),
@@ -90,7 +90,7 @@ impl Device {
         });
         result
     }
-    pub(crate) fn start(&self, zone: Zone) -> Result<(), Failure> {
+    pub(super) fn start(&self, zone: Zone) -> Result<(), Failure> {
         self.update(zone, |s| match s {
             State::Idle => Ok(State::Running),
             _ => Err(Failure::Duplicate),
@@ -113,7 +113,7 @@ impl Device {
             _ => Ok(s),
         })
     }
-    pub(crate) fn stop_all(&self) {
+    pub(super) fn stop_all(&self) {
         for zone in ZONES {
             if self.snapshot()[zone as usize] == State::Running {
                 let _ = self.stop(zone);
@@ -121,7 +121,7 @@ impl Device {
         }
     }
 
-    /// 模拟两次执行都先返回运行凭据。
+    /// 在 Audit::run_with 的控制分支中让两项都先交运行凭据。
     pub async fn yield_both(&self) {
         for _ in ZONES {
             self.entered.notified().await;

@@ -1,10 +1,10 @@
-use crate::device::ZONES;
+use super::device::ZONES;
 use loushang::ai::*;
 use serde_json::{Value, json};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 #[derive(Default)]
-pub(crate) struct ModelStub(pub AtomicUsize);
+pub(super) struct ModelStub(pub AtomicUsize);
 
 #[async_trait::async_trait]
 impl Adapter for ModelStub {

@@ -1,4 +1,5 @@
-//! 独立 Agent 消费程序。根模块演示一次只读查询，shift 与 budget 演示多项查询。
+//! 独立 Agent 消费程序。根模块演示一次只读查询，子模块演示多项查询及回收。
+pub mod audit;
 pub mod budget;
 mod offline;
 pub mod shift;

@@ -10,7 +10,7 @@
 | [cargo run --frozen --example watch](../../../scripts/agent-consumer/examples/watch.rs) | 提示缺口和快照刷新，确认完成并读过两个库区。[四项观察契约](../../../scripts/agent-consumer/tests/cursor.rs)区分刷新、断开、取消与丢弃。 |
 | [cargo run --frozen --example budget](../../../scripts/agent-consumer/examples/budget.rs) | 纸已查、墨待核、笔未派发。核实后还可用一轮、一次工具，答“纸有货，墨缺货，笔未查”。[八项余额契约](../../../scripts/agent-consumer/tests/budget.rs)核逐笔事实。 |
 
-脚本在空环境和空目录中比对四个示例的逐行输出。在临时库中关闭流式回复后复跑 budget 及其八项测试。**两类失败是预期反例**。各示例写满设备时须退出 1 并报告 ENOSPC，临时程序误引 Harness 须因 E0432 编译失败，Cargo 退出 101。脚本核对成功才返回 0。显示失败不能授权再次派发。
+脚本在空环境和空目录中逐行比对上述示例、[首个工单](11-host.md)和[分库停止](13-audit.md)的输出。在临时库中关闭流式回复后复跑 budget 及其八项测试。**两类失败是预期反例**。各示例写满设备时须退出 1 并报告 ENOSPC，临时程序误引 Harness 须因 E0432 编译失败，Cargo 退出 101。脚本核对成功才返回 0。显示失败不能授权再次派发。
 
 ## I12　工具在执行时仍可排队
 
