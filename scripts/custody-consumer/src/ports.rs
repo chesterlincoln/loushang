@@ -1,4 +1,4 @@
-use super::{ActionAt, Actor, Point, Scope, Site, Ticket};
+use super::{ActionAt, Point, Scope, Site};
 use loushang::{
     agent::Failure,
     ai::{Cancellation, Tool, ToolCall},
@@ -18,16 +18,14 @@ const TARGET: &str = "收件箱/42";
 
 pub(super) struct Access<'a> {
     pub site: &'a Site,
-    pub actor: Actor,
-    pub ticket: &'a Ticket,
     pub hook: Mutex<&'a mut ActionAt<'a>>,
 }
 impl Access<'_> {
     fn scope(&self) -> Result<Scope, Failure> {
-        self.site.access(self.actor, self.ticket)
+        self.site.gate.scope()
     }
     fn execute(&self) -> Result<(), Failure> {
-        (self.scope()? == Scope::Archive)
+        (self.scope()? == Scope::Execute)
             .then_some(())
             .ok_or(Failure::Policy)
     }
@@ -39,16 +37,8 @@ impl Access<'_> {
 
 pub(super) struct Reviewer<'a> {
     pub access: &'a Access<'a>,
-    pub approve: bool,
+    pub answer: fn(Review<'_>) -> Option<Answer>,
     pub approved: bool,
-}
-impl Reviewer<'_> {
-    fn summary(&self, item: Review<'_>) -> Option<Answer> {
-        if self.permits_review(Right::Read) {
-            return Some(item.open());
-        }
-        (!self.approve).then(|| item.refuse())
-    }
 }
 #[async_trait::async_trait]
 impl Interaction for Reviewer<'_> {
@@ -69,34 +59,22 @@ impl Interaction for Reviewer<'_> {
         None
     }
     fn permits_review(&self, right: Right) -> bool {
-        let Ok(scope) = self.access.scope() else {
-            return false;
-        };
-        match right {
-            Right::Preview | Right::Refuse => true,
-            Right::Read => scope != Scope::RefuseOnly,
-            Right::Approve => scope == Scope::Archive,
-        }
+        self.access.scope().is_ok_and(|scope| scope.permits(right))
     }
     async fn review(&mut self, item: Review<'_>) -> Option<Answer> {
-        if !self.permits_review(Right::Preview) {
-            return None;
-        }
-        let Some(details) = item.details() else {
-            return self.summary(item);
-        };
-        if !self.permits_review(Right::Read) {
-            return None;
-        }
-        let matches = details.impact.target == TARGET
-            && details.tool == "archive"
-            && *details.arguments == json!({});
-        self.access.signal(Point::Details).ok()?;
-        if self.approve && matches {
-            Some(details.approve())
+        let expanded = item.details().is_some();
+        if !self.permits_review(if expanded {
+            Right::Read
         } else {
-            Some(item.refuse())
+            Right::Preview
+        }) {
+            return None;
         }
+        let answer = (self.answer)(item);
+        if expanded {
+            self.access.signal(Point::Details).ok()?;
+        }
+        answer
     }
 }
 
@@ -113,26 +91,22 @@ pub(super) struct ProductPort<'a> {
 
 impl ProductPort<'_> {
     fn dispatch(&mut self, c: &ToolCall, cancel: &Cancellation) -> Result<(), Failure> {
-        // 在同一临界区复核并提交本地投递。外部回调不能在这里运行。
-        let book = self.access.site.checked()?;
-        if book.access(self.access.actor, self.access.ticket)? != Scope::Archive
-            || cancel.is_cancelled()
-        {
-            return Err(Failure::Policy);
-        }
-        *self.held = Some(
-            self.access
-                .site
-                .roots
-                .state_dir()
-                .map_err(|_| Failure::Policy)?,
-        );
         let key = call_key(self, c).ok_or(Failure::Policy)?;
-        self.archive.push(CopyRecord {
+        let record = CopyRecord {
             key,
             target: TARGET.to_owned(),
-        });
-        Ok(())
+        };
+        let lease = self
+            .access
+            .site
+            .roots
+            .state_dir()
+            .map_err(|_| Failure::Policy)?;
+        self.access.site.gate.dispatch(cancel, || {
+            *self.held = Some(lease);
+            self.archive.push(record);
+            Ok(())
+        })
     }
 }
 
@@ -180,6 +154,9 @@ impl Product for ProductPort<'_> {
         self.dispatch(c, cancel)?;
         self.access.signal(Point::Started)?;
         self.access.execute()?;
+        if cancel.is_cancelled() {
+            return Err(Failure::Cancelled);
+        }
         self.held.take();
         Ok(Outcome {
             content: "已归档".into(),

@@ -1,5 +1,6 @@
 //! A trusted host owns the session and the execution port for the duration of a turn.
 pub mod approval;
+pub mod control;
 use super::{Action, Entry, Session, State};
 use crate::{
     agent::Failure,

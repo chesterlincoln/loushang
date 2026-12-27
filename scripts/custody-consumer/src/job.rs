@@ -7,7 +7,11 @@ use loushang::{
     ai::{Cancellation, ToolCall},
     harness::{
         Action, Binding, Confirmation, Disposition, ExecutionRecovery, Session, State,
-        governance::{Run, call_key},
+        governance::{
+            Run,
+            approval::{Answer, Review},
+            call_key,
+        },
     },
     hosting::StateLease,
 };
@@ -18,6 +22,8 @@ use std::{
     time::Duration,
 };
 
+const ARCHIVE_LIMIT: usize = 2;
+
 pub struct Executor {
     writer: Option<Session>,
     recovery: ExecutionRecovery,
@@ -27,7 +33,7 @@ pub struct Executor {
     lease: StateLease,
     held: Option<StateLease>,
     saved: Vec<CopyRecord>,
-    next: u64,
+    seq: u64,
     key: String,
 }
 
@@ -66,7 +72,7 @@ impl Executor {
             proof: None,
             held: None,
             saved: vec![],
-            next: 1,
+            seq: 0,
             key: String::new(),
         })
     }
@@ -81,41 +87,36 @@ impl Executor {
         self.held.is_some()
     }
 
-    fn begin(&mut self, seq: u64, actor: Actor, ticket: &Ticket) -> Result<(), Failure> {
-        let mut book = self.site.checked()?;
-        book.access(actor, ticket)?;
-        if book.busy {
-            return Err(Failure::Unresolved);
+    fn reserve_copy(&mut self) -> Result<(), Failure> {
+        if self.saved.len() >= ARCHIVE_LIMIT {
+            return Err(Failure::Policy);
         }
-        if seq != self.next {
-            return Err(Failure::Duplicate);
-        }
-        self.next = seq.checked_add(1).ok_or(Failure::Policy)?;
-        book.busy = true;
-        Ok(())
+        self.saved.try_reserve(1).map_err(|_| Failure::Policy)
     }
 
+    /// 在唯一执行端调用，回答端和时序回调均须可信、短时且不阻塞。
     pub async fn archive<F>(
         &mut self,
         seq: u64,
         actor: Actor,
         ticket: &Ticket,
-        approve: bool,
+        cancel: &Cancellation,
+        answer: fn(Review<'_>) -> Option<Answer>,
         mut at: F,
     ) -> Result<bool, Failure>
     where
         F: FnMut(super::Point) + Send,
     {
-        self.begin(seq, actor, ticket)?;
+        self.reserve_copy()?;
+        self.site.gate.begin(actor as u64, ticket, seq, cancel)?;
+        self.seq = seq;
         let access = Access {
             site: &self.site,
-            actor,
-            ticket,
             hook: Mutex::new(&mut at as &mut ActionAt),
         };
         let mut ui = Reviewer {
             access: &access,
-            approve,
+            answer,
             approved: false,
         };
         let mut product = ProductPort {
@@ -137,7 +138,7 @@ impl Executor {
             product: &mut product,
             approval_timeout: Duration::from_secs(180),
         }
-        .handle(&call, &Cancellation::new())
+        .handle(&call, cancel)
         .await?;
         session
             .apply(
@@ -148,13 +149,13 @@ impl Executor {
                 },
             )
             .map_err(|_| Failure::Storage)?;
-        self.site.lock()?.busy = false;
+        self.site.gate.finish()?;
         Ok(!result.failed)
     }
 
     /// 只能由原执行者根据本机记录结清，调用者不提供结论。
     pub fn maintain(&mut self) -> Result<Option<Disposition>, Failure> {
-        if !self.site.lock()?.busy {
+        if !self.site.gate.pending()? {
             return Ok(None);
         }
         self.held.take();
@@ -171,7 +172,7 @@ impl Executor {
         let outcome = self.settle(&mut session)?;
         self.recovery = session.execution_recovery().map_err(|_| Failure::Storage)?;
         self.writer = Some(session);
-        self.site.lock()?.busy = false;
+        self.site.gate.finish()?;
         Ok(outcome)
     }
 
@@ -225,7 +226,7 @@ impl Executor {
         self.prepare_proof(session, outcome)?;
         let proof = self.proof.as_ref().ok_or(Failure::Unresolved)?;
         session
-            .reconcile(&format!("settle-{}", self.next - 1), proof)
+            .reconcile(&format!("settle-{}", self.seq), proof)
             .map_err(|_| Failure::Storage)?;
         self.proof = None;
         Ok(Some(outcome))

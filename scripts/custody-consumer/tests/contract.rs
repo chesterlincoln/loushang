@@ -1,18 +1,37 @@
 use custody::{
     Actor::{Deputy, Editor},
     Control, Executor, Point,
-    Scope::{Archive, RefuseOnly, Review},
+    Scope::{Execute as Archive, RefuseOnly, Review},
 };
 use loushang::{
-    agent::Failure::{Duplicate, Policy, Unresolved},
+    agent::Failure::{Cancelled, Duplicate, Policy, Unresolved},
     harness::Disposition::{NotStarted, Succeeded},
     hosting::{Error, WorkspaceRoots},
+};
+use loushang::{
+    ai::Cancellation,
+    harness::governance::approval::{Answer, Review as Question},
 };
 use std::{
     fs::{self, DirBuilder},
     os::unix::fs::DirBuilderExt,
 };
 use tempfile::TempDir;
+
+fn approve(item: Question<'_>) -> Option<Answer> {
+    Some(match item.details() {
+        None => item.open(),
+        Some(details) => details.approve(),
+    })
+}
+
+fn decline(item: Question<'_>) -> Option<Answer> {
+    Some(if item.details().is_some() {
+        item.refuse()
+    } else {
+        item.open()
+    })
+}
 
 fn new_site() -> (TempDir, Control, Executor) {
     let temp = tempfile::tempdir().unwrap();
@@ -37,27 +56,37 @@ async fn only_the_right_actor_site_and_generation_can_start() {
     let foreign = other.grant(Editor, Archive).unwrap();
     assert_eq!(office.query(Deputy, &old), Err(Policy));
     assert_eq!(
-        job.archive(1, Deputy, &old, true, |_| {}).await,
+        job.archive(1, Deputy, &old, &Cancellation::new(), approve, |_| {})
+            .await,
         Err(Policy)
     );
     assert_eq!(
-        job.archive(1, Editor, &foreign, true, |_| {}).await,
+        job.archive(1, Editor, &foreign, &Cancellation::new(), approve, |_| {})
+            .await,
         Err(Policy)
     );
     assert_eq!(
-        second.archive(1, Editor, &old, true, |_| {}).await,
+        second
+            .archive(1, Editor, &old, &Cancellation::new(), approve, |_| {})
+            .await,
         Err(Policy)
     );
     let next = office.takeover(&old, Editor, Archive).unwrap();
     assert!(office.takeover(&old, Deputy, Archive).is_err());
     assert!(!office.revoke(&old).unwrap());
     assert_eq!(
-        job.archive(1, Editor, &old, true, |_| {}).await,
+        job.archive(1, Editor, &old, &Cancellation::new(), approve, |_| {})
+            .await,
         Err(Policy)
     );
-    assert_eq!(job.archive(1, Editor, &next, true, |_| {}).await, Ok(true));
     assert_eq!(
-        job.archive(1, Editor, &next, true, |_| {}).await,
+        job.archive(1, Editor, &next, &Cancellation::new(), approve, |_| {})
+            .await,
+        Ok(true)
+    );
+    assert_eq!(
+        job.archive(1, Editor, &next, &Cancellation::new(), approve, |_| {})
+            .await,
         Err(Duplicate)
     );
     assert_eq!((job.archived(), second.archived()), (1, 0));
@@ -68,7 +97,7 @@ async fn takeover(point: Point) -> (TempDir, Control, Executor, custody::Ticket,
     let old = office.grant(Editor, Archive).unwrap();
     let mut successor = None;
     let result = job
-        .archive(1, Editor, &old, true, |phase| {
+        .archive(1, Editor, &old, &Cancellation::new(), approve, |phase| {
             if phase == point {
                 successor = Some(office.takeover(&old, Deputy, Archive).unwrap());
             }
@@ -85,20 +114,26 @@ async fn takeover_between_positive_decision_and_dispatch_preserves_non_start() {
     assert!(!job.needs_cleanup());
     assert_eq!(office.query(Editor, &old), Err(Policy));
     assert_eq!(
-        job.archive(2, Deputy, &next, true, |_| {}).await,
+        job.archive(2, Deputy, &next, &Cancellation::new(), approve, |_| {})
+            .await,
         Err(Unresolved)
     );
     assert_eq!(job.maintain(), Ok(Some(NotStarted)));
     assert_eq!(job.maintain(), Ok(None));
     assert_eq!(
-        job.archive(1, Deputy, &next, true, |_| {}).await,
+        job.archive(1, Deputy, &next, &Cancellation::new(), approve, |_| {})
+            .await,
         Err(Duplicate)
     );
-    assert_eq!(job.archive(2, Deputy, &next, true, |_| {}).await, Ok(true));
+    assert_eq!(
+        job.archive(2, Deputy, &next, &Cancellation::new(), approve, |_| {})
+            .await,
+        Ok(true)
+    );
     assert_eq!(job.archived(), 1);
     // 同目标已有成功副本，本次新调用没启动，不能沿用上一份结果。
     let third = job
-        .archive(3, Deputy, &next, true, |phase| {
+        .archive(3, Deputy, &next, &Cancellation::new(), approve, |phase| {
             if phase == Point::BeforeStart {
                 office.revoke(&next).unwrap();
             }
@@ -114,7 +149,7 @@ async fn revoke_during_execution_keeps_original_cleanup_and_blocks_release() {
     let (_dir, mut office, mut job) = new_site();
     let old = office.grant(Editor, Archive).unwrap();
     let r = job
-        .archive(1, Editor, &old, true, |point| {
+        .archive(1, Editor, &old, &Cancellation::new(), approve, |point| {
             if point == Point::Started {
                 assert!(!office.idle());
                 assert!(office.revoke(&old).unwrap());
@@ -127,11 +162,13 @@ async fn revoke_during_execution_keeps_original_cleanup_and_blocks_release() {
     assert_eq!(job.archived(), 1);
     let next = office.grant(Deputy, Archive).unwrap();
     assert_eq!(
-        job.archive(2, Editor, &old, true, |_| {}).await,
+        job.archive(2, Editor, &old, &Cancellation::new(), approve, |_| {})
+            .await,
         Err(Policy)
     );
     assert_eq!(
-        job.archive(2, Deputy, &next, true, |_| {}).await,
+        job.archive(2, Deputy, &next, &Cancellation::new(), approve, |_| {})
+            .await,
         Err(Unresolved)
     );
     let Err((Error::Busy, mut office)) = office.release() else {
@@ -152,7 +189,7 @@ async fn withdrawing_read_still_allows_refusal_after_detail_delivery() {
     let (_dir, mut office, mut job) = new_site();
     let ticket = office.grant(Editor, Archive).unwrap();
     let r = job
-        .archive(1, Editor, &ticket, false, |p| {
+        .archive(1, Editor, &ticket, &Cancellation::new(), decline, |p| {
             if p == Point::Details {
                 office.withdraw_read(&ticket).unwrap();
             }
@@ -168,7 +205,7 @@ async fn narrow_after_approval(point: Point) -> (TempDir, Control, Executor) {
     let (dir, mut office, mut job) = new_site();
     let ticket = office.grant(Editor, Archive).unwrap();
     let result = job
-        .archive(1, Editor, &ticket, true, |phase| {
+        .archive(1, Editor, &ticket, &Cancellation::new(), approve, |phase| {
             if phase == point {
                 office.withdraw_read(&ticket).unwrap();
             }
@@ -202,13 +239,14 @@ async fn review_is_not_approval_and_earlier_questions_do_not_transfer() {
     let (_dir, mut office, mut job) = new_site();
     let reader = office.grant(Editor, Review).unwrap();
     assert_eq!(
-        job.archive(1, Editor, &reader, true, |_| {}).await,
+        job.archive(1, Editor, &reader, &Cancellation::new(), approve, |_| {})
+            .await,
         Err(Policy)
     );
     assert_eq!(job.maintain(), Ok(None));
     let active = office.takeover(&reader, Editor, Archive).unwrap();
     let r = job
-        .archive(2, Editor, &active, true, |p| {
+        .archive(2, Editor, &active, &Cancellation::new(), approve, |p| {
             if p == Point::Details {
                 office.takeover(&active, Deputy, Archive).unwrap();
             }
@@ -226,7 +264,7 @@ async fn replacing_the_registered_project_fences_the_ticket() {
     let project = dir.path().join("project");
     let previous = dir.path().join("previous");
     let r = job
-        .archive(1, Editor, &ticket, true, |p| {
+        .archive(1, Editor, &ticket, &Cancellation::new(), approve, |p| {
             if p == Point::BeforeStart {
                 fs::rename(&project, &previous).unwrap();
                 fs::create_dir(&project).unwrap();
@@ -250,16 +288,19 @@ async fn return_to_the_same_actor_cannot_replay_a_previous_decision() {
     assert_eq!(office.query(Editor, &old), Err(Policy));
     assert_eq!(office.query(Deputy, &next), Err(Policy));
     assert_eq!(
-        job.archive(2, Editor, &back, true, |_| {}).await,
+        job.archive(2, Editor, &back, &Cancellation::new(), approve, |_| {})
+            .await,
         Err(Unresolved)
     );
     assert_eq!(job.maintain(), Ok(Some(Succeeded)));
     assert_eq!(
-        job.archive(1, Editor, &back, true, |_| {}).await,
+        job.archive(1, Editor, &back, &Cancellation::new(), approve, |_| {})
+            .await,
         Err(Duplicate)
     );
     assert_eq!(
-        job.archive(2, Editor, &back, false, |_| {}).await,
+        job.archive(2, Editor, &back, &Cancellation::new(), decline, |_| {})
+            .await,
         Ok(false)
     );
     assert_eq!(job.archived(), 1);
@@ -271,7 +312,7 @@ async fn losing_the_issuer_stops_delivery_but_preserves_the_original_duty() {
     let ticket = office.grant(Editor, Archive).unwrap();
     let mut owner = Some(office);
     let r = job
-        .archive(1, Editor, &ticket, true, |p| {
+        .archive(1, Editor, &ticket, &Cancellation::new(), approve, |p| {
             if p == Point::BeforeStart {
                 owner.take();
             }
@@ -280,7 +321,8 @@ async fn losing_the_issuer_stops_delivery_but_preserves_the_original_duty() {
     assert_eq!(r, Err(Unresolved));
     assert_eq!(job.maintain(), Ok(Some(NotStarted)));
     assert_eq!(
-        job.archive(2, Editor, &ticket, true, |_| {}).await,
+        job.archive(2, Editor, &ticket, &Cancellation::new(), approve, |_| {})
+            .await,
         Err(Policy)
     );
     assert_eq!(job.archived(), 0);
@@ -290,9 +332,131 @@ async fn a_summary_recipient_can_deny_without_opening_private_details() {
     let (_dir, mut office, mut job) = new_site();
     let limited = office.grant(Editor, RefuseOnly).unwrap();
     assert_eq!(
-        job.archive(1, Editor, &limited, false, |_| panic!("不得展开或执行"))
-            .await,
+        job.archive(
+            1,
+            Editor,
+            &limited,
+            &Cancellation::new(),
+            |item| {
+                assert!(item.details().is_none());
+                Some(item.refuse())
+            },
+            |_| panic!("不得展开或执行")
+        )
+        .await,
         Ok(false)
     );
     assert_eq!(job.archived(), 0);
+}
+#[tokio::test]
+async fn the_full_box_cannot_admit_another_delivery() {
+    let (_dir, mut office, mut job) = new_site();
+    let ticket = office.grant(Editor, Archive).unwrap();
+    for seq in 1..=2 {
+        assert_eq!(
+            job.archive(seq, Editor, &ticket, &Cancellation::new(), approve, |_| {})
+                .await,
+            Ok(true)
+        );
+    }
+    assert_eq!(
+        job.archive(
+            3,
+            Editor,
+            &ticket,
+            &Cancellation::new(),
+            |_| panic!("容量已满"),
+            |_| panic!("容量已满")
+        )
+        .await,
+        Err(Policy)
+    );
+    assert_eq!(job.archived(), 2);
+}
+
+#[tokio::test]
+async fn cancellation_before_admission_spends_no_number() {
+    let (_dir, mut office, mut job) = new_site();
+    let ticket = office.grant(Editor, Archive).unwrap();
+    let cancel = Cancellation::new();
+    cancel.cancel();
+    assert_eq!(
+        job.archive(1, Editor, &ticket, &cancel, approve, |_| panic!("不应询问"))
+            .await,
+        Err(Cancelled)
+    );
+    assert!(office.idle());
+    assert_eq!(
+        job.archive(1, Editor, &ticket, &Cancellation::new(), approve, |_| {})
+            .await,
+        Ok(true)
+    );
+}
+
+#[tokio::test]
+async fn cancellation_of_an_approved_call_keeps_the_actual_disposition() {
+    let (_dir, mut office, mut job) = new_site();
+    let ticket = office.grant(Editor, Archive).unwrap();
+    for (seq, point, outcome) in [
+        (1, Point::BeforeStart, NotStarted),
+        (2, Point::Started, Succeeded),
+    ] {
+        let cancel = Cancellation::new();
+        let result = job
+            .archive(seq, Editor, &ticket, &cancel, approve, |phase| {
+                if phase == point {
+                    cancel.cancel();
+                }
+            })
+            .await;
+        assert_eq!(result, Err(Unresolved));
+        assert_eq!(job.needs_cleanup(), point == Point::Started);
+        assert!(!office.idle());
+        assert_eq!(job.maintain(), Ok(Some(outcome)));
+        assert_eq!(job.archived(), usize::from(point == Point::Started));
+        assert!(!job.needs_cleanup());
+        assert!(office.idle());
+    }
+}
+
+#[test]
+fn a_failed_dispatch_cannot_be_retried_in_place() {
+    use loushang::harness::governance::control::bind;
+    let (mut issuer, mut gate) = bind(|| true);
+    let ticket = issuer.grant(7, Archive).unwrap();
+    let cancel = Cancellation::new();
+    assert_eq!(gate.dispatch(&cancel, || panic!("未准入")), Err(Policy));
+    assert_eq!(gate.begin(7, &ticket, 2, &cancel), Err(Duplicate));
+    gate.begin(7, &ticket, 1, &cancel).unwrap();
+    assert_eq!(gate.dispatch(&cancel, || Err(Unresolved)), Err(Unresolved));
+    assert_eq!(
+        gate.dispatch(&cancel, || panic!("不可重发")),
+        Err(Duplicate)
+    );
+    issuer.close();
+    assert!(gate.pending().unwrap());
+    gate.finish().unwrap();
+    assert!(issuer.idle());
+}
+
+#[tokio::test]
+async fn cancellation_while_reviewing_lapses_the_answer() {
+    let (_dir, mut office, mut job) = new_site();
+    let ticket = office.grant(Editor, Archive).unwrap();
+    let cancel = Cancellation::new();
+    let result = job
+        .archive(1, Editor, &ticket, &cancel, approve, |phase| {
+            assert!(phase == Point::Details);
+            cancel.cancel();
+        })
+        .await;
+    assert_eq!(result, Err(Cancelled));
+    assert_eq!(job.maintain(), Ok(None));
+    assert!(office.idle());
+    assert_eq!(job.archived(), 0);
+    assert_eq!(
+        job.archive(1, Editor, &ticket, &Cancellation::new(), approve, |_| {})
+            .await,
+        Err(Duplicate)
+    );
 }

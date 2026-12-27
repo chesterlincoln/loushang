@@ -6,6 +6,8 @@
 
 - [核对单次调用并决定](39-approval.md) · [示例](../../../scripts/tool-consumer/examples/approval.rs) · [契约测试](../../../scripts/tool-consumer/tests/approval/main.rs)
 
+- [控制权交接与原执行者核实](43-control.md) · [独立下游示例](../../../scripts/custody-consumer/examples/transfer.rs) · [契约测试](../../../scripts/custody-consumer/tests/contract.rs)
+
 - [把会话工具选择接入治理](37-managed.md) · [示例](../../../scripts/tool-consumer/examples/managed.rs) · [契约测试](../../../scripts/tool-consumer/tests/managed/main.rs)
 
 - [会话工具选择](36-tool-selection.md) · [示例](../../../examples/tool_selection.rs) · [契约测试](../../../tests/tool_selection.rs)
