@@ -2004,3 +2004,17 @@ I73-L1（A、B、C、D）五件 Rust 的 Dryer 未见 0.8 候选，七个选定�
 - B.md · /root/copy_i73_b · `d27be94b03d15fd5a12b63fef83a416c4b4fb9e59fba3f5106c0ac58db5b65de`
 - C.md · /root/copy_i73_c · `038658f3eaebe6974466ced5c619dd1e8aa5e8f41d36c8f755c8bf9fdc3da81e`
 - D.md · /root/copy_i73_d · `e247b9f8402dbbbf1223acaecc1f3807d01f6dcae83ac2603e838d1214f81e87`
+
+## I74 · G01 交接和定点合跑记录通过
+
+作者与四名独立评审者分别通过 11 件 880 行。交接正文与差异对应，合跑基线 d872cca3d 和后续 I73 分列。五个顶层目标 59 项通过，权限注入默认忽略，独立演练归 I70。档案计数限该截点，含退回和对照材料。未以此补签实现或验收产品。
+
+I74-L1（A–D）沿用 I62-L1。STATUS 第 227 行只记录旧批次，当前按工作清单和最新授权随提交推送。下次修改该历史段时标注时限。I74-L2 由 G01、G06 按实际候选逐人核覆盖与适用性，不能把摘要存在计为逐行审查或完成率。下一步与具体缺口见[最新交接](../../STATUS.md)。
+
+[I74 原件与五份回执](launch-i74.zip) · 11 件 · 文件摘要 `bee755772b94eee12f31da377f2d700b702a5d5fa962c476cd9a0def3c784757` · manifest `d6d1fff1810214c0fdc95c78f6288b0eb9f0c992b38853b6807d4649f03225f6`。
+
+- author.md · /root · `6030a300114ebd6b4aeb8aa1712951e3d523cd280d8259e4adce724be9bdc7f2`
+- A.md · /root/handoff_i74_a · `5d6cecd66eb091c3ec76f498fe3296e5c74479d7a5b1746fc47a62abdd1d801c`
+- B.md · /root/handoff_i74_b · `f8c01282c6717964e7b7f1b0d97ad57c947e9fe6be6a30b1f8b6c652c3e72596`
+- C.md · /root/handoff_i74_c · `45e4cee520a2f054dd17eefdf5ba6a520876c665597420acfc9d6fbb3766e979`
+- D.md · /root/handoff_i74_d · `760f4686a00a048f9d0346e4c49522d198f289b9bf8a9dff938faff95b25c6c0`
