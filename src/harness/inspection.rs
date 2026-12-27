@@ -4,6 +4,7 @@ use std::path::Path;
 
 /// One complete visible version. Contains sensitive history. Never send to a client.
 pub struct SessionSnapshot {
+    pub(super) managed_from: Option<u64>,
     pub(super) ancestry: Vec<super::Ancestor>,
     pub(super) binding: Binding,
     pub(super) state: State,

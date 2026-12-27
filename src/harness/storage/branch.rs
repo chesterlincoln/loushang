@@ -1,7 +1,7 @@
 //! Historical segments have their own sequence and operation namespaces.
 //! They never enter the live transition log or the local operation index.
 use super::{Binding, Digest, Entry, Error, Sha256, Storage, valid_id};
-use crate::harness::{Action, Session, SessionSnapshot, State};
+use crate::harness::{Action, Session, SessionSnapshot, State, continuation};
 use serde::{Deserialize, Serialize};
 use std::{borrow::Cow, collections::HashSet};
 
@@ -23,6 +23,8 @@ pub enum ForkPoint {
 #[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Ancestor {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(in crate::harness) managed_from: Option<u64>,
     session: String,
     revision: u64,
     entries: Vec<Entry>,
@@ -38,6 +40,17 @@ impl Ancestor {
     /// Original sequence numbers and operation IDs. May contain sensitive data.
     pub fn entries(&self) -> &[Entry] {
         &self.entries
+    }
+}
+
+impl ForkPoint {
+    fn prefix(self, revision: u64) -> Result<u64, Error> {
+        Ok(match self {
+            ForkPoint::Tip => revision,
+            ForkPoint::Before(n) if (1..=revision).contains(&n) => n - 1,
+            ForkPoint::At(n) if (1..=revision).contains(&n) => n,
+            _ => return Err(Error::Invalid),
+        })
     }
 }
 
@@ -65,18 +78,14 @@ impl SessionSnapshot {
             return Err(Error::Conflict);
         }
         let revision = self.revision();
-        let n = match point {
-            ForkPoint::Tip => revision,
-            ForkPoint::Before(n) if (1..=revision).contains(&n) => n - 1,
-            ForkPoint::At(n) if (1..=revision).contains(&n) => n,
-            _ => return Err(Error::Invalid),
-        };
+        let n = point.prefix(revision)?;
         if self.ancestry.len() >= DEPTH {
             return Err(Error::Capacity);
         }
         self.entries.truncate(n as usize);
         let session = std::mem::replace(&mut self.binding.session, id.to_owned());
         self.ancestry.push(Ancestor {
+            managed_from: self.managed_from.filter(|start| *start <= n),
             session,
             revision,
             entries: self.entries,
@@ -93,22 +102,47 @@ impl Storage {
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Branched<'a> {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    managed_from: Option<u64>,
     format: u32,
     digest: String,
     binding: Cow<'a, Binding>,
     ancestors: Cow<'a, [Ancestor]>,
     entries: Cow<'a, [Entry]>,
 }
-fn checksum(b: &Binding, a: &[Ancestor], e: &[Entry]) -> Result<String, Error> {
+fn version(ancestors: &[Ancestor], first: Option<u64>) -> u32 {
+    if continuation::managed(ancestors, first) {
+        continuation::FORMAT
+    } else {
+        4
+    }
+}
+fn checksum(b: &Binding, a: &[Ancestor], e: &[Entry], first: Option<u64>) -> Result<String, Error> {
     let mut digest = Sha256::new();
-    serde_json::to_writer(&mut digest, &(4, b, a, e)).map_err(|_| Error::Io)?;
+    let v = version(a, first);
+    if v == 4 {
+        serde_json::to_writer(&mut digest, &(4, b, a, e))
+    } else {
+        serde_json::to_writer(&mut digest, &(v, b, a, e, first))
+    }
+    .map_err(|_| Error::Io)?;
     Ok(format!("{:x}", digest.finalize()))
 }
 
 pub(super) fn encode(b: &Binding, a: &[Ancestor], e: &[Entry]) -> Result<Vec<u8>, Error> {
+    encode_history(b, a, e, None)
+}
+
+pub(super) fn encode_history(
+    b: &Binding,
+    a: &[Ancestor],
+    e: &[Entry],
+    first: Option<u64>,
+) -> Result<Vec<u8>, Error> {
     let log = Branched {
-        format: 4,
-        digest: checksum(b, a, e)?,
+        managed_from: first,
+        format: version(a, first),
+        digest: checksum(b, a, e, first)?,
         binding: Cow::Borrowed(b),
         ancestors: Cow::Borrowed(a),
         entries: Cow::Borrowed(e),
@@ -130,48 +164,92 @@ pub(super) fn decode(bytes: &[u8], expected: Option<&Binding>) -> Result<super::
     }
     let ancestry = log.ancestors.into_owned();
     let entries = log.entries.into_owned();
-    if ancestry.is_empty()
-        || ancestry.len() > DEPTH
-        || log.digest != checksum(&binding, &ancestry, &entries)?
+    if log.format != version(&ancestry, log.managed_from)
+        || log.digest != checksum(&binding, &ancestry, &entries, log.managed_from)?
     {
         return Err(Error::Corrupt);
     }
-    if entries
-        .iter()
-        .any(|e| matches!(e.action, Action::Resolve { .. } | Action::Input(_)))
-    {
-        return Err(Error::Version);
-    }
-    // The empty child plus the whole archive must fit the original branch budget.
-    encode(&binding, &ancestry, &[])?;
-    let mut seen = HashSet::from([binding.session.as_str()]);
-    for segment in &ancestry {
-        // At most Interrupt, Note, Settled may follow the ordinary record quota.
-        if !valid_id(&segment.session)
-            || !seen.insert(segment.session.as_str())
-            || segment.revision > 8195
-            || segment.revision < segment.entries.len() as u64
-            || segment
-                .entries
-                .iter()
-                .any(|e| matches!(e.action, Action::Resolve { .. } | Action::Input(_)))
-        {
-            return Err(Error::Corrupt);
-        }
-        let mut parent = binding.clone();
-        parent.session = segment.session.clone();
-        let checked = Session::replay(parent, segment.entries.clone())?;
-        if segment.revision == segment.entries.len() as u64
-            && matches!(checked.state(), State::Executing(_) | State::Unresolved(_))
-        {
-            return Err(Error::Corrupt);
-        }
-    }
-    Ok(super::History {
+    let history = super::History {
         binding,
         ancestry,
         entries,
-    })
+        managed_from: log.managed_from,
+    };
+    validate_contents(&history)?;
+    Ok(history)
+}
+
+fn validate_contents(history: &super::History) -> Result<(), Error> {
+    let super::History {
+        binding,
+        entries,
+        ancestry,
+        managed_from,
+    } = history;
+    continuation::validate(entries, *managed_from)?;
+    if ancestry.is_empty() {
+        if managed_from.is_none() {
+            return Err(Error::Corrupt);
+        }
+        if entries
+            .iter()
+            .any(|e| matches!(e.action, Action::Resolve { .. }))
+        {
+            return Err(Error::Version);
+        }
+    } else {
+        validate_branch(binding, ancestry, entries)?;
+    }
+    Ok(())
+}
+
+fn validate_branch(
+    binding: &Binding,
+    ancestry: &[Ancestor],
+    entries: &[Entry],
+) -> Result<(), Error> {
+    if ancestry.len() > DEPTH {
+        return Err(Error::Corrupt);
+    }
+    if unsupported(entries) {
+        return Err(Error::Version);
+    }
+    encode(binding, ancestry, &[])?;
+    let mut seen = HashSet::from([binding.session.as_str()]);
+    for segment in ancestry {
+        if !seen.insert(segment.session.as_str()) {
+            return Err(Error::Corrupt);
+        }
+        validate_segment(binding, segment)?;
+    }
+    Ok(())
+}
+
+fn validate_segment(binding: &Binding, segment: &Ancestor) -> Result<(), Error> {
+    continuation::validate(&segment.entries, segment.managed_from)?;
+    // At most Interrupt, Note, Settled may follow the ordinary record quota.
+    if !valid_id(&segment.session)
+        || segment.revision > 8195
+        || segment.revision < segment.entries.len() as u64
+        || unsupported(&segment.entries)
+    {
+        return Err(Error::Corrupt);
+    }
+    let mut parent = binding.clone();
+    parent.session = segment.session.clone();
+    let checked = Session::replay(parent, segment.entries.clone())?;
+    if segment.revision == segment.entries.len() as u64
+        && matches!(checked.state(), State::Executing(_) | State::Unresolved(_))
+    {
+        return Err(Error::Corrupt);
+    }
+    Ok(())
+}
+
+fn unsupported(entries: &[Entry]) -> bool {
+    entries
+        .iter()
+        .any(|e| matches!(e.action, Action::Resolve { .. } | Action::Input(_)))
 }
 
 #[cfg(test)]
@@ -186,6 +264,7 @@ mod tests {
             workspace: "lab".into(),
         };
         let mut a = Ancestor {
+            managed_from: None,
             session: "parent".into(),
             revision: 1,
             entries: vec![Entry {

@@ -24,6 +24,17 @@ fn valid_operation(op: &str) -> bool {
     (1..=256).contains(&op.len())
 }
 
+fn retry(entry: &Entry, action: &Action) -> std::result::Result<Receipt, Error> {
+    if &entry.action != action {
+        return Err(Error::Conflict);
+    }
+    Ok(Receipt {
+        sequence: entry.sequence,
+        fresh: false,
+        authorized: false,
+    })
+}
+
 pub struct Session {
     inputs: Option<inputs::Cache>,
     claimed: bool,
@@ -59,6 +70,7 @@ impl Session {
         }
     }
     /// Open a session in an existing private (0700) local directory.
+    /// Governed continuation histories require a verified selection (Version).
     /// May create an empty root or interrupt an existing active task. The
     /// host must know the intended source and serialize initialization.
     /// Never resume a missing branch as an empty root. An empty inspection
@@ -120,6 +132,7 @@ impl Session {
     ) -> std::result::Result<SessionSnapshot, Error> {
         let s = Self::replay(history.binding, history.entries)?;
         Ok(SessionSnapshot {
+            managed_from: history.managed_from,
             ancestry: history.ancestry,
             binding: s.binding,
             state: s.state,
@@ -213,7 +226,58 @@ impl Session {
     }
 
     fn append(&mut self, op: &str, a: Action) -> std::result::Result<Receipt, Error> {
+        if self.managed() && op.starts_with("resume/") {
+            self.verify_owner()?;
+            // An upgrade preserves only pre-existing local free-form keys.
+            let (Some(first), Some(&index)) = (self.managed_from(), self.operations.get(op)) else {
+                return Err(Error::Denied);
+            };
+            let entry = &self.log[index];
+            if entry.sequence >= first {
+                return Err(Error::Denied);
+            }
+            return retry(entry, &a);
+        }
         self.transition(op, a, Source::Live)
+    }
+
+    pub(super) fn managed_from(&self) -> Option<u64> {
+        self.disk.as_ref().and_then(|d| d.managed_from)
+    }
+
+    pub(super) fn managed(&self) -> bool {
+        continuation::managed(self.ancestry(), self.managed_from())
+    }
+
+    // Called with the unique writer. Any error drops that writer.
+    pub(super) fn continue_turn(
+        &mut self,
+        op: &str,
+        begin: Action,
+        expected: Option<&inputs::Checkpoint>,
+    ) -> std::result::Result<Receipt, Error> {
+        self.verify_owner()?;
+        self.verify_queue_head(expected)?;
+        let disk = self.disk.as_mut().ok_or(Error::State)?;
+        disk.managed_from.get_or_insert(self.log.len() as u64 + 1);
+        self.transition(op, begin, Source::Live)
+    }
+
+    fn verify_queue_head(
+        &mut self,
+        expected: Option<&inputs::Checkpoint>,
+    ) -> std::result::Result<(), Error> {
+        if let Some(mark) = expected {
+            if self.inputs()?.checkpoint() != *mark {
+                return Err(Error::Stale);
+            }
+        } else {
+            self.disk
+                .as_ref()
+                .ok_or(Error::State)?
+                .require_absent_queue(&self.binding.session)?;
+        }
+        Ok(())
     }
 
     fn transition(
@@ -251,16 +315,7 @@ impl Session {
             return Err(Error::Invalid);
         }
         if let Some(&index) = self.operations.get(op) {
-            let e = &self.log[index];
-            return if &e.action == a {
-                Ok(Some(Receipt {
-                    sequence: e.sequence,
-                    fresh: false,
-                    authorized: false,
-                }))
-            } else {
-                Err(Error::Conflict)
-            };
+            return retry(&self.log[index], a).map(Some);
         }
         if (self.full || self.log.len() >= 8192)
             && !matches!(
@@ -371,7 +426,7 @@ fn replacement_after_publish_never_moves_memory_or_grants_execution() {
 }
 
 #[cfg(test)]
-fn pending_save() -> (tempfile::TempDir, Binding, Session) {
+fn empty_save() -> (tempfile::TempDir, Binding, Session) {
     use std::os::unix::fs::PermissionsExt;
     let dir = tempfile::Builder::new()
         .permissions(std::fs::Permissions::from_mode(0o700))
@@ -383,7 +438,35 @@ fn pending_save() -> (tempfile::TempDir, Binding, Session) {
         workspace: "tmp".into(),
         model: "offline".into(),
     };
-    let mut s = Session::open(dir.path(), binding.clone()).unwrap();
+    let s = Session::open(dir.path(), binding.clone()).unwrap();
+    (dir, binding, s)
+}
+
+#[cfg(test)]
+#[test]
+fn failed_continuation_sync_leaves_a_complete_but_unconfirmed_record() {
+    let (dir, binding, mut writer) = empty_save();
+    writer.disk.as_mut().unwrap().fail_sync = true;
+    let outcome = writer.continue_turn(
+        "resume/1/new/5/6/scope",
+        Begin {
+            prompt: "one".into(),
+        },
+        None,
+    );
+    assert_eq!(outcome, Err(Error::Io));
+    assert!(writer.since(0).unwrap().is_empty());
+    assert_eq!(writer.recover(), Err(Error::Io));
+    drop(writer);
+    let view = Session::inspect(dir.path(), &binding).unwrap().unwrap();
+    assert_eq!(view.revision(), 1);
+    assert_eq!(view.managed_from, Some(1));
+    assert_eq!(view.state(), &State::Running);
+}
+
+#[cfg(test)]
+fn pending_save() -> (tempfile::TempDir, Binding, Session) {
+    let (dir, binding, mut s) = empty_save();
     s.apply(
         "start",
         Begin {

@@ -1,3 +1,6 @@
+use loushang::harness::continuation::{
+    Accepted, Access, Admission, Head, Intent, Proof, commit, lookup, preview,
+};
 use loushang::harness::{
     Action, Binding, Error, Session, SessionDirectory, State,
     inputs::{Change, Lane, Request},
@@ -9,7 +12,6 @@ use std::{
     path::Path,
 };
 use tempfile::TempDir;
-use tool_consumer::{Accepted, Access, Admission, Head, Intent, Proof, commit, lookup, preview};
 
 fn home() -> TempDir {
     let root = tempfile::tempdir().unwrap();

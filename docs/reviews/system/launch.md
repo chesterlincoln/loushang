@@ -1182,3 +1182,31 @@ A-L1、B-L1、C-L1、D-L1 采纳。正式实施补实际参数互斥与帮助、
 - B.md · /root/next_d41_b · `2cda86f649367ea43e8169892a9b1e099338ba492c7e5e8f191e7c3af9ceae38`
 - C.md · /root/next_d41_c · `43770b7795de20669d286c2684dbd744edc67899b17ca57a74df1d1c5f038e32`
 - D.md · /root/next_d41_d · `885811fcf772967ed1057c5b357b443707334d765e918749768652f73c40b6c2`
+
+## I41 · R21 续接实施未通过
+
+b0148e5dd，/root/first_r19 先签，/root 联签。按余位派无继承 A–D。作者和 B、C、D 通过，A1 否决。117 项通过未覆盖升版后重试早期自由键。核 session.rs 的 append 先按前缀拒绝，真实历史中的旧键到不了 prior_receipt，精确重试与异参冲突语义受影响。先保留原件，复现后修正并重审，不能以多数通过放行。
+
+B1、C 与 D-L1 纳入后续。R25 开放队列前须核旧单与首次启用证明。U03、U05、U08 与 U29 负责持久交权、保存失败和真实跨端续接，尚未核验。
+
+[I41 原件与五份回执](launch-i41.zip) · 42 件 · 文件摘要 `12adc6a93232b1b1d8c72447234466ead74140533007de5ab170267ce1c52d75` · manifest `457e24aec272483c961d1f9ef3f7a2f1d985995d4afece466ef2ddfd00541971`。
+
+- author.md · /root · `561e35f232a34d2a779662fc598855fd3699a8c4375b33ac5d7610ecac9e49b8`
+- A.md · /root/continue_i41_a · `c88fd3e5271caa7f539d8b78526a224f912f5c5da3662c37147c7c5dc36c58f7`
+- B.md · /root/continue_i41_b · `cbdc92732376d2e511033b0f1271206b0abfaa2342b9a0c7adb195fea6a0d36d`
+- C.md · /root/continue_i41_c · `8a8d6897467b89d046fc37c76d2cfa3e053a2f455388b6f1abfbd993fce7003e`
+- D.md · /root/continue_i41_d · `bb8d8974b15634c7b4e6fac5d2eb44c270a4d91979b345e1703e31b46a8deaea`
+
+## I42 · R21 本机续接实施复审通过
+
+b0148e5dd，/root/first_r19 修正、自评，/root 联签。按空位分批新建无继承 A–D，I42 与 I43 分卷判断。R21 的 D1–5 同版五份通过。I41 的 A1 已复现。受管起点前的本地自由键经复权可查旧位置，无执行许可，异参冲突。祖先、受管位置及新占用仍拒绝。B1 延伸反例也已复现，主历史已引用输入时，不能按缺失队列核原单。受影响 57 项、独立工程、同步故障和两项变异复验通过。还原时一次链接异常，同源单作业复验成功，未定位原因。
+
+A1、B01、C-1、D 建议均采纳。此处仅本机合作写者受理与核单。R25 验首次启用凭据，U03、U05、U08、U12 实测原件落盘前进程丢失及切代，另核跨进程持久保管、真实外发、资源总量和四端。
+
+[I42 原件与五份回执](launch-i42.zip) · 42 件 · 文件摘要 `d6e75afeda054e882e4182cdc76300cb6a5f2138d986458ba73e27c8699f1809` · manifest `b7b79c58036bfb636baf78658162cd7f5a44a54c4dcbbca7e583fe0bd3c7687d`。
+
+- author.md · /root · `781e7e2e72ee3af4ddb4d9487f4ec18172d7f3b8d83f9c5725f0a093e049e778`
+- A.md · /root/apply_i42_a · `ac9944a01d54a52f6b4a29ef3dc660056dd1fdca6d90b1abb9ec56d37e43f0a8`
+- B.md · /root/apply_i42_b · `bd309db6be11c1387e5c1839518b07840b517c151ce6974d01fbfe097c1fead1`
+- C.md · /root/apply_i42_c · `466c449512341e6f31079d4e198ee90b11edfe273bcf1f52f7840b6909840c74`
+- D.md · /root/apply_i42_d · `64507cc963f81b2767d86177c6bde0c1e221b4107b1329d1ccdd47c1b7cc5364`

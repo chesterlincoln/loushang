@@ -153,6 +153,7 @@ impl SessionDirectory {
         let path = base.join(format!("{id}.json"));
         let lock = reserve_marker(&path.with_extension("lock"))?;
         Ok(Storage {
+            managed_from: None,
             ancestry: vec![],
             dir,
             path,

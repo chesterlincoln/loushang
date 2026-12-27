@@ -106,7 +106,8 @@ impl Run<'_> {
     }
 
     fn admit(&mut self, op: &str, prompt: &str, turn: &Turn) -> Result<super::Receipt, Failure> {
-        if turn.options.pairing != ai::Pairing::Strict
+        if self.session.managed()
+            || turn.options.pairing != ai::Pairing::Strict
             || self.session.binding().model != turn.model.id().to_string()
             || !valid_timeout(self.approval_timeout)
         {

@@ -123,13 +123,41 @@ impl ResumeSelection<'_> {
         Self::take_over(self.acquire()?, Some(expected))
     }
 
-    /// Consume this selection without checking any input queue.
+    /// Resume without a queue. Managed histories reject an unexpected queue.
     /// A live writer wins (Busy). For queue-enabled histories use
     /// resume_at_inputs with trusted progress instead. A history with
     /// committed inputs will keep returning Stale here even after refresh.
     /// An I/O failure may follow an interruption write. Inspect before retrying.
     pub fn resume(self) -> Result<Session, Error> {
         Self::take_over(self.acquire()?, None)
+    }
+
+    pub(in crate::harness) fn require_absent_queue(&self) -> Result<(), Error> {
+        self.source.verify()?;
+        // A missing file cannot prove absence after the log has referenced it.
+        if self.view.references_inputs() {
+            return Err(Error::Stale);
+        }
+        super::super::no_queue(&self.source.root, &self.view.binding.session)
+    }
+
+    // Take the same pinned version, without permitting an interruption.
+    pub(in crate::harness) fn continue_idle(
+        self,
+        history: &crate::harness::HistoryCheckpoint,
+        inputs: Option<&Checkpoint>,
+    ) -> Result<Session, Error> {
+        let (disk, view) = self.acquire()?;
+        if !view.since_checkpoint(history)?.is_empty() {
+            return Err(Error::Stale);
+        }
+        if view.state() != &crate::harness::State::Idle {
+            return Err(Error::State);
+        }
+        if inputs.is_none() {
+            disk.require_absent_queue(&view.binding.session)?;
+        }
+        Self::take_over((disk, view), inputs)
     }
 
     fn take_over(
@@ -140,6 +168,10 @@ impl ResumeSelection<'_> {
             Some(mark) => {
                 let bytes = disk.read_inputs()?.ok_or(Error::Stale)?;
                 Some(Cache::checked(bytes, &view, mark)?)
+            }
+            None if crate::harness::continuation::managed(&view.ancestry, view.managed_from) => {
+                disk.require_absent_queue(&view.binding.session)?;
+                None
             }
             None => None,
         };
@@ -172,6 +204,7 @@ impl ResumeSelection<'_> {
         let dir = source.root.try_clone().map_err(|_| Error::Io)?;
         let path = PathBuf::from(format!("/proc/self/fd/{}/{id}.json", dir.as_raw_fd()));
         let disk = Storage {
+            managed_from: view.managed_from,
             ancestry: vec![],
             root: source.path.clone(),
             path,

@@ -1,14 +1,15 @@
-//! 仅供可信宿主的 R21 合约替身。以既有会话实现一次本地追加。
-use loushang::harness::{
+//! A trusted host owns live admission, registration and independent receipts.
+//! These observations never authorize model or tool execution.
+use super::{
     Action, Binding, Error, HistoryCheckpoint, ResumeSelection, Session, SessionDirectory, State,
     inputs::Checkpoint,
 };
-use std::{
-    fs::{self, File},
-    io,
-    path::Path,
-};
+use std::{fs::File, path::Path};
 
+mod record;
+pub(super) use record::{FORMAT, managed, validate};
+
+/// Independent, confirmed head. None means verified absence of a queue.
 #[derive(Clone, Eq, PartialEq)]
 pub struct Head {
     pub source: String,
@@ -17,6 +18,7 @@ pub struct Head {
     pub history: HistoryCheckpoint,
     pub inputs: Option<Checkpoint>,
 }
+/// Host-frozen choice and input. Keep the full immutable choice in trusted storage.
 #[derive(Clone, Eq, PartialEq)]
 pub struct Intent {
     pub base: Head,
@@ -27,12 +29,15 @@ pub struct Intent {
     pub text: String,
 }
 
+/// Persist independently before delivering success. Never derive this from a visible log.
 #[derive(Clone)]
 pub struct Proof {
     pub intent: Intent,
     pub history: HistoryCheckpoint,
 }
 
+/// Trusted single-session host. Serialize changes with admission and disclosure.
+/// Callbacks must be bounded, local and non-reentrant.
 pub trait Access {
     /// 仅在单一主体与已选会话的受信范围内使用。
     fn readable(&self) -> bool;
@@ -42,10 +47,12 @@ pub trait Access {
     fn receipt(&self, op: &str) -> Option<&Proof>;
 }
 
+/// Only a newly published request can own a writer.
 pub enum Admission {
     New(Box<Accepted>),
     Existing(u64),
 }
+/// The sole live writer. Dropping releases its lock without an interruption.
 pub struct Accepted(Session, Proof);
 impl Accepted {
     pub fn session(&self) -> &Session {
@@ -69,18 +76,15 @@ fn guarded<T>(host: &impl Access, run: impl FnOnce() -> Result<T, Error>) -> Res
 }
 
 fn valid(id: &str) -> bool {
-    (1..=80).contains(&id.len())
-        && id
-            .bytes()
-            .all(|c| c.is_ascii_alphanumeric() || b"-_".contains(&c))
+    id.len() <= 80 && super::valid_id(id)
 }
 
 impl Intent {
     fn key(&self) -> Result<String, Error> {
-        if !valid(&self.id) || !valid(&self.choice) || self.next <= self.base.writer {
+        if !record::valid_key(&self.id, self.base.writer, self.next, &self.choice) {
             return Err(Error::Invalid);
         }
-        if self.text.len() > 16384 || self.text.trim().is_empty() {
+        if !record::valid_text(&self.text) {
             return Err(Error::Invalid);
         }
         Ok(format!(
@@ -95,14 +99,6 @@ impl Intent {
     }
 }
 
-// 已声明无队列也须查证。替身仅支持独占稳定目录，正式实现由存储原位核对。
-fn absent(path: &Path, id: &str) -> Result<(), Error> {
-    match fs::symlink_metadata(path.join(format!("{id}.inputs"))) {
-        Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(()),
-        _ => Err(Error::Stale),
-    }
-}
-
 fn directory(path: &Path, host: &impl Access, head: &Head) -> Result<SessionDirectory, Error> {
     SessionDirectory::scan_checked(path, |file| host.confirm(head, file))
 }
@@ -112,14 +108,9 @@ enum Window {
     Historical,
 }
 
-fn queue(
-    path: &Path,
-    selection: &ResumeSelection<'_>,
-    head: &Head,
-    window: Window,
-) -> Result<(), Error> {
+fn queue(selection: &ResumeSelection<'_>, head: &Head, window: Window) -> Result<(), Error> {
     let Some(mark) = &head.inputs else {
-        return absent(path, &head.binding.session);
+        return selection.require_absent_queue();
     };
     let now = selection.preview_inputs(mark)?;
     if matches!(window, Window::Current) && now.checkpoint() != *mark {
@@ -129,7 +120,6 @@ fn queue(
 }
 
 fn select<'a>(
-    path: &Path,
     dir: &'a SessionDirectory,
     head: &Head,
     window: Window,
@@ -140,7 +130,7 @@ fn select<'a>(
     }
     let selection = dir.prepare_resume(&summary)?;
     selection.snapshot().since_checkpoint(&head.history)?;
-    queue(path, &selection, head, window)?;
+    queue(&selection, head, window)?;
     Ok(selection)
 }
 
@@ -152,23 +142,12 @@ fn exact(selection: &ResumeSelection<'_>, head: &Head) -> Result<State, Error> {
     Ok(view.state().clone())
 }
 
+/// Verify both heads without acquiring a writer or interrupting the previous turn.
 pub fn preview(path: &Path, host: &impl Access, head: &Head) -> Result<State, Error> {
     guarded(host, || {
         let dir = directory(path, host, head)?;
-        exact(&select(path, &dir, head, Window::Current)?, head)
+        exact(&select(&dir, head, Window::Current)?, head)
     })
-}
-
-fn take(path: &Path, selection: ResumeSelection<'_>, head: &Head) -> Result<Session, Error> {
-    if exact(&selection, head)? != State::Idle {
-        return Err(Error::State);
-    }
-    if let Some(mark) = &head.inputs {
-        return selection.resume_at_inputs(mark);
-    }
-    let session = selection.resume()?;
-    absent(path, &head.binding.session)?;
-    Ok(session)
 }
 
 fn authorize(host: &impl Access, request: &Intent) -> Result<(), Error> {
@@ -181,6 +160,8 @@ fn authorize(host: &impl Access, request: &Intent) -> Result<(), Error> {
     Ok(())
 }
 
+/// Commit only an authorized fresh intent on an idle, settled session.
+/// On any error retain the original operation. Never infer absence or retry blindly.
 pub fn commit(path: &Path, host: &impl Access, request: &Intent) -> Result<Admission, Error> {
     guarded(host, || {
         if let Some(proof) = host.receipt(&request.id) {
@@ -193,8 +174,8 @@ pub fn commit(path: &Path, host: &impl Access, request: &Intent) -> Result<Admis
         authorize(host, request)?;
         let head = &request.base;
         let dir = directory(path, host, head)?;
-        let selection = select(path, &dir, head, Window::Current)?;
-        let session = take(path, selection, head)?;
+        let selection = select(&dir, head, Window::Current)?;
+        let session = selection.continue_idle(&head.history, head.inputs.as_ref())?;
         publish(path, host, request, key, session)
             .map(Box::new)
             .map(Admission::New)
@@ -208,12 +189,15 @@ fn publish(
     key: String,
     mut session: Session,
 ) -> Result<Accepted, Error> {
-    let prefix = format!("resume/1/{}/", request.id);
-    if session.since(0)?.iter().any(|e| e.op.starts_with(&prefix)) {
+    let entries = session.since(0)?;
+    if record::occupied(entries, &request.id) {
         return Err(Error::Conflict);
     }
+    if record::validate(entries, session.managed_from())? > request.base.writer {
+        return Err(Error::Stale);
+    }
     authorize(host, request)?;
-    let receipt = session.apply(&key, request.action())?;
+    let receipt = session.continue_turn(&key, request.action(), request.base.inputs.as_ref())?;
     if !receipt.fresh {
         return Err(Error::Conflict);
     }
@@ -228,7 +212,7 @@ fn confirm_publication(
     sequence: u64,
 ) -> Result<Accepted, Error> {
     let dir = directory(path, host, &request.base)?;
-    let selected = select(path, &dir, &request.base, Window::Current)?;
+    let selected = select(&dir, &request.base, Window::Current)?;
     let view = selected.snapshot();
     if view.since(0)? != session.since(0)? {
         return Err(Error::Stale);
@@ -243,6 +227,8 @@ fn confirm_publication(
     ))
 }
 
+/// Verify the original independent receipt and the protected local position.
+/// Later growth does not authorize replay.
 pub fn lookup(path: &Path, host: &impl Access, op: &str) -> Result<u64, Error> {
     guarded(host, || {
         let proof = host.receipt(op).ok_or(Error::Stale)?;
@@ -259,7 +245,7 @@ fn position(path: &Path, host: &impl Access, proof: &Proof) -> Result<u64, Error
     }
     let head = &proof.intent.base;
     let dir = directory(path, host, head)?;
-    let selected = select(path, &dir, head, Window::Historical)?;
+    let selected = select(&dir, head, Window::Historical)?;
     check(&selected, proof)
 }
 
@@ -271,7 +257,8 @@ fn check(selection: &ResumeSelection<'_>, proof: &Proof) -> Result<u64, Error> {
         .since(intent.base.history.revision())?
         .first()
         .ok_or(Error::Stale)?;
-    if first.sequence != proof.history.revision()
+    if view.managed_from.is_none_or(|start| start > first.sequence)
+        || first.sequence != proof.history.revision()
         || first.op != intent.key()?
         || first.action != intent.action()
     {

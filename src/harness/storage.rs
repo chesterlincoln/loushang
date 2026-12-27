@@ -27,9 +27,11 @@ struct Log<'a> {
     binding: std::borrow::Cow<'a, Binding>,
     entries: std::borrow::Cow<'a, [Entry]>,
 }
+use super::continuation;
 mod branch;
 pub use branch::{Ancestor, ForkPoint};
 pub(super) struct History {
+    pub(super) managed_from: Option<u64>,
     pub(super) binding: Binding,
     pub(super) entries: Vec<Entry>,
     pub(super) ancestry: Vec<Ancestor>,
@@ -72,6 +74,7 @@ pub(super) use identity::Origin;
 use identity::Published;
 
 pub(super) struct Storage {
+    pub(super) managed_from: Option<u64>,
     ancestry: Vec<Ancestor>,
     root: PathBuf,
     published: Option<Published>,
@@ -168,7 +171,7 @@ fn parse_log(bytes: &[u8], expected: Option<&Binding>) -> Result<History, Error>
         format: u32,
     }
     let header: Header = serde_json::from_slice(bytes).map_err(|_| Error::Corrupt)?;
-    if header.format == 4 {
+    if matches!(header.format, 4 | continuation::FORMAT) {
         return branch::decode(bytes, expected);
     }
     if !matches!(header.format, 1..=3 | 8) {
@@ -196,6 +199,7 @@ fn decode_root(log: Log<'_>, expected: Option<&Binding>) -> Result<History, Erro
         return Err(Error::Corrupt);
     }
     Ok(History {
+        managed_from: None,
         binding: log.binding.into_owned(),
         entries: log.entries.into_owned(),
         ancestry: vec![],
@@ -379,7 +383,17 @@ fn reserve_marker(path: &Path) -> Result<HeldLock, Error> {
     Ok(lock)
 }
 
+fn no_queue(dir: &File, session: &str) -> Result<(), Error> {
+    if existing(dir, &format!("{session}.inputs"))?.is_some() {
+        return Err(Error::Stale);
+    }
+    Ok(())
+}
+
 impl Storage {
+    pub(super) fn require_absent_queue(&self, session: &str) -> Result<(), Error> {
+        no_queue(&self.dir, session)
+    }
     pub(super) fn open(path: &Path, b: &Binding) -> Result<Self, Error> {
         let root = std::path::absolute(path).map_err(|_| Error::Io)?;
         let (dir, base) = directory(&root, b)?;
@@ -387,6 +401,7 @@ impl Storage {
         let path = base.join(format!("{}.json", b.session));
         Ok(Self {
             root,
+            managed_from: None,
             ancestry: vec![],
             published: None,
             #[cfg(test)]
@@ -427,6 +442,9 @@ impl Storage {
         if !marked && !history.entries.is_empty() {
             return Err(Error::Stale);
         }
+        if continuation::managed(&history.ancestry, history.managed_from) {
+            return Err(Error::Version);
+        }
         self.ancestry = history.ancestry;
         if !marked {
             self.confirm_initial_publication()?;
@@ -458,13 +476,19 @@ impl Storage {
         }
         Ok(())
     }
+    fn encoded(&self, b: &Binding, entries: &[Entry]) -> Result<Vec<u8>, Error> {
+        match self.managed_from {
+            Some(first) => branch::encode_history(b, &self.ancestry, entries, Some(first)),
+            None => encode_log(b, &self.ancestry, entries),
+        }
+    }
     pub(super) fn save(
         &mut self,
         b: &Binding,
         entries: &[Entry],
         action: Option<&Action>,
     ) -> Result<(), Error> {
-        let bytes = encode_log(b, &self.ancestry, entries)?;
+        let bytes = self.encoded(b, entries)?;
         if bytes.len() > byte_limit(action) {
             return Err(Error::Capacity);
         }

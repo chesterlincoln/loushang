@@ -33,7 +33,12 @@ impl ReplyAnchor {
         if entries.iter().any(|entry| entry.op == operation) {
             return Err(Error::Conflict);
         }
-        let prefix = HistoryCheckpoint::capture(session.binding(), session.ancestry(), entries)?;
+        let prefix = HistoryCheckpoint::capture(
+            session.binding(),
+            session.ancestry(),
+            entries,
+            session.managed_from(),
+        )?;
         Ok(Self(Record {
             format: FORMAT,
             prefix,

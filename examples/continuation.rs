@@ -1,4 +1,7 @@
 //! 一次离线交权。合成宿主独占私有目录，原任务从未启动，未启用队列。
+use loushang::harness::continuation::{
+    Access, Admission, Head, Intent, Proof, commit, lookup, preview,
+};
 use loushang::harness::{
     Action, Binding, Error, HistoryCheckpoint, Session, SessionDirectory, State,
 };
@@ -8,7 +11,6 @@ use std::{
     os::unix::fs::{MetadataExt, PermissionsExt},
     path::Path,
 };
-use tool_consumer::{Access, Admission, Head, Intent, Proof, commit, lookup, preview};
 
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 

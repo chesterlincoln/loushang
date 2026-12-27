@@ -1,5 +1,7 @@
 # Harness
 
+- [原会话续接与原单核对](42-continuation.md) · [示例](../../../examples/continuation.rs) · [契约测试](../../../tests/continuation.rs)
+
 - [首次发送与原号核对](40-first.md) · [示例](../../../examples/first_admission.rs) · [契约测试](../../../tests/first_admission.rs)
 
 - [核对单次调用并决定](39-approval.md) · [示例](../../../scripts/tool-consumer/examples/approval.rs) · [契约测试](../../../scripts/tool-consumer/tests/approval/main.rs)

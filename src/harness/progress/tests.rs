@@ -45,6 +45,7 @@ const PILOT: &str = r#"{"format":1,"through":17,"digest":[184,231,8,217,120,193,
 fn sample() -> SessionSnapshot {
     let (binding, ancestry, entries) = serde_json::from_str(SAMPLE).unwrap();
     SessionSnapshot {
+        managed_from: None,
         binding,
         ancestry,
         entries,
