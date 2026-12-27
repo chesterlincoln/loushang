@@ -291,3 +291,17 @@ A1、B1、C1、D-01 采纳为 R02 实施条件。混合前份业务错误与后�
 - B.md · /root/origin_d9_b · `7a9b51f281dda45da563b8bebb7a506705e654d5039a0f8ff2aca084044bc73b`
 - C.md · /root/origin_d9_c · `f36a5d4983dfd14d58ce4e8e9498e5777db750a56e60fded63b7e1a5771ad08b`
 - D.md · /root/origin_d9_d · `ebaadbdc71e2173189c82c8fcab9664c07a5af23a58f389bfae7b4310364ba57`
+
+## D10 · G04-AI 本地任务退出设计
+
+37c924ea3 的独立消费者中，终态同为取消，丢弃时仍可持有资源。作者用相同现场对照原型，核对 Linux 目标后 1 项新契约、7 项旧观察用例、示例和输出失败均符合预期。初次生成评审材料遇临时目录配额限制，没有发出残卷。回收已取证的旧对照构建缓存后重建，作者先核，依可用名额并发及排队委派四席，五席通过设计。
+
+A1、B1、C1、D-L1 采纳。正式版须避免位置布尔量造成阶段错配，核成功、业务错误、任务异常、等待中断、已产完仍丢弃、通知时快照以及满队列。该事实只证明 SDK 等过本次后台任务，不替代 R07 的实际资源回收或 G04 其余诊断。
+
+[D10 原件与五份回执](launch-d10.zip) · 17 件 · 文件摘要 `5317212d14c916f9c56f4d92d6de7955460891cf53ee4ff71a1e3cfaf04fd77c` · manifest `e7ee69f6f874065974460242b147c460c41c12309014cde4eb81adc24f315e46`。
+
+- author.md · /root · `c75f1c07b694d61a9b24df3c4ef8622dd8c6143e11cae5e0f837f46aad4263a3`
+- A.md · /root/observe_d10_a · `b996da738ac18cc424a9f4ae0a3ca567668cb6a7b0d87b816b253b9e985caefe`
+- B.md · /root/observe_d10_b · `03ec4e5272fbedb5275ac76189bc8294f1b83283325870d1aff0d0ac6584cc68`
+- C.md · /root/observe_d10_c · `e570846ea6a33e314a58fcf44b75bbac745f7137059d44cd4ab5be85ada1a493`
+- D.md · /root/observe_d10_d · `0c1951129120ec90f1b490d4ab5b012c0da93bd01041a01e78b17c607adb14b0`
