@@ -138,6 +138,7 @@ pub mod registry;
 pub mod review_window;
 mod session;
 mod storage;
+pub mod tools;
 pub use inspection::SessionSnapshot;
 pub use session::{Confirmation, Execution, ExecutionRecovery, Session, inputs};
 pub use storage::{

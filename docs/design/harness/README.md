@@ -1,5 +1,7 @@
 # Harness
 
+- [会话工具选择](36-tool-selection.md) · [示例](../../../examples/tool_selection.rs) · [契约测试](../../../tests/tool_selection.rs)
+
 - [独立工具消费与重开核对](35-tool-consumer.md) · [示例](../../../scripts/tool-consumer/examples/tools.rs) · [契约测试](../../../scripts/tool-consumer/tests/tools.rs)
 
 - [原采样的终态观察](34-sampling-report.md) · [示例](../../../examples/preparation_gate.rs) · [中断与交接](../../../tests/preparation_interrupt.rs) · [评审](../../reviews/harness/sampling-report.md)

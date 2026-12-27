@@ -305,3 +305,17 @@ A1、B1、C1、D-L1 采纳。正式版须避免位置布尔量造成阶段错配
 - B.md · /root/observe_d10_b · `03ec4e5272fbedb5275ac76189bc8294f1b83283325870d1aff0d0ac6584cc68`
 - C.md · /root/observe_d10_c · `e570846ea6a33e314a58fcf44b75bbac745f7137059d44cd4ab5be85ada1a493`
 - D.md · /root/observe_d10_d · `0c1951129120ec90f1b490d4ab5b012c0da93bd01041a01e78b17c607adb14b0`
+
+## I11 · R31-A 本地工具选择实施
+
+/root/tool_scope 在 3ba597011 的隔离 SDK 及标准库独立工程实施。作者核对后按名额分批派评，五席通过本地选择。D8 同表换代、同候选不同意图、非法来源重试和耗尽均落实。原子替换前核引用身份和修订。9 项外部契约在两种工程结果一致，另 2 项内测及文档片段通过。22 个自动和 4 个手工生产变异均检出，释放测试自检另计。行覆盖 399/403，Dryer 无候选，Crapper 的 33 项最高 8.3，未计 2 项内测。
+
+C1 及各方共同边界交 R31-B 和客户端。示例只模拟持有完整视图的用户重新确认。接入时须实测写权、收权失败停用、旧计划无法再执行、重新绑定、回执和治理恢复。本地选择未发执行权限，R31 整项仍待接线。
+
+[I11 原件与五份回执](launch-i11.zip) · 26 件 · 文件摘要 `383b0a49137847be0093413d98ee24dcb3ef4f0e986ed858502d7ab2296918d5` · manifest `d27f7034252901e42a8ea8c3f228d5750e007eb1849ac23eb25ba76785b4f9f9`。
+
+- author.md · /root · `e0b5104f1f83385c54a4d0e35fff2724261449704695d852636d394452ccf29e`
+- A.md · /root/selection_i11_a · `049ba1c6302852f45e1fb2eae10ae81c04d6f106007a6d18efabfc8ab4c7ef55`
+- B.md · /root/selection_i11_b · `6402a0575ad1c056ea2956db13c3c170287cd982c360ef11cf7215708d578f1e`
+- C.md · /root/selection_i11_c · `94f6e5155bcfc106029e295bd4617e86b6dc0683555a214baf19bdd21886df4b`
+- D.md · /root/selection_i11_d · `eda92b129b267d1391b56e2df64bbb6e970578d97f9e1db82c47ad543511f237`
