@@ -457,3 +457,17 @@ D17-L1 合并 A1、B1、C1。按 D4–6 保留单写者内存原型范围，真�
 - B.md · /root/recipient_d17_b · `74b0daf2e21e3a2c8eb5e4138a5d32ab825ad217d065d25f484bf5bef734aead`
 - C.md · /root/recipient_d17_c · `39de0982ea22fb36b05c83e1500ea9f9276d0e06447ea69ce5380e1a9d9d19f6`
 - D.md · /root/recipient_d17_d · `566d584623878b675d8cd04279035578ce5925a49e2e92b71221c7cb504de9f7`
+
+## I15 · R07 重试、记录和停止
+
+基线 d72856ba2。作者先签，新建 A、B 两席，按名额补 C、D。D 首次写入因配额失败，回收已归档构建缓存后重写并核对全文。五方同版明确通过 D1–3 本地实施及保留单循环的决定。七调六收，逐项与记录、授权、唯一结束及监视核对。解决 D14-L1，先验第 17 次发布挂起和守卫释放，再允许 finish 排空。三项期限对照、两种 feature 压力、40/80 列无色 PTY 和拒写通过。三处定向变异均检出。
+
+I15-L1 合并 A1、C1、D-L1。AI15 明确只验合成账号，AI35 末段的撤权范围限真实服务和跨进程。AI 维护者在接入下批矩阵时细化措辞。I15-L2 采纳 B1、B2。旧 complete_structured 此处无覆盖，CRAP 12 留 G07。精确核过两入口导出和新回环，AI 汇合时再跑完整旧矩阵。真实账号、远端停费、持久审计和四端还未验证。
+
+[I15 原件与五份回执](launch-i15.zip) · 35 件 · 文件摘要 `728fbde18b1048fc4a00c9b154a0782b852001e95e1d7998688d42a018844c16` · manifest `5dc6bf5833d445da91403cbf8152b653632d623d9d1f53a6fe8546e652d520f4`。
+
+- author.md · /root · `17f7e5c87cf25474996452cac39de6fe23fe9ef3cd407450d82223795ff17b1e`
+- A.md · /root/retry_i15_a · `7a4a8c12f0777d5f14f5ae26ecceecaf082204ada733eb7ef712a076f2e2a824`
+- B.md · /root/retry_i15_b · `f063731cbf05d8bfe3432bb724cd050860b504c99ad8f37d140bf2ee9f017446`
+- C.md · /root/retry_i15_c · `876f23a7ff758aa8f0e2cc5a9f7662d86a6d8198902fcca6e3c4cfe5adfdb8df`
+- D.md · /root/retry_i15_d · `6525ec24c91f0810f839b688466b13faf3733a30b3c67c2ef5cf19cde41d02ff`

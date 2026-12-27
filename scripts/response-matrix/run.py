@@ -24,6 +24,8 @@ def build():
         "--message-format=json-render-diagnostics",
         "--test",
         "matrix",
+        "--test",
+        "attempts",
         "--example",
         "read",
     ]
@@ -36,7 +38,7 @@ def build():
         if target["kind"] in (["test"], ["example"]):
             assert target["name"] not in binaries
             binaries[target["name"]] = item["executable"]
-    assert set(binaries) == {"matrix", "read"}
+    assert set(binaries) == {"matrix", "attempts", "read"}
     return binaries
 
 
@@ -83,6 +85,21 @@ def check_history(path, body):
     return "repaired" if repaired else "paired"
 
 
+attempt_cases = {"once", "withdraw", "recover", "interrupted", "stopped"}
+
+
+def attempt_response(prefix, path, case, ordinal):
+    if case == "recover" and ordinal == 2:
+        return response(prefix, path, "text", True)
+    if case in {"once", "withdraw", "recover"}:
+        return b"HTTP/1.1 503 Busy\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+    # Truncate the HTTP body after visible text or hold it open beyond queue capacity.
+    delta = dump(dict(choices=[dict(delta=dict(content="首"))]))
+    payload = f"data: {delta}\r\n\r\n".encode() * (32 if case == "stopped" else 1)
+    head = "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nConnection: close\r\n"
+    return (head + f"Content-Length: {len(payload)+1}\r\n\r\n").encode() + payload
+
+
 def request(conn, prefix):
     content = b""
     while b"\r\n\r\n" not in content:
@@ -95,7 +112,7 @@ def request(conn, prefix):
     assert method == "POST" and version == "HTTP/1.1"
     empty, base, case, path = url.split("/", 3)
     assert empty == "" and base == prefix and path in apis
-    assert case in cases or case in batch_cases
+    assert case in cases or case in batch_cases or case in attempt_cases
     headers = {k.lower(): v for k, v in (row.split(": ", 1) for row in rows)}
     assert len(headers) == len(rows) and "transfer-encoding" not in headers
     key, value = (
@@ -148,8 +165,11 @@ def serve(server, tls, prefix, child):
                 seen.append(item)
                 path, case, stream = item
                 reply = "text" if case in {"paired", "repaired"} else case
-                conn.sendall(response(prefix, path, reply, stream))
-                if case in paused:
+                if case in attempt_cases:
+                    conn.sendall(attempt_response(prefix, path, case, seen.count(item)))
+                else:
+                    conn.sendall(response(prefix, path, reply, stream))
+                if case in paused or case == "stopped":
                     # Leave HTTP and SSE open. SDK idle timeout is four seconds.
                     conn.settimeout(2)
                     try:
@@ -282,9 +302,18 @@ def verify_batches(binary, prefix):
     print(prefix, "交错与回填", len(seen), "次回环请求核对通过")
 
 
+def verify_attempts(binary):
+    code, seen, out = trial([binary, "--exact", "reconcile_attempts"], "one")
+    expected = ["once", "withdraw", "recover", "recover", "interrupted", "stopped"]
+    assert code == 0 and "1 passed; 0 failed;" in out, (code, out)
+    assert seen == [("chat/completions", case, True) for case in expected], seen
+    print("记录与授权核对通过，七次调用，六次实际收件。")
+
+
 if __name__ == "__main__":
     signal.signal(signal.SIGALRM, expired)
     products = build()
+    verify_attempts(products["attempts"])
     for prefix in ("one", "two"):
         verify_matrix(products["matrix"], prefix)
         verify_batches(products["matrix"], prefix)

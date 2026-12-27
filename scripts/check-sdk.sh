@@ -10,7 +10,7 @@ elif [ "$sdk" = ai ] && [ "$#" -eq 1 ]; then
     case "$1" in
         --responses)
             client=receive-lab
-            files="run.py wire.py tests/matrix.rs examples/read.rs"
+            files="run.py wire.py tests/matrix.rs tests/attempts.rs examples/read.rs"
             source_dir=scripts/response-matrix
             ;;
         --readiness)

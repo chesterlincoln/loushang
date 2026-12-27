@@ -10,7 +10,7 @@ Linux x86_64 需要 [SDK 构建依赖](26-package.md)、Python 3.11 以上版本
 sh scripts/check-ai.sh --responses
 ```
 
-驱动只导出 AI，在独立的 receive-lab 工程离线解析依赖。主锁之外仅允许新增该下游包。冻结构建后，驱动分别用定长 one 和 HTTP 分块 two 启动 HTTPS 服务，每种传输都应显示 **契约 30 次、交错与回填 26 次、示例 25 次**回环请求核对通过，进程退出 0。直接运行测试或示例二进制会缺少服务、临时端口和信任配置。
+驱动只导出 AI，在独立的 receive-lab 工程离线解析依赖。主锁之外仅允许新增该下游包。冻结构建后先用定长 one 核对[尝试与实际收件](15-retry.md)，预期七次调用、六次收件。随后分别用定长 one 和 HTTP 分块 two 启动 HTTPS 服务，每种传输都应显示 **契约 30 次、交错与回填 26 次、示例 25 次**回环请求核对通过，进程退出 0。直接运行测试或示例二进制会缺少服务、临时端口和信任配置。
 
 已有独立 AI SDK 源码包时，可指定一份新的可写副本，令 `SDK` 指向其绝对路径。包根需有 loushang 的 Cargo.toml、锁文件、源码和目录数据，[下游工程](../../../scripts/response-matrix/Cargo.toml)的路径依赖为 `..`。从可信仓库根执行以下命令。这种方式由接收方自行核对 SDK 来源和裁剪后的锁文件。
 
@@ -22,7 +22,7 @@ source_dir=scripts/response-matrix
 mkdir -p "$client/src" "$client/tests" "$client/examples"
 cp "$source_dir/Cargo.toml" "$source_dir/run.py" "$source_dir/wire.py" "$client/"
 cp "$source_dir/src/lib.rs" "$client/src/"
-cp "$source_dir/tests/matrix.rs" "$client/tests/"
+cp "$source_dir/tests/matrix.rs" "$source_dir/tests/attempts.rs" "$client/tests/"
 cp "$source_dir/examples/read.rs" "$client/examples/"
 cd "$client"
 cp ../Cargo.lock .
