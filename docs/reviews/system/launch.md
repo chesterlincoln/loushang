@@ -1772,3 +1772,17 @@ B01 采纳，K01 错误位置格式有变化时同步复核存储与重开。C1 
 - B.md · /root/save_d63_b · `5ff1f1fefeea1a88b7145dd01903fdb8fb1235114972d12074e9689531c6a218`
 - C.md · /root/save_d63_c · `7ae0ea3dcffadef611d45ba0ea21c1b20ae48b7645939c5d8a85a1bfb0fa5d52`
 - D.md · /root/save_d63_d · `3a7d8bc48897de3734c31386436fcb730007cc5c3a86f1c694201684dea4a913`
+
+### D64 · R17 新建会话文件权限修订设计
+
+基线 4583a82fd，现行会话存储到 9efbb1c3c 未改。作者自评先行，四席分批独立核查。D1–3 设计五份通过。正文和标记均在旧版实测出现 0200。隔离修订验证两个掩码下新建、改名、退役与队列，实际跨进程。仅新文件用受控描述符设权，禁止修改进程全局掩码、已有目录与旧档。
+
+A1、B1、C1、D-1 采纳。当前队列读回只证实可读，实际接管须比对原凭据。实施补初次追加前权限、收尾回执、宿主掩码、旧档不变、设权失败及未生效验证，合并同份元数据判断。已有不可读历史须由受信宿主核实，不视为已修复。
+
+[D64 原件与五份回执](launch-d64.zip) · 22 件 · 文件摘要 `3037ce995603bd49295b3c3524a1e89c071e0ddc49e6b12457f795388161e1a7` · manifest `f4ccecd33a6a92a9fe959cd9b1006ed228238fe723606356b1f8ba3543ee3b6d`。
+
+- author.md · /root · `24c6e8eb14ed466cdd17d1a985d24cce4ff16ee722a2ef82628984e632a332cb`
+- A.md · /root/mode_d64_a · `bbb33748a02f772ed03b2760aeb27ab4e0421b2deb5c44236eaab27b29ee37e7`
+- B.md · /root/mode_d64_b · `e1122eb580cc3c5192b13c96af142056722d51d19a61a1674cae98b8f64d73f9`
+- C.md · /root/mode_d64_c · `1bd44952fee881bbab25f1d121702e9b0bc488a7044caffd3a34a944e85f33fd`
+- D.md · /root/mode_d64_d · `04345a26955a2c625fdff7caa4c25b50186c101461a10a6d06a9c88786b56f1d`
