@@ -1,5 +1,5 @@
 //! Session metadata is part of the same ordered history and operation index.
-use super::{Action, Entry, Error, Receipt, Session, SessionSnapshot};
+use super::{Action, Binding, Entry, Error, Receipt, Session, SessionSnapshot, valid_operation};
 
 pub(super) fn valid(name: &str) -> bool {
     name.len() <= 256 * 4
@@ -46,6 +46,36 @@ impl SessionSnapshot {
     pub fn title(&self) -> Option<&str> {
         title(&self.entries)
     }
+
+    /// Locate an exact local rename in this visible version. Only for a trusted
+    /// host that verified the original source and full history access separately.
+    /// A match does not prove durable publication. None is not permission to retry.
+    /// Use [Self::title] on the same snapshot for the current title.
+    pub fn rename_sequence(
+        &self,
+        binding: &Binding,
+        op: &str,
+        expected: u64,
+        name: &str,
+    ) -> Result<Option<u64>, Error> {
+        if self.binding() != binding {
+            return Err(Error::Binding);
+        }
+        let name = name.trim();
+        if !valid(name) || !valid_operation(op) {
+            return Err(Error::Invalid);
+        }
+        let Some(entry) = self.find(op) else {
+            return Ok(None);
+        };
+        match &entry.action {
+            Action::Rename {
+                expected: revision,
+                name: saved,
+            } if *revision == expected && saved == name => Ok(Some(entry.sequence)),
+            _ => Err(Error::Conflict),
+        }
+    }
 }
 #[cfg(test)]
 #[test]
@@ -58,6 +88,8 @@ fn failed_sync_of_title_preserves_the_previous_view_until_reopen() {
     assert_eq!(s.title(), Some("before"));
     assert_eq!(s.rename("two", 5, "after"), Err(Error::Io));
     drop(s);
+    let view = Session::inspect(dir.path(), &b).unwrap().unwrap();
+    assert_eq!(view.rename_sequence(&b, "two", 5, "after"), Ok(Some(6)));
     let mut s = Session::open(dir.path(), b).unwrap();
     assert_eq!(s.title(), Some("after"));
     assert!(!s.rename("two", 5, "after").unwrap().fresh);

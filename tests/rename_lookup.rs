@@ -87,3 +87,24 @@ fn must_match_identity_kind_operation_and_arguments() {
     assert_eq!(view.rename_sequence(&other, "", 0, ""), Err(Error::Binding));
     assert_eq!(view.rename_sequence(&id, "one", 0, "名称"), Ok(Some(1)));
 }
+
+#[test]
+fn same_operation_in_an_ancestor_is_not_a_local_receipt() {
+    let (home, binding, mut parent) = setup();
+    parent.rename("one", 0, "原件").unwrap();
+    drop(parent);
+    let directory = SessionDirectory::scan(home.path()).unwrap();
+    let from = directory.summary(&binding.session).unwrap();
+    let mut branch = directory
+        .fork(&from, loushang::harness::ForkPoint::Tip, "branch")
+        .unwrap();
+    let child = branch.binding().clone();
+    let query = || {
+        let view = Session::inspect(home.path(), &child).unwrap().unwrap();
+        assert_eq!(view.ancestry()[0].entries()[0].op, "one");
+        view.rename_sequence(&child, "one", 0, "原件")
+    };
+    assert_eq!(query(), Ok(None));
+    branch.rename("one", 0, "本地").unwrap();
+    assert_eq!(query(), Err(Error::Conflict));
+}

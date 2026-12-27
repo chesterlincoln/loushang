@@ -780,3 +780,17 @@ I26-A1、B01、C1 采纳。默认单位本就是件，当前核实消息和核�
 - B.md · /root/sessions_d28_b · `f8e0ab6563032f38d65ff28b5336e2861a5cdcb9e4ab6ae309b0255e49daf524`
 - C.md · /root/sessions_d28_c · `400a8ddd4f511f27e97b61d9ba4e0a89f28464a79690dc481faeb149744acb05`
 - D.md · /root/sessions_d28_d · `99ab43e01cf99f10e46b732b80f8a6cf38fb1ad40ac5100156aa001da842f64c`
+
+## I25 · R20 改名回查实施通过
+
+414afbadd，本人编制先签，新席 A/B 后按名额释放派 C/D，无继承。五方通过 D1–3 的本地实施。当前 Agent 依赖相较本版只改文档。查询复用写侧操作号规则，借用同版快照内的本地动作，不需另取写锁。祖先同号缺失或冲突、同步失败后旧视图与新快照不同、重开再交不重复均已复核。三项公开、五项旧命名、一次同步故障，两个变异、隔离示例、写满和越层对照按卷。独立下游未加依赖，SDK 内部单测额外启用原多线程条件和技能夹具。
+
+A1、C1、D-L2 及 B 建议交 U07、U28 与 J06 验收，原来源、全历史权限、撤权和迟到披露须与四端联验，不外送序号。A2、D-L1 和其他席的同类限制交 G07。新查询 CRAP 7，旧 sampling_head 及 retry_confirmation_after_failed_commit_checks_the_authoritative_log 在本轮未触及，定向值 20，包汇合按实际覆盖复核。
+
+[I25 原件与五份回执](launch-i25.zip) · 21 件 · 文件摘要 `63726df3a167840823478a31e48224ecb0504571a6b3c3a57b6c2c45da21ab9f` · manifest `63388b6facf2fbe7fe6803b5a3cfa78bf2815223c240d07ec263b2ec13cb94a3`。
+
+- author.md · /root · `3e9a352134fd0070d719920f94e7cb2f47b7d5415b8e310443ad544dd3c9686d`
+- A.md · /root/rename_i25_a · `7f79e9a955e3caa9ba632d5b73d0a70f2104266a1027efd040920b0f55f26630`
+- B.md · /root/rename_i25_b · `610be4f68a31f64ae836275732bc25dfae7a06a3c659e2b5222967979aa99033`
+- C.md · /root/rename_i25_c · `3ecf8e265ca1d795ed88091f82429f5ef9ee5debff3b7c6ece28026e428ded29`
+- D.md · /root/rename_i25_d · `abef04680a45659d63b9d7617d6d22c5479a892c7b55e87dcf3599d977c14e48`

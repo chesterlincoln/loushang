@@ -20,6 +20,10 @@ enum Source {
     Replay,
 }
 
+fn valid_operation(op: &str) -> bool {
+    (1..=256).contains(&op.len())
+}
+
 pub struct Session {
     inputs: Option<inputs::Cache>,
     claimed: bool,
@@ -228,7 +232,7 @@ impl Session {
     }
 
     fn prior_receipt(&self, op: &str, a: &Action) -> std::result::Result<Option<Receipt>, Error> {
-        if op.is_empty() || op.len() > 256 {
+        if !valid_operation(op) {
             return Err(Error::Invalid);
         }
         if let Some(&index) = self.operations.get(op) {

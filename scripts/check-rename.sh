@@ -2,16 +2,12 @@
 set -eu
 sdk=harness
 . ./scripts/check-sdk.sh
-src="$root/prototypes/r20"
-mkdir ../src/harness/session/naming
-cp "$src/mock.rs" ../src/harness/session/naming/
-echo 'mod mock;' >> ../src/harness/session/naming.rs
-cp "$src/lookup.rs" examples/
-cp "$src/contract.rs" tests/
-cargo clippy --frozen --test contract --example lookup -- -D warnings
-cargo test --frozen --test contract
-cargo build --frozen --example lookup
-exe="$CARGO_TARGET_DIR/debug/examples/lookup"
+cp "$root/tests/rename_lookup.rs" tests/
+cp "$root/examples/rename_lookup.rs" examples/
+cargo clippy --frozen --test rename_lookup --example rename_lookup -- -D warnings
+cargo test --frozen --test rename_lookup
+cargo build --frozen --example rename_lookup
+exe="$CARGO_TARGET_DIR/debug/examples/rename_lookup"
 env -i TMPDIR="$PWD" "$exe" > receipt
 cat receipt
 echo '原改名在第 1 条，当前标题 "复核中"' | diff -u - receipt
