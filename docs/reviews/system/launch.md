@@ -892,3 +892,17 @@ A1、B1、C1、D-L1 实施补核声明与配置上界、无效输出、非文字
 - B.md · /root/room_d33_b · `10df452ff468d690e08458bd17572946889c44efc6eeec636a94cf9bde53af5b`
 - C.md · /root/room_d33_c · `e9272cd7f2e372453a6f218634065b28fb8f7508d12f4ab1c4be154986301580`
 - D.md · /root/room_d33_d · `8d224aac87fefafd346bba78112e2d75cef782c67b75bb8e76deebcd0dd19c1b`
+
+## D34 · K36 行段与同一任务的整文工具设计通过
+
+基线 6a5ffd5db，/root/profile_k34 制作、/root 复核联签。先签后按空位派无继承 C、D 与 D33 同批分卷，接 A、B。五方同版设计 D1–5 明确通过。保留原检索对象、原项目和授权区间，在同一任务纠错、扩段并查另一份授权文件。隔离十项、四变异和 32 列无色终端通过。最高 CRAP 9.4。245810 字节文件在示例中完整读取五次，片段限制的是披露范围。
+
+A1、B1、C1、D-L1 由 Coding 实施核同长度段外变更的摘要失配、在途取消、交付撤权、同一会话授权收窄、重定位、审批与工作投影。K35 仅留接缝，R35 分行末点、网络和四端仍须另验。
+
+[D34 原件与五份回执](launch-d34.zip) · 35 件 · 文件摘要 `fe6b57f82ee93a60eb570cb580be124c347d9f80c7f2820d44e9d1382a0e69d3` · manifest `b393eee17ac0376962cc08be7377c521fd4a6d1762e6d12578320fe86dfbaf0b`。
+
+- author.md · /root · `bf1ddd34f4e152591883bbb4b64d4c4e92855abbd31077109f6d45e4b44ba398`
+- A.md · /root/study_d34_a · `c6b59c3122941b5dcd1580ea6f534b199fc70ca16d50d3a38625dbbf8d71e6ea`
+- B.md · /root/study_d34_b · `d3ade250b29a0aa6ea7349ef82705344fe5ed3b04fb69be64281236c1189a40b`
+- C.md · /root/room_d33_c · `9c6fa0c20dbbf59898934498ba55534d25fab2c90028242082f54ce439f9c5bf`
+- D.md · /root/room_d33_d · `834374816f32dc48e71e7a77a9f233956de0d1669e78f1c22af1642bb8ed14e8`
