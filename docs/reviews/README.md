@@ -39,6 +39,8 @@
 
 [AP08 受管模型调用](apphost/guarded-turn.md) D1 仅通过黑盒设计与离线原型，需复验正式 SDK 的每次准备、记录和发送。
 
+[AG11 采样准入](agent/sample-admission.md) D1 通过隔离设计。正式 Agent、受管转发与停机恢复仍待验。
+
 [HOST08 已写现场](hosting/write-proof.md)的 D5 已完成五份限定评审。正式合入前核实 W-01、W-02，另审 Coding 的签收路径。F08 仍为交付阻断。
 
 [HOST10 检查结局](hosting/command-start.md)的 D3 已完成五份限定评审。I1 实测监督失败后仍会把零退出当作通过。I2 须验证首次决定、监督连续性和逐项释放，W-04 仍未完成。
