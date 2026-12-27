@@ -569,3 +569,17 @@ A1、C1 采纳，反转身份判断在首次合法答复已失败，另有旧答
 - B.md · /root/review_d20_b · `98dfea96fe7647dc62769a522cac6848dfb94569cc418caa68644b3c8ab45592`
 - C.md · /root/review_d20_c · `aaaa9d06126f827a7b79fa74bdf5c5d271cfb11358f5101b929e69162456da87`
 - D.md · /root/review_d20_d · `e01ef5d615a24d59e83e889086756609388469f043a4e82b0b11d34d43bb2806`
+
+## D21 · K34-A 已登记仓库的本地 Coding 入口
+
+基线 faac876aa，/root 制作并先签，四名新评审按空位依次派发。五方通过 D1–4。允许无命令、无文件清单开始。另行显式授权查阅项目指令、只读查找或选择已有文件的子集。测试核敏感名、越界链接、撤销和版本变化，独立下游四测、示例逐行、写满及误引符合预期。两项可编译授权故障均检出，编译失败不计。分开示例的样本、定位与展示以及文件上限核验，最高 CRAP 8。
+
+A1、B1、C1、D-L1 采纳。正式实现补 16 KiB、64 项、512 字节等限与超限分类、空选与重复选项，复核隔离工程最终锁和主锁。K34A-L1 按受信宿主限制，须实测重开与撤权后清理。根登记不等于读取或外发授权，普通正文仍需核密。K34-B、K35–36、U03 和实际四端仍待验。
+
+[D21 原件与五份回执](launch-d21.zip) · 17 件 · 文件摘要 `964e5b0bc3ce15118c9aae7faea9778934dedede70b6a5b422994ee5351508bd` · manifest `a3930894202b4d6a8581f1934933c45a51d4637e4e6544fdd079dc145ad82bf8`。
+
+- author.md · /root · `2d122b300ea37fee87e5a1d2f54c83b55299cd7c5c8417a2e388bb1e2e49e25d`
+- A.md · /root/project_d21_a · `7898e048e093052bff52187562a07955cd8073ba57e13d189b6658ca6798a6d2`
+- B.md · /root/project_d21_b · `64f4c9bc0ca2727f2b4cf2adf4681ef1d332dfb7d197c938fbd30aad1ee9fdc8`
+- C.md · /root/project_d21_c · `5112f3197354782b4762e9dc34124177fc6efe77556dd579275c54df377de8cc`
+- D.md · /root/project_d21_d · `fb83e57d509e3dad753573e1313e01386b671be0515a874b0c98eb6e2f8760b4`
