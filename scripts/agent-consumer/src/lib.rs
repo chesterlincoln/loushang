@@ -15,6 +15,7 @@ pub struct Notebook<'a> {
 #[async_trait::async_trait]
 impl Host for Notebook<'_> {
     async fn prepare(&mut self, _: u16) -> Result<Sample, Failure> {
+        self.io.order.push("准备");
         if !matches!(
             self.log.messages.last(),
             Some(Message::User(_) | Message::Tool { .. })
@@ -32,8 +33,8 @@ impl Host for Notebook<'_> {
         self.io.before_store()?;
         for call in &reply.calls {
             if self.log.messages.iter().any(|m| {
-                matches!(m,Message::Assistant(old)
-                if old.calls.iter().any(|c| c.id==call.id))
+                matches!(m, Message::Assistant(old)
+                    if old.calls.iter().any(|c| c.id == call.id))
             }) {
                 return Err(Failure::Duplicate);
             }
@@ -105,6 +106,7 @@ pub struct Clerk<'a> {
 #[async_trait::async_trait]
 impl Host for Clerk<'_> {
     async fn prepare(&mut self, _: u16) -> Result<Sample, Failure> {
+        self.io.order.push("准备");
         if self.ticket.answer.is_some()
             || self.ticket.query.is_some() != self.ticket.count.is_some()
         {

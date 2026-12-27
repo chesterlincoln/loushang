@@ -583,3 +583,17 @@ A1、B1、C1、D-L1 采纳。正式实现补 16 KiB、64 项、512 字节等限�
 - B.md · /root/project_d21_b · `64f4c9bc0ca2727f2b4cf2adf4681ef1d332dfb7d197c938fbd30aad1ee9fdc8`
 - C.md · /root/project_d21_c · `5112f3197354782b4762e9dc34124177fc6efe77556dd579275c54df377de8cc`
 - D.md · /root/project_d21_d · `fb83e57d509e3dad753573e1313e01386b671be0515a874b0c98eb6e2f8760b4`
+
+## I20 · R11 Agent 两种独立宿主的正式消费
+
+基线 faac876aa，4b9c72496 的 SDK、清单和主锁相同。/root/consumer_r11 制作，/root 复核先签，四个新上下文按空位 A、B、C、D 派发。五方通过 D1–5 和 I1–3 本地只读范围。撤下六件原型并附原件，复现见 58a398b2e。sh scripts/check-agent.sh --consumer 验证四项双宿主契约及示例。补入口计数、提交后再次核权、错配拒绝及复验，关闭 D19 的 A1、B01、C1、D-L1。另有两项既有测试、馆藏示例及四个检出变体。最高 CRAP 8 仅限下游四件。
+
+A1、B1、D-L1 保留在后续扩展核验。当前任务固定一次只读操作、每次另拨轮次。R12–16 验重复调用、跨驱动总预算、参数与取消分支。C1 采纳为下一次涉及入口输出时的提示改进，两条预期失败由脚本和 I1 明列核对。这里只放行消费路径，G06 后续结合 R12–14 复核 Agent 三件完整源码与旧制证据。未验受管持久、联网或四端。
+
+[I20 原件与五份回执](launch-i20.zip) · 31 件 · 文件摘要 `49456dc80e9ef322f4fb44d77692b7974478c81ae042aa3d98b7fa47ca8e349e` · manifest `5c9970bb20e1a719b336eb2e0d0b1acd2fc41cf1028128227f1d0b5430fb6c68`。
+
+- author.md · /root · `6d083cae6c12d0574087fc9110cb7787ba95d5e51cf9df51de85a08dec695c74`
+- A.md · /root/loop_i20_a · `1feee5f287d86a41192c9699b268d277be87f3902cc4c9626c28110ebc82926b`
+- B.md · /root/loop_i20_b · `6a72e7f5d16e118c90243bf6604d5c81f75185949d790d2486582553b5a39618`
+- C.md · /root/loop_i20_c · `5e879215a134fbab886b60efa3f15a06fd0258797b719f1670aad57972781d66`
+- D.md · /root/loop_i20_d · `aeb42a54cc448ed8a71a7b292a9e1ac05f488063c84dd67314c4d2ff1e0ec7d9`

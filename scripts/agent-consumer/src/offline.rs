@@ -37,9 +37,8 @@ impl Probe {
     }
 
     pub(super) fn sample(&mut self, mut context: Context) -> Result<Sample, Failure> {
-        self.order.push("准备");
         let model = CatalogLayers {
-            user: &[include_str!("../data/lab.json")],
+            user: &[include_str!("../../data/lab.json")],
             project: &[],
         }
         .build()
@@ -59,6 +58,10 @@ impl Probe {
 
     pub(super) fn admit(&mut self) -> Result<(), Failure> {
         self.order.push("准入");
+        self.check_authority()
+    }
+
+    fn check_authority(&self) -> Result<(), Failure> {
         if matches!(self.mode, Mode::Revoked) {
             return Err(Failure::Policy);
         }
@@ -82,6 +85,7 @@ impl Probe {
         if cancel.is_cancelled() {
             return Err(Failure::Cancelled);
         }
+        self.check_authority()?;
         if query.calls.as_slice() != std::slice::from_ref(call)
             || call.name != "stock"
             || call.arguments != json!({})
@@ -109,7 +113,7 @@ impl Adapter for Offline {
                     failed: false,
                 },
             ] if x == "查库存"
-                && matches!(query.calls.as_slice(),[c] if &c.id==id && c.name=="stock") =>
+                && matches!(query.calls.as_slice(), [c] if &c.id == id && c.name == "stock") =>
             {
                 Ok(json!(format!("现有{content}件")))
             }

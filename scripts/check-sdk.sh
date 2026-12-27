@@ -6,6 +6,10 @@ if [ "$sdk" = harness ]; then
     client=tool-consumer
     files="tests/tools.rs examples/tools.rs"
     source_dir=scripts/tool-consumer
+elif [ "$sdk" = agent ] && [ "$#" -eq 1 ] && [ "$1" = --consumer ]; then
+    client=desk
+    files="src/offline.rs tests/contract.rs examples/desk.rs"
+    source_dir=scripts/agent-consumer
 elif [ "$sdk" = ai ] && [ "$#" -eq 1 ]; then
     case "$1" in
         --responses)
@@ -32,6 +36,7 @@ if [ -n "$client" ]; then
 fi
 if [ "$#" -gt 1 ] || { [ "$#" -eq 1 ] && [ "$1" != "--isolated" ]; }; then
     options=--isolated
+    if [ "$sdk" = agent ]; then options="--isolated|--consumer"; fi
     if [ "$sdk" = ai ]; then options="--isolated|--responses|--readiness"; fi
     echo "用法  sh scripts/check-$sdk.sh [$options]" >&2
     exit 2
@@ -151,7 +156,7 @@ if not isolated or not isolated <= original:
 print(f"已核对独立工程 {len(isolated)} 个包，主工程 {len(original)} 个包")
 PY
     case "$client" in
-        tool-consumer)
+        tool-consumer|desk)
             # 由调用者继续在同一隔离目录内验收。
             return 0
             ;;
