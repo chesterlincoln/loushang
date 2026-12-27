@@ -1,4 +1,5 @@
 use super::*;
+mod report;
 
 #[tokio::test]
 async fn requests_match_the_preview_and_bound_authentication_on_the_wire() {

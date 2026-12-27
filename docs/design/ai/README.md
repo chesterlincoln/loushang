@@ -55,3 +55,5 @@
 - [发送前复核账号授权](43-authorization.md) · [受管宿主示例](../../../examples/reauthorize.rs) · [本地回环](../../../src/ai/http/tests/authorization.rs)
 
 - [核对 HTTP 请求的有效选项](44-http-options.md) · [跨模型比较](../../../examples/http_options.rs) · [下游契约](../../../tests/http_options.rs)
+
+- [读取结构化检查报告](45-report.md) · [三协议离线示例](../../../examples/report.rs) · [下游契约](../../../tests/report.rs)

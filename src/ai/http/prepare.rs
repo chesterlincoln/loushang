@@ -51,7 +51,7 @@ fn request_body(r: Request<'_>) -> Result<(Value, ResolvedReasoning), CallError>
         &mut body,
     );
     if let Some(schema) = r.schema {
-        output_schema(model, schema, &mut body)?;
+        output_schema(model, schema, r.streaming, &mut body)?;
     }
     Ok((body, control))
 }
@@ -138,7 +138,12 @@ fn cache_retention(
     Ok(())
 }
 
-fn output_schema(model: &Model, schema: &Value, body: &mut Value) -> Result<(), CallError> {
+fn output_schema(
+    model: &Model,
+    schema: &Value,
+    streaming: bool,
+    body: &mut Value,
+) -> Result<(), CallError> {
     match model.protocol() {
         Chat if hint(model, "strictSchema") == false => {
             body["response_format"] = json!({"type":"json_object"});
@@ -154,7 +159,10 @@ fn output_schema(model: &Model, schema: &Value, body: &mut Value) -> Result<(), 
         Responses => {
             body["text"] = json!({"format":{"type":"json_schema","name":"answer","schema":schema,"strict":true}})
         }
-        Anthropic => return Err(Unsupported),
+        Anthropic if streaming => return Err(Unsupported),
+        Anthropic => {
+            body["output_config"]["format"] = json!({"type":"json_schema","schema":schema});
+        }
     }
     Ok(())
 }
@@ -241,7 +249,7 @@ fn messages_reasoning(
             effort: Some(level),
         } = &control
         {
-            body["output_config"] = json!({"effort":level});
+            body["output_config"]["effort"] = json!(level);
         }
     } else {
         return ResolvedReasoning::ProviderDefault;

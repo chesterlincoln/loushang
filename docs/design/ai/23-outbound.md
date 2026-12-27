@@ -10,6 +10,6 @@
 
 ## 映射和兼容
 
-- Chat 按绑定选择 system 或 developer，Responses 保留 instructions，Messages 使用 system。不会发出第二条相同的系统指令。结构化约束根据绑定落在原生 Schema 或 Chat JSON 模式的附加指令，并在本地核对返回值。Messages 暂不支持该入口。
+- Chat 按绑定选择 system 或 developer，Responses 保留 instructions，Messages 使用 system。不会发出第二条相同的系统指令。结构化约束根据绑定落在原生 Schema 或 Chat JSON 模式的附加指令，并在本地核对返回值。仅对明确声明支持的 Messages 绑定，在非流式请求的 `output_config.format` 写入约束。内置的 10 条 Messages 绑定仍关闭此能力。升级外部绑定前请核对[发送条件](45-report.md)。
 - 仅当内置 Messages 绑定启用 fineGrainedTools、请求流式且至少有一个未被禁止的工具时，HttpAdapter 依据相同正文生成并复核 anthropic-beta。普通请求、空工具、ToolChoice::None 及未声明的绑定不带此标志。自适应推理不叠加交错推理标志。静态目录不能自行添加 beta 值。使用者仍须等待最终回执才可申请执行。
 - 测试用本机监听器替代网络目的地，保留原路径前缀。比较 44 条绑定的 88 次工具请求、34 次结构化请求、8 次无可用工具的流式请求。假密钥逐字比对，只对头名忽略大小写。回环不验证真实账号、厂商支持、TLS 或应用层授权。

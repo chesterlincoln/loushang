@@ -235,3 +235,17 @@ G03 合并 B2、C2、D-G1。第一次组合实现虽有七项通过，但独立�
 - B.md · /root/catalog_i8_b · `73216e3bd0128181d5e2ecfa1e359e8cffbffb520b6ca2e17583ae986fd4aabb`
 - C.md · /root/catalog_i8_c · `1635dd9c65a243cd0c7ce212455e1efcf9e666acc37c9aea3618cd694ac7b5db`
 - D.md · /root/catalog_i8_d · `ed784e65f2de53c6bd6b4309179f3bdf8f8d8360e990fb4b5a5550cbea3ef4ab`
+
+## I9 · R05 实施
+
+基线 f05245be2，后续提交截至 93b49e9a9 未改本次候选。/root/report_delivery 实施，作者自评后按可用名额依次委派 A、B、C、D，五席均通过本地 SDK。候选、取证与 D1–D2、I1–I4 见同版清单。预检、记录、三协议回环及公开消费共 15 项通过，两个变异均检出，终端记录只验文字。
+
+A1、B01、C1、D-L1 合并跟踪。示例与内部夹具分别保留固定 Schema，避免引入测试依赖。两处改动函数定向 CRAP 为 8 与 8.3。脚本新增名单仅核装配和锁，旧函数覆盖存在缺口，AI 维护者在整包汇合时执行完整检查及 G07。summary 中 lint-lib.log 在卷内为 lint.log。真实模型、账号与 J35 工作验收仍开放。
+
+[I9 原件与五份回执](launch-i9.zip) · 37 件 · 文件摘要 `adf1bd599bf6b9ad0527b68f75945d76bd93bcd6b824d14208e0366f3b4231e9` · manifest `703ca75ee03533ae75aaae5065793e8fa031fd09b78a16c0a0048a847f48c152`。
+
+- author.md · /root · `11a9c53303a90a0a64e01f9d06b48442da574270998ae42c10e85a7b078bbf5c`
+- A.md · /root/report_i9_a · `9d43cff1e4296b88e6a74569eefbc1d2063c0e794e0a9a040c782b1d19c4f078`
+- B.md · /root/report_i9_b · `33ae3241a030cf948d1cae826145cac43efc9d3d6081ad12be89d26d5149e916`
+- C.md · /root/report_i9_c · `0fc8034dd1a7b15097c44f7399d504d9c1ad40c5a6c9180f3d31c05b08c142f5`
+- D.md · /root/report_i9_d · `250b78668ce33c6a67db5ae68a2b827e5e00037d27be9eca44ca35d10be7ea21`
