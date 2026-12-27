@@ -261,6 +261,15 @@ impl Session {
 #[cfg(test)]
 mod tests;
 
+pub(in crate::harness) fn at_snapshot(
+    bytes: &[u8],
+    snapshot: &crate::harness::SessionSnapshot,
+) -> Result<View, Error> {
+    let mut view = View::decode(bytes, snapshot.binding())?;
+    view.advance(snapshot.since(0)?)?;
+    Ok(view)
+}
+
 /// Validate the exact on-disk journal against the selected log without
 /// recovering the writer or changing the disposition of any submission.
 pub(in crate::harness) fn verify_withdrawals(
@@ -268,8 +277,7 @@ pub(in crate::harness) fn verify_withdrawals(
     snapshot: &crate::harness::SessionSnapshot,
     expected: &Checkpoint,
 ) -> Result<(), Error> {
-    let mut view = View::decode(bytes, snapshot.binding())?;
-    view.advance(snapshot.since(0)?)?;
+    let view = at_snapshot(bytes, snapshot)?;
     if view.checkpoint() != *expected {
         return Err(Error::Stale);
     }

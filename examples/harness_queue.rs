@@ -1,31 +1,10 @@
 //! The private host owns the account, session and queue. Recheck real control
 //! before every read or change. An admission receipt never starts work.
 use loushang::harness::{
-    Action, Binding, Error, Session, SessionDirectory,
-    inputs::{Change, Checkpoint, Lane, Request, Status, View},
+    Action, Binding, Error, SessionDirectory,
+    inputs::{Change, Lane, Request, Status},
 };
-use std::os::unix::fs::PermissionsExt;
-
-fn verify_handoff(
-    view: &View,
-    saved: Option<&Checkpoint>,
-) -> Result<(), Box<dyn std::error::Error>> {
-    let mark = saved.ok_or("缺少可信校验点，结果未知，请保留草稿")?;
-    view.verify_prefix(mark)?;
-    Ok(())
-}
-
-fn reopen(
-    root: &std::path::Path,
-    expected: &Binding,
-) -> Result<Session, Box<dyn std::error::Error>> {
-    let dir = SessionDirectory::scan(root)?;
-    let selection = dir.prepare_resume(&dir.summary(&expected.session)?)?;
-    if selection.snapshot().binding() != expected {
-        return Err("会话发生变化".into());
-    }
-    Ok(selection.resume()?)
-}
+use std::{io::Write, os::unix::fs::PermissionsExt};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     // The demo removes this directory on exit. Real hosts must retain the
@@ -87,15 +66,22 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             return Err("受理证据不符，保留草稿".into());
         }
         expected = confirmed.checkpoint();
-        println!("第 {} 项已排队，尚未交付", receipt.position);
+        writeln!(
+            std::io::stdout().lock(),
+            "第 {} 项已排队，尚未交付",
+            receipt.position
+        )?;
     }
+    // Keep the trusted history selection as well as the confirmed queue head.
+    let dir = SessionDirectory::scan(root.path())?;
+    let running = dir.summary(&binding.session)?;
     drop(writer);
-
-    let mut resumed = reopen(root.path(), &binding)?;
+    let selected = dir.prepare_resume(&running)?;
+    if selected.snapshot().binding() != &binding {
+        return Err("会话发生变化".into());
+    }
+    let mut resumed = selected.resume_at_inputs(&expected)?;
     let recovered = resumed.inputs()?;
-    // An empty external store leaves continuity unknown. Do not resubmit.
-    assert!(verify_handoff(&recovered, None).is_err());
-    verify_handoff(&recovered, Some(&expected))?;
     if recovered.status("next") != Some(Status::Held) {
         return Err("请复核原任务".into());
     }
@@ -107,17 +93,23 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             target: "next".into(),
         },
     };
+    let idle = dir.summary(&binding.session)?;
     match resumed.change_inputs(&recovered, cancellation.clone()) {
         Ok(_) => (), // Simulate a missed receipt even on success.
-        Err(Error::Io) => eprintln!("撤回结果未知，按原标识复核，不重发"),
+        Err(Error::Io) => writeln!(
+            std::io::stderr().lock(),
+            "撤回结果未知，按原标识复核，不重发"
+        )?,
         Err(e) => return Err(e.into()),
     }
     drop(resumed);
-    let mut checked_writer = reopen(root.path(), &binding)?;
-    let checked = checked_writer.inputs()?;
-    checked.verify_prefix(&expected)?;
+    // Review the only unacknowledged request before any recovery write.
+    let selected = dir.prepare_resume(&idle)?;
+    let checked = selected.preview_inputs(&expected)?;
     let proof = checked.find("cancel-month").ok_or("撤回结果未知")?;
-    if proof.request != cancellation
+    if proof.position != expected.position + 1
+        || proof.position != checked.checkpoint().position
+        || proof.request != cancellation
         || proof.leaf != recovered.leaf()
         || proof.turn != recovered.turn()
         || checked.status("next") != Some(Status::Withdrawn(proof.position))
@@ -125,12 +117,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         return Err("撤回内容不符，请核实原记录".into());
     }
     expected = checked.checkpoint();
-    if checked.status("fix") != Some(Status::Held) {
+    let mut writer = selected.resume_at_inputs(&expected)?;
+    let final_view = writer.inputs()?;
+    if final_view.status("fix") != Some(Status::Held) {
         return Err("请复核补充内容".into());
     }
-    println!(
+    writeln!(
+        std::io::stdout().lock(),
         "已核实月报撤回，分馆补充须重新决定，未启动新任务。已核到第 {} 项",
         expected.position
-    );
+    )?;
     Ok(())
 }

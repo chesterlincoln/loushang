@@ -1,10 +1,12 @@
 //! The selection is read-only. Only a successful lock and revalidation can
 //! transfer it to the writer. Never use the create-or-open path here.
+use super::super::inputs::read_queue;
 use super::super::{Published, Storage, existing, safe};
 use super::{
     Error, File, MetadataExt, Session, SessionDirectory, SessionSnapshot, SessionSummary,
     read_error,
 };
+use crate::harness::inputs::{Checkpoint, View, at_snapshot};
 use rustix::fs::{Access, AtFlags, accessat};
 use std::{io::Read, os::fd::AsRawFd, path::PathBuf};
 
@@ -49,6 +51,16 @@ impl SessionDirectory {
             _ => Err(Error::Corrupt),
         }
     }
+    // Match the two names against their pinned objects. The caller checks
+    // the log contents through this fresh descriptor before using the view.
+    fn checked_log(&self, id: &str, marker: &File, log: &File) -> Result<File, Error> {
+        self.verify()?;
+        same_file(&self.marked(id)?, marker)?;
+        let current = self.required_file(id, "json")?;
+        same_file(&current, log)?;
+        Ok(current)
+    }
+
     /// Pin the selected history and initialized marker without taking a write lock.
     /// A legacy resolution is only available through preview.
     pub fn prepare_resume(&self, item: &SessionSummary) -> Result<ResumeSelection<'_>, Error> {
@@ -76,10 +88,45 @@ impl ResumeSelection<'_> {
         &self.view
     }
 
-    /// Consume this selection. A live writer wins (Busy). Refresh on Stale.
+    /// Check the known prefix without taking the lock or recovering the session.
+    /// Authorize before reading. Review every additional record independently.
+    /// This observation may already be stale and cannot authorize new writes.
+    pub fn preview_inputs(&self, known: &Checkpoint) -> Result<View, Error> {
+        let id = &self.view.binding.session;
+        self.source.verify()?;
+        let bytes = read_queue(&self.source.root, &format!("{id}.inputs"))?.ok_or(Error::Stale)?;
+        let current = self.source.checked_log(id, &self.marker, &self.log)?;
+        Published::selected(current, self.digest)?;
+        self.source.verify()?;
+        let view = at_snapshot(&bytes, &self.view)?;
+        view.verify_prefix(known)?;
+        Ok(view)
+    }
+
+    /// For queue-enabled sessions, require the exact trusted queue head under
+    /// the writer lock before any recovery write. Missing or changed heads are
+    /// stale. After recovery starts, I/O failure can mean an unknown outcome.
+    pub fn resume_at_inputs(self, expected: &Checkpoint) -> Result<Session, Error> {
+        Self::take_over(self.acquire()?, Some(expected))
+    }
+
+    /// Consume this selection without checking any input queue.
+    /// A live writer wins (Busy). Refresh on Stale.
     /// An I/O failure may follow an interruption write. Inspect before retrying.
     pub fn resume(self) -> Result<Session, Error> {
-        let (mut disk, view) = self.acquire()?;
+        Self::take_over(self.acquire()?, None)
+    }
+
+    fn take_over(
+        (mut disk, view): (Storage, SessionSnapshot),
+        expected: Option<&Checkpoint>,
+    ) -> Result<Session, Error> {
+        if let Some(expected) = expected {
+            let bytes = disk.read_inputs()?.ok_or(Error::Stale)?;
+            if at_snapshot(&bytes, &view)?.checkpoint() != *expected {
+                return Err(Error::Stale);
+            }
+        }
         disk.ancestry = view.ancestry;
         Session::attach(disk, view.binding, view.entries)
     }
@@ -93,11 +140,8 @@ impl ResumeSelection<'_> {
             digest,
         } = self;
         let marker = super::super::HeldLock::acquire(marker)?;
-        source.verify()?;
         let id = &view.binding.session;
-        same_file(&source.marked(id)?, &marker.0)?;
-        let current = source.required_file(id, "json")?;
-        same_file(&current, &log)?;
+        let current = source.checked_log(id, &marker.0, &log)?;
         accessat(
             &source.root,
             ".",
@@ -131,6 +175,12 @@ impl ResumeSelection<'_> {
 #[cfg(test)]
 #[test]
 fn lost_confirmation_after_interruption_does_not_repeat_recovery() {
+    check_lost_confirmation(false);
+    check_lost_confirmation(true);
+}
+
+#[cfg(test)]
+fn check_lost_confirmation(with_inputs: bool) {
     use crate::harness::{Action, Binding, State};
     use std::os::unix::fs::PermissionsExt;
     let home = tempfile::Builder::new()
@@ -144,6 +194,9 @@ fn lost_confirmation_after_interruption_does_not_repeat_recovery() {
         model: "m".into(),
     };
     let mut session = Session::open(home.path(), binding).unwrap();
+    let checkpoint = with_inputs.then(|| session.create_inputs().unwrap().checkpoint());
+    let queue = || std::fs::read(home.path().join("lost.inputs")).unwrap();
+    let original = with_inputs.then(queue);
     session
         .apply(
             "begin",
@@ -158,13 +211,18 @@ fn lost_confirmation_after_interruption_does_not_repeat_recovery() {
     let (mut disk, view) = index.prepare_resume(&selected).unwrap().acquire().unwrap();
     disk.fail_sync = true;
     assert_eq!(
-        Session::attach(disk, view.binding, view.entries).err(),
+        ResumeSelection::take_over((disk, view), checkpoint.as_ref()).err(),
         Some(Error::Io)
     );
     assert_eq!(index.prepare_resume(&selected).err(), Some(Error::Stale));
     let current = index.summary("lost").unwrap();
     assert_eq!(current.state(), &State::Idle);
-    let session = index.prepare_resume(&current).unwrap().resume().unwrap();
+    let next = index.prepare_resume(&current).unwrap();
+    let session = match checkpoint {
+        Some(mark) => next.resume_at_inputs(&mark).unwrap(),
+        None => next.resume().unwrap(),
+    };
+    assert_eq!(with_inputs.then(queue), original);
     let delta = session.since(selected.revision()).unwrap();
     assert_eq!(delta.len(), 1);
     assert_eq!(delta[0].action, Action::Interrupt);
