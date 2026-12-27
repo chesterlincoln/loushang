@@ -555,3 +555,17 @@ I19-L1 汇合 A1、B1、C1、D-L1。撤去混合目录覆盖率作为独立结�
 - B.md · /root/usage_i19_b · `c6acc6269b4151dfec67afa3ed889ae59210b88c4b0b4daa3abb139322680845`
 - C.md · /root/usage_i19_c · `009f185867cdc506189719e5417678ed5c76523a14d629f512882072d1a6c0cf`
 - D.md · /root/usage_i19_d · `5dce4acee1d6a9bad5b6ca1b66d1ef61867fb3fdcbf27d2866cca49493a09360`
+
+## D20 · R32 本地受信产品的单次详细审批
+
+基线 da19ccecc，/root/tool_scope 制作，/root 复核先签，四名新评审随空位依次派发。五方通过 D1–5。旧例仅凭摘要就记录一次，新设计借用本次原参和实际计划，摘要可拒，读全后才有批准入口。核 11 新 4 旧、写满与误引、四个定向故障。JSON 引用与变异字节位置的初次错误已修正。受管静态入口 15 秒，180 秒只实测 Run。
+
+A1、C1 采纳，反转身份判断在首次合法答复已失败，另有旧答用例，正式实施须加移除检查的反例。B1、R32-L1 采纳，展示错误注入只能证明拦截，实施补同会话换目标重批与真实记录、复核期间撤权及精确时限。C2、D-L1 采纳，临时示例无从事后查询，正式示例须按实际清理行为调整写失败提示。U15、U30 对照实际服务查失答与长提案交互，R33、R34、R36、R40 未放行。
+
+[D20 原件与五份回执](launch-d20.zip) · 21 件 · 文件摘要 `1073666d1649d2db9588ce23c6d0c3d5d326b4be9fd3c5b2287bebd6bf9c7c27` · manifest `67b31cd7d2143cdf8abe4db47727c24e6d1ee32444150484c3ddf7e38102b1e7`。
+
+- author.md · /root · `71fcae1f3cd667fb2a3eb31ef76ee48eee96e150334f3a829c37f85a4655a670`
+- A.md · /root/review_d20_a · `648178b16715188daaa772bb57a55be846bb3cc50cafaa1115dc77280488c5af`
+- B.md · /root/review_d20_b · `98dfea96fe7647dc62769a522cac6848dfb94569cc418caa68644b3c8ab45592`
+- C.md · /root/review_d20_c · `aaaa9d06126f827a7b79fa74bdf5c5d271cfb11358f5101b929e69162456da87`
+- D.md · /root/review_d20_d · `e01ef5d615a24d59e83e889086756609388469f043a4e82b0b11d34d43bb2806`

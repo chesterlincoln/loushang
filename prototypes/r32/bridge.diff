@@ -1,0 +1,78 @@
+--- a/src/harness/governance.rs
++++ b/src/harness/governance.rs
+@@ -1,0 +2 @@
++pub mod approval;
+@@ -6,0 +8 @@
++use approval::{Answer, Impact, Review, Right};
+@@ -37,0 +40,3 @@
++    fn impact(&self, _: &ToolCall, _: &str) -> Result<Option<Impact>, Failure> {
++        Ok(None)
++    }
+@@ -62,0 +68,6 @@
++    fn permits_review(&self, _: Right) -> bool {
++        false
++    }
++    async fn review(&mut self, _: Review<'_>) -> Option<Answer> {
++        None
++    }
+@@ -281,0 +293 @@
++        impact: Option<&Impact>,
+@@ -290 +302 @@
+-        ))
++        ) && self.inspect_impact(c, version, cancel)?.as_ref() == impact)
+@@ -332,0 +345 @@
++        let impact = self.inspect_impact(c, version, cancel)?;
+@@ -343,2 +356,4 @@
+-        let approve = self.ask(proposal, &window, cancel).await?;
+-        if approve && !self.current_plan(c, call, summary, version, cancel)? {
++        let approve = self
++            .ask(proposal, c, impact.as_ref(), &window, cancel)
++            .await?;
++        if approve && !self.current_plan(c, call, summary, version, impact.as_ref(), cancel)? {
+@@ -348 +363,8 @@
+-        self.record_decision(proposal, approve, version, &window, cancel)?;
++        self.record_decision(
++            proposal,
++            approve,
++            version,
++            impact.is_some(),
++            &window,
++            cancel,
++        )?;
+@@ -356,0 +379 @@
++        detailed: bool,
+@@ -361 +384 @@
+-        self.ui.verify()?;
++        self.check_answer(approve, detailed)?;
+@@ -383,0 +407,2 @@
++        c: &ToolCall,
++        impact: Option<&Impact>,
+@@ -394 +419,2 @@
+-            .ok_or(Failure::Storage)?;
++            .ok_or(Failure::Storage)?
++            .clone();
+@@ -397 +423 @@
+-            d=tokio::time::timeout_at(window.deadline,self.ui.approve(entry))=>d.ok().flatten()
++            d=tokio::time::timeout_at(window.deadline,self.review(&entry,c,impact,window,cancel))=>d.ok().transpose()?.flatten()
+--- a/src/harness/managed.rs
++++ b/src/harness/managed.rs
+@@ -6,0 +7 @@
++use super::governance::approval::{Answer, Review, Right};
+@@ -104,0 +106,6 @@
++    }
++    fn permits_review(&self, right: Right) -> bool {
++        self.host.permits_review(right)
++    }
++    async fn review(&mut self, item: Review<'_>) -> Option<Answer> {
++        self.host.review(item).await
+--- a/src/harness/managed/product.rs
++++ b/src/harness/managed/product.rs
+@@ -2,0 +3 @@
++use crate::harness::governance::approval::Impact;
+@@ -131,0 +133,6 @@
++    }
++    fn impact(&self, c: &ToolCall, version: &str) -> std::result::Result<Option<Impact>, Failure> {
++        if !self.accepts(c) {
++            return Err(Failure::Policy);
++        }
++        self.product.impact(c, version)
