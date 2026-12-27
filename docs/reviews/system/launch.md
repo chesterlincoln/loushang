@@ -1984,3 +1984,23 @@ I70-L1 仅适用普通账户和受信本地目录，宿主须独立确认新目�
 - B.md · /root/ui_plugins_b · `f82106a62ae981481dcc9ac8ac0ae01fab009c1a0b70367ce26c5ca617e3a9cb`
 - C.md · /root/ui_plugins_c · `de31ad80938b6c0c618fe024817fa4f223f53301b9eb9a0533a5378a2535a951`
 - D.md · /root/ui_plugins_d · `6124e9f18fa45f04fefb36530975480e2d2ce41c47c430c5f78034a0b124286f`
+
+## I73 · R36-B 在只读实例取对照件实施通过
+
+作者及独立 A–D 同版各自通过，逐件 33 件 3093 行。正式交付九件逐一比对。沿用采样和版本复核，单独检查读写条件。只交内存建议，保留外部晚写，不生成写计划。D66-D1 已用合法坐标替换“本”，单删检查实得“册”，恢复后拒绝。8 项独立消费和 8 项内部测试覆盖含等限、依赖换件、前缀读错、采样中撤权、晚到外写及原精改路径。示例与错误流写满分开复验。
+
+I73-L1（A、B、C、D）五件 Rust 的 Dryer 未见 0.8 候选，七个选定变异均检出。示例拆分复验，新改函数 CRAP 低于 10。既有 apply 为 20.3，另两项未选旧故障测试显示 12，未把它们计为通过。Hosting 在 HOST05 整改及模块汇合时复查边界、复杂度和覆盖。I73-L2 仅核重定向文字，K38、K39 接入前另核授权、取件、原件留存及呈现。真实双会话、普通仓库写入和 R37 写后归属仍开放。D66 归档移出如下。
+
+- `prototypes/r36b/check.sh` · 1–61 · `eecb5388ee10d5c1209581cfa00e2507cfea6805fe7dfbd2d839aea06e993ed6`
+- `prototypes/r36b/contract.rs` · 1–203 · `2acc9fcf64827ca8e3ac6c123d5bbe89268b4ee973b4bc79107190cddfa67bf9`
+- `prototypes/r36b/copy.rs` · 1–50 · `e9eaf588dc094f1ad255d35afdecb9ebe9722cf6fac6fea472aa7dcb4f5e3989`
+- `prototypes/r36b/late.rs` · 1–21 · `1c5b72def4d6f9179254ee8b4f9874e4239a6324e05ab414a8c495100de1f261`
+- `prototypes/r36b/review_copy.rs` · 1–45 · `15d93c6cb49d16d686c9c2d37778c693b248a302889a5ee1fde62134a7104f70`
+
+[I73 原件与五份回执](launch-i73.zip) · 33 件 · 文件摘要 `4f1274a7f2bf6879c47d419315b8f134cfc0c50dcd65fb8d5fd287b3031a6c70` · manifest `4617b1b4fce595a09f500c6d0a982669b8cf46b76ce35c0e6ef2b52453493ada`。
+
+- author.md · /root · `b7c46dfd520865be73d2e04418766c0c48bb1cda53de77ce640bc651cbfa5b0f`
+- A.md · /root/copy_i73_a · `c40e8fa9b2554378eac2b4d77731299bd6a473ebfd17bbf310efa3f995cadb5f`
+- B.md · /root/copy_i73_b · `d27be94b03d15fd5a12b63fef83a416c4b4fb9e59fba3f5106c0ac58db5b65de`
+- C.md · /root/copy_i73_c · `038658f3eaebe6974466ced5c619dd1e8aa5e8f41d36c8f755c8bf9fdc3da81e`
+- D.md · /root/copy_i73_d · `e247b9f8402dbbbf1223acaecc1f3807d01f6dcae83ac2603e838d1214f81e87`

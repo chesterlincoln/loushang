@@ -1,4 +1,4 @@
-//! Prepare exact edits of a single, explicitly writable text file.
+//! Prepare exact changes to one text file, for comparison or a separate write plan.
 //!
 //! These synchronous operations never authorize or execute a change. Keep
 //! the source and original request inside the trusted host. Replacing either
@@ -127,6 +127,28 @@ impl Workspace {
         if !self.writable(path) {
             return Err(Error::Denied);
         }
+        self.sample_source(path, cancel)
+    }
+
+    fn require_reader(&self) -> Result<(), Error> {
+        if self.can_check() || self.grants.values().any(|writable| *writable) {
+            return Err(Error::Denied);
+        }
+        Ok(())
+    }
+
+    /// Sample one granted file on a read-only, command-free workspace.
+    /// Keep the source with its request. It does not authorize disclosure.
+    pub fn copy_source(&self, path: &str, cancel: &Cancellation) -> Result<Source, Error> {
+        active(cancel)?;
+        self.require_reader()?;
+        if !self.grants.contains_key(path) {
+            return Err(Error::Denied);
+        }
+        self.sample_source(path, cancel)
+    }
+
+    fn sample_source(&self, path: &str, cancel: &Cancellation) -> Result<Source, Error> {
         let mut snapshot = self.edit_snapshot(cancel)?;
         let source = Source {
             instance: self.scope,
@@ -151,13 +173,7 @@ impl Workspace {
         if source.instance != self.scope || !self.writable(source.path()) {
             return Err(Error::Denied);
         }
-        let text = apply(source.text(), changes)?;
-        active(cancel)?;
-        let current = self.edit_snapshot(cancel)?;
-        if format!("{:x}", current.version.clone().finalize()) != source.fingerprint {
-            return Err(Error::Conflict);
-        }
-        active(cancel)?;
+        let (text, current) = self.recheck(source, changes, cancel)?;
         let operation = Operation::Write {
             path: source.path.clone(),
             text,
@@ -167,5 +183,42 @@ impl Workspace {
         tests::checkpoint(tests::Step::Planned);
         active(cancel)?;
         Ok(plan)
+    }
+
+    /// Return an in-memory comparison copy only. No plan, publication or
+    /// lock. Even a successful sample may already be stale. Keep the original
+    /// for comparison and confirm recipient and permission before delivery.
+    pub fn prepare_copy(
+        &self,
+        source: &Source,
+        changes: &[Replacement<'_>],
+        cancel: &Cancellation,
+    ) -> Result<String, Error> {
+        active(cancel)?;
+        self.require_reader()?;
+        if self.scope != source.instance {
+            return Err(Error::Denied);
+        }
+        let (text, current) = self.recheck(source, changes, cancel)?;
+        if current.size - source.text().len() + text.len() > super::TOTAL {
+            return Err(Error::Limit);
+        }
+        Ok(text)
+    }
+
+    fn recheck(
+        &self,
+        source: &Source,
+        changes: &[Replacement<'_>],
+        cancel: &Cancellation,
+    ) -> Result<(String, Snapshot), Error> {
+        let text = apply(source.text(), changes)?;
+        active(cancel)?;
+        let current = self.edit_snapshot(cancel)?;
+        if format!("{:x}", current.version.clone().finalize()) != source.fingerprint {
+            return Err(Error::Conflict);
+        }
+        active(cancel)?;
+        Ok((text, current))
     }
 }

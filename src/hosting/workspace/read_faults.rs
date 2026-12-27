@@ -287,3 +287,41 @@ async fn file_only_check_never_samples_a_body_or_starts_an_owner() {
 }
 
 mod save;
+
+#[test]
+fn copy_rejects_incomplete_input_and_revocation_during_sampling() {
+    use crate::hosting::{WorkspaceRoots, edit::Replacement};
+    let dir = tempfile::tempdir().unwrap();
+    let state = tempfile::tempdir().unwrap();
+    fs::write(dir.path().join("title"), "book").unwrap();
+    let roots = WorkspaceRoots::initialize(dir.path(), state.path().join("private"), &[]).unwrap();
+    let w = roots
+        .workspace_files(vec![Grant {
+            path: "title".into(),
+            writable: false,
+        }])
+        .unwrap();
+    let c = Cancellation::new();
+    let change = [Replacement {
+        byte: 0,
+        expected: "book",
+        text: "shelf",
+    }];
+    let source = w.copy_source("title", &c).unwrap();
+    schedule(1, Box::new(|_| Some((b"bo", io::ErrorKind::Other))));
+    assert_eq!(w.prepare_copy(&source, &change, &c), Err(Error::Io));
+    assert_eq!(w.prepare_copy(&source, &change, &c).unwrap(), "shelf");
+    let owner = roots.clone();
+    schedule(
+        1,
+        Box::new(move |_| {
+            owner.revoke();
+            None
+        }),
+    );
+    assert_eq!(w.prepare_copy(&source, &change, &c), Err(Error::Conflict));
+    assert!(NEXT.take().is_none());
+    drop(w);
+    assert!(roots.try_release().is_ok());
+    assert_eq!(fs::read(dir.path().join("title")).unwrap(), b"book");
+}

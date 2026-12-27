@@ -22,3 +22,5 @@
 - [登记后核对原目录](14-registration.md) · [两轮评审](../../reviews/system/launch.md) · [跨进程示例](../../../examples/reopen_project.rs) · [测试](../../../tests/registered_roots.rs)
 
 - [已有文本的协作保存与末次核对](16-save.md) · [评审](../../reviews/system/launch.md) · [示例](../../../examples/save.rs) · [公开契约](../../../tests/save.rs)
+
+- [只读项目对照件](17-copy.md) · [评审](../../reviews/system/launch.md) · [示例](../../../examples/review_copy.rs) · [测试](../../../tests/review_copy.rs)

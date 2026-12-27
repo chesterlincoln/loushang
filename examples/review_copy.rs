@@ -16,6 +16,11 @@ fn main() -> Result<(), Box<dyn Error>> {
         writable: false,
     };
     let w = Workspace::open_files(dir.path(), vec![grant])?;
+    let draft = compare(&w, &path)?;
+    write_comparison(&draft)
+}
+
+fn compare(w: &Workspace, path: &std::path::Path) -> Result<String, Box<dyn Error>> {
     let cancel = Cancellation::new();
     let base = w.copy_source("stock.txt", &cancel)?;
     let fixes = [Replacement {
@@ -25,10 +30,14 @@ fn main() -> Result<(), Box<dyn Error>> {
     }];
     let draft = w.prepare_copy(&base, &fixes, &cancel)?;
     // Simulate another editor. Offer only the historical proposal for comparison.
-    fs::write(&path, "15 books\n")?;
+    fs::write(path, "15 books\n")?;
     if w.fingerprint()? == base.fingerprint() || w.read(base.path())? != "15 books\n" {
         return Err("未确认外部改动，停止导出".into());
     }
+    Ok(draft)
+}
+
+fn write_comparison(draft: &str) -> Result<(), Box<dyn Error>> {
     let mut notice = io::stderr().lock();
     writeln!(notice, "原件已变，未写回项目。")?;
     writeln!(notice, "仅供对照，请重新核对。")?;

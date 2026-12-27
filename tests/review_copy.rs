@@ -113,7 +113,15 @@ fn no_writable_neighbor_unselected_path_or_over_budget_output() {
     );
     let source = privileged.edit_source("unit", &c).unwrap();
     assert_eq!(
-        privileged.prepare_copy(&source, &change(), &c),
+        privileged.prepare_copy(
+            &source,
+            &[Replacement {
+                byte: 0,
+                expected: "本",
+                text: "册"
+            }],
+            &c
+        ),
         Err(Error::Denied)
     );
     let w = open(root);
@@ -200,4 +208,28 @@ fn aggregate_budget_applies_after_replacement() {
     }];
     assert_eq!(w.prepare_copy(&empty, &add, &c), Err(Error::Limit));
     assert_eq!(w.read("item0").unwrap(), "");
+    let first = w.copy_source("item1", &c).unwrap();
+    let same_size = [Replacement {
+        byte: 0,
+        expected: "x",
+        text: "y",
+    }];
+    let exact = w.prepare_copy(&first, &same_size, &c).unwrap();
+    assert_eq!(exact.len(), full.len());
+    assert!(exact.starts_with("yx"));
+}
+
+#[test]
+fn identical_bytes_in_a_new_file_require_a_new_source() {
+    let dir = project();
+    let w = open(dir.path());
+    let c = Cancellation::new();
+    for name in ["stock", "unit"] {
+        let source = w.copy_source("stock", &c).unwrap();
+        let target = dir.path().join(name);
+        let temp = dir.path().join("replacement");
+        fs::write(&temp, fs::read(&target).unwrap()).unwrap();
+        fs::rename(temp, target).unwrap();
+        assert_eq!(w.prepare_copy(&source, &change(), &c), Err(Error::Conflict));
+    }
 }
