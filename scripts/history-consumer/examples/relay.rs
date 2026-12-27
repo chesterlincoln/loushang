@@ -1,7 +1,7 @@
 //! 只显示合成材料。真实预览须在获准的私有界面中呈现。
+use history_consumer::*;
+use loushang::apphost::history::{Desk, Error, Preview, Retry, Review};
 use loushang::{ai::Reply, apphost::selection::Choice};
-use relay::{Desk, Error, Preview, Retry, Review};
-use reviewer::*;
 use std::{
     io::{self, Write},
     sync::Arc,
@@ -18,7 +18,15 @@ async fn main() -> Result<()> {
     show(back.review())?;
     let ticket = desk.approve(back)?;
     let answer = desk.run(ticket, blue, source(&reply, 9)).await?;
-    verify(&inbox, &answer)
+    confirm_delivery(&inbox, &answer)
+}
+
+fn confirm_delivery(inbox: &Inbox, answer: &Reply) -> Result<()> {
+    verify(inbox, answer)?;
+    let mut out = io::stdout().lock();
+    writeln!(out, "已核对。内存收件一次，未连网。")?;
+    out.flush()?;
+    Ok(())
 }
 
 async fn switch_back(
@@ -89,15 +97,4 @@ fn show(review: &Review) -> io::Result<()> {
         review.excerpt, review.question
     )?;
     out.flush()
-}
-
-fn verify(inbox: &Inbox, answer: &Reply) -> Result<()> {
-    let log = inbox.log.lock().map_err(|_| "无法核对收件")?;
-    if answer.text != "已核对" || log.received.len() != 1 || log.recorded.len() != 1 {
-        return Err("请核对原调用，勿重发".into());
-    }
-    let mut out = io::stdout().lock();
-    writeln!(out, "已核对。内存收件一次，未连网。")?;
-    out.flush()?;
-    Ok(())
 }

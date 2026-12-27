@@ -1,12 +1,12 @@
 //! 单个受信宿主。选项和裸适配器都不交给外部调用者。
 #![forbid(unsafe_code)]
 
-#[path = "attempt_guard/permit.rs"]
+#[path = "../src/ai/attempt_guard.rs"]
 mod permit;
 #[path = "attempt_guard/shutdown.rs"]
 mod shutdown;
 
-use loushang::ai::*;
+use loushang::ai::{self, *};
 use serde_json::Value;
 use std::{process::ExitCode, sync::Arc, time::Duration};
 use tokio::sync::Notify;

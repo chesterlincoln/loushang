@@ -1,9 +1,9 @@
 //! 只使用公开 SDK。所有目标和输入均为合成数据。
+use loushang::apphost::history::{Receiver, Revoker, Source};
 use loushang::{
     ai::*,
     apphost::selection::{Host, Settings},
 };
-use relay::{Receiver, Revoker, Source};
 use serde_json::Value;
 use std::sync::{Arc, Mutex};
 pub type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
@@ -84,6 +84,8 @@ pub struct Log {
     pub finished: Vec<(String, Vec<Transport>)>,
     pub revoke: Option<(At, Revoker)>,
     pub first_error: Option<CallError>,
+    pub stop: Option<Stop>,
+    pub pending: bool,
 }
 
 #[derive(PartialEq, Eq, Clone, Copy)]
@@ -147,7 +149,7 @@ impl Adapter for Inbox {
         self.encoder.prepare(r)
     }
     async fn send(&self, body: &Value, out: &Output) -> std::result::Result<(), CallError> {
-        {
+        let (pending, stop) = {
             let mut log = self.log.lock().map_err(|_| CallError::Protocol)?;
             log.received.push(body.clone());
             log.leave(At::Receive);
@@ -157,10 +159,14 @@ impl Adapter for Inbox {
                 }
                 return Err(error);
             }
+            (log.pending, log.stop.unwrap_or(Stop::Complete))
+        };
+        if pending {
+            return std::future::pending().await;
         }
         out.report_transport(Transport::HttpStatus(200));
         out.emit(Part::Text("已核对".into())).await?;
-        out.emit(Part::End(Stop::Complete)).await
+        out.emit(Part::End(stop)).await
     }
 }
 
@@ -189,4 +195,16 @@ impl Recorder for Inbox {
             log.finished.push((o.call_id.into(), facts.to_vec()));
         }
     }
+}
+
+pub fn verify(inbox: &Inbox, answer: &Reply) -> Result<()> {
+    let log = inbox.log.lock().map_err(|_| "无法核对收件")?;
+    if answer.stop != Stop::Complete
+        || answer.text != "已核对"
+        || log.received.len() != 1
+        || log.recorded.len() != 1
+    {
+        return Err("请核对原调用，勿重发".into());
+    }
+    Ok(())
 }

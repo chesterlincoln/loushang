@@ -1,6 +1,6 @@
+use history_consumer::*;
 use loushang::ai::{CallError, Message, Transport};
-use relay::{Desk, Error, Retry, Ticket};
-use reviewer::*;
+use loushang::apphost::history::{Desk, Error, Retry, Ticket};
 use std::sync::Arc;
 
 struct Authority {
@@ -275,4 +275,122 @@ fn errors_distinguish_reapproval_from_reconciliation() {
             assert!(!message.contains(secret));
         }
     }
+}
+
+#[tokio::test]
+async fn identical_words_with_truncation_never_confirm_completion() -> Result<()> {
+    let mut desk = Desk::default();
+    let (ticket, inbox, now) = queued(&mut desk, ADDRESS, "blue", 9, false, Retry::Never).await?;
+    inbox.log.lock().unwrap().stop = Some(loushang::ai::Stop::Length);
+    let reply = now.run(&mut desk, ticket).await?;
+    assert_eq!(reply.text, "已核对");
+    assert_eq!(reply.stop, loushang::ai::Stop::Length);
+    assert!(verify(&inbox, &reply).is_err());
+    Ok(())
+}
+
+#[tokio::test(start_paused = true)]
+async fn revoke_while_waiting_for_retry() -> Result<()> {
+    use tokio::time::{Duration, Instant, timeout};
+    let mut desk = Desk::default();
+    let (ticket, inbox, now) = queued(&mut desk, ADDRESS, "blue", 9, false, Retry::Once).await?;
+    inbox.log.lock().unwrap().first_error = Some(CallError::Unavailable);
+    let permit = desk.revoker()?;
+    let start = Instant::now();
+    let mut call = Box::pin(now.run(&mut desk, ticket));
+    // 单线程虚拟时钟只在就绪任务已运行后前进。首次同步报告 503，下一尝试等 50 ms。
+    assert!(timeout(Duration::from_millis(10), &mut call).await.is_err());
+    assert_eq!(counts(&inbox), (1, 1, 1));
+    assert!(start.elapsed() < Duration::from_millis(50));
+    permit.revoke();
+    assert_eq!(call.await, Err(Error::Call(CallError::Cancelled)));
+    assert!(start.elapsed() >= Duration::from_millis(50));
+    assert_eq!(counts(&inbox), (1, 1, 1));
+    let log = inbox.log.lock().unwrap();
+    assert_eq!(
+        log.finished[0].1,
+        [Transport::HttpStatus(503), Transport::Unknown]
+    );
+    Ok(())
+}
+
+#[tokio::test(start_paused = true)]
+async fn dropping_an_active_call_releases_borrows_but_blocks_replay() -> Result<()> {
+    use tokio::time::{Duration, timeout};
+    let mut desk = Desk::default();
+    let (ticket, inbox, now) = queued(&mut desk, ADDRESS, "blue", 9, false, Retry::Once).await?;
+    inbox.log.lock().unwrap().pending = true;
+    assert!(
+        timeout(Duration::from_millis(10), now.run(&mut desk, ticket))
+            .await
+            .is_err()
+    );
+    assert_eq!(counts(&inbox), (1, 1, 1));
+    assert_eq!(desk.revoker().err(), Some(Error::Stale));
+    let next = desk.preview(
+        now.host.current().unwrap(),
+        source(&now.reply, 9),
+        QUESTION,
+        Retry::Never,
+        inbox.clone(),
+    );
+    assert_eq!(next.err(), Some(Error::CheckRequired));
+    tokio::task::yield_now().await;
+    assert_eq!(Arc::strong_count(&inbox), 1);
+    let log = inbox.log.lock().unwrap();
+    assert_eq!(
+        log.finished,
+        [(log.recorded[0].0.clone(), vec![Transport::Unknown])]
+    );
+    Ok(())
+}
+
+#[tokio::test]
+async fn an_admitted_reply_can_arrive_after_revocation() -> Result<()> {
+    let mut desk = Desk::default();
+    let (ticket, inbox, now) = queued(&mut desk, ADDRESS, "blue", 9, false, Retry::Once).await?;
+    inbox.log.lock().unwrap().revoke = Some((At::Receive, desk.revoker()?));
+    let reply = now.run(&mut desk, ticket).await?;
+    verify(&inbox, &reply)?;
+    assert_eq!(counts(&inbox), (1, 1, 1));
+    let log = inbox.log.lock().unwrap();
+    assert_eq!(
+        log.finished,
+        [(log.recorded[0].0.clone(), vec![Transport::HttpStatus(200)])]
+    );
+    Ok(())
+}
+
+#[tokio::test]
+async fn limits_apply_per_field_in_utf8_bytes() -> Result<()> {
+    let mut desk = Desk::default();
+    let (_, inbox, mut now) = queued(&mut desk, ADDRESS, "blue", 9, false, Retry::Never).await?;
+    let exact = "核".repeat(21845) + "!";
+    assert_eq!(exact.len(), 65536);
+    now.reply.text = format!("{exact}?");
+    let choice = now.host.current().unwrap();
+    let mut preview = |end, question: &str| {
+        let mut s = source(&now.reply, 9);
+        s.bytes = 0..end;
+        desk.preview(choice, s, question, Retry::Never, inbox.clone())
+    };
+    assert_eq!(preview(65536, &exact)?.review().excerpt, exact);
+    assert_eq!(
+        preview(65537, QUESTION).err(),
+        Some(Error::Call(CallError::Limit))
+    );
+    assert_eq!(
+        preview(65536, &now.reply.text).err(),
+        Some(Error::Call(CallError::Limit))
+    );
+    assert_eq!(
+        preview(0, QUESTION).err(),
+        Some(Error::Call(CallError::InvalidInput))
+    );
+    assert_eq!(
+        preview(65536, "  ").err(),
+        Some(Error::Call(CallError::InvalidInput))
+    );
+    assert_eq!(counts(&inbox), (0, 0, 0));
+    Ok(())
 }

@@ -5,7 +5,7 @@
 ## 接收和迁移
 
 - 在 `CallOptions.recorder` 上实现 `Recorder::finished_with_transport`。回调同步执行，应快速返回，不能等待存储或重发请求。用 `Outcome.call_id` 区分并发调用。切片只在回调期间有效。需要保留时把身份、终态和观察一起交给受信的有界接收端。未收到、队列已满或保管失败都要留作待核实。
-- `Outcome` 结构不变。默认实现转交一次旧 `finished`。覆盖后由新方法负责全部终态处理，SDK 不再另调旧方法。[权限包装器](../../../examples/attempt_guard/permit.rs)显式转发给原记录器，即使新借用已经关闭。只转交旧方法的包装器会丢失新增参数。遇到同名 trait 方法可写 `Recorder::finished_with_transport(recorder, outcome, attempts)`。
+- `Outcome` 结构不变。默认实现转交一次旧 `finished`。覆盖后由新方法负责全部终态处理，SDK 不再另调旧方法。[权限包装器](../../../src/ai/attempt_guard.rs)显式转发给原记录器，即使新借用已经关闭。只转交旧方法的包装器会丢失新增参数。遇到同名 trait 方法可写 `Recorder::finished_with_transport(recorder, outcome, attempts)`。
 - 自定义适配器可在 `send` 里调用 `out.report_transport(fact)`，SDK 绑定当前调用及尝试号。原适配器可继续保持静默。若已有同名扩展，固有方法会优先匹配，原扩展改用 `MyExtension::report_transport(out, fact)` 等限定写法。
 - `Transport` 为非穷尽枚举，消费时给未来值留出待核实分支。无报告为 Unknown，非 HTTP 响应为 Response。相同报告合并。不同报告、显式上报 Unknown 或 Conflict、状态码超出 100–999 都永久标 Conflict。不得选择有利的一条。
 

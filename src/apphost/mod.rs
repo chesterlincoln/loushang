@@ -51,6 +51,7 @@ impl std::fmt::Display for Error {
 }
 impl std::error::Error for Error {}
 pub mod catalog;
+pub mod history;
 mod interaction;
 pub mod selection;
 pub use interaction::InteractionEnd;

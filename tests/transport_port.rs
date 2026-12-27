@@ -30,7 +30,7 @@ fn old_recorder_still_observes_a_single_confirmation() {
     assert_eq!(old.0.load(Ordering::Relaxed), 1);
 }
 
-#[path = "../examples/attempt_guard/permit.rs"]
+#[path = "../src/ai/attempt_guard.rs"]
 mod permit;
 
 struct Report(std::sync::mpsc::Sender<Vec<Transport>>);

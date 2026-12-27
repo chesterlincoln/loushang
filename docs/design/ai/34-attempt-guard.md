@@ -17,7 +17,7 @@ cargo test --frozen --test attempt_guard
 
 ## 受信宿主如何装配
 
-1. 确认账号、模型、实际目的地、历史内容和接收权限。把显式的 `Adapter` 和可选的 `Recorder` 移入 `CallOptions`，只调用一次私有的 [protect](../../../examples/attempt_guard/permit.rs)。没有显式适配器会得到 `InvalidInput`。禁止保留裸对象另行调用、嵌套装饰、替换内层接收方或把选项交给插件。若 SDK 核心也不可见原文，须在传入上下文之前拒绝。
+1. 确认账号、模型、实际目的地、历史内容和接收权限。把显式的 `Adapter` 和可选的 `Recorder` 移入 `CallOptions`，只调用一次私有的 [protect](../../../src/ai/attempt_guard.rs)。没有显式适配器会得到 `InvalidInput`。禁止保留裸对象另行调用、嵌套装饰、替换内层接收方或把选项交给插件。若 SDK 核心也不可见原文，须在传入上下文之前拒绝。
 2. 宿主保管选项、控制者和取消令牌。仍由 SDK 执行 [重试](15-retry.md)。按需用 `Arc` 共享同一控制者，`close()` 或释放最后一个控制者都会永久关闭该代许可，包括全部旧选项副本。换号、换目的地或变更正文须重新核准并独立装配。可同时参阅[目录和账号切换](40-session-switch.md)。
 3. [撤回并取消](../../../examples/attempt_guard/shutdown.rs)分两段等待。示例在流启动后等发送进入，关闭许可并另行取消，再等 `finish`。两段各限三秒，独立于 [SDK 调用期限](14-deadlines.md)。等待启动超时或在途数与单次挂起场景不符时直接丢弃流。等待取消超时或结果异常也以非零退出保留核实责任。定时器要求执行器能继续调度，无法强制中止同步阻塞。不要在回调内等自己退出。
 
@@ -37,4 +37,6 @@ cargo test --frozen --test attempt_guard
 
 ## 独立消费
 
-将 `examples/attempt_guard.rs`、同名目录下的两个源文件、`tests/attempt_guard.rs` 和 [data/lab.json](../../../data/lab.json) 按相对路径放入新的 Rust 2024 工程。使用支持 `AtomicUsize::try_update` 的稳定工具链。除提供 `loushang::ai` 的本地库外，只需 `async-trait = "0.1"`、`serde_json = "1"` 与 `tokio` 1 的 `macros,rt,sync,time`。首次解析并锁定依赖后使用上面两条命令。可将合成目录的协议从 `openai-completions` 换为 `openai-responses` 再运行。此项只检验同一消费者对两份声明的适用性，实际线上协议另见[传输矩阵](30-wire-matrix.md)。装饰器和限时策略均是宿主私有代码，SDK 的公开 API 保持不变。
+将 `examples/attempt_guard.rs`、`examples/attempt_guard/shutdown.rs`、`src/ai/attempt_guard.rs`、`tests/attempt_guard.rs` 和 [data/lab.json](../../../data/lab.json) 按相对路径放入新的 Rust 2024 工程。使用支持 `AtomicUsize::try_update` 的稳定工具链。除提供 `loushang::ai` 的本地库外，只需 `async-trait = "0.1"`、`serde_json = "1"` 与 `tokio` 1 的 `macros,rt,sync,time`。首次解析并锁定依赖后使用上面两条命令。可将合成目录的协议从 `openai-completions` 换为 `openai-responses` 再运行。此项只检验同一消费者对两份声明的适用性，实际线上协议另见[传输矩阵](30-wire-matrix.md)。装饰器和限时策略均是宿主私有代码，SDK 的公开 API 保持不变。
+
+[换模转交](../apphost/08-history.md)和示例私有编入同一份许可源码，均只依赖 AI 公开类型。旧工程升级时保留上述相对路径。共享源码没有加入 AI 公开入口。

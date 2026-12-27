@@ -13,3 +13,5 @@
 - [受管会话、交权与退出](06-guarded.md) · [资格复核](../harness/25-admission.md) · [独立阅读室](../../../examples/reading_room.rs) · [调用边界测试](../../../tests/apphost/sampling.rs)
 
 - [首条消息的模型选择与受理交接](07-selection.md) · [公开示例](../../../examples/first_selection.rs) · [契约测试](../../../tests/first_selection.rs)
+
+- [换模时转交指定历史正文](08-history.md) · [示例](../../../scripts/history-consumer/examples/relay.rs) · [公开测试](../../../scripts/history-consumer/tests/relay.rs)

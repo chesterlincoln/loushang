@@ -1,5 +1,7 @@
 //! 仅由已核准模型、账号、实际地址和正文范围的受信宿主私有装配一次。
-use loushang::ai::{Adapter, CallError, CallOptions, Outcome, Output, Prepared, Recorder, Request};
+use super::ai::{
+    Adapter, CallError, CallOptions, Outcome, Output, Prepared, Recorder, Request, Transport,
+};
 use serde_json::Value;
 use std::sync::{
     Arc,
@@ -93,7 +95,7 @@ impl Recorder for Protected<dyn Recorder> {
         let _permit = self.enter()?;
         self.inner.record_attempt(r, p).await
     }
-    fn finished_with_transport(&self, o: Outcome<'_>, attempts: &[loushang::ai::Transport]) {
+    fn finished_with_transport(&self, o: Outcome<'_>, attempts: &[Transport]) {
         // Preserve the original terminal recipient even after new borrows stop.
         self.inner.finished_with_transport(o, attempts);
     }

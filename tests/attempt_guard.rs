@@ -1,9 +1,9 @@
 #![forbid(unsafe_code)]
-#[path = "../examples/attempt_guard/permit.rs"]
+#[path = "../src/ai/attempt_guard.rs"]
 mod permit;
 #[path = "../examples/attempt_guard/shutdown.rs"]
 mod shutdown;
-use loushang::ai::*;
+use loushang::ai::{self, *};
 use permit::{Controller, protect};
 use serde_json::{Value, json};
 use shutdown::{Unconfirmed, revoke};

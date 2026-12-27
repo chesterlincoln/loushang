@@ -122,7 +122,7 @@ TOML
         done
     elif [ "$sdk" = ai ]; then
         mkdir "$work/examples/attempt_guard"
-        cp examples/attempt_guard/permit.rs examples/attempt_guard/shutdown.rs "$work/examples/attempt_guard/"
+        cp examples/attempt_guard/shutdown.rs "$work/examples/attempt_guard/"
         mkdir "$work/examples/session_switch"
         cp examples/session_switch/host.rs examples/session_switch/local.rs "$work/examples/session_switch/"
     else

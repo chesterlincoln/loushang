@@ -658,3 +658,17 @@ R11 基线 e82247cec。/root/consumer_r11 制作前两项，/root/budget_r14 制
 - B.md · /root/agent_d23_b · `58d3a03dd559c32715a78f98d0073610c37592c89214acbaec6799c7bafbdc80`
 - C.md · /root/agent_d23_c · `a2e0256beadd1bbe18e5e38d98a97c010764813d8aa944cf0a45d88012dd2ffc`
 - D.md · /root/agent_d23_d · `53d81151bdae387718e46520a2d77558cc5ae53e649536a3fcbe4a4a338fdb39`
+
+## I23 · R10 在已核准的范围内引用历史
+
+基线 047eae0f6，/root/history_relay 制作，/root 核实、补明 D2 两项上限后先签，按空位新派 A、B、C，A 退出后派 D，均无继承。五方通过本地 D1–7、I1–3。由 AppHost 在借凭证前核定原条目、选区、新问题与 R09，AI34 只保留一份逐次准入。撤下的七件试稿和旧许可原件见卷。14 项新测试含同文截断误认与丢弃在途调用留票两项先红后绿。现有 15 与 4 项含两项重叠。双协议、48 列文字、写满、误引与五处变异按卷验证。
+
+A1、C1 合并为 I23-L1。接收方使用合成选择和内存响应，AppHost 接 R21、U12 时复验真实切换前撤权与按原号对账，网络、持久记录和四端另验。B1、D-L1 合并为 I23-L2。核对 history.rs 已逐字段比较，单换来源、档位未独立断言，同意在 Choice 扩展或宿主集成时补不借凭证对照。均不改变本次交接条件。
+
+[I23 原件与五份回执](launch-i23.zip) · 39 件 · 文件摘要 `522eda1d22b053bab259fd2bbabddf90282d93c0e451e1e3cf87ffd78a5aad90` · manifest `f569dcfc1e78cdaaf8bac4ee5b4e104415e21f9a3e905f924d9f940c400b161f`。
+
+- author.md · /root · `b1ab8294866dc6ec2303d4c2c211d980688ba96e71c5d142144f90317f25b2ad`
+- A.md · /root/history_i23_a · `82c3ba4c313488441bcc5f8f1fabe945541680d82b1ca697d2b776090e3f3f43`
+- B.md · /root/history_i23_b · `63050d53bc244eafc5795541688032619d9a34076c7873278859093aae19e1a1`
+- C.md · /root/history_i23_c · `614526425e8cc50ca4574286d587223125e634cc288ddc5ed035bdf800809b6e`
+- D.md · /root/history_i23_d · `d7a3de6eef6ec2534bc161c69e6b411fbad9488237777a906f250558c652fb9a`

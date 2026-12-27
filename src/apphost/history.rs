@@ -1,10 +1,15 @@
-//! 受信宿主的一次历史转交。原型只接内存收件器。
-#![forbid(unsafe_code)]
+//! 受信单写者的一次历史转交。每个会话、分支与控制代分别持有 Desk。
+//! 在来源、接收方或权限变化之前撤销本代。这里只作本地准入，不代替会话提交。
+#[path = "../ai/attempt_guard.rs"]
 mod permit;
-use loushang::{ai::*, apphost::selection::Choice};
+use super::selection::Choice;
+use crate::ai::{
+    self, Adapter, CallError, CallOptions, Context, Generation, Message, Model, Recorder, Reply,
+    Stop, complete,
+};
 use std::{
     ops::Range,
-    sync::{Arc, Mutex},
+    sync::{Arc, Mutex, Weak},
 };
 
 /// 受信原件提供方确认本条已提交、来源完整，允许预览这个范围。
@@ -14,6 +19,7 @@ pub struct Source<'a> {
     pub reply: &'a Reply,
     pub bytes: Range<usize>,
 }
+/// 只限制同一逻辑调用内的尝试。Once 允许首片前明确不可用时再试一次。
 #[derive(Debug, Copy, Clone, PartialEq, Eq)]
 pub enum Retry {
     Never,
@@ -31,12 +37,15 @@ pub struct Review {
     pub retry: Retry,
 }
 
-/// 受信接收方在本次调用内固定配置。记录器也须独立获准读取本次材料。
+/// 受信适配器和记录器。二者均须获准读取本次材料及必要的终态元数据。
+/// 只装配一个固定出口。目标与凭证必须经独立核准，禁止隐式重试和改投。
+/// 真实 HTTP 实现须在提交前再核实本代账号和实际 URL。
 pub trait Receiver: Adapter + Recorder {
     fn target(&self) -> (&Model, &str, &str);
 }
 
 #[derive(Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Error {
     Stale,
     Source,
@@ -62,6 +71,7 @@ impl From<CallError> for Error {
     }
 }
 
+/// 只关闭本代的新正文借用。已放行步骤仍须查原记录和收件结果。
 #[derive(Clone)]
 pub struct Revoker(Arc<Mutex<Option<permit::Controller>>>);
 impl Revoker {
@@ -77,6 +87,13 @@ struct Scope {
     review: Review,
     revoker: Revoker,
 }
+impl Drop for Scope {
+    fn drop(&mut self) {
+        self.revoker.revoke();
+    }
+}
+
+/// 单次本地确认。拒绝时丢弃预览，受信宿主另行清理已展示的副本。
 pub struct Preview {
     scope: Arc<Scope>,
     options: CallOptions,
@@ -86,11 +103,13 @@ impl Preview {
         &self.scope.review
     }
 }
+/// 原宿主一次出队的许可。不可复制，不能作为恢复或再次发送的凭据。
 pub struct Ticket(Preview);
 
+/// 单个可信控制代。只有预览、票据或正在运行的 future 持有内容与回调。
 #[derive(Default)]
 pub struct Desk {
-    current: Option<Arc<Scope>>,
+    current: Weak<Scope>,
     check_required: bool,
 }
 impl Drop for Desk {
@@ -101,27 +120,27 @@ impl Drop for Desk {
 
 impl Desk {
     pub fn revoke(&mut self) {
-        if let Some(current) = self.current.take() {
+        if let Some(current) = std::mem::take(&mut self.current).upgrade() {
             current.revoker.revoke();
         }
     }
 
+    /// 开始调用前由控制方保留，以便在退避或在途时撤权。
     pub fn revoker(&self) -> Result<Revoker, Error> {
         self.current
-            .as_ref()
+            .upgrade()
             .map(|s| s.revoker.clone())
             .ok_or(Error::Stale)
     }
 
     fn check(&self, p: &Preview) -> Result<(), Error> {
-        if !Arc::ptr_eq(self.current.as_ref().ok_or(Error::Stale)?, &p.scope)
-            || !p.scope.revoker.active()
-        {
+        if !Weak::ptr_eq(&self.current, &Arc::downgrade(&p.scope)) || !p.scope.revoker.active() {
             return Err(Error::Stale);
         }
         Ok(())
     }
 
+    /// 先关闭旧代，校验已获准的原件和目标后再冻结预览。失败不恢复旧票。
     pub fn preview<T: Receiver + 'static>(
         &mut self,
         choice: &Choice,
@@ -154,7 +173,7 @@ impl Desk {
         let (options, controller) = permit::protect(options)?;
         let revoker = Revoker(Arc::new(Mutex::new(Some(controller))));
         let scope = Arc::new(Scope { review, revoker });
-        self.current = Some(scope.clone());
+        self.current = Arc::downgrade(&scope);
         Ok(Preview { scope, options })
     }
 
@@ -163,6 +182,8 @@ impl Desk {
         Ok(Ticket(p))
     }
 
+    /// 用独立查询的当前选择和原件复核出队，丢弃在途调用或调用失败后禁止盲目重发。
+    /// 返回值须核对 stop，只有 Complete 才能按完成处理。
     pub async fn run(
         &mut self,
         Ticket(p): Ticket,
@@ -170,7 +191,7 @@ impl Desk {
         source: Source<'_>,
     ) -> Result<Reply, Error> {
         // 先应用权威快照中的变化，过期票不能掩盖当前队列应失效的事实。
-        if let Some(scope) = &self.current
+        if let Some(scope) = self.current.upgrade()
             && !scope.review.matches(current, source)
         {
             self.revoke();
@@ -186,7 +207,6 @@ impl Desk {
             ..Context::default()
         };
         let result = complete(&review.choice.model, ctx, p.options).await;
-        self.revoke();
         self.check_required = result.is_err();
         Ok(result?)
     }
