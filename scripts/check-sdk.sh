@@ -18,6 +18,7 @@ if [ "$#" -gt 1 ] || { [ "$#" -eq 1 ] && [ "$1" != "--isolated" ]; }; then
 fi
 
 if [ "$#" -eq 1 ]; then
+    unset CDPATH
     root=$(pwd -P)
     # 实验在新目录中运行。Cargo 的目标目录也须与主工程隔离。
     work=$(mktemp -d "${TMPDIR:-/tmp}/loushang-$sdk.XXXXXXXXXX")
@@ -83,7 +84,9 @@ PY
     fi
     cd "$work"
     if [ "$responses" = yes ]; then cd client; fi
+    # Cargo 的中间产物目录可单独配置，必须随本次 target 一起隔离。
     export CARGO_TARGET_DIR="$PWD/target"
+    export CARGO_BUILD_BUILD_DIR="$CARGO_TARGET_DIR"
     platform=$(rustc -vV | sed -n "s/^host: //p")
     cargo metadata --offline --format-version 1 --filter-platform "$platform" > /dev/null
     # 裁剪依赖后 Cargo 会重写临时锁。允许减包，不允许悄悄改版或换源。

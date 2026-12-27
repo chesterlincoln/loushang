@@ -68,3 +68,32 @@ fb2e5d86a97d7be08d96cf0055bd03376f3eb0eae98e016c21ebb3c71c636085 QA02-D1/self.md
 282228d3961038a955fc9482a22d7c4f09184447861c2adade26b5c25c589655  QA02-D1/design-c.md
 f4d51415ec14b1ee22824f77db448221c82760035d10bfa515890ec0db4a7fd0  QA02-D1/design-d.md
 ```
+
+## QA03 · SDK 目录选择
+
+基线 407663464。问题及受控原型 B1、B2 和选择 Q1–3 见 QA03-D1 第 01–06 件。Cargo 1.100.1 上，两个不同 target 只要共用中间目录，第二个程序即使重新编译，仍可返回第一份库的结果。只分开最终目录不足以确认库的身份。只清空中间目录变量还可能回落到配置文件。采用显式同址，复用当前临时工程的清理路径。
+
+I1–4 见 QA03-I1 第 02–12 件。首次观察器在切换到仓库后才定位自身，意外跑完旧版 AI 独立套件。记录留存 1.7G 的事实，排除这次运行的业务结果。修正观察器后，用原脚本捕获 Cargo 实际中间目录位于外部，又按设计评审 B、D 提醒复现 CDPATH 进入其他同名 client。残留限于两处试验根，核对归属后已释放。
+
+[共同入口](../../../scripts/check-sdk.sh)在隔离模式中取消 CDPATH，再把中间目录绑定到本次工程的绝对 target。新脚本的 AI、Agent、Responses 三处实际 metadata 均在指定目录，两种普通模式的设置未变。五次对照按预期在检查点退出 72，临时父目录可释放。Responses 另一次正常退出 0，171 项构建无复用，确认两份库、测试和示例的身份、路径与摘要。两种分块各验证 30 次契约请求和 18 次示例请求，共 96 次本机合成回环。未将结果延伸到新版 AI 和 Agent 全套、在线服务或旧构建。
+
+QA03-L1。只覆盖可信 Linux x86_64 本机、绝对临时父目录、已知工具和本轮 SDK 入口。SDK 维护者在 Cargo、目录语义或入口变化时复验。外部目录采样不证明从未临时写入。保留旧工具链行为作为受控反例。没有新增 Rust 函数，未取得 shell 的质量工具指标。QA03-L2。旧工具和辅助观察器未验证强制退出、任意包装器、资源耗尽或进程树回收。当前成功与主动失败路径均可核对。复用为常设工具前由验证维护者补查执行阶段标记、输出上限、注册清理前分配失败及原始诊断。QA02 通用执行器仍开放。
+
+2026-12-27 UTC，按现行规范先自评，再每阶段单独新建 A、B、C、D，无对话继承。qa03_d1_a150 至 qa03_d1_d150 分别完成设计 14 件，qa03_i1_a152 至 qa03_i1_d152 分别完成实施 12 件和内卷 14 件，两个阶段均已取得五份同版明确通过。作者实际运行，四位独立评审各自静态全读。采纳 D-L1，复验时从原卷提取辅助物后须还原 bin/cargo 的执行位，并核对观察器专有输出和退出码。每阶段的 manifest.txt 给出完整区间及逐件摘要，路径相对 R2 归档。
+
+```text
+f9ba9c6af86309ca6c9b846988769f0e49654a3fe019922b73698bf0888067b4  QA03-D1/request.txt
+923244aec969ebdf558a511edd9e181a7489a76dc422506b41eaaad70ff90fe4  QA03-D1/manifest.txt
+360058f2bce3e9b08d111a40758091851fd91c09e09096b73cd9d1b40e084d85  QA03-D1/self.md
+7372f00b7a4144043ddba805703e64f168cfe1e653ac3bd50fa75131cc91b6af  QA03-D1/design-a.md
+95008015db8193aa182b24fd276109ca135b3bf3eb42a36e4beabd159ecda559  QA03-D1/design-b.md
+19892d9ee0c0ab7fac449c3b0ea38c4915d34f6ef83f9d8a973d24fa082e4c66  QA03-D1/design-c.md
+5945ad81e704d1de4071dcd06a7b4203058cec80f0dc8e5b757a5ec02864472b  QA03-D1/design-d.md
+12ad4857d57972a9496ed600016cbd09fc85fc81fd7be28fea8e22bacdd5857d  QA03-I1/request.txt
+8ee8e4864c0113c0e30e3f39a4b5f49b77e0bfa8441b7897a54568eb4c801368  QA03-I1/manifest.txt
+273258aee51fcf5f59f4ee30f022edef27fc65a1406c3425d9bc2479ae0ed348  QA03-I1/self.md
+5a8461b2222e9213fa4eef1f7e8cf6a8224d12be27e25650a37131b3512bcc65  QA03-I1/implementation-a.md
+4e0782559e50ce1b276bacb4bc84f2b4bc85e75f849f234b6636315f2ecaae85  QA03-I1/implementation-b.md
+46e300e5d3811b718712d883aedde6ad743e5f030725b4e493ce07c0a7f142b7  QA03-I1/implementation-c.md
+b67a22565a814990179320b8fae4edb0a1969aaeebd49d5617306a09fb7faf8a  QA03-I1/implementation-d.md
+```
