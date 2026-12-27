@@ -5,7 +5,7 @@ use crate::{
     ai::Cancellation,
     harness::{
         Action, SessionDirectory,
-        governance::{Interaction, Product, Run, Turn},
+        governance::{Interaction, Product, Recording, Run, Turn},
     },
 };
 use std::{sync::Arc, time::Duration};
@@ -15,6 +15,7 @@ use std::{sync::Arc, time::Duration};
 pub struct Queued {
     session: Session,
     gate: Gate,
+    spent: bool,
 }
 struct Gate {
     mark: Checkpoint,
@@ -44,7 +45,11 @@ pub fn create_first_with_inputs(
         permit: Box::new(permit),
     };
     gate.current(&mut session)?;
-    Ok(Queued { session, gate })
+    Ok(Queued {
+        session,
+        gate,
+        spent: false,
+    })
 }
 
 impl Gate {
@@ -107,6 +112,9 @@ impl Queued {
     /// Store the new checkpoint and receipt independently. On ambiguous
     /// publication stop using this writer and inspect the original intent.
     pub fn change(&mut self, request: Request) -> Result<Receipt, Error> {
+        if self.spent {
+            return Err(Error::State);
+        }
         self.gate.change(&mut self.session, request)
     }
     /// Drive the already admitted Begin exactly once, on a storage worker.
@@ -121,9 +129,73 @@ impl Queued {
         ui: &mut dyn Interaction,
         approval_timeout: Duration,
         turn: Turn,
+        collect: impl FnMut(&mut Inbox<'_>) -> Result<(), Failure> + Send,
+        authorize: impl FnMut(&Record) -> Result<(), Failure> + Send,
+    ) -> Result<(Report, View), Failure> {
+        self.drive_inner(
+            product,
+            ui,
+            approval_timeout,
+            turn,
+            None,
+            collect,
+            authorize,
+        )
+        .await
+    }
+
+    /// Drive the first Begin with a separate recording policy per sample.
+    ///
+    /// The first poll spends this writer, even on error or cancellation.
+    /// Supplying a fixed recorder in Turn is an error. Admit new requests
+    /// only through the Inbox while driving. Reuse cannot start another turn.
+    ///
+    /// Run on a storage worker. Keep the original authority independently.
+    /// Cancel with the original token and wait for completion. Even on error,
+    /// retire the recorder and reconcile all preparations, the original queue
+    /// and the session before releasing this writer. Never retry an uncertain
+    /// effect. Dropping the future cannot wait for a blocking recorder.
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "same explicit controls as Queued::drive plus the recording policy"
+    )]
+    pub async fn drive_recorded(
+        &mut self,
+        product: &mut dyn Product,
+        ui: &mut dyn Interaction,
+        approval_timeout: Duration,
+        turn: Turn,
+        recording: &mut dyn Recording,
+        collect: impl FnMut(&mut Inbox<'_>) -> Result<(), Failure> + Send,
+        authorize: impl FnMut(&Record) -> Result<(), Failure> + Send,
+    ) -> Result<(Report, View), Failure> {
+        self.drive_inner(
+            product,
+            ui,
+            approval_timeout,
+            turn,
+            Some(recording),
+            collect,
+            authorize,
+        )
+        .await
+    }
+
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "shared implementation of the two public entry points"
+    )]
+    async fn drive_inner(
+        &mut self,
+        product: &mut dyn Product,
+        ui: &mut dyn Interaction,
+        approval_timeout: Duration,
+        turn: Turn,
+        recording: Option<&mut dyn Recording>,
         mut collect: impl FnMut(&mut Inbox<'_>) -> Result<(), Failure> + Send,
         mut authorize: impl FnMut(&Record) -> Result<(), Failure> + Send,
     ) -> Result<(Report, View), Failure> {
+        self.claim(&turn, &recording)?;
         let mut run = Run {
             session: &mut self.session,
             product,
@@ -139,13 +211,29 @@ impl Queued {
             authorize: &mut authorize,
         };
         delivery.verify(run.session)?;
-        let report = run.drive(1, &prompt, turn, None, Some(delivery)).await?;
+        let report = run
+            .drive(1, &prompt, turn, recording, Some(delivery))
+            .await?;
         let view = self
             .gate
             .current(run.session)
             .map_err(|_| Failure::Storage)?;
         run.ui.verify()?;
         Ok((report, view))
+    }
+
+    // Spend the writer before any fallible check, callback or suspension.
+    fn claim(
+        &mut self,
+        turn: &Turn,
+        recording: &Option<&mut dyn Recording>,
+    ) -> Result<(), Failure> {
+        if std::mem::replace(&mut self.spent, true)
+            || (recording.is_some() && turn.options.recorder.is_some())
+        {
+            return Err(Failure::Policy);
+        }
+        Ok(())
     }
 }
 

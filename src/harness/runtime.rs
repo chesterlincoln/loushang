@@ -66,6 +66,13 @@ pub trait Recording: Send {
     /// A successful bind may be followed by cancellation or preflight failure
     /// without any record. The reported turn count is not a count of binds.
     fn bind(&mut self, site: Sampling<'_>) -> Result<Arc<dyn ai::Recorder>, Failure>;
+
+    /// Authorize a fresh user request admitted after a reply without tools.
+    /// The earlier tool policy does not apply. Deny by default even when a
+    /// previous round had permission. The same per-attempt rules as bind apply.
+    fn bind_after_reply(&mut self, _site: Sampling<'_>) -> Result<Arc<dyn ai::Recorder>, Failure> {
+        Err(Failure::Policy)
+    }
 }
 
 fn admission_failure(error: super::Error) -> Failure {
@@ -158,6 +165,7 @@ impl Run<'_> {
             recording: recording.map(|policy| Recorded {
                 policy,
                 pending: None,
+                after_reply: false,
             }),
             begin,
             delivery,
@@ -258,6 +266,19 @@ fn excerpts(log: &[Entry]) -> impl Iterator<Item = (&str, &str)> {
 struct Recorded<'a> {
     policy: &'a mut dyn Recording,
     pending: Option<String>,
+    // Set only after the assistant reply is durable. A round number alone
+    // cannot distinguish a new user request from a tool continuation.
+    after_reply: bool,
+}
+
+impl Recorded<'_> {
+    fn bind(&mut self, site: Sampling<'_>) -> Result<Arc<dyn ai::Recorder>, Failure> {
+        if self.after_reply {
+            self.policy.bind_after_reply(site)
+        } else {
+            self.policy.bind(site)
+        }
+    }
 }
 
 struct Driver<'a, 's, 'r, 'q> {
@@ -292,7 +313,7 @@ impl Driver<'_, '_, '_, '_> {
         if cancel.is_cancelled() {
             return Err(Failure::Cancelled);
         }
-        let bound = recorded.policy.bind(Sampling {
+        let site = Sampling {
             reply_anchor,
             binding: self.run.session.binding(),
             begin: self.begin,
@@ -300,10 +321,18 @@ impl Driver<'_, '_, '_, '_> {
             round,
             product_revision: &self.revision,
             model: &self.turn.model,
-        })?;
+        };
+        let bound = recorded.bind(site)?;
         self.run.check_writer()?;
         recorded.pending = Some(operation);
         Ok(Some(bound))
+    }
+
+    fn verify_queue(&mut self) -> Result<(), Failure> {
+        if let Some(delivery) = &self.delivery {
+            delivery.verify(self.run.session)?;
+        }
+        Ok(())
     }
 
     fn validate(&self) -> Result<(), Failure> {
@@ -340,9 +369,7 @@ impl agent::Host for Driver<'_, '_, '_, '_> {
     }
 
     fn admit_sample(&mut self) -> Result<(), Failure> {
-        if let Some(delivery) = &self.delivery {
-            delivery.verify(self.run.session)?;
-        }
+        self.verify_queue()?;
         self.run.check_writer()
     }
 
@@ -354,6 +381,11 @@ impl agent::Host for Driver<'_, '_, '_, '_> {
             .sampling_head()
             .map_err(|_| Failure::Storage)?;
         self.run.ui.verify()?;
+        // Publishing an accepted input can run application code. Check the
+        // queue again before allocating an anchor or calling the policy.
+        if self.recording.is_some() {
+            self.verify_queue()?;
+        }
         let recorder = self.bind_sample(head, round)?;
         let o = &self.turn.options;
         let options = ai::CallOptions {
@@ -404,6 +436,7 @@ impl agent::Host for Driver<'_, '_, '_, '_> {
         if let Some(recorded) = &mut self.recording {
             let op = recorded.pending.take().ok_or(Failure::Storage)?;
             self.run.append_at(&op, action)?;
+            recorded.after_reply = reply.calls.is_empty();
         } else {
             self.run.append(action)?;
         }

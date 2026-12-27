@@ -1,5 +1,7 @@
 # Harness
 
+- [带队列的每轮采样](50-record-queue.md) · [演练](../../../examples/record_queue.rs) · [契约](../../../tests/record_queue.rs)
+
 - [保管与结清批准操作](49-custody.md) · [示例](../../../examples/custody.rs) · [契约测试](../../../tests/custody.rs)
 
 - [确认长会话前缀摘要](48-compaction.md) · [原文与重开](../../../examples/compact.rs) · [公开契约](../../../tests/compact.rs)
