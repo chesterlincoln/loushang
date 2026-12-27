@@ -850,3 +850,17 @@ A01、B1 与 R15-L1/2 由宿主接入真实设备时重验控制与确认权限�
 - B.md · /root/wait_d31_b · `c91382b51d92ee6d5cdb4d59bec2371d9fafef13b48b8de66bde261294b7a489`
 - C.md · /root/wait_d31_c · `1c66d4860943bae370aa3507fc2ef9837f185569418cad24879cb22e712eea2a`
 - D.md · /root/wait_d31_d · `e470638db424d86f029afbc6557a8ecf4d62c612def0ea4623ecd6de8a069658`
+
+## D32 · R23 保存前核对活动副本设计通过
+
+基线 10e8b3b0f。/root 制作先签，按空位依次派无继承 A、B、C、D。五方同版 D1–4 明确通过。活动副本沿用 H07，只交付预览过的字节。重新核权、核完整版本、在独占目录发布，不覆盖原件。隔离下游五项、合成示例、写满与误引均符合预期，最高 CRAP 9，三变异检出。
+
+A1、B1、C 席意见由实施区分检查点计算错误与过期。D-1 实施核暂存、同步、并发与旧格式。A2 和 R23-L1–2 的合成开关不证明双预览隔离。U07 落实登记、恢复和撤权，U28、J19 核真实交付和界面。只读文字与日志，写满仅证明回执失败。
+
+[D32 原件与五份回执](launch-d32.zip) · 17 件 · 文件摘要 `a332e5150dbc4b9360953ba39eeaca20c048be27cd9d9b7641ea2dc52454be75` · manifest `a397380def9638dee7df70a3f817cb6fc115578b29d792b7934bfe1c71f9004f`。
+
+- author.md · /root · `63fca8ec9aa129bf88b4667bc56f5b3eabe453f235bfb09e78d11fe3fa8ab705`
+- A.md · /root/save_d32_a · `f41f330584ececf7ba6791046da37808227e53a2232c22bee255243d6cacd449`
+- B.md · /root/save_d32_b · `39cafa5aea49b1aa365822afe320b08cfe8e112a76dae21f65ce166835779fb8`
+- C.md · /root/save_d32_c · `f4a4e8327116682953839af0d8154b311b6e6fe89764a17d61e2697df66e8721`
+- D.md · /root/save_d32_d · `94c71618b89e5b5e161ba61f3d659c095840b1e1eb0d7ef3a00d3e0f1f6a8fb2`
