@@ -4,13 +4,18 @@
 //! session, permission and composition stable until the run and [Gate::retire]
 //! have settled. Never delegate the recorder or access to this state to a
 //! plugin, adapter or client. The host must separately account for delivery.
+//! Decorators must forward [Recorder::finished_with_transport] to the same
+//! recorder, even during cancellation. Forwarding only the old notification
+//! leaves the report missing.
 //!
 //! Call [Worker::run] on a dedicated, bounded host thread. Create a [Source]
 //! and [Permission] together, keep the latter with the supervisor, and pass
 //! a single [Lease] to [Gate::new]. See the preparation_gate example.
 mod admission;
+mod notification;
 mod worker;
 pub use admission::{Assembly, Evidence, Lease, Mount, Permission, Purpose, Site, Source};
+pub use notification::{CallReport, Observation};
 pub use worker::Worker;
 
 use super::{
@@ -60,6 +65,19 @@ pub trait Authority: Send + 'static {
     /// Check the session, position, policy and full model in memory. Retain the
     /// sample and facts by site for independent rechecks in intent and confirm.
     fn bind(&mut self, sample: Sampling<'_>, facts: Evidence) -> Result<Site, Refusal>;
+
+    /// Register the terminal reader after a successful bind, before preparation.
+    ///
+    /// The default discards it. To opt in, keep it beside the original sample
+    /// using its unique [Site]. Use bounded in-memory work only. Never block,
+    /// reenter the gate or lend the report to another task. Reject duplicate
+    /// sites, a lost binding or insufficient capacity before returning success.
+    /// A refusal ends admission with [Fault::Bind] and stops future bindings.
+    /// It cannot undo an earlier bind. A successful registration need not
+    /// receive a notification. See [CallReport::read] and [Gate::retire].
+    fn track(&mut self, _report: CallReport) -> Result<(), Refusal> {
+        Ok(())
+    }
 
     /// Recheck authority and durably remember the original intent before append.
     /// Runs on a blocking worker, possibly after the AI waiter has gone away.
@@ -134,7 +152,7 @@ impl<A: Authority> Recording for Gate<A> {
         // A callback that unwinds must not leave a usable old binding.
         state.owner.failure = Some(Fault::Interrupted);
         let model = site.model.clone();
-        let key = state.authorize(site).map_err(|error| {
+        let (key, notify) = state.authorize(site).map_err(|error| {
             state.owner.failure = Some(Fault::Bind(error));
             match error {
                 Refusal::Policy => Failure::Policy,
@@ -150,6 +168,7 @@ impl<A: Authority> Recording for Gate<A> {
             token,
             model,
             site: key,
+            notify,
         }))
     }
 }
@@ -159,6 +178,7 @@ impl<A: Authority> Recording for Gate<A> {
 struct Attempt<A> {
     slot: Weak<Mutex<Slot<A>>>,
     token: Arc<()>,
+    notify: notification::Sender,
     model: ai::Model,
     site: Site,
 }
@@ -205,14 +225,17 @@ impl<A> Attempt<A> {
 }
 
 impl<A: Authority> State<A> {
-    fn authorize(&mut self, sample: Sampling<'_>) -> Result<Site, Refusal> {
+    fn authorize(&mut self, sample: Sampling<'_>) -> Result<(Site, notification::Sender), Refusal> {
         self.worker.current().ok_or(Refusal::Policy)?;
         let authority = &mut self.owner.authority;
         let source = authority.source();
         source.verify_lease(&self.lease)?;
         let facts = authority.observe(&sample)?;
         source.verify_facts(sample.round, &facts)?;
-        authority.bind(sample, facts)
+        let site = authority.bind(sample, facts)?;
+        let (notify, report) = notification::pair(site);
+        authority.track(report)?;
+        Ok((site, notify))
     }
 
     fn commit(&mut self, key: Site, snapshot: Projection) -> Result<(), Fault> {
@@ -235,6 +258,10 @@ impl<A: Authority> State<A> {
 
 #[async_trait::async_trait]
 impl<A: Authority> Recorder for Attempt<A> {
+    fn finished_with_transport(&self, outcome: ai::Outcome<'_>, attempts: &[ai::Transport]) {
+        self.notify.finish(outcome, attempts);
+    }
+
     async fn record(&self, _: ai::Prepared<'_>) -> Result<(), CallError> {
         // Even a valid ticket cannot commit without the logical input.
         drop(self.claim()?);

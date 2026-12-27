@@ -54,20 +54,12 @@ fn json_value(v: &Value, depth: usize, budget: &mut usize) -> Result<(), Error> 
         return Err(Error::Limit);
     }
     *budget -= 1;
+    let visit = |child: &Value| json_value(child, depth + 1, budget);
     match v {
-        Value::Array(a) => {
-            for s in a {
-                json_value(s, depth + 1, budget)?;
-            }
-        }
-        Value::Object(o) => {
-            for s in o.values() {
-                json_value(s, depth + 1, budget)?;
-            }
-        }
-        _ => {}
+        Value::Array(items) => items.iter().try_for_each(visit),
+        Value::Object(fields) => fields.values().try_for_each(visit),
+        _ => Ok(()),
     }
-    Ok(())
 }
 
 fn bound(n: usize) -> Result<(), Error> {
@@ -83,25 +75,42 @@ fn validate(r: &ai::Request<'_>, body: &Value) -> Result<(), Error> {
     if let Some(schema) = r.schema {
         json_value(schema, 1, &mut nodes)?;
     }
-    bound(r.context.tools.len())?;
-    bound(r.context.messages.len())?;
-    for tool in &r.context.tools {
-        json_value(&tool.parameters, 1, &mut nodes)?;
+    validate_context(r.context, &mut nodes)
+}
+
+fn validate_context(context: &ai::Context, nodes: &mut usize) -> Result<(), Error> {
+    bound(context.tools.len())?;
+    bound(context.messages.len())?;
+    for tool in &context.tools {
+        json_value(&tool.parameters, 1, nodes)?;
     }
-    for message in &r.context.messages {
-        match message {
-            Message::UserContent(parts) => bound(parts.len())?,
-            Message::Assistant(reply) => {
-                bound(reply.calls.len())?;
-                bound(reply.images.len())?;
-                for call in &reply.calls {
-                    json_value(&call.arguments, 1, &mut nodes)?;
-                }
-            }
-            Message::User(_) | Message::AssistantText(_) | Message::Tool { .. } => {}
-        }
+    for message in &context.messages {
+        validate_message(message, nodes)?;
     }
     Ok(())
+}
+
+fn validate_message(message: &Message, nodes: &mut usize) -> Result<(), Error> {
+    match message {
+        Message::UserContent(parts) => bound(parts.len())?,
+        Message::Assistant(reply) => {
+            bound(reply.calls.len())?;
+            bound(reply.images.len())?;
+            for call in &reply.calls {
+                json_value(&call.arguments, 1, nodes)?;
+            }
+        }
+        Message::User(_) | Message::AssistantText(_) | Message::Tool { .. } => {}
+    }
+    Ok(())
+}
+
+// The preparation and its terminal notice name the same logical invocation.
+fn valid_attempt(call: &str, attempt: u16) -> bool {
+    !call.is_empty()
+        && call.len() <= 128
+        && !call.chars().any(|c| c.is_whitespace() || c.is_control())
+        && (1..=3).contains(&attempt)
 }
 
 impl Projection {
@@ -133,14 +142,7 @@ impl Projection {
     /// Check route, authorization and sampling identity separately. On any
     /// error the recorder must decline the attempt.
     pub fn capture(r: ai::Request<'_>, p: ai::Prepared<'_>) -> Result<Self, Error> {
-        if p.call_id.is_empty()
-            || p.call_id.len() > 128
-            || p.call_id
-                .chars()
-                .any(|c| c.is_whitespace() || c.is_control())
-            || !(1..=3).contains(&p.attempt)
-            || p.model != r.model.id()
-        {
+        if !valid_attempt(p.call_id, p.attempt) || p.model != r.model.id() {
             return Err(Error::Identity);
         }
         validate(&r, p.body)?;

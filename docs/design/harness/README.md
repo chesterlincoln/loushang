@@ -1,5 +1,7 @@
 # Harness
 
+- [原采样的终态观察](34-sampling-report.md) · [示例](../../../examples/preparation_gate.rs) · [中断与交接](../../../tests/preparation_interrupt.rs) · [评审](../../reviews/harness/sampling-report.md)
+
 - [会话写入与接管故障](33-write-identity.md) · [示例](../../../examples/resume_writer.rs) · [恢复测试](../../../src/harness/identity/recovery.rs) · [评审](../../reviews/harness/write-identity.md)
 
 - [接管时核对本地回复](32-local-reply.md) · [示例](../../../examples/reply_anchor.rs) · [时序测试](../../../tests/reply_loss.rs) · [评审](../../reviews/harness/model-outcome.md)

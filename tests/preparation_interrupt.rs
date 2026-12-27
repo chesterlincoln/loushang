@@ -10,8 +10,8 @@ use loushang::{
             Projection,
             archive::{self, Checkpoint},
             gate::{
-                Assembly, Authority, Evidence, Fault, Gate, Mount, Permission, Purpose, Refusal,
-                Site, Source, Worker,
+                Assembly, Authority, CallReport, Evidence, Fault, Gate, Mount, Observation,
+                Permission, Purpose, Refusal, Site, Source, Worker,
             },
             journal::{self, Journal},
         },
@@ -207,8 +207,11 @@ impl Visit {
 
 #[derive(Default)]
 struct Audit {
+    reports: Vec<CallReport>,
+    reject_track: Option<Refusal>,
     host: Host,
     unavailable: Option<Refusal>,
+    source_reads: AtomicUsize,
     observations: AtomicUsize,
     binds: u8,
     intents: Vec<(Site, Checkpoint, String, u16)>,
@@ -238,7 +241,16 @@ impl Audit {
 }
 
 impl Authority for Audit {
+    fn track(&mut self, report: CallReport) -> Result<(), Refusal> {
+        assert!(matches!(report.read(), Observation::Missing));
+        if let Some(reason) = self.reject_track.take() {
+            return Err(reason);
+        }
+        self.reports.push(report);
+        Ok(())
+    }
     fn source(&self) -> &Source {
+        self.source_reads.fetch_add(1, Ordering::SeqCst);
         &self.host.source
     }
     fn observe(&self, _: &Sampling<'_>) -> Result<Evidence, Refusal> {
@@ -388,6 +400,24 @@ fn cancelled_and_expired_calls_never_send_or_release_the_blocked_writer() {
             assert_eq!(retired.authority.binds, 1);
             assert_eq!(retired.authority.intents.len(), 1);
             let (site, before, id, attempt) = &retired.authority.intents[0];
+            let [report] = retired.authority.reports.as_slice() else {
+                panic!("expected one sampling")
+            };
+            assert!(report.site() == *site);
+            let Observation::Reported { outcome, attempts } = report.read() else {
+                panic!("lost terminal")
+            };
+            assert_eq!(outcome.call_id, id);
+            assert_eq!(outcome.attempts, 1);
+            assert_eq!(attempts, [ai::Transport::Unknown]);
+            assert_eq!(
+                outcome.result,
+                Err(if cancel {
+                    CallError::Cancelled
+                } else {
+                    CallError::Timeout
+                })
+            );
             assert!(*before == floor);
             assert_eq!(*attempt, 1);
             let tip = retired.journal.confirmed();
@@ -724,3 +754,158 @@ mod replay;
 
 #[path = "preparation_interrupt/approval.rs"]
 mod approval;
+
+#[test]
+fn rejected_registration_stops_rebinding_before_any_authority_callback() {
+    Worker::run(|worker| async move {
+        for reason in [Refusal::Policy, Refusal::Storage] {
+            let (_roots, journal) = Roots::new();
+            let mut gate = Audit {
+                reject_track: Some(reason),
+                ..Audit::default()
+            }
+            .gate(&worker, journal);
+            // 仅首次登记会被授权方拒绝。再次尝试必须由门直接挡住。
+            assert!(probe(&mut gate).await.is_none());
+            assert!(probe(&mut gate).await.is_none());
+            let retired = gate.retire().await.unwrap();
+            assert_eq!(retired.failure, Some(Fault::Bind(reason)));
+            let audit = retired.authority;
+            assert_eq!(audit.source_reads.load(Ordering::SeqCst), 1);
+            assert_eq!(audit.observations.load(Ordering::SeqCst), 1);
+            assert_eq!(audit.binds, 1);
+            assert!(audit.reject_track.is_none());
+            assert!(audit.reports.is_empty());
+        }
+    })
+    .unwrap();
+}
+
+#[test]
+fn maximum_call_id_and_three_attempts_preserve_known_zero_on_repeated_reads() {
+    use ai::Transport::{ConnectFailed, HttpStatus, Unknown};
+    Worker::run(|worker| async move {
+        let (_roots, journal) = Roots::new();
+        let mut gate = Audit::default().gate(&worker, journal);
+        let recorder = probe(&mut gate).await.unwrap();
+        let id = "x".repeat(128);
+        let facts = [ConnectFailed, Unknown, HttpStatus(200)];
+        let usage = ai::Usage {
+            output: Some(0),
+            ..Default::default()
+        };
+        recorder.finished_with_transport(
+            ai::Outcome {
+                call_id: &id,
+                attempts: 3,
+                result: Ok(ai::Stop::Complete),
+                usage: &usage,
+            },
+            &facts,
+        );
+        drop(recorder);
+        let retired = gate.retire().await.unwrap();
+        assert!(retired.failure.is_none());
+        let [report] = retired.authority.reports.as_slice() else {
+            panic!("expected one registration")
+        };
+        for _ in 0..2 {
+            let Observation::Reported { outcome, attempts } = report.read() else {
+                panic!("missing maximum-length report")
+            };
+            assert_eq!(outcome.call_id, id);
+            assert_eq!(outcome.attempts, 3);
+            assert_eq!(attempts, facts);
+            assert_eq!(outcome.result, Ok(ai::Stop::Complete));
+            assert_eq!(outcome.usage, &usage);
+        }
+    })
+    .unwrap();
+}
+
+fn send_notice(r: &dyn Recorder, id: &str, n: u16, attempts: &[ai::Transport]) {
+    r.finished_with_transport(
+        ai::Outcome {
+            call_id: id,
+            attempts: n,
+            result: Err(CallError::Unavailable),
+            usage: &ai::Usage::default(),
+        },
+        attempts,
+    );
+}
+
+// 此处仅模拟错误接线。实际记录器由 SDK 独占，不允许宿主自填终局。
+#[test]
+fn malformed_and_duplicate_notifications_stay_with_the_original_site() {
+    use ai::Transport::{HttpStatus, Unknown};
+    Worker::run(|worker| async move {
+        let (_roots, journal) = Roots::new();
+        let mut gate = Audit::default().gate(&worker, journal);
+        let missing = probe(&mut gate).await.unwrap();
+        let late = probe(&mut gate).await.unwrap();
+        let current = probe(&mut gate).await.unwrap();
+        missing.finished(ai::Outcome {
+            call_id: "old",
+            attempts: 1,
+            result: Err(CallError::Cancelled),
+            usage: &ai::Usage::default(),
+        });
+        send_notice(&*current, "today", 2, &[HttpStatus(100), HttpStatus(999)]);
+        std::thread::scope(|scope| {
+            for _ in 0..2 {
+                scope.spawn(|| send_notice(&*late, "same", 1, &[Unknown]));
+            }
+        });
+        drop((missing, late, current));
+        for (id, n, facts) in bad_reports() {
+            let recorder = probe(&mut gate).await.unwrap();
+            send_notice(&*recorder, id, n, facts);
+        }
+        let retired = gate.retire().await.unwrap();
+        assert!(retired.failure.is_none());
+        assert!(retired.authority.intents.is_empty());
+        let reports = retired.authority.reports;
+        let [old, repeated, valid, rest @ ..] = reports.as_slice() else {
+            panic!("missing registrations")
+        };
+        assert_eq!(rest.len(), bad_reports().len());
+        assert!(matches!(old.read(), Observation::Missing));
+        assert!(matches!(repeated.read(), Observation::Conflict));
+        for invalid in rest {
+            assert!(matches!(invalid.read(), Observation::Conflict));
+        }
+        assert_eq!(valid.site().id(), [3; 32]);
+        for _ in 0..2 {
+            let Observation::Reported { outcome, attempts } = valid.read() else {
+                panic!("wrong site")
+            };
+            assert_eq!(outcome.call_id, "today");
+            assert_eq!(outcome.result, Err(CallError::Unavailable));
+            assert_eq!(attempts, [HttpStatus(100), HttpStatus(999)]);
+        }
+    })
+    .unwrap();
+}
+
+fn bad_reports() -> [(&'static str, u16, &'static [ai::Transport]); 9] {
+    use ai::Transport::{HttpStatus, Unknown};
+    [
+        ("", 1, &[Unknown]),
+        ("x y", 1, &[Unknown]),
+        ("x\0y", 1, &[Unknown]),
+        (
+            concat!(
+                "1234567890123456789012345678901234567890123456789012345678901234",
+                "12345678901234567890123456789012345678901234567890123456789012345"
+            ),
+            1,
+            &[Unknown],
+        ),
+        ("zero", 0, &[]),
+        ("big", 4, &[Unknown; 4]),
+        ("short", 2, &[Unknown]),
+        ("low", 1, &[HttpStatus(99)]),
+        ("high", 1, &[HttpStatus(1000)]),
+    ]
+}

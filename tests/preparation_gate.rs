@@ -1,7 +1,7 @@
 //! 受信宿主、实际会话和双根。只替换外部授权服务与模型供应方。
 use loushang::{
     agent::{Exit, Failure, Report},
-    ai::{self, CallError, Message, Part},
+    ai::{self, CallError, Message, Part, Stop, Transport, Usage},
     harness::{
         Action, Binding, Entry, Session, State,
         governance::{Interaction, Outcome, Product, Request, Run, Sampling, Start, Turn},
@@ -9,8 +9,8 @@ use loushang::{
             Projection,
             archive::Checkpoint,
             gate::{
-                Assembly, Authority, Evidence, Fault, Gate, Mount, Purpose, Refusal, Site, Source,
-                Worker,
+                Assembly, Authority, CallReport, Evidence, Fault, Gate, Mount, Observation,
+                Purpose, Refusal, Site, Source, Worker,
             },
             journal::{self, Journal},
         },
@@ -29,6 +29,8 @@ const SOURCE: [u8; 32] = [42; 32];
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Event {
     Bind(u64, u64, u16),
+    Track(u8),
+    Prepare(usize),
     Intent(u32, u16),
     Confirm(u32, u16),
     Send,
@@ -39,6 +41,13 @@ use Event::*;
 #[derive(Default, Clone)]
 struct Trace(Arc<Mutex<Vec<Event>>>);
 impl Trace {
+    fn prepared(&self) -> usize {
+        let mut events = self.0.lock().unwrap();
+        let n = 1 + events.iter().filter(|e| matches!(e, Prepare(_))).count();
+        events.push(Prepare(n));
+        n
+    }
+
     fn sent(&self) -> usize {
         let mut events = self.0.lock().unwrap();
         events.push(Send);
@@ -46,7 +55,7 @@ impl Trace {
     }
 
     fn push(&self, event: Event) {
-        self.0.lock().unwrap().push(event);
+        self.0.try_lock().unwrap().push(event);
     }
 }
 
@@ -90,6 +99,7 @@ enum Change {
     Stable,
     LoseBinding,
     ReplaceRegistration,
+    FailPreparation(usize),
 }
 
 struct Audit {
@@ -97,6 +107,7 @@ struct Audit {
     source: Source,
     observed: Evidence,
     retained: Vec<(Site, Evidence)>,
+    reports: Vec<CallReport>,
     session: Binding,
     model: ai::Model,
     trace: Trace,
@@ -133,10 +144,26 @@ impl Authority for Audit {
         assert_eq!(sample.product_revision, "stock-v2");
         self.decide(Bind(sample.begin, sample.head, sample.round))?;
         let site = Site::new([u8::try_from(sample.round).unwrap(); 32])?;
-        if self.change != Change::LoseBinding {
-            self.retained.push((site, evidence));
-        }
+        self.retained.push((site, evidence));
         Ok(site)
+    }
+
+    fn track(&mut self, report: CallReport) -> Result<(), Refusal> {
+        let site = report.site();
+        assert!(matches!(report.read(), Observation::Missing));
+        if self.retained.last().map(|pair| pair.0) != Some(site)
+            || self.reports.iter().any(|old| old.site() == site)
+            || self.reports.len() >= 2
+        {
+            return Err(Refusal::Storage);
+        }
+        self.decide(Track(site.id()[0]))?;
+        self.reports.push(report);
+        if self.change == Change::LoseBinding {
+            // 模拟成功登记后、第一次意图到达前丢失绑定。
+            self.retained.clear();
+        }
+        Ok(())
     }
 
     fn intent(
@@ -224,10 +251,22 @@ impl Interaction for Silent {
     }
 }
 
-struct Supplier(Trace);
+fn stock_usage() -> Usage {
+    Usage {
+        input: Some(11),
+        output: Some(3),
+        cache_read: Some(0),
+        ..Default::default()
+    }
+}
+
+struct Supplier(Trace, Change);
 #[async_trait::async_trait]
 impl ai::Adapter for Supplier {
     fn prepare(&self, input: ai::Request<'_>) -> Result<Value, CallError> {
+        if self.1 == Change::FailPreparation(self.0.prepared()) {
+            return Err(CallError::Unsupported);
+        }
         match input.context.messages.last() {
             Some(Message::User(question)) => Ok(json!({"ask": question})),
             Some(Message::Tool {
@@ -244,8 +283,10 @@ impl ai::Adapter for Supplier {
         if number <= 2 {
             assert_eq!(body, &json!({"ask":"还有几件？"}));
             if number == 1 {
+                out.report_transport(Transport::HttpStatus(503));
                 return Err(CallError::Unavailable);
             }
+            out.report_transport(Transport::Response);
             out.emit(Part::ToolStart {
                 index: 0,
                 id: "lookup".into(),
@@ -257,29 +298,109 @@ impl ai::Adapter for Supplier {
                 fragment: "{}".into(),
             })
             .await?;
-            out.emit(Part::End(ai::Stop::ToolUse)).await
+            out.emit(Part::Usage(stock_usage())).await?;
+            out.emit(Part::End(Stop::ToolUse)).await
         } else {
             assert_eq!(body, &json!({"stock":"17"}));
+            // 传输证据不一致，逻辑调用仍有唯一终态，且本次没有用量。
+            out.report_transport(Transport::HttpStatus(200));
+            out.report_transport(Transport::HttpStatus(206));
             out.emit(Part::Text("17 件".into())).await?;
-            out.emit(Part::End(ai::Stop::Complete)).await
+            out.emit(Part::End(Stop::Complete)).await
         }
     }
 }
 
 const ORDER: &[Event] = &[
     Bind(1, 1, 1),
+    Track(1),
+    Prepare(1),
     Intent(0, 1),
     Confirm(1, 1),
     Send,
+    Prepare(2),
     Intent(1, 2),
     Confirm(2, 2),
     Send,
     Observe,
     Bind(1, 3, 2),
+    Track(2),
+    Prepare(3),
     Intent(2, 1),
     Confirm(3, 1),
     Send,
 ];
+
+fn verify_reports(audit: &Audit, prefix: &[Event]) {
+    let registrations = prefix.iter().filter(|e| matches!(e, Track(_))).count();
+    let denied = matches!(prefix.last(), Some(Track(_)));
+    assert_eq!(audit.reports.len() + usize::from(denied), registrations);
+    if denied {
+        assert_eq!(audit.retained.len(), registrations);
+    }
+    for (index, receipt) in audit.reports.iter().enumerate() {
+        assert_eq!(receipt.site().id(), [index as u8 + 1; 32]);
+        if index == 0 && prefix.contains(&Observe) {
+            verify_call(
+                audit,
+                receipt,
+                &[Transport::HttpStatus(503), Transport::Response],
+                Ok(Stop::ToolUse),
+                stock_usage(),
+            );
+        } else if prefix == ORDER {
+            verify_call(
+                audit,
+                receipt,
+                &[Transport::Conflict],
+                Ok(Stop::Complete),
+                Usage::default(),
+            );
+        } else {
+            verify_incomplete_call(audit, receipt, index, prefix);
+        }
+    }
+}
+
+fn verify_incomplete_call(audit: &Audit, receipt: &CallReport, index: usize, prefix: &[Event]) {
+    // 第一次准备失败时没有流，重试准备失败时已有流，保留第二次尝试。
+    let error = match prefix.last() {
+        Some(Prepare(1 | 3)) => {
+            assert!(matches!(receipt.read(), Observation::Missing));
+            return;
+        }
+        Some(Prepare(2)) => CallError::Unsupported,
+        _ => CallError::Recording,
+    };
+    let facts: &[Transport] = if index == 0 && prefix.contains(&Prepare(2)) {
+        &[Transport::HttpStatus(503), Transport::Unknown]
+    } else {
+        &[Transport::Unknown]
+    };
+    verify_call(audit, receipt, facts, Err(error), Usage::default());
+}
+
+fn verify_call(
+    audit: &Audit,
+    receipt: &CallReport,
+    expected: &[Transport],
+    result: Result<Stop, CallError>,
+    usage: Usage,
+) {
+    for _ in 0..2 {
+        let Observation::Reported { outcome, attempts } = receipt.read() else {
+            panic!("已建立逻辑调用，缺少有效终态")
+        };
+        assert!(!outcome.call_id.is_empty());
+        for attempt in audit.attempts.iter().filter(|a| a.site == receipt.site()) {
+            assert_eq!(attempt.call, outcome.call_id);
+        }
+        assert_eq!(usize::from(outcome.attempts), expected.len());
+        assert_eq!(attempts, expected);
+        assert_eq!(outcome.result, result);
+        assert_eq!(outcome.usage, &usage);
+    }
+}
 
 async fn exercise(
     worker: &Worker,
@@ -304,8 +425,7 @@ async fn exercise_with_change(
             .unwrap()
     };
     let (sessions, data, control) = (private(), private(), private());
-    let open = |dir: &tempfile::TempDir| File::open(dir.path()).unwrap();
-    let journal = Journal::create(SOURCE, &open(&data), &open(&control)).unwrap();
+    let journal = Journal::create(SOURCE, &open_root(&data), &open_root(&control)).unwrap();
     let floor = journal.confirmed();
     let model = ai::Catalog::from_json(include_str!("../data/lab.json"))
         .unwrap()
@@ -329,6 +449,7 @@ async fn exercise_with_change(
             change,
             observed,
             retained: vec![],
+            reports: Vec::with_capacity(2),
             session: binding,
             model: model.clone(),
             trace: trace.clone(),
@@ -337,7 +458,7 @@ async fn exercise_with_change(
         },
     );
     let mut turn = Turn::new(model);
-    turn.options = ai::CallOptions::with_adapter(Supplier(trace.clone()));
+    turn.options = ai::CallOptions::with_adapter(Supplier(trace.clone(), change));
     turn.options.max_attempts = 2;
     let mut run = Run {
         session: &mut session,
@@ -361,29 +482,52 @@ async fn exercise_with_change(
     drop(session);
     let reopened = Session::open(sessions.path(), binding).unwrap();
     assert_eq!(reopened.since(0).unwrap(), entries);
-    let prefix = if change == Change::LoseBinding {
-        &ORDER[..2]
-    } else if change == Change::ReplaceRegistration {
-        &ORDER[..8]
-    } else if observed != MAIN {
-        &ORDER[..0]
-    } else {
-        reject.map_or(ORDER, |(event, _)| {
-            &ORDER[..=ORDER.iter().position(|e| *e == event).unwrap()]
-        })
-    };
+    let prefix = expected_events(change, reject, observed);
     assert_eq!(trace.0.lock().unwrap().as_slice(), prefix);
     assert_eq!(report.tools, u16::from(prefix.contains(&Observe)));
     let batches = prefix.iter().filter(|e| matches!(e, Confirm(..))).count();
+    verify_bindings(&retired.authority);
+    verify_reports(&retired.authority, prefix);
+    let attempts = retired.authority.attempts;
+    assert_eq!(attempts.len(), batches);
+    let end = retired.journal.confirmed();
+    assert_eq!(end.count as usize, batches);
+    drop(retired.journal);
+
+    verify_journal(&data, &control, floor, end, &attempts);
+    (report, retired.failure)
+}
+
+fn expected_events(
+    change: Change,
+    reject: Option<(Event, Refusal)>,
+    observed: Evidence,
+) -> &'static [Event] {
+    let last = match change {
+        Change::LoseBinding => Some(Intent(0, 1)),
+        Change::ReplaceRegistration => Some(Observe),
+        Change::FailPreparation(n) => Some(Prepare(n)),
+        Change::Stable => reject.map(|(event, _)| event),
+    };
     if observed != MAIN {
-        assert!(retired.authority.retained.is_empty());
+        &ORDER[..0]
+    } else {
+        last.map_or(ORDER, |event| {
+            &ORDER[..=ORDER.iter().position(|e| *e == event).unwrap()]
+        })
     }
-    if change == Change::ReplaceRegistration {
-        assert!(retired.authority.retained == [(Site::new([1; 32]).unwrap(), MAIN)]);
+}
+
+fn verify_bindings(audit: &Audit) {
+    if audit.observed != MAIN {
+        assert!(audit.retained.is_empty());
     }
-    if reject.is_none() && observed == MAIN && change == Change::Stable {
+    if audit.change == Change::ReplaceRegistration {
+        assert!(audit.retained == [(Site::new([1; 32]).unwrap(), MAIN)]);
+    }
+    if audit.reject.is_none() && audit.observed == MAIN && audit.change == Change::Stable {
         assert!(
-            retired.authority.retained
+            audit.retained
                 == [
                     (Site::new([1; 32]).unwrap(), MAIN),
                     (
@@ -396,19 +540,27 @@ async fn exercise_with_change(
                 ]
         );
     }
-    let attempts = retired.authority.attempts;
-    assert_eq!(attempts.len(), batches);
-    let end = retired.journal.confirmed();
-    assert_eq!(end.count as usize, batches);
-    drop(retired.journal);
+}
 
+fn open_root(dir: &tempfile::TempDir) -> File {
+    File::open(dir.path()).unwrap()
+}
+
+fn verify_journal(
+    data: &tempfile::TempDir,
+    control: &tempfile::TempDir,
+    floor: Checkpoint,
+    end: Checkpoint,
+    attempts: &[Attempt],
+) {
     // 从最初持有的旧下界重开，核实每次授权看到的位置和两份输入。
-    let history = journal::inspect(SOURCE, floor, &open(&data), &open(&control)).unwrap();
+    let history = journal::inspect(SOURCE, floor, &open_root(data), &open_root(control)).unwrap();
     assert!(history.observed() == end);
     // 至少两次提交时，用第一笔独立回执再检查一次，不能把它当成上界。
-    if let [first, _, ..] = attempts.as_slice() {
+    if let [first, _, ..] = attempts {
         let earlier = first.at.unwrap();
-        let reopened = journal::inspect(SOURCE, earlier, &open(&data), &open(&control)).unwrap();
+        let reopened =
+            journal::inspect(SOURCE, earlier, &open_root(data), &open_root(control)).unwrap();
         assert!(reopened.observed() == end);
         assert!(reopened.read(earlier).is_ok());
     }
@@ -439,7 +591,6 @@ async fn exercise_with_change(
         previous = at;
     }
     assert!(previous == end);
-    (report, retired.failure)
 }
 
 #[test]
@@ -460,9 +611,9 @@ fn retry_and_tool_continuation_each_wait_for_their_own_receipt() {
 }
 
 #[test]
-fn bind_denial_preserves_the_host_reason_and_prior_work() {
+fn bind_or_track_denial_preserves_the_host_reason_and_prior_work() {
     Worker::run(|worker| async move {
-        for event in [Bind(1, 1, 1), Bind(1, 3, 2)] {
+        for event in [Bind(1, 1, 1), Bind(1, 3, 2), Track(1), Track(2)] {
             for (reason, failure) in [
                 (Refusal::Policy, Failure::Policy),
                 (Refusal::Storage, Failure::Storage),
@@ -471,6 +622,22 @@ fn bind_denial_preserves_the_host_reason_and_prior_work() {
                 assert_eq!(report.exit, Exit::Failed(failure));
                 assert_eq!(fault, Some(Fault::Bind(reason)));
             }
+        }
+    })
+    .unwrap();
+}
+
+#[test]
+fn initial_preparation_failure_has_no_terminal_record_but_retry_failure_has_two_slots() {
+    Worker::run(|worker| async move {
+        for number in [1, 2, 3] {
+            let (report, fault) =
+                exercise_with_change(&worker, None, MAIN, Change::FailPreparation(number)).await;
+            assert!(fault.is_none());
+            assert_eq!(
+                report.exit,
+                Exit::Failed(Failure::Model(CallError::Unsupported))
+            );
         }
     })
     .unwrap();

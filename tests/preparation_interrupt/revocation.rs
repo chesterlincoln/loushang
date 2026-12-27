@@ -20,6 +20,10 @@ impl Recording for Boundary<'_> {
 
 #[async_trait::async_trait]
 impl Recorder for Paused {
+    fn finished_with_transport(&self, outcome: ai::Outcome<'_>, facts: &[ai::Transport]) {
+        self.0.finished_with_transport(outcome, facts);
+    }
+
     async fn record(&self, p: ai::Prepared<'_>) -> Result<(), CallError> {
         self.0.record(p).await
     }
@@ -33,6 +37,32 @@ impl Recorder for Paused {
         self.1.resume.notified().await;
         Ok(())
     }
+}
+
+fn check_notice(audit: &Audit, cancel: bool) {
+    let [report] = audit.reports.as_slice() else {
+        panic!("expected one binding")
+    };
+    let [(site, _, call, number)] = audit.intents.as_slice() else {
+        panic!("expected one preparation")
+    };
+    assert!(report.site() == *site);
+    assert_eq!(*number, 1);
+    let Observation::Reported { outcome, attempts } = report.read() else {
+        panic!("original recorder missed the outcome, cancel={cancel}")
+    };
+    assert_eq!(outcome.call_id, call);
+    assert_eq!(outcome.attempts, 1);
+    assert_eq!(
+        outcome.result,
+        Err(if cancel {
+            CallError::Cancelled
+        } else {
+            CallError::Unavailable
+        })
+    );
+    assert_eq!(outcome.usage, &ai::Usage::default());
+    assert_eq!(attempts, [ai::Transport::Unknown]);
 }
 
 #[test]
@@ -77,12 +107,15 @@ fn revocation_waits_for_handoff_even_between_confirm_and_send() {
             assert!(poll().is_pending());
             if cancel {
                 assert_eq!(exit, Exit::Failed(Failure::Cancelled));
+            } else {
+                assert_eq!(exit, Exit::Failed(Failure::Model(CallError::Unavailable)));
             }
             let retired = gate.retire().await.unwrap();
             assert_eq!(retired.failure, None);
             assert_eq!(retired.authority.receipts.len(), 1);
             visit.release();
             timeout(WAIT, revocation).await.unwrap();
+            check_notice(&retired.authority, cancel);
             assert!(policy.lease().is_none());
         }
     })
