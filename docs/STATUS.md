@@ -8,7 +8,7 @@
 
 依照[现行规范](../AGENTS.md#4-两轮独立评审)，作者自评后并行委派四名独立 Codex 评审者，设计、实现和终审分别取证。此前 [RULES-R8](reviews/system/quality-rules.md) 及下列外部回执保留实际身份，未闭合轮次按现行规则补审。
 
-[HA02 会话配对](reviews/harness/pairing-policy.md)、[AP01 装配准入](reviews/apphost/option-admission.md)及 [HA05 执行恢复](reviews/harness/execution-recovery.md) 已核对变更前的五份设计回执。实施仍待独立验证与评审，不能据此关闭受管服务或四端接管。
+[HA02 会话配对](reviews/harness/pairing-policy.md)、[AP01 装配准入](reviews/apphost/option-admission.md)及 [HA05 执行恢复](reviews/harness/execution-recovery.md) 已核对变更前的五份设计回执。HA02-I1 已通过直接调用范围的实施评审。AP01、HA05 及汇合仍待复核，不能据此关闭受管服务或四端接管。
 
 当前[待补评设计](reviews/README.md#等待补审的设计)均保留原件与独立回执。2026 年 12 月 26 日，HOST09-D4 两次经 MCP 发送项目材料被自动审批拒绝，相关原件未沿其他渠道外送。恢复后，[单文件写入证明](reviews/hosting/write-proof.md) D5 已收齐五份设计结论。[写后归属](reviews/production/repair-binding.md) D2 有 Kimi 的限定通过，DeepSeek 送审被自动审批拒绝。未送达或调用失败的批次仍未通过。
 
@@ -134,7 +134,7 @@
 
 [HR01 会话工具批身份](reviews/harness/resolve-identity.md)限定 H-01a。工具号冲突整批拒绝。启动前失权仍可触发调用，H-03 继续阻断，不能据此批准生产执行。
 
-[HM05 发送前的持久确认](reviews/harness/preparation-gate.md) 限定两轮通过。修正原会话保管验证，主仓与独立 SDK 各 26 项和示例，独立 SDK 另验示例超时。未验生产授权、真实远端及终局关联。待 HA02 核对会话对配对策略的处理。
+[HM05 发送前的持久确认](reviews/harness/preparation-gate.md) 限定两轮通过。修正原会话保管验证，主仓与独立 SDK 各 26 项和示例，独立 SDK 另验示例超时。未验生产授权、真实远端及终局关联。HA02 已核对直接调用的配对准入，仍须与持久记录门联调。
 
 [H07 脱敏活动记录](reviews/harness/export.md) 两轮通过，主仓 34 项、隔离 16 项，另验四类执行方确认的 HTML 文案和引用。仅生成指定版本的静态网页或 JSONL，分享授权、保存、传输和分支操作待验。
 

@@ -4,6 +4,8 @@
 
 - [运行治理与模型上下文](02-governance.md) · [评审](../../reviews/harness/02-governance.md) · [公开示例](../../../examples/run.rs) · [契约测试](../../../tests/governance.rs)
 
+- [启动前核对工具配对策略](27-pairing-policy.md) · [示例](../../../examples/pairing.rs) · [契约测试](../../../tests/pairing.rs)
+
 - [只读核对](03-inspection.md) · [评审](../../reviews/harness/inspection.md) · [公开示例](../../../examples/inspect_session.rs) · [查询](../../../tests/inspection.rs) · [磁盘](../../../tests/inspection_disk.rs)
 
 - [插件发现、预检和装配](../plugins/README.md) · [评审](../../reviews/plugins/manifest.md) · [公开示例](../../../examples/plugin_discovery.rs)

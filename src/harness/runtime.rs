@@ -16,6 +16,8 @@ pub enum Start {
 #[derive(Clone)]
 pub struct Turn {
     pub model: ai::Model,
+    /// Session runs require Pairing::Strict, including for replay. A request
+    /// to repair messages is rejected with Failure::Policy before admission.
     pub options: ai::CallOptions,
     pub limits: agent::Limits,
     pub include_history: bool,
@@ -57,7 +59,16 @@ pub trait Recording: Send {
     fn bind(&mut self, site: Sampling<'_>) -> Result<Arc<dyn ai::Recorder>, Failure>;
 }
 
+fn admission_failure(error: super::Error) -> Failure {
+    match error {
+        super::Error::Conflict => Failure::Duplicate,
+        super::Error::State => Failure::Policy,
+        _ => Failure::Storage,
+    }
+}
+
 impl Run<'_> {
+    /// Requires strict tool pairing, as in [Run::start].
     /// Use a fresh recording decision at each sampling boundary. Reject a
     /// second policy in turn.options.recorder before admission, even for replay.
     /// Replays never sample. Inspect the finished report for bind or recording
@@ -77,20 +88,18 @@ impl Run<'_> {
         self.start_inner(op, prompt, turn, Some(recording)).await
     }
 
+    /// Reject non-strict tool pairing with [Failure::Policy] before writing
+    /// or replaying. Check existing activity before retrying an operation.
     /// Wait to completion, including the cleanup of a cancelled tool.
     /// Each sample checks the original writer synchronously. Use a dedicated
     /// worker. Per-attempt permission still belongs to the trusted recorder.
     pub async fn start(&mut self, op: &str, prompt: &str, turn: Turn) -> Result<Start, Failure> {
         self.start_inner(op, prompt, turn, None).await
     }
-    async fn start_inner(
-        &mut self,
-        op: &str,
-        prompt: &str,
-        turn: Turn,
-        recording: Option<&mut dyn Recording>,
-    ) -> Result<Start, Failure> {
-        if self.session.binding().model != turn.model.id().to_string()
+
+    fn admit(&mut self, op: &str, prompt: &str, turn: &Turn) -> Result<super::Receipt, Failure> {
+        if turn.options.pairing != ai::Pairing::Strict
+            || self.session.binding().model != turn.model.id().to_string()
             || op.trim().is_empty()
             || op.len() > 128
             || prompt.trim().is_empty()
@@ -100,19 +109,24 @@ impl Run<'_> {
         {
             return Err(Failure::Policy);
         }
-        let receipt = self
-            .session
+        self.session
             .apply(
                 &format!("user/{op}"),
                 Action::Begin {
                     prompt: prompt.into(),
                 },
             )
-            .map_err(|e| match e {
-                super::Error::Conflict => Failure::Duplicate,
-                super::Error::State => Failure::Policy,
-                _ => Failure::Storage,
-            })?;
+            .map_err(admission_failure)
+    }
+
+    async fn start_inner(
+        &mut self,
+        op: &str,
+        prompt: &str,
+        turn: Turn,
+        recording: Option<&mut dyn Recording>,
+    ) -> Result<Start, Failure> {
+        let receipt = self.admit(op, prompt, &turn)?;
         if !receipt.fresh {
             return Ok(Start::Replayed(receipt.sequence));
         }
@@ -242,10 +256,10 @@ impl agent::Host for Driver<'_, '_, '_> {
             idle_timeout: o.idle_timeout,
             max_attempts: o.max_attempts,
             generation: o.generation.clone(),
+            pairing: o.pairing,
             recorder,
             trace: o.trace.clone(),
             adapter: o.adapter.clone(),
-            ..Default::default()
         };
         Ok(agent::Sample {
             model: self.turn.model.clone(),

@@ -81,7 +81,7 @@
 | [HR11 执行来源](harness/settlement-lineage.md) | D2 全部祖先、重开和已确认时的原件检查 | 补齐独立评审、长历史代价、耐久性与真实执行清理 |
 | [HR12 持久取件](harness/staging.md) | D1 顺序、撤回、重演、已取未送和异常退出 | 补齐独立评审、消息提交与清退 |
 | [HR13 上下文补充](harness/steering-context.md) | D3 同一选择的接管前后状态、队列后缀、回复编号 | 补齐独立评审、可持久接管与所有历史消费者 |
-| [HA02 会话配对](harness/pairing-policy.md) | D1 直接调用时拒绝冲突配置、原号重试和历史重开 | 实施复审、应用装配和写者治理 |
+| [HA02 会话配对](harness/pairing-policy.md) | D1、I1 直接调用时拒绝冲突配置、原号重试和历史重开 | AP01 装配、持久记录门和执行者联调 |
 | [HA03 指定历史摘录](harness/history-authority.md) | D3 本地授权、错票与路由漂移、未知交付 | 补齐独立评审、正式重试保护、持久授权与四端 |
 | [HA04 子任务撤权](harness/child-scope.md) | D1 父子许可、同步启动和释放 | 补齐独立评审、真实子进程与持久接管 |
 | [HOST09 私有状态](hosting/private-state.md) | D7 设计与 I4 独立 SDK 限定通过，保留根、撤权与回收 | 正式接入、类型化结果、真实部署和持久恢复 |
