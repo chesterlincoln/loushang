@@ -1,9 +1,11 @@
 //! A trusted host owns the session and the execution port for the duration of a turn.
+pub mod approval;
 use super::{Action, Entry, Session, State};
 use crate::{
     agent::Failure,
     ai::{Cancellation, Tool, ToolCall},
 };
+use approval::{Answer, Impact, Review, Right};
 use sha2::{Digest, Sha256};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -35,6 +37,12 @@ pub trait Product: Send {
     fn revision(&self) -> String;
     /// Only observations or an immutable proposal. Never start effects here.
     fn inspect(&self, call: &ToolCall) -> Request;
+    /// Freeze all reviewable effects of this exact plan. Never include secrets.
+    /// Only legacy products may return Ok(None). A detailed product must
+    /// return an error if a complete, safe disclosure cannot be prepared.
+    fn impact(&self, _: &ToolCall, _: &str) -> Result<Option<Impact>, Failure> {
+        Ok(None)
+    }
     /// Revalidate the same call, version and cancellation before starting.
     /// Wait for actual completion, including any cleanup.
     /// An uncertain outcome must be reported as Failure::Unresolved.
@@ -60,7 +68,17 @@ pub trait Interaction: Send {
     fn notice(&mut self, reason: &str) {
         self.text(reason)
     }
-    /// Called with the current committed proposal only. None means disconnect.
+    /// Decide locally for the original controller and current proposal.
+    /// Deny when any required scope is unknown, including the recipient.
+    fn permits_review(&self, _: Right) -> bool {
+        false
+    }
+    /// Present only to the authorized recipient. Check access again on
+    /// delivery, clear private state on drop and never replay an old answer.
+    async fn review(&mut self, _: Review<'_>) -> Option<Answer> {
+        None
+    }
+    /// Legacy proposals only. None disconnects. Hosts requiring details must return None.
     async fn approve(&mut self, proposal: &Entry) -> Option<bool>;
 }
 
@@ -132,14 +150,28 @@ impl Window {
         self.end.as_secs() + u64::from(self.end.subsec_nanos() != 0)
     }
 
+    fn expired(&self, wall: Duration, monotonic: tokio::time::Instant) -> bool {
+        wall >= self.end || monotonic >= self.deadline
+    }
+
     fn time(&self, run: &mut Run<'_>) -> Result<u64, Failure> {
         let time = now()?;
-        if time >= self.end || tokio::time::Instant::now() >= self.deadline {
+        if self.expired(time, tokio::time::Instant::now()) {
             run.notify("审批已过期，未执行，请重新申请");
             return Err(Failure::Policy);
         }
         Ok(time.as_secs())
     }
+}
+
+// Keep the committed identity and the private disclosure together until
+// the decision. Only the public fields enter the session log.
+struct Plan<'a> {
+    tool: &'a ToolCall,
+    key: &'a str,
+    summary: &'a str,
+    version: &'a str,
+    impact: Option<Impact>,
 }
 
 pub struct Run<'a> {
@@ -273,21 +305,15 @@ impl Run<'_> {
         Ok(self.product.inspect(c))
     }
 
-    fn current_plan(
-        &mut self,
-        c: &ToolCall,
-        call: &str,
-        summary: &str,
-        version: &str,
-        cancel: &Cancellation,
-    ) -> Result<bool, Failure> {
-        if call_key(self.product, c).as_deref() != Some(call) {
+    fn current_plan(&mut self, plan: &Plan<'_>, cancel: &Cancellation) -> Result<bool, Failure> {
+        if call_key(self.product, plan.tool).as_deref() != Some(plan.key) {
             return Ok(false);
         }
-        Ok(matches!(
-            self.inspect(c, cancel)?,
-            Request::Approval { summary: s, version: v } if s == summary && v == version
-        ))
+        let same = matches!(
+            self.inspect(plan.tool, cancel)?,
+            Request::Approval { summary, version } if summary == plan.summary && version == plan.version
+        );
+        Ok(same && self.inspect_impact(plan.tool, plan.version, cancel)? == plan.impact)
     }
 
     async fn decide(
@@ -330,6 +356,13 @@ impl Run<'_> {
         version: &str,
         cancel: &Cancellation,
     ) -> Result<bool, Failure> {
+        let plan = Plan {
+            tool: c,
+            key: call,
+            summary,
+            version,
+            impact: self.inspect_impact(c, version, cancel)?,
+        };
         let window = Window::new(self.approval_timeout)?;
         let proposal = self.inspected(
             Action::Propose {
@@ -340,12 +373,12 @@ impl Run<'_> {
             },
             cancel,
         )?;
-        let approve = self.ask(proposal, &window, cancel).await?;
-        if approve && !self.current_plan(c, call, summary, version, cancel)? {
+        let approve = self.ask(proposal, &plan, &window, cancel).await?;
+        if approve && !self.current_plan(&plan, cancel)? {
             self.notify("审批内容已变，未执行，请重新申请");
             return Err(Failure::Policy);
         }
-        self.record_decision(proposal, approve, version, &window, cancel)?;
+        self.record_decision(proposal, approve, &plan, &window, cancel)?;
         Ok(approve)
     }
 
@@ -353,12 +386,12 @@ impl Run<'_> {
         &mut self,
         proposal: u64,
         approve: bool,
-        version: &str,
+        plan: &Plan<'_>,
         window: &Window,
         cancel: &Cancellation,
     ) -> Result<(), Failure> {
         // Recheck before the clock and token: verification may itself take time.
-        self.ui.verify()?;
+        self.check_answer(plan, approve)?;
         let time = window.time(self)?;
         if cancel.is_cancelled() {
             return Err(Failure::Cancelled);
@@ -366,7 +399,7 @@ impl Run<'_> {
         let sequence = self.store(Action::Decide {
             proposal,
             approve,
-            version: version.into(),
+            version: plan.version.into(),
             now: time,
         })?;
         if approve {
@@ -381,6 +414,7 @@ impl Run<'_> {
     async fn ask(
         &mut self,
         proposal: u64,
+        plan: &Plan<'_>,
         window: &Window,
         cancel: &Cancellation,
     ) -> Result<bool, Failure> {
@@ -391,16 +425,19 @@ impl Run<'_> {
             .since(proposal - 1)
             .map_err(|_| Failure::Storage)?
             .first()
-            .ok_or(Failure::Storage)?;
-        let decision = tokio::select! {biased;
-            _=cancel.cancelled()=>return Err(Failure::Cancelled),
-            d=tokio::time::timeout_at(window.deadline,self.ui.approve(entry))=>d.ok().flatten()
+            .ok_or(Failure::Storage)?
+            .clone();
+        let reply = self.review(&entry, plan, window, cancel);
+        let decision = tokio::select! {
+            biased;
+            _ = cancel.cancelled() => return Err(Failure::Cancelled),
+            result = tokio::time::timeout_at(window.deadline, reply) => result.ok(),
         };
         if cancel.is_cancelled() {
             return Err(Failure::Cancelled);
         }
         self.check_writer()?;
-        let Some(approve) = decision else {
+        let Some(approve) = decision.transpose()?.flatten() else {
             self.notify("审批已超时或断开，未执行，请重新申请");
             return Err(Failure::Policy);
         };
@@ -450,3 +487,15 @@ impl Run<'_> {
     }
 }
 pub use super::runtime::{Recording, Sampling, Start, Turn};
+
+#[test]
+fn expiry_is_exact_on_either_clock() {
+    let deadline = tokio::time::Instant::now();
+    let end = Duration::from_millis(1234);
+    let window = Window { deadline, end };
+    assert_eq!(window.expires(), 2);
+    let tick = Duration::from_nanos(1);
+    assert!(!window.expired(end - tick, deadline - tick));
+    assert!(window.expired(end, deadline - tick));
+    assert!(window.expired(end - tick, deadline));
+}

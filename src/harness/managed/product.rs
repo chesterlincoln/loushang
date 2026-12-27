@@ -1,5 +1,6 @@
 //! Freeze the product inventory and expose only the ordered selection to Run.
 use super::{Error, Result};
+use crate::harness::governance::approval::Impact;
 use crate::{
     agent::Failure,
     ai::{Cancellation, Tool, ToolCall},
@@ -129,6 +130,12 @@ impl Product for Bound<'_> {
             return Request::Observed(denied());
         }
         self.product.inspect(c)
+    }
+    fn impact(&self, c: &ToolCall, version: &str) -> std::result::Result<Option<Impact>, Failure> {
+        if !self.accepts(c) {
+            return Err(Failure::Policy);
+        }
+        self.product.impact(c, version)
     }
     async fn perform(
         &mut self,

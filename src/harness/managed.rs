@@ -4,6 +4,7 @@
 //! [Managed::start] to return before changing the selection. Never return to
 //! a bare [Run] on failure. See docs/design/harness/37-managed.md.
 mod product;
+use super::governance::approval::{Answer, Review, Right};
 use super::{
     Binding, Entry, ExecutionRecovery, Session, State,
     governance::{Interaction, Product, Recording, Run, Start, Turn},
@@ -102,6 +103,12 @@ impl Interaction for Gate<'_> {
     }
     fn notice(&mut self, text: &str) {
         self.host.notice(text)
+    }
+    fn permits_review(&self, right: Right) -> bool {
+        self.host.permits_review(right)
+    }
+    async fn review(&mut self, item: Review<'_>) -> Option<Answer> {
+        self.host.review(item).await
     }
     async fn approve(&mut self, entry: &Entry) -> Option<bool> {
         self.host.approve(entry).await

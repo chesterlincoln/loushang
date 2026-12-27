@@ -627,3 +627,18 @@ A1、B1、C1、D-L1 和 R10-L1 采纳。固定样本收件器只给完整回复�
 - B.md · /root/project_i21_b · `d08f5ad42736de5b0d2d56b1c678da77662a383c8243d3a25c1c8a4638fb94ba`
 - C.md · /root/project_i21_c · `7ba9b745924d0ce0aed66a9e42c763b3ceab6cdb6e5176911ba152dadc7f68f5`
 - D.md · /root/project_i21_d · `e8249f338202cda8b63f7b00a9fa43c223dca2113abad558709602a910a2036c`
+
+## I22 · R32 单次审批与完整影响
+
+基线 4b9c72496。/root/tool_scope 制作，/root 复核先签，按实际空位 A、B、C、D 独立新建，无继承，逐件核冻结文本日志。五方通过受信静态产品 D1–5 本地实施。过去只可按摘要裁决。现在从 Product::impact 提供五字段，Interaction 分步接收，拒绝可直接提交，批准须取完整内容。旧答复、同版换目标、撤权及越期不会变成新的批准。旧对旧路径仍在，详细宿主必须关闭旧批准。保留六件原型。独立下游 4、15、14 测和三个示例、双钟等界、治理 10+7、插桩复验与六个变异见原件。047eae0f6 增加 desk 分派不影响 Harness，2bdfd5113 仅改 Coding 等无关路径。
+
+- A-L1、B-L1、D-L1 只证明程序拿到完整资料，终端演示的本地临时结果不可恢复。样本无个人输入。U15/U30 须实操用户完整阅读、窄屏、主动选择与失答重查，R33/R34 另查真实撤权和执行恢复，Coding 尚未装配。不能从 180 秒配置与双钟等界推得真实界面等待通过。
+- C1 与 B-L1 的拒绝建议合并。复核 approval.rs 的拒绝分支在展开前后均只需 Refuse，落盘前统一复查。已有摘要拒绝零执行与读权撤销拒批测试。下次 Harness 交互接入时由维护者增加展开后撤读但保留拒绝权的零执行验证，当前不把这个组合记为实测。
+
+[I22 原件与五份回执](launch-i22.zip) · 31 件 · 文件摘要 `75def4633ca07a76c21e17e390e2e4abb644bf42596cd6899ff4cffccb2c27fd` · manifest `e4b702c053a8576d3c58891f0045209a22f4476d4888816d0505d985bbb661b5`。
+
+- author.md · /root · `5649a6ce321784f59e53bbcf037ebcefa96e733b275899364680a66bf316adc8`
+- A.md · /root/approval_i22_a · `245ad1839ee62836f157ac96a3ca564ee0a4b1945ea71b77aeb90a54a8967de0`
+- B.md · /root/approval_i22_b · `44a8f866b28a0e163b04910140de84c2f370889110da908d4b4e36e04664517f`
+- C.md · /root/approval_i22_c · `be20c49769f08f9fe4acf2bcd1c1e5844bd79580f8d0a2262680c58b3407b07f`
+- D.md · /root/approval_i22_d · `9050b11ba78acec2ce71de186611ec8512b9bfce09a73af5c97d19528cf820d2`

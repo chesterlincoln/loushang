@@ -1,16 +1,17 @@
-mod offline;
-mod support;
+#[path = "../../archive.rs"]
+mod archive;
+mod managed;
+mod timing;
+use archive::{Archive, prepare};
 use loushang::{
-    agent::{Exit, Failure},
-    ai::{Cancellation, Catalog},
+    agent::Failure,
+    ai::Cancellation,
     harness::{
-        Action, Binding, Entry, Session,
+        Action, Entry, Session,
         governance::{
-            Interaction, Run, Start,
+            Interaction, Run,
             approval::{Answer, Review, Right},
         },
-        managed::{Access, Control, Managed},
-        tools::Registration,
     },
 };
 use std::{
@@ -20,7 +21,6 @@ use std::{
     },
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
-use support::{Archive, prepare};
 
 #[derive(Default, Clone, Copy)]
 enum Fault {
@@ -29,6 +29,7 @@ enum Fault {
     Detach,
     Replace,
     OpenTwice,
+    Hang,
 }
 
 #[derive(Default)]
@@ -40,7 +41,7 @@ struct Host {
     bodies: Vec<(String, serde_json::Value)>,
     stale: Option<Answer>,
     revoke: bool,
-    change: Option<Arc<AtomicBool>>,
+    read_revoked: Arc<AtomicBool>,
     expire: bool,
     cancel: Option<Arc<Cancellation>>,
     after: Option<Arc<AtomicU64>>,
@@ -67,7 +68,7 @@ impl Interaction for Host {
         panic!("不可退回摘要审批")
     }
     fn permits_review(&self, r: Right) -> bool {
-        self.deny != Some(r)
+        self.deny != Some(r) && !(r == Right::Read && self.read_revoked.load(Ordering::SeqCst))
     }
     async fn review(&mut self, p: Review<'_>) -> Option<Answer> {
         self.delivered.push(p.entry.clone());
@@ -91,6 +92,7 @@ impl Interaction for Host {
         self.before_reply().await;
         match self.fault {
             Fault::Detach => None,
+            Fault::Hang => std::future::pending().await,
             Fault::OpenTwice => Some(p.open()),
             _ => Some(d.approve()),
         }
@@ -99,9 +101,6 @@ impl Interaction for Host {
 
 impl Host {
     async fn before_reply(&mut self) {
-        if let Some(flag) = &self.change {
-            flag.store(true, Ordering::SeqCst)
-        }
         if self.revoke {
             self.deny = Some(Right::Read)
         }
@@ -290,10 +289,13 @@ async fn another_receipt_cannot_answer_even_with_identical_fields() {
 #[tokio::test]
 async fn same_version_changed_target_and_incomplete_plan() {
     let mut p = Archive::new("甲");
-    let mut h = Host {
-        change: Some(p.alter.clone()),
-        ..Host::default()
-    };
+    let mut h = Host::default();
+    let second = AtomicBool::new(false);
+    p.on_impact = Some(Box::new(move |info| {
+        if second.swap(true, Ordering::SeqCst) {
+            info.target = "变动后的条目".into()
+        }
+    }));
     stopped(run(&mut p, &mut h, "一", 15).await, &p, Failure::Policy);
     assert_eq!(h.bodies[0].0, "甲");
     for target in [" ".to_owned(), "x".repeat(256 * 1024 + 1)] {
@@ -372,79 +374,6 @@ async fn decision_survives_execution_precondition_change() {
     assert!(matches!(&a[3], Action::Decide { approve: true, .. }));
     assert!(matches!(&a[4],Action::Result{failed:true,content,..} if content=="未执行"));
     assert!(p.saved.is_empty());
-}
-
-impl Control for Host {
-    fn permits(&self, b: &Binding, a: Access<'_>) -> bool {
-        b.session == "demo"
-            && b.product == "archive"
-            && b.workspace == "private"
-            && matches!(
-                a,
-                Access::Read
-                    | Access::Run { recorded: false }
-                    | Access::Bind(..)
-                    | Access::Publish(_)
-            )
-    }
-}
-
-#[tokio::test]
-async fn managed_delegate_and_actual_model_response() {
-    let model = Catalog::builtin()
-        .unwrap()
-        .resolve("deepseek:deepseek-v4-pro")
-        .unwrap()
-        .clone();
-    for refuse in [true, false] {
-        let mut h = Host {
-            refuse,
-            ..Host::default()
-        };
-        let mut p = Archive::new("甲");
-        let (dir, s) = support::session(&model.id().to_string()).unwrap();
-        let b = s.binding().clone();
-        let (mut m, mut recovery) =
-            Managed::bind(s, &mut p, &mut h, model.clone(), &["archive"]).unwrap();
-        let v = m.status().unwrap().selection;
-        let selected = m
-            .publish(
-                &v,
-                &[Registration {
-                    name: "archive".into(),
-                    source: "local".into(),
-                    allowed: true,
-                }],
-            )
-            .unwrap();
-        let before = wall();
-        let result = m
-            .start(&selected, "ask", "归档", offline::turn(&model, "one"), None)
-            .await
-            .unwrap();
-        assert!(matches!(result,Start::Finished(report) if report.exit==Exit::Complete));
-        drop(m);
-        assert!(recovery.take().unwrap().is_none());
-        assert_eq!(p.saved.len(), usize::from(!refuse));
-        assert_eq!(h.bodies.len(), usize::from(!refuse));
-        assert!(
-            matches!(h.delivered[0].action,Action::Propose{expires,..} if (before+15..=wall()+16).contains(&expires))
-        );
-        let s = Session::open(dir.path(), b).unwrap();
-        let text = if refuse {
-            "已收到拒绝"
-        } else {
-            "已收到成功"
-        };
-        assert!(
-            s.since(0)
-                .unwrap()
-                .iter()
-                .any(|e| matches!(&e.action,Action::Assistant{text:msg,..} if msg==text))
-        );
-        drop(s);
-        dir.close().unwrap();
-    }
 }
 
 #[tokio::test]

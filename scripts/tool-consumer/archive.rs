@@ -18,11 +18,15 @@ use std::{
 };
 use tempfile::TempDir;
 
+#[cfg(test)]
+type Probe = Box<dyn Fn(&mut Impact) + Send>;
+
 #[derive(Default)]
 pub struct Archive {
     pub generation: Arc<AtomicU64>,
     target: String,
-    pub alter: Arc<std::sync::atomic::AtomicBool>,
+    #[cfg(test)]
+    pub on_impact: Option<Probe>,
     pub saved: Vec<(String, ToolCall)>,
 }
 
@@ -34,6 +38,11 @@ impl Archive {
         }
     }
 
+    #[cfg(test)]
+    pub fn retarget(&mut self, target: &str) {
+        self.target = target.to_owned();
+        self.generation.fetch_add(1, Ordering::SeqCst);
+    }
     fn version(&self) -> String {
         format!("archive/{}", self.generation.load(Ordering::SeqCst))
     }
@@ -74,17 +83,20 @@ impl Product for Archive {
         {
             return Err(Failure::Policy);
         }
-        Ok(Some(Impact {
+        let impact = Impact {
             action: "归档".into(),
-            target: if self.alter.load(Ordering::SeqCst) {
-                "变动后的条目".into()
-            } else {
-                self.target.clone()
-            },
+            target: self.target.clone(),
             parameters: "保留原件，按原文追加批注".into(),
             permissions: "读取当前条目，写入本地归档箱".into(),
             consequences: "增加一份副本，不外发".into(),
-        }))
+        };
+        #[cfg(test)]
+        if let Some(f) = &self.on_impact {
+            let mut probe = impact;
+            f(&mut probe);
+            return Ok(Some(probe));
+        }
+        Ok(Some(impact))
     }
     async fn perform(
         &mut self,
@@ -127,23 +139,33 @@ pub fn prepare(
     note: &str,
 ) -> Result<(TempDir, Session, ToolCall), Box<dyn std::error::Error>> {
     let (root, mut writer) = session("offline")?;
+    let call = request(&mut writer, p, "one", note)?;
+    Ok((root, writer, call))
+}
+
+pub fn request(
+    writer: &mut Session,
+    p: &Archive,
+    id: &str,
+    note: &str,
+) -> Result<ToolCall, Box<dyn std::error::Error>> {
     let call = ToolCall {
-        id: "one".into(),
+        id: id.into(),
         name: "archive".into(),
         arguments: json!({"note":note}),
     };
     writer.apply(
-        "ask",
+        &format!("ask-{id}"),
         Action::Begin {
             prompt: p.instructions(),
         },
     )?;
     writer.apply(
-        "reply",
+        &format!("reply-{id}"),
         Action::Assistant {
             text: String::new(),
             calls: vec![call_key(p, &call).ok_or("未选择工具")?],
         },
     )?;
-    Ok((root, writer, call))
+    Ok(call)
 }

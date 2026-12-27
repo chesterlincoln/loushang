@@ -1,5 +1,7 @@
 //! 离线模拟只同意将特定批注归档到指定条目。真实用户须能完整阅读并主动决定。
-mod support;
+#[path = "../archive.rs"]
+mod archive;
+use archive::{Archive, prepare};
 use loushang::{
     ai::Cancellation,
     harness::{
@@ -14,7 +16,6 @@ use std::{
     io::{self, Write},
     time::Duration,
 };
-use support::{Archive, prepare};
 
 struct Local;
 #[async_trait::async_trait]
@@ -24,9 +25,10 @@ impl Interaction for Local {
     async fn approve(&mut self, _: &Entry) -> Option<bool> {
         None
     }
+    // 只允许此次预先授权的私有样本。
     fn permits_review(&self, _: Right) -> bool {
         true
-    } // 仅此私有样本
+    }
     async fn review(&mut self, item: Review<'_>) -> Option<Answer> {
         let Action::Propose {
             summary, expires, ..
@@ -79,7 +81,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     .handle(&call, &Cancellation::new())
     .await
-    .map_err(|_| "请核对原会话，不要重新提交")?;
+    .map_err(|_| "本次离线演示已中止，临时会话退出后不可查询")?;
     if reply.failed || archive.saved != [("收件箱/42".to_owned(), call)] {
         return Err("未确认归档".into());
     }

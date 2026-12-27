@@ -1,12 +1,17 @@
-//! 放进隔离 SDK 的治理子模块。只有已提交的提案进入这里。
-use super::{Entry, Failure, Run, ToolCall, Window};
+//! One committed proposal, one deadline, separate summary and detail delivery.
+//! Only trusted local hosts should receive these values. Never forward them
+//! as client credentials or store the private body in the session log.
+use super::{Entry, Failure, Plan, Run, ToolCall, Window};
 use crate::ai::Cancellation;
 use std::sync::Arc;
 
+/// Complete product description for the same version used by the executor.
+/// Each field must be nonblank and at most 256 KiB. No truncation.
 #[derive(PartialEq, Eq)]
 pub struct Impact {
     pub action: String,
     pub target: String,
+    /// Effective parameters, including those resolved outside the model call.
     pub parameters: String,
     pub permissions: String,
     pub consequences: String,
@@ -31,6 +36,7 @@ impl Impact {
     }
 }
 
+/// Review rights do not grant execution or general access to the tool table.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Right {
     Preview,
@@ -39,12 +45,15 @@ pub enum Right {
     Approve,
 }
 
+/// One delivery. The committed entry carries the proposal and its expiry
+/// rounded up to Unix seconds. Both deliveries share the exact deadline.
 pub struct Review<'a> {
     pub entry: &'a Entry,
     full: Option<(&'a ToolCall, &'a Impact)>,
     id: Arc<()>,
 }
 
+/// The validated call arguments and the product's complete, private plan.
 pub struct Details<'a> {
     pub tool: &'a str,
     pub arguments: &'a serde_json::Value,
@@ -57,9 +66,11 @@ enum Step {
     Decide(bool),
 }
 
+/// Accepted only by the current delivery. This is never a permit to execute.
 pub struct Answer(Arc<()>, Step);
 
 impl Review<'_> {
+    /// Ask for details from the initial summary. A second open is invalid.
     pub fn open(self) -> Answer {
         Answer(self.id, Step::Open)
     }
@@ -79,6 +90,7 @@ impl Review<'_> {
 }
 
 impl Details<'_> {
+    /// Use only after full presentation and an explicit decision.
     pub fn approve(self) -> Answer {
         Answer(self.id, Step::Decide(true))
     }
@@ -92,8 +104,8 @@ impl Run<'_> {
             .ok_or(Failure::Policy)
     }
 
-    pub(super) fn check_answer(&mut self, approve: bool, detailed: bool) -> Result<(), Failure> {
-        if !detailed {
+    pub(super) fn check_answer(&mut self, plan: &Plan<'_>, approve: bool) -> Result<(), Failure> {
+        if plan.impact.is_none() {
             return self.ui.verify();
         }
         self.check_writer()?;
@@ -144,15 +156,14 @@ impl Run<'_> {
     pub(super) async fn review(
         &mut self,
         entry: &Entry,
-        call: &ToolCall,
-        impact: Option<&Impact>,
+        plan: &Plan<'_>,
         window: &Window,
         cancel: &Cancellation,
     ) -> Result<Option<bool>, Failure> {
-        let Some(impact) = impact else {
+        let Some(impact) = &plan.impact else {
             return Ok(self.ui.approve(entry).await);
         };
-        for full in [None, Some((call, impact))] {
+        for full in [None, Some((plan.tool, impact))] {
             self.before_delivery(full.is_some(), window, cancel)?;
             let id = Arc::new(());
             let request = Review {
@@ -167,7 +178,7 @@ impl Run<'_> {
                 return Err(Failure::Policy);
             }
             if let Step::Decide(allow) = step {
-                self.check_answer(allow, true)?;
+                self.check_answer(plan, allow)?;
                 return Ok(Some(allow));
             }
         }
