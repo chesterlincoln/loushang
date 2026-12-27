@@ -2,6 +2,20 @@
 
 **完整产品尚未交付。** [产品交付目标](PRODUCT.md)覆盖 P01–P09。基线 1.3 仅为首个修复流程的阶段成果。 [逐项验收](acceptance/README.md) · [整体终审](reviews/system/acceptance-1.3.md) · [启动方法](../README.md) · [设计与评审索引](design/README.md)
 
+## 最新交接
+
+北京时间 2026 年 12 月 28 日。已提交的交接截点为 `rust/main@63904e402`。继续工作时从[实施清单](work/README.md)和[逐轮放行与退回记录](reviews/system/launch.md)核对截点之后的变化。下方旧批次的“下一步”只说明当时的进度。**P01–P09 均未完成产品终验。** A 修复及撤销、B 跨文件新增、C 只读分析共五个任务实例尚未在同一候选交付。真实模型、四端 160 格及 Linux 安装和维护仍须另验。
+
+| 责任与范围 | 截点时可实测的入口 | 下游还须完成 |
+| --- | --- | --- |
+| AI 和 Agent，R01–16 | [账号和参数检查](design/ai/43-authorization.md)、[尝试与传输记录](design/ai/45-report.md)、[轮次与派发](design/agent/12-shift-budget.md)、[角色交接](design/agent/14-roles.md) | 多项已有本机或独立消费者证据。R28、U、L 补真实跑通、重连及产品内切换，逐条回核历史缺口 |
+| Harness，R18–30 | [R21 原会话续接](design/harness/42-continuation.md)、[R25 入队与收录](design/harness/44-queue.md)、[R26 核窗](design/harness/47-attempt-window.md)、[R30 进度](design/harness/46-run-view.md) | R27 持久摘要，R28 实际输入与回执，R29 在途 HR25 仍保留，须验证重启后原件与失答 |
+| 工具治理，R31–34 | [工具选择](design/harness/37-managed.md)、[审批](design/harness/39-approval.md)、[控制权](design/harness/43-control.md)与[执行证据只读核对](design/harness/45-execution-audit.md) | R34-B 仅设计通过。实际投递与进程重开不能依赖试验登记 |
+| Hosting、Coding 与 AppHost，R17、R35、K34–36、U03 | [重开原项目](design/hosting/14-registration.md)、[本机终端浏览](design/apphost/10-browse.md)与[受管查询](design/production/11-inquiry.md) | R36–39 写入、归属、撤销和打包仓库。R40–41 的 I48、I53 均未通过，禁止误把启动失败当作测试失败。多角色子任务继续 R42–44 |
+| 插件、方法与工作，K01–33 | [离线制包](design/plugins/09-pack.md)与[独立核对](design/plugins/08-verify.md)支持 K01 静态交接 | K02–15 实际安装、装配和调用，K16–33 方法、角色、目标和履约仍开放。不得用包校验代替执行许可 |
+
+[覆盖复查](reviews/system/resume-r2.md)单列同版材料、缺件与责任。未进入本表的 K、U、L 项仍按清单推进。
+
 ## R2 恢复位置
 
 2026 年 12 月 27 日，用户恢复 Goal 后更新了评审要求。按 [Goal R2](GOAL.md) 继续完整产品研发，停止通过 MCP 调用 DeepSeek 和 Kimi 评审。产品真实模型验收与四端实操要求不变。
