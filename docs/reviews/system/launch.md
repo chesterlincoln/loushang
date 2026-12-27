@@ -1292,3 +1292,41 @@ I47-L1 合并 A1、C1、D1。核定第九私有项、过长范围和重复后缀
 - B.md · /root/browse_i47_b · `5593649721c32a8bac0c280918a44d1c2fee67e343af583d03d86a21fb278818`
 - C.md · /root/browse_i47_c · `61adcd54f953c09bbcaeb9c96fa931fd5241b50720c3de45b3d78583590f19c6`
 - D.md · /root/browse_i47_d · `6726c35f331d08cd3bfee2a4ba3a090211b6baaabfcf057359e0fd486a6903da`
+
+## D45 · R25 将已受理要求带入请求设计未通过
+
+/root/queue_r25 先签，/root 联签。独立新 A–D 无继承按空位分派，审全部 22 件，四席均否决。A、D 要求接管前按独立原单逐字段核新增记录，不能只信子进程提供的队尾。B 指出运行中收件可绕过启动时的操作者与配置检查。C 指出取件后取消虽不写 Input，仍可写失败 Finish，并且驱动中的 Storage 仅返回外层错误。按现有路径核实均成立。须收窄收件接口，统一权限，补错单、错人、错误层级、主序与发出次数反证，再审。
+
+[D45 原件与五份回执](launch-d45.zip) · 22 件 · 文件摘要 `d74144fb575799077c8a9103324b8ffb80aabe22149a4a374fc3efd53349630f` · manifest `ea6b5c0662353a7e9470cd465bb36d4ded296c809cc1929bbd4c8bc36120dfea`。
+
+- author.md · /root · `d471e074aca3c8add5513f506fb151e41d69e746823fe12a201e891ca8865846`
+- A.md · /root/queue_d45_a · `e6ae12d1d7010469568db787c968bdfcb310ad4c014c1fdb3580bc351c6b481f`
+- B.md · /root/queue_d45_b · `345feb0437bc4dc1827fad2a4a86a67d65b4b001e42cf44eaa8469338eb69aa3`
+- C.md · /root/queue_d45_c · `30f5a0ba24113c44d1470ab749744c98663ce6a780f110ed86abe885d689730b`
+- D.md · /root/queue_d45_d · `d2fa997a8d5ce95fa46e508baf32990c20e22e4747ace3ec7f86b1289df56892`
+
+## D46 · HOST10 启动与回收分类设计复审通过
+
+/root/r40_blackbox 与 /root 先后自评，按空位新委派无继承 A–D，全卷核 D44.1–5 与 CS1–10。D44 同轮许可故障漏记取消和到期，均已用旧候选加注入重放，见 red.log。复现先在独立工程替换为 red-fake.rs，red.sh 本身不负责替换。合并首因采样后保留停止与故障，监护受损不报成功。双向同配置错领计划补验。29 项、八场景、六项手工变异见卷。五份仅通过黑盒设计，另归档 D45 否决资料。
+
+D46-L1 合并 B、C、D 对发布时清理超期和无人领取异常退出的提醒。Fake 限已知欠账，Hosting 实施必须实证最后发布检查、意外中断仍封锁和实际监督。原生程序、完整清理、真实项目、R40–41 未签收。
+
+[D46 原件与五份回执](launch-d46.zip) · 26 件 · 文件摘要 `ef449e73ff82c43627b9fb735b2be7df096b12f0e085876028a9470aebe6fe28` · manifest `8bacb01d6df6bff765f152365058ebc41fe71159e896181c63a30b626f5196f1`。
+
+- author.md · /root · `54f31dd369b2e098e0579bf9c63ee0a79e65af36e87fd236ef3c317e8a4912fa`
+- A.md · /root/receipt_d46_a · `052181db09fcde4534eabc7d87f56e96ce7ab066d5ec27cf1c3b484e97bf37e7`
+- B.md · /root/receipt_d46_b · `b72e8f60e19330b78dc998562956c3074333837bdd934487e8ea6c56483fd154`
+- C.md · /root/receipt_d46_c · `b1936d6f7f9a878238cb40407a3886124e1a4f3f642f39a655ebefce2e9cf76e`
+- D.md · /root/receipt_d46_d · `f7bd9b0e444c9b82b2e769d4e852c9fa84605c7b774c366ec024c0b57d0d96f8`
+
+## D46x · 基线引用订正通过
+
+暂存核对发现 W-04 链接指向未跟踪的本地资料。基线改指已跟踪的历史协议和验收要求。/root 先签，新建无继承独立 A–D 按名额排队，分别复核三份设计资料及变更依据，五方明确通过。只替换 D46 的基线文件第 3 行，其他候选摘要与 D46 相同，没有改变启动或回收契约。
+
+[D46x 原件与五份回执](launch-d46x.zip) · 6 件 · 文件摘要 `6645ddbcd695d20b26742f6943b1a969400ee652461b029f8bc206ea8aa2c71b` · manifest `5dd99f0bb3148d1ea6ecdfadd5ec7df94f79161334ce8834dd52045a31f018be`。
+
+- author.md · /root · `d6ec800910652e09eae4e351831f05d2596f0434c78c2632b0c3f70ea6f84fa9`
+- A.md · /root/xref_d46_a · `6680918f88975b0250396bc40b85b9d78d0a2eba75e1e56bb5bcfe0e4362d3f0`
+- B.md · /root/xref_d46_b · `98f854ca077e7d9ce6b1b6c47737309d3281160887c1acd63651736b462f41c4`
+- C.md · /root/xref_d46_c · `65bdcdb451c61cf960bea8e73522d20d5bb75f79fd82f7441f4aa0fd10882a56`
+- D.md · /root/xref_d46_d · `e05d16941c0c61a93e1e64412aed4080407d9cafe708ba4a6a68bc07b1590451`
