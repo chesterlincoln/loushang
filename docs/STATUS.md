@@ -24,6 +24,8 @@
 
 [AG07 准备时停止](reviews/agent/prepare-cancellation.md)已完成两轮评审和独立 SDK 复验。外部等待未退出时不能据取消信号宣告回收。真实资源期限及回收责任仍在宿主。
 
+[AG08 连续输入](reviews/agent/continuous-delivery.md)与 [AG09 邮箱](reviews/agent/mailbox.md)均已完成两轮五份限定评审。独立消费者核对晚到、冲突、续接和单侧撤回，动态授权、多命令与持久恢复仍待验。
+
 [AG11 采样准入](reviews/agent/sample-admission.md) D1 与 I2 五方通过独立 Agent SDK。已消除首次轮询前的调度间隔，受管宿主、重试和原写权仍待联调。
 
 [AG10 撤回后核实](reviews/agent/late-outcome.md) 已完成两轮评审。独立消费验证提前拒绝、撤回、迟到核实和再次驱动顺序，真实设备与持久恢复另验。
