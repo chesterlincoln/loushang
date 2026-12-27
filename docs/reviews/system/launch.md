@@ -1370,3 +1370,17 @@ R25-L1 至 L3 继续。采纳 A、B、D 建议，由 Harness 实施时核目录�
 - B.md · /root/packs_d49_b · `6c1ca5b4d82f92a79b8ad959ab42a052fbc67834d0df35d137746c705b357b45`
 - C.md · /root/packs_d49_c · `eff059aafb3f6f84d9fdfcb590c91d3afc3959722a9b8ad4c337780e21d58bea`
 - D.md · /root/packs_d49_d · `f223b75dfc77e6e4c2468324f43ace783c29f025271cd6ea97689c5ead7db2fe`
+
+## D50 · R34-A 核对启动证据的复审
+
+基线 b5b991185。/root 先签，四席隔离新建按空位派。15 件全量 1075 行及 D1–5 各五席通过。原会话已签认未启动而执行方已启动时，立即冻结冲突。保留投递和启动的差别。先复现后转绿，七项用例、独立消费者及终端示例在卷。
+
+采纳 A、C、D 同长异文建议，正式下游核同号、同调用、同长的旧记录。B1 在实现显式限制 Started 后的终态。只读查询不发起结清，实际持久交接、跨进程、四端与真实结果仍各自开放。
+
+[D50 原件与五份回执](launch-d50.zip) · 15 件 · 文件摘要 `e6590c9caba91d713e5018082f25843f4cdd2538a8a902b97dd4cf6e5bebdffb` · manifest `214d58425d292ab5acc2ed49ea2eb12c9deeb07dcf4d92198d9ef21f42337bc2`。
+
+- author.md · /root · `9e8fee3f5839456998ff02ee714a74352e4aa62a827966f200b8e8ab298d94c3`
+- A.md · /root/audit_d50_a · `85bedf8604506834f559b85cfb8f06b3d33ed5c31af008e53cb306f30fd1a693`
+- B.md · /root/audit_d50_b · `4a7c867cd80010d3610c6f690ec532b35bf2687fec3f4ae0c568f2c034d741f6`
+- C.md · /root/audit_d50_c · `54af8e783d21f2b42d23ae1a9feffc3945d4278d2755536b4d36f4c511754233`
+- D.md · /root/audit_d50_d · `6558440d35a8444241a97bb3e7e19c429cfd81d262fca7e9dda95eb92ddeb6ed`
