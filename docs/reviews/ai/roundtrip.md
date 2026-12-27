@@ -62,7 +62,7 @@ historical_design_a、historical_design_b 分别通过 D1。implementation_a2、
 
 作者及独立 A、B 通过 E1–E4。19 段仅审表列区间，示例实跑四行，1+2 个用例通过。256 KiB 及加一、未配对、能力、历史增长和累计上限可区分本轮接收失败与下轮无法发送，严格预检本身不触发适配器。采纳两人提出的适用限制。示例只模拟结果，预检依赖当前请求快照，授权、持久化、防止工具重做仍由宿主验证。方案依赖受信 schema，不能用作任意输入的隔离方案。固定脚本只限制直接进程，工程执行器推广前补资源与异常清理验证。
 
-受[送审限制](../../STATUS.md#r2-恢复位置)，本补卷未发 DeepSeek 和 Kimi，未通过。未据此续签 I1、整包质量或产品验收。
+受[送审限制](../../STATUS.md#r2-恢复位置)，本补卷未发 DeepSeek 和 Kimi，当时未通过。未据此续签 I1、整包质量或产品验收。
 
 下列路径相对 R2 评审归档。各卷清单给出每项的 SHA-256 及完整行区间，回执中记录独立身份、实际时间、各视角意见和适用限制。
 
@@ -71,4 +71,13 @@ historical_design_a、historical_design_b 分别通过 D1。implementation_a2、
 dd77300c6e751e234dfd09b68af6cc62620d11d0b38efe055bb603c1e058a6b6 AI29-D2/self.md
 8897ff0fad5afb53da6419ea15aeb95ba493cf5339d4eb7b8da261bcb410d4c3 AI29-D2/design-a.md
 8372e04dfb4df31ec49cf84dae7f569d1ad92766b24209efc8315dd57f536580 AI29-D2/design-b.md
+```
+
+### AI29-D2 同版补审
+
+2026-12-27 UTC。按现行历史衔接规则第 2 项，核对原卷每段的来源区间和摘要。ai_build_check 在 12 月 26 日 16:12:04 UTC 已留自评，早于 design_a35 和 design_b35 的独立评审。新会话 ai28_29_c149 与 ai28_29_d149 分别审完同一卷，没有执行卷内程序。五份结论均明确通过，范围仅为 E1–E4 的 19 段设计补证。C、D 重算 41 件清单并复核预检和后续真实调用计数。D-R1、D-R2 继续排除旧同名产物，工程维护者在锁或工具链变化后须重新取证，扩大执行环境前补验异常进程回收。示例没有执行工具或持久保管结果，H-05 仍开放。 本次没有追认实施或当前版本的运行。
+
+```text
+3ed7785039f2f6e62b5d10ab2190235ea8ef5c61c690a09683fb9c85f7642987 AI29-D2/design-c.md
+384ffebb8c90241cbceae3b91159f5cbae5fabc15a6630960cd284bcb22f77ed AI29-D2/design-d.md
 ```
