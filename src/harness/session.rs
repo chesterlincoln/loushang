@@ -159,10 +159,12 @@ impl Session {
         }
         Ok(())
     }
+    /// Interrupt a live turn exactly once. An I/O error can precede or follow
+    /// publication. Retain independent progress and reconcile before retrying.
     pub fn recover(&mut self) -> std::result::Result<(), Error> {
         self.verify_owner()?;
         if !matches!(self.state, State::Idle | State::Unresolved(_)) {
-            self.apply(&uuid::Uuid::new_v4().to_string(), Interrupt)?;
+            self.append_generated(Interrupt)?;
         }
         Ok(())
     }
@@ -180,6 +182,17 @@ impl Session {
         }
         self.append(op, a)
     }
+    // An internal write is always new. Even an identical old receipt would
+    // leave the current turn unchanged.
+    fn append_generated(&mut self, action: Action) -> std::result::Result<u64, Error> {
+        let op = crate::harness::identity::allocate()?.to_string();
+        let receipt = self.append(&op, action)?;
+        if !receipt.fresh {
+            return Err(Error::Conflict);
+        }
+        Ok(receipt.sequence)
+    }
+
     fn append(&mut self, op: &str, a: Action) -> std::result::Result<Receipt, Error> {
         self.transition(op, a, Source::Live)
     }

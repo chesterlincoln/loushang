@@ -1,5 +1,7 @@
 # Harness
 
+- [会话写入与接管故障](33-write-identity.md) · [示例](../../../examples/resume_writer.rs) · [恢复测试](../../../src/harness/identity/recovery.rs) · [评审](../../reviews/harness/write-identity.md)
+
 - [接管时核对本地回复](32-local-reply.md) · [示例](../../../examples/reply_anchor.rs) · [时序测试](../../../tests/reply_loss.rs) · [评审](../../reviews/harness/model-outcome.md)
 
 - [恢复前确认主历史](31-history-progress.md) · [示例](../../../examples/history_progress.rs) · [契约测试](../../../tests/history_progress.rs) · [评审](../../reviews/harness/history-progress.md)

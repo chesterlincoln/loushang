@@ -61,8 +61,7 @@ impl Session {
         if !self.allows_input(&commit) {
             return Err(Error::State);
         }
-        let receipt = self.append(&uuid::Uuid::new_v4().to_string(), Action::Input(commit))?;
-        Ok(receipt.sequence)
+        self.append_generated(Action::Input(commit))
     }
 
     pub(in crate::harness::session) fn allows_input(&self, commit: &InputCommit) -> bool {

@@ -1,6 +1,8 @@
 //! Admission, local commitment and withdrawal. A trusted controller checks authority before
 //! each access, including lookups and retries. Never feed this file to a model.
 use super::{Binding, Error, Session};
+#[cfg(test)]
+mod allocation;
 mod commit;
 mod journal;
 use crate::agent::InputKind;

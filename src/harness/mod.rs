@@ -127,6 +127,7 @@ impl std::error::Error for Error {}
 
 pub mod children;
 pub mod context;
+mod identity;
 mod inspection;
 mod progress;
 pub use progress::HistoryCheckpoint;

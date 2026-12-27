@@ -126,7 +126,7 @@ impl View {
             digest: [0; 32],
             book: Book {
                 binding,
-                identity: uuid::Uuid::new_v4().to_string(),
+                identity: crate::harness::identity::allocate()?.to_string(),
                 records: vec![],
             },
         })

@@ -10,11 +10,9 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 // Entropy failure must stop the operation, including attempts to close a
 // failed turn. Never substitute another ID or panic while settling a write.
 pub(super) fn new_operation() -> Result<String, Failure> {
-    let mut bytes = [0; 16];
-    getrandom::fill(&mut bytes).map_err(|_| Failure::Storage)?;
-    Ok(uuid::Builder::from_random_bytes(bytes)
-        .into_uuid()
-        .to_string())
+    super::identity::allocate()
+        .map(|id| id.to_string())
+        .map_err(|_| Failure::Storage)
 }
 
 #[derive(Debug, Clone)]
