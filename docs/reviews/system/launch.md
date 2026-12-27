@@ -1802,3 +1802,19 @@ A1、B1、C1、D-1 采纳。当前队列读回只证实可读，实际接管须�
 - B.md · /root/cust_i65_b · `b0f817d98c1d08a6e087902dd7a72ec893ad538f61a9609a0c98eb18845bd267`
 - C.md · /root/cust_i65_c · `fe701effebbd41aefe4d99af74698794c74955ad2f936c2dec77e791e5d6af65`
 - D.md · /root/cust_i65_d · `4148737b4e4eedf67f0efaba4efab706e3cb003f94185f3c9b34842c59666a4b`
+
+## I64 · R28-A 正式队列采样首轮实施
+
+**未通过。** 作者通过，A、B、C、D 均未通过。原型与 D62、D62x 设计留存。52 件 4400 行，全量材料及九项契约、七条演练、历史回归、三项变异及复验见原卷。仅归档本次候选，不交付。
+
+- A1/B2/C1/D-01 采纳。写入 Finish 后失答的演练不能证明没有 Finish 就可普通重开。未收尾时核原错误、准备及历史，禁止恢复动作写入中断。补工具后收件报 Storage 的对照例。
+- A2/B1 采纳。收录主历史与发布之间的队尾检查未覆盖发布回调内的变化。应在预约、交付前按时序复核，验证不会占用新站点或发出请求。
+- B/C 的独立编译建议采纳，在挂载工作与产品层前检查最小库。D 的参数和通知建议在复验中核查。未授权追问、真实发送、持久恢复和四端另有交付任务。交 I69 同版全量复审。
+
+[I64 原件与五份回执](launch-i64.zip) · 52 件 · 文件摘要 `086201f91dfc4147222b5e963c38f9b5ae646c2d798ad8ab5ea8d65318000680` · manifest `93e7b63fe214b62ca57b4385022ea1723e216cb83d0ed1fba15ec1fabf8e18d1`。
+
+- author.md · /root · `dda35b517222642cbba65ba6cd5ad9b8e53108d694ca56b298e7ae556b8c1a3d`
+- A.md · /root/rec_i64_a · `c619d53a3dafd8d42a4fbdadc953176dc0ef1768873dcf423319ff9674634419`
+- B.md · /root/rec_i64_b · `9deedea7ded0f0e7047b2c0dac0da0f25b5ea366d8039d2f09296a8897ceb5bc`
+- C.md · /root/rec_i64_c · `ffc18c8f45773b5765af8c935e3b1a80775b7e82781cc4a80920dd479a493c31`
+- D.md · /root/rec_i64_d · `ee3ff1e56944818b9b175415ea53a0e5e85e9e2b99a3f7419fd68bdf3ad97499`
