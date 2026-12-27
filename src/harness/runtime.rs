@@ -20,6 +20,11 @@ pub struct Turn {
     /// to repair messages is rejected with Failure::Policy before admission.
     pub options: ai::CallOptions,
     pub limits: agent::Limits,
+    /// Off by default. Include up to four eligible successful exchanges on
+    /// this source. A new assistant message supersedes the previous answer,
+    /// even when it requests a tool. Skipping an exchange can bring an
+    /// older one into the window. Only opt in if the current recipient and
+    /// the resulting selection are authorized. A model ID alone is insufficient.
     pub include_history: bool,
 }
 impl Turn {
@@ -176,37 +181,53 @@ fn history(log: &[Entry]) -> Vec<Message> {
     // Retain at most four completed conversations. Exclude reasoning, observations
     // and unmatched batches. Policy to resend these excerpts is explicit.
     let mut pairs = VecDeque::new();
-    let mut user = None;
-    let mut text = None;
-    for entry in log {
-        match &entry.action {
-            Action::Begin { prompt } => {
-                user = Some(prompt);
-                text = None;
-            }
-            Action::Assistant {
-                text: answer,
-                calls,
-            } if calls.is_empty() => text = Some(answer),
-            Action::Finish { success: true, .. } => {
-                if let (Some(prompt), Some(answer)) = (user.take(), text.take())
-                    && !answer.is_empty()
-                {
-                    pairs.push_back((prompt, answer));
-                    if pairs.len() > 4 {
-                        pairs.pop_front();
-                    }
-                }
-            }
-            _ => {}
+    for pair in excerpts(log) {
+        if pairs.len() == 4 {
+            pairs.pop_front();
         }
+        pairs.push_back(pair);
     }
     let mut messages = vec![];
     for (prompt, answer) in pairs {
-        messages.push(Message::User(prompt.clone()));
+        messages.push(Message::User(prompt.to_owned()));
         messages.push(Message::AssistantText(answer.chars().take(4096).collect()));
     }
     messages
+}
+
+// The session has already validated the action order. Handle every action
+// explicitly so a new kind of input cannot silently inherit the old question.
+fn excerpts(log: &[Entry]) -> impl Iterator<Item = (&str, &str)> {
+    let mut question = None;
+    let mut answer = None;
+    log.iter().filter_map(move |entry| {
+        match &entry.action {
+            Action::Begin { prompt } => {
+                question = Some(prompt.as_str());
+                answer = None;
+            }
+            Action::Assistant { text, calls } => {
+                answer = (calls.is_empty() && !text.is_empty()).then_some(text.as_str());
+            }
+            Action::Finish { success, .. } => {
+                let pair = question.take().zip(answer.take());
+                return pair.filter(|_| *success);
+            }
+            Action::Interrupt => {
+                question = None;
+                answer = None;
+            }
+            Action::Observe { .. }
+            | Action::Propose { .. }
+            | Action::Decide { .. }
+            | Action::Result { .. }
+            | Action::Rename { .. }
+            | Action::Note { .. }
+            | Action::Settled { .. }
+            | Action::Resolve { .. } => {}
+        }
+        None
+    })
 }
 
 struct Driver<'a, 's, 'r> {
