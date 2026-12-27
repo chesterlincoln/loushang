@@ -3,13 +3,14 @@ set -eu
 umask 077
 sdk=harness
 . ./scripts/check-sdk.sh
-p="$root/prototypes/r23"
+p="$root/scripts/tool-consumer"
 mkdir -p ../src/production/transcript
 cp "$root/src/production/transcript.rs" ../src/production/
 echo 'pub mod production { pub mod transcript; }' >>../src/lib.rs
-cp "$p/mock.rs" ../src/production/transcript/
-printf '\nmod mock;\npub use mock::*;\n' >>../src/production/transcript.rs
-cp "$p/host.rs" .
+cp "$root/src/production/transcript/save.rs" ../src/production/transcript/
+mkdir -p ../src/production/transcript/save
+cp "$root/src/production/transcript/save/tests.rs" ../src/production/transcript/save/
+cp "$p/recipient.rs" .
 cargo metadata --offline --filter-platform x86_64-unknown-linux-gnu --manifest-path ../Cargo.toml --format-version 1 >/dev/null
 cargo clippy --frozen --manifest-path ../Cargo.toml --lib -- -D warnings
 cp "$p/tests/copy.rs" tests/

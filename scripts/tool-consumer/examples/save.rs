@@ -1,4 +1,4 @@
-#[path = "../host.rs"]
+#[path = "../recipient.rs"]
 mod host;
 use host::{Host, Result};
 use loushang::production::transcript::{Format, prepare};
@@ -16,7 +16,7 @@ fn main() -> Result<()> {
     let count = draft.revision();
     let data = draft.text().to_owned();
     verify(&data, count)?;
-    host.release.set(true);
+    host.release.set(Some(Format::JsonLines));
     draft.publish(&host.view()?)?;
     report(&host, name, count, &data)
 }

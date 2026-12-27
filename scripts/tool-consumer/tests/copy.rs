@@ -1,4 +1,4 @@
-#[path = "../host.rs"]
+#[path = "../recipient.rs"]
 mod host;
 use host::{Host, Result};
 use loushang::{
@@ -42,7 +42,7 @@ fn compare(a: &Host, b: &Host, format: Format) -> Result<()> {
     assert!(!draft.text().contains("draft-secret"));
     assert_eq!(draft.revision(), 5);
     check_state(draft.text(), format)?;
-    a.release.set(true);
+    a.release.set(Some(format));
     assert_eq!(draft.publish(&b.view()?), Err(Stale));
     assert!(!a.out.path().join(copy.name()).exists());
     Ok(())
@@ -86,7 +86,7 @@ fn saves_only_confirmed_bytes_without_replacing_prior_copy() -> Result<()> {
         assert_eq!(draft.name(), name);
         let expected = draft.text().as_bytes().to_vec();
         assert_eq!(host.out.path().read_dir()?.count(), 0);
-        host.release.set(true);
+        host.release.set(Some(format));
         draft.publish(&host.view()?)?;
         let file = host.out.path().join(name);
         assert_eq!(file.metadata()?.mode() & 0o7777, 0o600);
@@ -133,7 +133,7 @@ fn wrong_folder_generation_change_and_revocation_leave_nothing() -> Result<()> {
     let request = || prepare(&current, Html, &folder, &host);
     drop(request()?);
     assert_eq!(request()?.publish(&current), Err(Denied));
-    h.release.set(true);
+    h.release.set(Some(Html));
     let stale = request()?;
     host.generation.set(3);
     assert_eq!(stale.publish(&current), Err(Denied));
@@ -152,7 +152,7 @@ fn public_permissions_cancel_pending_confirmation() -> Result<()> {
     let folder = host.folder()?;
     let view = host.view()?;
     let draft = prepare(&view, Html, &folder, &host)?;
-    host.release.set(true);
+    host.release.set(Some(Html));
     fs::set_permissions(host.out.path(), fs::Permissions::from_mode(0o750))?;
     assert_eq!(draft.publish(&view), Err(Denied));
     assert_eq!(host.out.path().read_dir()?.count(), 0);
@@ -168,7 +168,7 @@ fn an_open_folder_alone_cannot_authorize_a_save() -> Result<()> {
     let folder = host.folder()?;
     let view = host.view()?;
     let confirmed = prepare(&view, JsonLines, &folder, &host)?;
-    host.release.set(true);
+    host.release.set(Some(JsonLines));
     replace_folder(path, &old)?;
     assert_eq!(confirmed.publish(&view), Err(Denied));
     assert_eq!(old.read_dir()?.count(), 0);
@@ -181,4 +181,19 @@ fn replace_folder(path: &std::path::Path, old: &std::path::Path) -> std::io::Res
     fs::rename(path, old)?;
     fs::create_dir(path)?;
     fs::set_permissions(path, fs::Permissions::from_mode(0o700))
+}
+
+#[test]
+fn confirmation_never_moves_to_another_preview() -> Result<()> {
+    let host = recorded("sensitive")?;
+    let target = host.folder()?;
+    let view = host.view()?;
+    let html = prepare(&view, Html, &target, &host)?;
+    let lines = prepare(&view, JsonLines, &target, &host)?;
+    host.release.set(Some(JsonLines));
+    assert_eq!(html.publish(&view), Err(Denied));
+    lines.publish(&view)?;
+    assert_eq!(host.out.path().read_dir()?.count(), 1);
+    assert!(host.out.path().join("activity.jsonl").is_file());
+    Ok(())
 }

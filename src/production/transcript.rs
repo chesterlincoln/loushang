@@ -1,6 +1,9 @@
 //! Redacted activity timelines for authorized recipients. Even the number,
-//! order and outcome of actions can be sensitive. No storage or transfer here.
+//! order and outcome of actions can be sensitive. Only the optional save
+//! step writes to a host-approved directory.
+mod save;
 use crate::harness::{Action, Disposition, Entry, SessionSnapshot, State};
+pub use save::{Disclosure, Draft, Purpose, SaveError, prepare};
 use std::fmt::{self, Write};
 
 /// A standalone static page or a versioned JSON object per line.

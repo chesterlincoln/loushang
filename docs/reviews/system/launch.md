@@ -906,3 +906,44 @@ A1、B1、C1、D-L1 由 Coding 实施核同长度段外变更的摘要失配、�
 - B.md · /root/study_d34_b · `d3ade250b29a0aa6ea7349ef82705344fe5ed3b04fb69be64281236c1189a40b`
 - C.md · /root/room_d33_c · `9c6fa0c20dbbf59898934498ba55534d25fab2c90028242082f54ce439f9c5bf`
 - D.md · /root/room_d33_d · `834374816f32dc48e71e7a77a9f233956de0d1669e78f1c22af1642bb8ed14e8`
+
+## I29 · R19 实施原卷五席通过后重开
+
+基线 36dd6dfc2，/root/first_r19 制作、/root 复核联签，I29、I30 同批分卷，先签后按空位派无继承 A、B、C，接 D。五席在 D4 限定的正常回执范围内通过。47 项与隔离八项、48 列伪终端、禁网、撤权、三处同步故障与两变异已核。主日志内存应用后整份安装保留原写者，未启动真实模型。旧七函数计量超阈值由 Harness 在 G07 补查。
+
+复核四席提到的宿主限制后，另对第 6、7 次同步分别注入错误。示例已报待核实，查询却读到受理。主日志已同步，未证独立回执同步。虽在原示例的正常范围外，这会给下游错误示范。/root 决定重开实施，保持 D1–5，不合入此候选。另卷留存复现及修订后证据。U03、U05、U08、U12、R21 与四端未放行。
+
+[I29 原件与五份回执](launch-i29.zip) · 34 件 · 文件摘要 `33ed4ff3bcac4e988214557c757e2b33e2add14e772891cdce39fb37ac4311bb` · manifest `12c65ed75d4bfa3d83edb5b8ce8091ba2c033197cfa3667df86099b764d20f44`。
+
+- author.md · /root · `9d21c15057b4d2dc9babfefc0b4f57149c141ecf11b7e603fbe9f1e817ab81e4`
+- A.md · /root/admit_i29_a · `b72eee22d802433feb507e62409f020e2df9743c80dc918602210cd299335a85`
+- B.md · /root/admit_i29_b · `0e2c8dcfb2f1ac101483722df7059911d88e8c3e4ef3accb7f6ac4d34651a8cd`
+- C.md · /root/admit_i29_c · `949ff8e20f71c23839e4266648f3e448c017d6babb07dbf01abfa1e70ae944d2`
+- D.md · /root/admit_i29_d · `0c9428798398bc0e218e062a9c40acf998a1ff4cd06e7ddf5553fb201381c09e`
+
+## I34 · R19 首发实施复审未通过
+
+36dd6dfc2 上 I29 补正。作者 /root/first_r19，/root 接续并先自评。与 I31 同批分卷，A、B、C、D 依空位分派，不继承对话。原件先同步再发布入口，第 3 至 7 次同步故障均不再报成功。A、B、D 通过。C1 指出仅余 receipt.record 会错误建新会话。已在 0700 私有目录证实，先前非私有目录在扫描处被挡住。保持未通过，补核其他残余和回读后重审，不作为 R21 的通过依据。
+
+[I34 原件与五份回执](launch-i34.zip) · 42 件 · 文件摘要 `61e5937824b98e382305f0e6deeb68d39038c8c08e18bdff237b07d6905e8904` · manifest `89c4919ade7e3e44b5addc7e06533fad87ac28d3b888a2b8847b502dc7beb878`。
+
+- author.md · /root · `5018bff2b9de517a785060bf2cc750cc4c835c0f23cc4b5255a7df12f4b128e4`
+- A.md · /root/copy_i31_a · `9f819a018bc65edf0082413cf70427b4da9c9990de3610cdd38ced5b304924a1`
+- B.md · /root/copy_i31_b · `7e0943bb9b8fdbb415efefd90965254ed9e91c9cca39565fefaa1dd2156fe76a`
+- C.md · /root/copy_i31_c · `2d51078b7b68ff57e4ee6eb2632b37d2faa78d227b590931d2807e82f5de1eb6`
+- D.md · /root/copy_i31_d · `90b518b96d336e0bd04c3a24658a95f67e29e05bf7e68ca6e6616db06655208c`
+
+## I31 · R23 会话导出实施通过
+
+26a06b813 上 /root 作者自评先签。与 I34 同批分卷，四席无继承、按名额依次发出。五方明确通过 D1–4。移除原型，保留全文及回执。下游六项、原格式十项、内部五项、三项变异和三处真实 I/O 注错。B1 已改用显式 if grep 检查第 14 次同步失败的原始追踪，确认没有链接。原取证脚本只作记录，不直接复用。文字与终端检查不抵四端。
+
+- A1、C 与 D 所述同格式多次操作在示例限定为单任务。U07 负责分别登记、撤销、单次确认和恢复，交付及四端归 U28、J19。D-1 追加后的拒绝在 save.rs 128–146 已检查，本次有同长度变更反例。后续修改发布时由 R23 维护者补直接追加断言。
+- 未改旧编码的三项 CRAP 19、10、12 归 G07，新改范围均低于 10。
+
+[I31 原件与五份回执](launch-i31.zip) · 25 件 · 文件摘要 `0849cc16775d868459d60a7e73b12936c1a2b2c55bc48cb51787b07d0936e147` · manifest `72cf7b3a4a021dd6dbbd0b26a159afa59fc2e28dfa738928b99e98239477b653`。
+
+- author.md · /root · `c4581a840055131de71fc150e4513fb42065af0537c70bd8431fb8255d11c2fd`
+- A.md · /root/copy_i31_a · `9f55867bf931ed52ca498134f05ee3e6e0c36c992ccfd66d281b0af6599b1805`
+- B.md · /root/copy_i31_b · `8bc3e1c0afdda16a140fe8814fcd305220bbf30327f79ba76c3a839baf3f04be`
+- C.md · /root/copy_i31_c · `34ce751aefbf1d8667cd24daa31413670a6a255fcce2c1c9cabec3b302a6a8a8`
+- D.md · /root/copy_i31_d · `904d8997197659bccc8775fd35f346ec1abc34b345bf785f5558986becb9a052`

@@ -16,7 +16,7 @@ pub struct Host {
     source: tempfile::TempDir,
     pub out: tempfile::TempDir,
     pub grant: Grant,
-    pub release: Cell<bool>,
+    pub release: Cell<Option<Format>>,
 }
 
 fn private() -> std::io::Result<tempfile::TempDir> {
@@ -38,7 +38,7 @@ impl Host {
                 target: "colleague:report-5".into(),
                 generation: 1,
             },
-            release: Cell::new(false),
+            release: Cell::new(None),
         })
     }
 
@@ -104,11 +104,11 @@ impl Disclosure for Host {
     fn allow(
         &self,
         view: &SessionSnapshot,
-        _: Format,
+        format: Format,
         target: &File,
         purpose: Purpose,
     ) -> Option<Grant> {
-        let active = purpose == Purpose::Preview || self.release.get();
+        let active = purpose == Purpose::Preview || self.release.get() == Some(format);
         (active && same(self.out.path(), target) && view.binding().session == "draft")
             .then(|| self.grant.clone())
     }

@@ -8,6 +8,10 @@ pub enum Purpose {
     Publish,
 }
 
+/// Trusted, bounded host policy. Recheck the original registration, source,
+/// authenticated recipient, generation, and the open directory on every call.
+/// Only authorize Publish for the specific preview the user confirmed.
+/// Scans, revocation and publication must be serialized by the host.
 pub trait Disclosure {
     fn allow(
         &self,
@@ -19,12 +23,15 @@ pub trait Disclosure {
 }
 
 #[derive(Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum SaveError {
     Denied,
     Stale,
     Render(ExportError),
+    /// Another entry already exists. Do not overwrite or infer success.
     Occupied,
     Unavailable,
+    /// Check the original intent and destination before any further action.
     Unknown,
 }
 impl std::fmt::Display for SaveError {
@@ -34,6 +41,9 @@ impl std::fmt::Display for SaveError {
 }
 impl std::error::Error for SaveError {}
 
+/// A sensitive, non-authoritative preview held only by the trusted host.
+/// Dropping this value before publication leaves no file.
+#[must_use]
 pub struct Draft<'a> {
     text: String,
     head: HistoryCheckpoint,
@@ -43,6 +53,10 @@ pub struct Draft<'a> {
     grant: Grant,
 }
 
+/// Render only after checking disclosure. Use a dedicated, registered 0700
+/// directory on a trusted local Linux filesystem. Keep its identity, access
+/// and destination stable throughout the operation. Never use a workspace.
+/// Recheck authority before revealing the preview or any diagnostic.
 pub fn prepare<'a>(
     view: &SessionSnapshot,
     format: Format,
@@ -108,15 +122,27 @@ impl Draft<'_> {
         Ok(())
     }
 
+    /// Reopen the original source for the current snapshot. Publish exactly
+    /// the preview bytes, without replacement. A successful return covers
+    /// directory sync, not delivery. Check read access before reporting.
     pub fn publish(self, current: &SessionSnapshot) -> Result<(), SaveError> {
         self.check(current, Purpose::Publish)?;
-        if current.revision() != self.revision() || current.since_checkpoint(&self.head).is_err() {
+        let suffix = current
+            .since_checkpoint(&self.head)
+            .map_err(checkpoint_error)?;
+        if !suffix.is_empty() {
             return Err(SaveError::Stale);
         }
-        // 黑盒替身，仅在独占测试目录按固定名创建，正式发布另作原子性验证。
         let file = stage(self.target, &self.text)?;
         self.check(current, Purpose::Publish)?;
         reveal(file, self.target, self.name())
+    }
+}
+
+fn checkpoint_error(error: crate::harness::Error) -> SaveError {
+    match error {
+        crate::harness::Error::Stale => SaveError::Stale,
+        _ => SaveError::Unavailable,
     }
 }
 
@@ -152,3 +178,6 @@ fn reveal(file: File, folder: &File, name: &str) -> Result<(), SaveError> {
     })?;
     folder.sync_all().map_err(|_| SaveError::Unknown)
 }
+
+#[cfg(test)]
+mod tests;
