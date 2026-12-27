@@ -1154,3 +1154,17 @@ A-L1、B-L1、C-L1、D-L1 全部采纳。实施补内存容量、取消竞争、
 - B.md · /root/next_d41_b · `fb5fdf1134412606e5047e20b3780b4352add4c6fa86eb488a5c73f86199dab8`
 - C.md · /root/next_d41_c · `6ccc7c931ce9a324812ca522b640dfcdfdacd5c198f466e4ebc4cfd01b222977`
 - D.md · /root/next_d41_d · `00d4fceb2d90786d2abd589fb48b4b25a184a31c55c67078c8b2bce127b5fcea`
+
+## D42 · K35-L3 与 K36 受管组合设计通过
+
+43cc3aec9，/root/profile_k34 独立设计和自评，/root 联签。同 D41 的新 A、B、C、D 分卷按余位派发。五份明确通过 D1–5，只放行组合的只读范围。独立消费首个编译反例、七项契约、两次受管发布、拒存与撤权、三处变异和原报告定位均有记录。合成回答两次复述错误行号，实际显示以命中为准。
+
+A-L1、B、C、D 与 KS-L1–3 采纳。实施须单独生成查找和选段说明，不对含范围的成品文本执行替换。补受管工具总量边界、错代、拒绝 perform、失败回收及字节从零计。变更读取上界或开放写入前由 Hosting 和 Coding 复核预算。真实宿主披露、跨任务限额、持久恢复及四端仍开放。
+
+[D42 原件与五份回执](launch-d42.zip) · 35 件 · 文件摘要 `a96c03530601c54beda11ab7d30c6c21bea0462093eeda7b7447625a788c8c69` · manifest `f68318ce39423c8b9aeecb00ec73220030de512f675a750b27ff4a5106b65eed`。
+
+- author.md · /root · `7b638d7c45a254fa58bfc3ee9dec9cb72ac78a312455f42e4abbdb028e066240`
+- A.md · /root/next_d41_a · `3bba34634a0f27247dad5ee1e3b7e7cf4f4bf0e32af12629db0d98f6e6190a58`
+- B.md · /root/next_d41_b · `1c582840e87663286c701cb3d3f6204f2a940cddf64e1dc520a615cd2a97d98d`
+- C.md · /root/next_d41_c · `f46223b66e7b892e9540f7c5be65e389933816154aa5dd6df0fefbc3524c6413`
+- D.md · /root/next_d41_d · `93ca87b73d302d18957288ca378bc7d85012e3b3ddfd3f8fa68ff1640e2f4b01`
