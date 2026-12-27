@@ -42,7 +42,16 @@ impl Limits {
         }
     }
 
-    fn enter(&mut self, depth: usize) -> Result<(), Error> {
+    /// 在任何领域解析前核对整份输入，保留配置错误优先的顺序。
+    pub(crate) fn for_input(self, bytes: &[u8]) -> Result<Self, Error> {
+        let budget = self.checked()?;
+        if bytes.len() > budget.bytes {
+            return Err(Error::Bytes);
+        }
+        Ok(budget)
+    }
+
+    pub(crate) fn enter(&mut self, depth: usize) -> Result<(), Error> {
         if depth > self.depth {
             return Err(Error::Depth);
         }
@@ -105,7 +114,7 @@ impl fmt::Debug for Json {
 impl Json {
     /// 解码完整字节串，外层空白也计入预算。
     pub fn decode(bytes: &[u8], limits: Limits) -> Result<Self, Error> {
-        decode::document(bytes, limits.checked()?)
+        decode::document(bytes, limits.for_input(bytes)?)
     }
 
     /// 检查整棵树和紧凑编码长度，不保留临时编码。

@@ -221,3 +221,17 @@ G03 合并 B2、C2、D-G1。第一次组合实现虽有七项通过，但独立�
 - B.md · /root/locate_d7_b · `54e06d6f53d14350b4a4ddb01982242d0af19a7808ae76bc1ff46ecc10e26406`
 - C.md · /root/locate_d7_c · `011c510b9886e2479b0e5950a45feb8f5d1ad2c0b520991b0fdc813d65e63200`
 - D.md · /root/locate_d7_d · `16636eaa1169fb612e581d522a3f383674c8e9306e777509305f4692d7b4553d`
+
+## I8 · G03 单份目录实施
+
+基准 fd29cf54b，作者先自评，按名额派 A、B、C、D。五席通过[单份目录](../../design/foundation/02-catalog.md)。复验 D6 的两处独立构建告警均消失。组合七项、按最终解析器复验的基础十二项与受影响宿主三项、1440 组预算对照通过。独立下游示例修正声明后从 44 项扩到 45 项。完整库与该示例通过编译检查。
+
+合并 A1、B01、D-L1。Dryer、Crapper、Mutator 均为 0.1.0，逐件核对 R2/HR25-I1/tools.sha256，清单 SHA-256 为 `497993799edffb4225621bd9647b91dfb417ca00ea709f093d81b1df3339647d`。隔离入口、脚本和指标保留在 G01-launch/g3revised。Dryer 0.8 未报重复，LLVM 实跑按 g3latest 合并同版行命中，当前变更函数 CRAP 至多 9.3，旧视图函数不作结论。67 个候选中选取输入字节边界和扫描引号两处，均被识别。配额或扫描变化后由接入方复查。R02 和 U49 仍须核对来源、限读和整批切换。
+
+[I8 原件与五份回执](launch-i8.zip) · 34 件 · 文件摘要 `a0dae783970aadc2cb82254df7975e7b34296d28ca0ac5b63df597bdd748e56f` · manifest `1982d27678110b31eccc32505cc1682036a9da3dab35acc4b675674a5f108191`。
+
+- author.md · /root · `023e5aac01a8e6a998fd634805c0c05dcf9e8e2e87a416033d1c2ee455235e6b`
+- A.md · /root/catalog_i8_a · `e3b731590421abf96645fac0c71cd71b48c6d2448c7bdd0795d7b349c3b98ba0`
+- B.md · /root/catalog_i8_b · `73216e3bd0128181d5e2ecfa1e359e8cffbffb520b6ca2e17583ae986fd4aabb`
+- C.md · /root/catalog_i8_c · `1635dd9c65a243cd0c7ce212455e1efcf9e666acc37c9aea3618cd694ac7b5db`
+- D.md · /root/catalog_i8_d · `ed784e65f2de53c6bd6b4309179f3bdf8f8d8360e990fb4b5a5550cbea3ef4ab`

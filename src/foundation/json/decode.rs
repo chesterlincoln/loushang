@@ -2,9 +2,6 @@ use super::{Error, Json, Kind, Limits, number};
 use std::collections::BTreeSet;
 
 pub(super) fn document(bytes: &[u8], limits: Limits) -> Result<Json, Error> {
-    if bytes.len() > limits.bytes {
-        return Err(Error::Bytes);
-    }
     let mut parser = Parser {
         rest: bytes,
         limits,
@@ -53,16 +50,20 @@ impl Parser<'_> {
             _ => return Err(Error::Syntax),
         };
         self.limits.enter(depth)?;
-        let kind = match first {
-            b'{' => self.object(depth)?,
-            b'[' => self.array(depth)?,
-            b'"' => Kind::String(self.string()?),
-            b'n' => self.literal(b"null", Kind::Null)?,
-            b't' => self.literal(b"true", Kind::Bool(true))?,
-            b'f' => self.literal(b"false", Kind::Bool(false))?,
-            _ => self.number()?,
-        };
-        Ok(Json(kind))
+        self.kind(first, depth).map(Json)
+    }
+
+    fn kind(&mut self, first: u8, depth: usize) -> Result<Kind, Error> {
+        match first {
+            b'{' => self.object(depth),
+            b'[' => self.array(depth),
+            b'"' => self.string().map(Kind::String),
+            b'n' => self.literal(b"null", Kind::Null),
+            b't' => self.literal(b"true", Kind::Bool(true)),
+            b'f' => self.literal(b"false", Kind::Bool(false)),
+            // value 已排除其他起始字节，剩下的只有负号与数字。
+            _ => self.number(),
+        }
     }
 
     fn literal(&mut self, spelling: &[u8], kind: Kind) -> Result<Kind, Error> {
@@ -115,11 +116,7 @@ impl Parser<'_> {
         let mut keys = BTreeSet::new();
         if !self.eat(b'}') {
             loop {
-                let key = self.string()?;
-                if !keys.insert(key.clone()) {
-                    return Err(Error::DuplicateKey);
-                }
-                self.require(b':')?;
+                let key = self.member_name(&mut keys)?;
                 fields.push((key, self.value(depth + 1)?));
                 if self.eat(b'}') {
                     break;
@@ -128,5 +125,14 @@ impl Parser<'_> {
             }
         }
         Ok(Kind::Object(fields))
+    }
+
+    fn member_name(&mut self, seen: &mut BTreeSet<String>) -> Result<String, Error> {
+        let key = self.string()?;
+        if !seen.insert(key.clone()) {
+            return Err(Error::DuplicateKey);
+        }
+        self.require(b':')?;
+        Ok(key)
     }
 }
