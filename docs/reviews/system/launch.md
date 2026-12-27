@@ -401,3 +401,17 @@ A1、B1、C1、D-1 要求实施复验错位后暂扣剩余事件，排除等到�
 - B.md · /root/bind_d13_b · `50b64046a8af4495cca7345506cd9b4037c12f849308cc668fe5a2e9e2a2e1a3`
 - C.md · /root/bind_d13_c · `b0366e0b1710d4de016cc0afd1f0c6d46f6f1232691b3e32d0e9e4f1f16d0118`
 - D.md · /root/bind_d13_d · `d901639c5e2a3c1f7c15bcd5fab092954e87fedfbdc760fa29ca44f19c892323`
+
+## D14 · R07 按尝试核实重试与取消设计
+
+基线 b707ab453。作者先签，四独立新席随并行设计与开发空位逐人复审，D1–3 设计五方通过。用独立下游验证尝试、准备与记录拒绝、16 格满队列、总时限和空心跳。测试 5 项及示例输出、写满退出符合。17 格副本未发阻塞通知而使同一等待断言失败。只看纯文本和日志，无厂商、图形或真实传输结论。
+
+四方有关 finish 可在内部排空的意见合并 D14-L1，采纳并交 AI 实施。原型仅证应用停止调用 next 后发起取消并等待确认。正式版在 finish 之前先等直接资源的释放，另核受控 HTTPS 收件与连接关闭。示例单格通道不证唯一通知，另用完整次数核对。D1 表及禁重试对照、终端窄屏和 G07 仍待实施。
+
+[D14 原件与五份回执](launch-d14.zip) · 18 件 · 文件摘要 `5b9ebf0b28f4b572198583817bad2018b5692dee7afe1409f75bdf2192a83dd8` · manifest `58f925663a00b0a9771ed947e8e8be609879f6878de81b3cf05f3d195c66a57e`。
+
+- author.md · /root · `af6f634c652682a963760f25fa6e5561dfe22f706cc5b7267a4ded9e0f1cf60c`
+- A.md · /root/retry_d14_a · `3ec16430ccd424c63716221fb8ffa01fe8ec49495a4ed9734eef739aab8b96fd`
+- B.md · /root/retry_d14_b · `c8dbb92dfee659cf1ccd950308e3c5ac9d7dbbcec14337a639ebd32edc76f830`
+- C.md · /root/retry_d14_c · `a8a271a7fb335aca3d1ebb8b4901b10e6ce4a93aaeb116cd0c2d2dbe96047304`
+- D.md · /root/retry_d14_d · `5d15b319a4192b15fd1c7b0e2abe98ef83fea4f2729b78823907b768f8333515`
