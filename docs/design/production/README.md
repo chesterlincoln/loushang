@@ -7,3 +7,5 @@
 - [脱敏活动记录](04-transcript.md) · [评审](../../reviews/harness/export.md) · [公开示例](../../../examples/session_export.rs) · [契约测试](../../../tests/session_export.rs)
 
 - [逐项复核文件编辑](05-worktree-review.md) · [评审](../../reviews/production/worktree-review.md) · [公开示例](../../../examples/worktree_review.rs) · [契约测试](../../../tests/worktree_review.rs)
+
+- [工作接管与模型准备](06-work-handoff.md) · [评审](../../reviews/harness/work-handoff.md) · [公开示例](../../../examples/work_handoff.rs) · [登记契约](../../../tests/work_intent.rs) · [原件核对](../../../tests/work_evidence.rs)

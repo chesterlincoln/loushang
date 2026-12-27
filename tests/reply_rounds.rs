@@ -1,4 +1,4 @@
-//! 离线模拟可信记录器。准备记录只保留在内存中，重开的是会话。
+//! 离线余票查询。分别用内存记录器和 Linux 准备门核实跨工具轮的回复关联。
 use loushang::{
     agent::{Exit, Failure},
     ai::{self, CallError, Message, Part},
@@ -159,7 +159,11 @@ impl ai::Adapter for Offline {
     }
 }
 
-async fn query(session: &mut Session, turn: Turn, journal: &mut Journal) -> TestResult<Start> {
+async fn query(
+    session: &mut Session,
+    turn: Turn,
+    journal: &mut dyn Recording,
+) -> TestResult<Start> {
     Run {
         session,
         product: &mut Desk,
@@ -271,7 +275,7 @@ async fn run_once(
     dir: &tempfile::TempDir,
     binding: &Binding,
     turn: Turn,
-    journal: &mut Journal,
+    journal: &mut dyn Recording,
 ) -> TestResult {
     let mut session = Session::open(dir.path(), binding.clone())?;
     let Start::Finished(report) = query(&mut session, turn, journal).await? else {
@@ -279,7 +283,6 @@ async fn run_once(
     };
     assert_eq!(report.exit, Exit::Complete);
     assert_eq!((report.turns, report.tools), (2, 1));
-    assert_eq!(journal.sites, [(1, 1), (2, 3)]);
     Ok(())
 }
 
@@ -308,6 +311,7 @@ async fn retry_shares_one_anchor_and_reopened_replies_require_their_own_operatio
         records,
     };
     run_once(&dir, &binding, turn.clone(), &mut journal).await?;
+    assert_eq!(journal.sites, [(1, 1), (2, 3)]);
     assert_eq!(sends.load(Ordering::SeqCst), 3);
 
     let (first, second) = round_anchors(&attempts)?;
@@ -322,4 +326,234 @@ async fn retry_shares_one_anchor_and_reopened_replies_require_their_own_operatio
     ));
     assert_eq!(sends.load(Ordering::SeqCst), 3);
     Ok(())
+}
+
+#[cfg(target_os = "linux")]
+mod work {
+    use super::*;
+    use loushang::{
+        harness::model_input::{
+            Projection,
+            archive::Checkpoint,
+            gate::{
+                Assembly, Authority, Evidence, Gate, Mount, Purpose, Refusal, Site, Source, Worker,
+            },
+            journal,
+        },
+        harnesswork::{Admission, Ledger, Origin, Scope, Step, WorkId, rebuild},
+        production::handoff::{Book, Sample, Status},
+    };
+    use std::fs::File;
+
+    const SOURCE: [u8; 32] = [9; 32];
+    const APPROVED: Assembly = Assembly {
+        profile: [1; 32],
+        mount_profile: [1; 32],
+        mount: Mount {
+            graph: [2; 32],
+            runtime: [3; 32],
+            generation: 1,
+        },
+    };
+
+    fn accept(binding: &Binding, origin: &Origin) -> TestResult<rebuild::Readback> {
+        let scope = Scope {
+            product: binding.product.clone(),
+            workspace: binding.workspace.clone(),
+        };
+        let mut ledger = Ledger::new(scope.clone())?;
+        let head = ledger.accept(Admission {
+            operation: "accept".into(),
+            work: WorkId {
+                scope,
+                id: "availability".into(),
+            },
+            target: "tickets".into(),
+            revision: 1,
+            batch: "today".into(),
+            binding: "snapshot-1".into(),
+            method: "lookup".into(),
+            method_revision: 1,
+            steps: vec![Step {
+                id: "query".into(),
+                role: "desk".into(),
+            }],
+            origins: vec![origin.clone()],
+        })?;
+        let frame = ledger.capture(&head)?;
+        Ok(rebuild::Readback::open(&frame.mark, &frame.bytes)?)
+    }
+
+    // 隔离的单次任务，权限与装配固定。仅在内存中模拟宿主保管。
+    struct Host {
+        source: Source,
+        origin: Origin,
+        binding: Binding,
+        model: ai::Model,
+        current: Option<Sample>,
+        book: Book,
+    }
+
+    impl Authority for Host {
+        fn source(&self) -> &Source {
+            &self.source
+        }
+
+        fn observe(&self, sample: &Sampling<'_>) -> Result<Evidence, Refusal> {
+            if sample.binding != &self.binding
+                || sample.model != &self.model
+                || sample.product_revision != Desk.revision()
+                || sample.begin != 1
+            {
+                return Err(Refusal::Policy);
+            }
+            let purpose = match (self.current.as_ref(), sample.head) {
+                (None, 1) => Purpose::Main,
+                (Some(previous), 3) if previous.round == 1 => Purpose::ToolContinuation,
+                _ => return Err(Refusal::Policy),
+            };
+            Ok(Evidence {
+                purpose,
+                assembly: APPROVED,
+                registration: APPROVED.mount,
+            })
+        }
+
+        fn bind(&mut self, sample: Sampling<'_>, facts: Evidence) -> Result<Site, Refusal> {
+            let site = Site::new(match facts.purpose {
+                Purpose::Main => [1; 32],
+                Purpose::ToolContinuation => [2; 32],
+            })?;
+            self.current = Some(
+                Sample::capture(self.origin.clone(), SOURCE, site, &sample)
+                    .map_err(|_| Refusal::Policy)?,
+            );
+            Ok(site)
+        }
+
+        fn intent(
+            &mut self,
+            site: Site,
+            before: Checkpoint,
+            input: &Projection,
+        ) -> Result<(), Refusal> {
+            let sample = self
+                .current
+                .as_ref()
+                .filter(|s| s.site == site)
+                .ok_or(Refusal::Policy)?;
+            self.book
+                .intent(sample, before, input)
+                .map_err(|_| Refusal::Storage)
+        }
+
+        fn confirm(
+            &mut self,
+            site: Site,
+            at: Checkpoint,
+            input: &Projection,
+        ) -> Result<(), Refusal> {
+            self.book
+                .confirm(site, at, input)
+                .map_err(|_| Refusal::Storage)
+        }
+    }
+
+    fn verify(book: &Book, log: &journal::Readback, session: &SessionSnapshot) -> TestResult {
+        assert_eq!(book.audit(&[(SOURCE, log)])?, [Status::Confirmed; 3]);
+        let [first, second, retry] = book.attempts() else {
+            return Err("应有一次主调用和两次工具后续准备".into());
+        };
+        assert_eq!((first.number(), second.number(), retry.number()), (1, 1, 2));
+        assert_ne!(first.call_id(), second.call_id());
+        assert_eq!(second.call_id(), retry.call_id());
+        assert!(second.sample() == retry.sample());
+        let (a, b) = (first.sample(), second.sample());
+        assert_eq!((a.round, b.round), (1, 2));
+        assert_eq!((a.begin, b.begin), (1, 1));
+        assert_eq!((a.site.id(), b.site.id()), ([1; 32], [2; 32]));
+        for sample in [a, b] {
+            assert!(&sample.binding == session.binding());
+            assert_eq!(sample.product_revision, "desk-v1");
+        }
+        assert!(first.confirmed() == Some(second.before()));
+        assert!(second.confirmed() == Some(retry.before()));
+        assert!(retry.confirmed() == Some(log.observed()));
+        check_replies(session, &a.reply, &b.reply)
+    }
+
+    #[test]
+    fn handoff_keeps_tool_continuation_and_its_retry_on_one_site() -> TestResult {
+        Worker::run(run)?
+    }
+
+    fn host(source: Source, binding: &Binding, model: ai::Model) -> TestResult<Host> {
+        let origin = Origin {
+            store: "private".into(),
+            session: binding.session.clone(),
+            branch: "main".into(),
+        };
+        let accepted = accept(binding, &origin)?;
+        Ok(Host {
+            source,
+            origin,
+            binding: binding.clone(),
+            model,
+            current: None,
+            book: Book::new(&accepted)?,
+        })
+    }
+
+    struct Logs {
+        data: File,
+        control: File,
+        _data_dir: tempfile::TempDir,
+        _control_dir: tempfile::TempDir,
+    }
+
+    impl Logs {
+        fn new() -> TestResult<Self> {
+            let data = private_dir()?;
+            let control = private_dir()?;
+            Ok(Self {
+                data: File::open(data.path())?,
+                control: File::open(control.path())?,
+                _data_dir: data,
+                _control_dir: control,
+            })
+        }
+
+        fn audit(
+            &self,
+            book: &Book,
+            floor: Checkpoint,
+            dir: &tempfile::TempDir,
+            binding: &Binding,
+        ) -> TestResult {
+            let log = journal::inspect(SOURCE, floor, &self.data, &self.control)?;
+            verify(book, &log, &inspect(dir, binding)?)
+        }
+    }
+
+    async fn run(worker: Worker) -> TestResult {
+        let (source, policy) = Source::pair(APPROVED);
+        let lease = policy.lease().ok_or("授权已关闭")?;
+        let sends = Arc::new(AtomicUsize::new(0));
+        let (dir, binding, turn) = offline_fixture(sends.clone())?;
+        let host = host(source, &binding, turn.model.clone())?;
+        let logs = Logs::new()?;
+        let journal = journal::Journal::create(SOURCE, &logs.data, &logs.control)?;
+        let floor = journal.confirmed();
+        let mut gate = Gate::new(&worker, lease, journal, host);
+        let result = run_once(&dir, &binding, turn, &mut gate).await;
+        let retired = gate.retire().await.ok_or("未收回写者")?;
+        drop(retired.journal);
+        policy.revoke().await;
+        assert_eq!(retired.failure, None);
+        result?;
+        assert_eq!(sends.load(Ordering::SeqCst), 3);
+        logs.audit(&retired.authority.book, floor, &dir, &binding)?;
+        assert_eq!(sends.load(Ordering::SeqCst), 3);
+        Ok(())
+    }
 }
