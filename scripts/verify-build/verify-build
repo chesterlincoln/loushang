@@ -1,0 +1,130 @@
+#!/usr/bin/python3 -B
+"""verify-build BASE {candidate|mutation|catalog}"""
+import json
+import os
+from pathlib import Path
+import secrets
+import subprocess
+import sys
+import time
+
+import project
+import watch
+from watch import Failure
+
+
+def allocate(args, record):
+    if len(args) != 2 or args[1] not in project.EXPECTED or sys.flags.optimize:
+        raise Failure("usage")
+    base = Path(args[0])
+    record["case"] = args[1]
+    record["node"] = "G05"
+    record["phase"] = "implementation"
+    record["platform"] = "x86_64-unknown-linux-gnu"
+    record["profile"] = "dev"
+    if (not base.is_absolute() or not base.is_dir() or base.resolve() != base
+            or base.stat().st_uid != os.geteuid() or base.stat().st_mode & 0o022):
+        raise Failure("base")
+    # 祖先 workspace 可能通过 members 通配符把新副本纳入并改写上层锁。
+    for parent in (base, *base.parents):
+        if (parent / "Cargo.toml").exists():
+            raise Failure("workspace")
+        if any((parent / ".cargo" / name).exists() for name in ("config", "config.toml")):
+            raise Failure("config")
+    root = base / record["attempt"]
+    root.mkdir(mode=0o700)
+    return root
+
+
+def save(root, name, payload):
+    temp = root / (name + ".tmp")
+    with temp.open("x") as stream:
+        stream.write(payload)
+        stream.flush()
+        os.fsync(stream.fileno())
+    temp.rename(root / name)
+    fd = os.open(root, os.O_DIRECTORY)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+
+
+def validate(root, record):
+    deadline = time.monotonic() + watch.LIMITS["seconds"]
+    case = record["case"]
+    tools = Path.home() / ".rustup/toolchains/stable-x86_64-unknown-linux-gnu/bin"
+    target = str(root / "target")
+    env = dict(PATH=f"{tools}:/usr/bin:/bin", HOME=str(root), TMPDIR=str(root),
+               CARGO_HOME=str(root / "cargo"), CARGO_BUILD_BUILD_DIR=target,
+               CARGO_TARGET_DIR=target, CARGO_INCREMENTAL="0")
+
+    def execute(stage, *args):
+        return watch.run(record, root, env, deadline, stage, args)
+
+    record["tools"] = {}
+    for tool in ("cargo", "rustc"):
+        version = execute(tool, tools / tool, "-vV").decode().splitlines()
+        if "release: 1.100.1" not in version or "host: " + record["platform"] not in version:
+            raise Failure("toolchain")
+        record["tools"][tool] = version[0]
+    record["step"] = "inputs"
+    project.prepare(root, case, deadline)
+    execute("lock", "cargo", "tree", "--offline", "--depth", "0")
+    project.verify_lock(root)
+    sources = project.inputs(root)
+    record["files"] = sources.copy()
+    record["command"] = ["cargo", "build", "--frozen", "-j2", "--message-format=json"]
+    data = execute("build", *record["command"])
+    if record["build"] == 0:
+        record["step"] = "artifacts"
+    binaries = project.artifacts(record, root, data)
+    record["files"].update(binaries)
+    output = execute("run", root / record["program"])
+    record["step"] = "verify"
+    if sources != project.inputs(root) or any(
+            project.digest(root / p) != h for p, h in binaries.items()):
+        raise Failure("changed")
+    allowed = {(value + "\n").encode(): value for value in project.EXPECTED.values()}
+    record["value"] = allowed.get(output)
+    if record["value"] != project.EXPECTED[case]:
+        raise Failure("value")
+    watch.check(deadline)
+
+
+def main(args):
+    record = dict(attempt="g05-" + secrets.token_hex(12), step="allocate", ok=False,
+                  limits=watch.LIMITS, build=None, run=None, files={})
+    root = None
+    status = 2
+    try:
+        watch.supervise()
+        root = allocate(args, record)
+        record["step"] = "start"
+        record["manifest"] = project.digest(project.HERE / "inputs.sha256")
+        record["runner"] = {name: project.digest(project.HERE / name)
+                            for name in ("verify-build", "watch.py", "project.py")}
+        save(root, "start.json", json.dumps(record) + "\n")
+        print(record["attempt"], file=sys.stderr, flush=True)
+        status = 1
+        validate(root, record)
+        record.update(step="done", ok=True)
+        status = 0
+    except Failure as exc:
+        record["error"] = str(exc)
+    except (OSError, LookupError, ValueError, RuntimeError, subprocess.SubprocessError) as exc:
+        record["error"] = type(exc).__name__
+    payload = json.dumps(record, sort_keys=True) + "\n"
+    if root is not None:
+        try:
+            save(root, "result.json", payload)
+        except OSError:
+            record.update(ok=False, error="archive")
+            payload = json.dumps(record, sort_keys=True) + "\n"
+            status = 1
+    sys.stdout.write(payload)
+    return status
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
