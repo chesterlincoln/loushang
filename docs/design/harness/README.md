@@ -49,3 +49,5 @@
 - [会话工具调用身份](22-call-identity.md) · [评审](../../reviews/harness/resolve-identity.md) · [示例](../../../examples/resolve_identity.rs)
 
 - [受信 Run 在交付前检查原会话写权](23-authority-start.md) · [核验记录](../../reviews/harness/authority-start.md) · [运行示例](../../../examples/authority_start.rs)
+
+- [本机短会话复核窗口](24-review-window.md) · [示例](../../../examples/review_window.rs) · [契约测试](../../../tests/review_window.rs)

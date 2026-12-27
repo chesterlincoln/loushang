@@ -27,6 +27,8 @@
 
 [HA01 原写者核验](harness/authority-start.md)通过 H-03a 两轮限定评审。尚待实际执行方交付、在途撤权和跨端结清。
 
+[HC03 短会话窗口](harness/review-window.md)通过受信本机只读复核的两轮评审。模型输入压缩与跨进程恢复另验。
+
 ## 设计已通过，等待实施汇合
 
 [HOST08 已写现场](hosting/write-proof.md)的 D5 已完成五份限定评审。正式合入前核实 W-01、W-02，另审 Coding 的签收路径。F08 仍为交付阻断。

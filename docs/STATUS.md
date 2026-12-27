@@ -14,6 +14,8 @@
 
 [HA01 交付前写权核验](reviews/harness/authority-start.md)两轮限定通过。主工程快照定向 170 项，独立消费 20 项。失权后恢复权限也不能继续使用原写者。H-03 其余项、H-04 和原执行者证明仍开放。
 
+[HC03 只读复核窗口](reviews/harness/review-window.md)已合入。改名与异常后缀保留原记录，确认前重新核对原历史。
+
 [HOST09 私有状态](reviews/hosting/private-state.md) D7 设计限定通过。正式接入正在核对已有会话写权和绑定失效。四端退出依据与收尾必须分开验证。
 
 [HOST13 文件工作区](reviews/hosting/file-access.md)已完成两轮评审。通过公开接口独立读取和编辑，无需预设命令。
