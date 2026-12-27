@@ -1,3 +1,5 @@
+mod shortcuts;
+
 use crate::{
     combine,
     launcher::{Info, Result},
@@ -11,7 +13,7 @@ use crossterm::{
     terminal::*,
 };
 use loushang::{
-    apphost::{Client, View},
+    apphost::{Client, Phase, View},
     clients::{Intent, hint, parse, safe},
 };
 use std::{
@@ -285,8 +287,24 @@ struct Frame {
     cursor: u64,
     status: String,
     hint: String,
+    shortcuts: &'static str,
     draft_bytes: usize,
     size: (u16, u16),
+}
+
+impl Frame {
+    fn new(view: &View, size: (u16, u16)) -> Self {
+        let can_request_stop =
+            view.owner && matches!(view.phase, Phase::Running | Phase::Pending(_));
+        Self {
+            cursor: view.cursor,
+            status: status(view),
+            hint: hint(view),
+            shortcuts: shortcuts::row(size.0, can_request_stop),
+            draft_bytes: view.draft.len(),
+            size,
+        }
+    }
 }
 
 #[derive(Default)]
@@ -302,13 +320,7 @@ struct Terminal {
 impl Terminal {
     fn refresh(&mut self, out: &mut impl Write, client: &Client, session: &str) -> Result<usize> {
         let view = client.view(self.cursor)?;
-        let frame = Frame {
-            cursor: view.cursor,
-            status: status(&view),
-            hint: hint(&view),
-            draft_bytes: view.draft.len(),
-            size: size()?,
-        };
+        let frame = Frame::new(&view, size()?);
         let page = usize::from(frame.size.1.saturating_sub(5)).max(1);
         if self.last.as_ref() != Some(&frame) {
             self.draw(out, &view, session, &frame, page)?;
@@ -367,12 +379,8 @@ impl Terminal {
             SetForegroundColor(Color::Yellow),
             Print(clip(tip, w)),
             cursor::MoveTo(0, rows.saturating_sub(1)),
-            SetForegroundColor(Color::DarkGrey),
-            Print(clip(
-                "Enter 提交   Esc 取消   PgUp/PgDn 滚动   Ctrl+C 退出",
-                w
-            )),
             ResetColor,
+            Print(frame.shortcuts),
             cursor::MoveTo(0, rows.saturating_sub(2)),
             Print("> "),
             Print(&input_view),
@@ -445,6 +453,38 @@ impl Terminal {
 mod tests {
     use super::*;
     use std::io::Cursor;
+
+    #[test]
+    fn shortcuts_follow_the_writer_and_participate_in_redraw() {
+        let mut view = View {
+            cursor: 0,
+            lines: vec![],
+            phase: Phase::Idle,
+            note_recorded: false,
+            draft: String::new(),
+            preview: None,
+            status: String::new(),
+            owner: true,
+            work: Default::default(),
+        };
+        let mut idle = Frame::new(&view, (48, 16));
+        assert_eq!(idle.shortcuts, "Enter 提交  Esc 清空  Ctrl+C 退出");
+        view.phase = Phase::Running;
+        let running = Frame::new(&view, idle.size);
+        assert_eq!(
+            running.shortcuts,
+            "Enter 提交  Esc 清空并请求停止  Ctrl+C 退出"
+        );
+        idle.hint.clone_from(&running.hint);
+        assert!(idle != running);
+        view.phase = Phase::Pending(7);
+        assert_eq!(Frame::new(&view, idle.size).shortcuts, running.shortcuts);
+        view.owner = false;
+        assert_eq!(Frame::new(&view, idle.size).shortcuts, idle.shortcuts);
+        view.owner = true;
+        view.phase = Phase::Stopping;
+        assert_eq!(Frame::new(&view, idle.size).shortcuts, idle.shortcuts);
+    }
 
     #[test]
     fn full_input_still_accepts_quit_but_never_splits_a_character() {

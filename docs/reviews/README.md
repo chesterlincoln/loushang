@@ -80,7 +80,8 @@
 | [HA03 指定历史摘录](harness/history-authority.md) | D3 本地授权、错票与路由漂移、未知交付 | 补齐独立评审、正式重试保护、持久授权与四端 |
 | [HA04 子任务撤权](harness/child-scope.md) | D1 父子许可、同步启动和释放 | 补齐独立评审、真实子进程与持久接管 |
 | [HOST09 私有状态](hosting/private-state.md) | D7 设计与 I4 独立 SDK 限定通过，保留根、撤权与回收 | 正式接入、类型化结果、真实部署和持久恢复 |
-| [AP06 本地交互结束](apphost/interaction-end.md) | D1 和 I3 限定通过，核对四端退出及原始画面 | AP06-Q1、U1、E4-L2，TUI01 和全端体验 |
+| [AP06 本地交互结束](apphost/interaction-end.md) | D1 和 I3 限定通过，核对四端退出及原始画面 | AP06-Q1、U1、E4-L2，全端体验 |
+| [TUI01 末行按键](apphost/terminal-shortcuts.md) | D1 与 I1 通过，单行提示实测 11–80 列，区分清空、停止请求与退出 | TUI01-R1–3，极窄整屏、读屏及接管另验 |
 | [AP07 本地访问资格](apphost/local-binding.md) | D2、I3 和 X1 通过，G3 在受管 App 上验证原执行者恢复 | 真实租约与多端授权 |
 | [AP08 受管模型调用](apphost/guarded-turn.md) | D1、I3 和 X1 通过，T3 与 G3 共同验证 | 真实授权和服务端结局 |
 | [HA05 原执行方凭据](harness/execution-recovery.md) | D1、I1 和受管 I3 核实 K1–5 | 跨进程证明与持久记录 |

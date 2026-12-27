@@ -40,7 +40,7 @@
 
 [AP05 单项交付查询](reviews/apphost/result-status.md)已合入。材料换版时不再沿用旧确认，限受信本机的同一查询截点。
 
-[AP06 交互退出](reviews/apphost/interaction-end.md)、[AP07 本地资格](reviews/apphost/local-binding.md)和 [AP08 受管采样](reviews/apphost/guarded-turn.md)已在联合实施 I3 分别通过。原执行者关闭后核实结果、失权与回执丢失均有直接证据。AP07-X1 在 AI41 上通过三协议本机回环拒绝及流未结束两种情形。普通启动器仍待接入真实受管租约。窄屏提示、缩放裁切、浏览器与读屏保留。
+[AP06 交互退出](reviews/apphost/interaction-end.md)、[AP07 本地资格](reviews/apphost/local-binding.md)和 [AP08 受管采样](reviews/apphost/guarded-turn.md)已在联合实施 I3 分别通过。原执行者关闭后核实结果、失权与回执丢失均有直接证据。AP07-X1 在 AI41 上通过三协议本机回环拒绝及流未结束两种情形。普通启动器仍待接入真实受管租约。[TUI01](reviews/apphost/terminal-shortcuts.md) 已修正 48 列末行退出提示与 Esc 说明，缩放裁切、浏览器与读屏保留。
 
 [HOST09 私有状态](reviews/hosting/private-state.md)已合入受信本机 SDK。绑定、关联撤权与回收完成两轮限定评审，主库定向汇合 37 项。真实清单、会话写权、四端退出与收尾仍在接入。
 
