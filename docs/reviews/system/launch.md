@@ -1084,3 +1084,17 @@ A36-L1、B24-1、C、D-L1 接受。仅验证本地协作目录及同进程重开
 - B.md · /root/role_i35_b · `f1bcad10e539628b5f130505041413c5abfa719a9b4760bcce1d96816abc2ed4`
 - C.md · /root/role_i35_c · `786c6f31938fce8a5e24ede1fa44fd25542272ce6eeca500366ec5d49ee85ff9`
 - D.md · /root/role_i35_d · `489575430fcfb6242a06b361bd466923c93c17c224bf0bfcee4d3f6220eede80`
+
+## D39 · U03-A 可信本机项目登记设计通过
+
+4b89f84d6 上 /root 先签，四名新席无继承、依名额派发。D1–4 五份明确通过。六测、实际行读与重开、写满、越层拒绝和五项变异，三件逐行计量最高 8.5。仅限本地单主体和受信装配，未接入主启动器，不能宣称已交付 U03。
+
+A1、C、D-1 成立。重新对相同 profiles 用 LLVM 23.1.5 的 show 不展开实例，得到 local.rs 81/81、visits.rs 117/117、enter.rs 43/47，逐行命中集合与 DA 全等。LLVM 原 LF、LH 前两件分别报 82、80 和 123、120，不按这些汇总推断全覆盖。实施卷补核记录。B1 和 U03A-L1 补已关闭同代不得执行、包含关系、保留根更换、私有历史和重试。应用持久化、K36 受管入口与 J18 另验。
+
+[D39 原件与五份回执](launch-d39.zip) · 22 件 · 文件摘要 `e8f6e2b6d4d963b57a6b6edc8a1a769f24d4a849cfca6f044612cf73d6572122` · manifest `d778573f3da0e5c0298cd2b19375bd904a9083e084b70d64d44d4fa5864ea88e`。
+
+- author.md · /root · `56bab60e116fb07233e625031c046b263fa452e5cc28244876b5a0b35bbcd530`
+- A.md · /root/entry_d39_a · `577996416e4162daf994b89fb1a724759264f79cf75528bbcac5b07477b76235`
+- B.md · /root/entry_d39_b · `f3812ff2717f8a853c560a07fcec9ae531d6b39f3c340de1053c3d1fd0a24139`
+- C.md · /root/entry_d39_c · `dcc4fc22e64f45ce482cb01a76bfb8b18c3c4e090483a1c2f84738c75f8c0f22`
+- D.md · /root/entry_d39_d · `b6f5e3df2f282704c4c519486a0474ac9bef0bb2cd4f0a0277e8f3864cccc971`
