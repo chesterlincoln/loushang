@@ -752,3 +752,31 @@ I26-A1、B01、C1 采纳。默认单位本就是件，当前核实消息和核�
 - B.md · /root/agent_i26_b · `e968c3ea096aac03e3c29212fd262fa11c7bad1fc342e080370293fbe96055e0`
 - C.md · /root/agent_i26_c · `3e4b805a60328f8f040e01b8e7d76887db8d3555e26e3a453a3ec2af0c90de80`
 - D.md · /root/agent_i26_d · `e42b4ba8534a71cff90f52da6c5e92d0f27b566438bffa99eb6f38bc4aa8eebf`
+
+## D28 · R22-A 分支设计复审通过
+
+基线 b72cb8905，本人编制先签。D28、D29 同批设计，按空位新建 A、B、C、D，不继承对话，分别判定。D1–4 五方通过。D25 的 A22-1、C22-1、D25-D1 已实证。加第 257 项、中途抢占余位、累计主日志越界均导致重扫失败。改为在分配锁内重计包含隐藏和退役项的总数、日志与新副本字节，既有写者仍须宿主互斥。七项转绿，放宽比较两项失败。B22-1 与 D25-D2 按最后检查切分取消，回执丢失后可重新查证。
+
+本轮 A22-1、B22-1、C28-1、D28-L1 采纳。实施共用安装路径，补等额及多一字节、并发、退役与同步失败。J19 复核来源写者互斥、撤权和四端实际呈现。R22-B 联 R25 补含引用历史，R24 仍须独立核实引用。
+
+[D28 原件与五份回执](launch-d28.zip) · 19 件 · 文件摘要 `e460de64ec5108c186135b70458eefc3d60d4891731c9a5203eb142d7b4ad91c` · manifest `33da9c456cd5400e16890946bf3aa72a4ec09102051687425cd7b3b22c43d064`。
+
+- author.md · /root · `22fa86119428683b6d32aa294247334b4d46e8b8ad9859d5f9cb440277d678b0`
+- A.md · /root/sessions_d28_a · `59767c0f83c30aee5d6bc60d25d0735c7cc1db32edb306358d2afa5d30969676`
+- B.md · /root/sessions_d28_b · `8cc62fc2b9a5d92c2dd41225ed6e50f958ef74092d90ef877453bb8ae4fd504d`
+- C.md · /root/sessions_d28_c · `0b7950361527745ca57e15bed2bf9a2396695e0699af61ad433dd10ed8e652bd`
+- D.md · /root/sessions_d28_d · `b066dadc297d78a3b9ccf900368235bd2dc891318b34abf511b610017de07852`
+
+## D29 · R19 按号回查修订设计未通过
+
+基线 848ef8c06，/root/first_r19 制作，/root 复核联签，与 D28 同批。原 D26 的三个意见已合并解决，用户仅凭原号在获准时能查回切换前的账号，重交仍全参比较。作者、A、C、D 对本轮通过，B 否决。
+
+采纳本轮 B19-1。重交缺意图时先返占用诊断，读取默认选择期间失权可能绕开查询交付检查。统一错误出口，补撤权后无诊断差别及原件不变的复验。A19-1、C29-1、D29-L1 同步保留，获准时的诊断应引导保留操作号。两步替身与一次发布分开验收。本轮不入树。
+
+[D29 原件与五份回执](launch-d29.zip) · 26 件 · 文件摘要 `21b032685f1a6e560f792e77cc5d82f4ddc826d013c43239762346f2c38e98a5` · manifest `3d10813a0337fd4913774a7cd573b45070ae67eec86b27b53d88709affee05ef`。
+
+- author.md · /root · `873ff4738607fed697d44627edcf1aac86bd9ab90fb7caffc05bb1ab5ae6fefc`
+- A.md · /root/sessions_d28_a · `b522267d348380ead5ca8c739787234f05b6cb0770b1e9d720cfeb4bc6c0bd77`
+- B.md · /root/sessions_d28_b · `f8e0ab6563032f38d65ff28b5336e2861a5cdcb9e4ab6ae309b0255e49daf524`
+- C.md · /root/sessions_d28_c · `400a8ddd4f511f27e97b61d9ba4e0a89f28464a79690dc481faeb149744acb05`
+- D.md · /root/sessions_d28_d · `99ab43e01cf99f10e46b732b80f8a6cf38fb1ad40ac5100156aa001da842f64c`
