@@ -1344,3 +1344,29 @@ R25-L1 至 L3 继续。采纳 A、B、D 建议，由 Harness 实施时核目录�
 - B.md · /root/observe_d47_b · `d4bc26a726463c4ee52f2e3800d8200c06c77774d8f6d2a00bc15bc3c58ae469`
 - C.md · /root/observe_d47_c · `2373ff9e8be826ec76eb8ddddf5bafd35e85e0ac007093fe7503e58a7f378d89`
 - D.md · /root/observe_d47_d · `1e30aeb03b6afdd000ffebaae5716627c1448863634d00947c82cd0879af81fa`
+
+## D48 · R34-A 执行原件只读核对设计未通过
+
+/root 先签，新建独立隔离 A–D，同 D47 分卷按空位派。A 通过，B、C、D 指出会话已确认未启动时，执行端的启动事实即已矛盾。静态判断经最小实测复现，原型错误返回 Ok。补充已投递、启动、清理前后对照，零批准序号精确错误，在线失败反向核对。A1 的未启动提示与示例文案另验。未做正式实现。
+
+[D48 原件与五份回执](launch-d48.zip) · 19 件 · 文件摘要 `b26ce8d167b90121e5ce8dc7d458a8fc97e2bf08d6bba5047b45faabe5bf658c` · manifest `1db859c31bd1df01a691d3420c7c1d6c657c0a73c3b798440973e2e73490099a`。
+
+- author.md · /root · `bef704b1e5b81752c3ba61bcfe16db98ff87c28cd46ba4e73fe02c0ff7455070`
+- A.md · /root/observe_d47_a · `142e7f6a435c418f0b7ac40c7720f62922dfc8869dcee214749e357472077866`
+- B.md · /root/observe_d47_b · `23586a02e739060cf61702e97564294d821aa84e99f3bec431b7ce645aff8d29`
+- C.md · /root/observe_d47_c · `b642b7f95970fbdaffde9c61c7b250ee0b3f6d4d608563c2caa95a796775b1c2`
+- D.md · /root/observe_d47_d · `1f39ac0522e2f24fab14911e963fdee9055d192f2d0cf955d118391ab19ec04c`
+
+## D49 · G03 新包消费片与 K01 作者制包设计
+
+基线 b5b991185。/root/k01_packs 先自评，/root 核同卷联签。四席无继承新任务按空位派，逐件核 D1–5 和跨件关系。G03 新包消费设计、K01 作者制包与离线验证设计各五席通过。两种配置五测和两次变异只验这两片。G03 其他调用者及 K03 持久安装、实际运行、界面仍开放。
+
+采纳 B1、C01、D-01。实施统一文本约束，避免重复算摘要，精确断言旧入口对同件的拒绝。A 席的独立 Pin 交接由正式下游先核分离保管后复读，K03 另核持久选择与来源。不得凭静态成功授权。
+
+[D49 原件与五份回执](launch-d49.zip) · 34 件 · 文件摘要 `cb806f0082824030a5ecfbd43a4f4739d1ca3b9b4461547cfe744a961e648851` · manifest `bf6efac225a7ee82bc0d137b64c78ff139f13ecc239a20eb37ca414adfef6236`。
+
+- author.md · /root · `d51137f7b98f402bf3c3415f300a4f5716baf468b1fca3406660122ed47fd3b2`
+- A.md · /root/packs_d49_a · `7f7b5826bfb8d37979039d5e6cd807e80a21cdf00f0015966d9d4360f24220d5`
+- B.md · /root/packs_d49_b · `6c1ca5b4d82f92a79b8ad959ab42a052fbc67834d0df35d137746c705b357b45`
+- C.md · /root/packs_d49_c · `eff059aafb3f6f84d9fdfcb590c91d3afc3959722a9b8ad4c337780e21d58bea`
+- D.md · /root/packs_d49_d · `f223b75dfc77e6e4c2468324f43ace783c29f025271cd6ea97689c5ead7db2fe`
