@@ -1,10 +1,15 @@
 use super::{App, Error, Notes, ai, fixture, session_turn, wait};
-use ai::{CallError, Part, Stop};
+use ai::{
+    CallError, Part, Stop, Transport,
+    Transport::{HttpStatus, Unknown},
+    Usage,
+};
 use serde_json::{Value, json};
 use std::{
     sync::{
         Arc, Mutex,
-        atomic::{AtomicBool, Ordering::SeqCst},
+        atomic::{AtomicBool, AtomicUsize, Ordering::SeqCst},
+        mpsc,
     },
     time::Duration,
 };
@@ -18,6 +23,7 @@ enum Scenario {
     RetryTwice,
     PartialReply,
     PrepareError,
+    RejectRecord,
     PendingRecord,
     PendingSend,
 }
@@ -30,12 +36,28 @@ enum Step {
     Finished(u16, Result<Stop, CallError>),
 }
 
+struct Terminal {
+    call: String,
+    usage: Usage,
+    reports: Option<Vec<Transport>>,
+}
+
+fn measured() -> Usage {
+    Usage {
+        input: Some(7),
+        output: Some(3),
+        total: Some(10),
+        ..Usage::default()
+    }
+}
+
 #[derive(Default)]
 struct History {
     attempt: u16,
     call: Option<String>,
     recorded_body: Option<usize>,
     steps: Vec<Step>,
+    terminal: Option<Terminal>,
 }
 
 impl History {
@@ -57,6 +79,7 @@ struct Probe {
     entered: Arc<Notify>,
     resume: Arc<Notify>,
     finished: Arc<Notify>,
+    notifications: Arc<AtomicUsize>,
 }
 
 impl Probe {
@@ -68,6 +91,7 @@ impl Probe {
             entered: Default::default(),
             resume: Default::default(),
             finished: Default::default(),
+            notifications: Default::default(),
         }
     }
 
@@ -90,13 +114,56 @@ impl Probe {
             .unwrap()
     }
 
+    async fn complete_send(&self, out: &ai::Output) -> Result<(), CallError> {
+        out.report_transport(HttpStatus(200));
+        out.emit(Part::Usage(measured())).await?;
+        if self.scenario == Scenario::PendingSend {
+            out.emit(Part::Text("uncommitted".into())).await?;
+            self.entered.notify_one();
+            self.resume.notified().await;
+        }
+        out.emit(Part::Text("done".into())).await?;
+        out.emit(Part::End(Stop::Complete)).await
+    }
+
+    // Keep the original callback bounded. Only the test inspects the snapshot.
+    fn capture(&self, outcome: ai::Outcome<'_>, reports: Option<&[Transport]>) {
+        self.notifications.fetch_add(1, SeqCst);
+        if let Ok(mut history) = self.history.try_lock() {
+            history
+                .steps
+                .push(Step::Finished(outcome.attempts, outcome.result));
+            history.terminal = Some(Terminal {
+                call: outcome.call_id.to_owned(),
+                usage: outcome.usage.clone(),
+                reports: reports.map(<[Transport]>::to_vec),
+            });
+        }
+        self.finished.notify_one();
+    }
+
     fn check(&self, expected: &[Step]) {
+        let history = self.history.lock().unwrap();
+        assert_eq!(history.steps, expected, "{:?}", self.scenario);
         assert_eq!(
-            self.history.lock().unwrap().steps,
-            expected,
-            "{:?}",
-            self.scenario
-        )
+            self.notifications.load(SeqCst),
+            usize::from(history.terminal.is_some())
+        );
+    }
+
+    fn check_terminal(&self, reports: &[Transport], usage: Usage) {
+        assert_eq!(self.notifications.load(SeqCst), 1);
+        let history = self.history.lock().unwrap();
+        let terminal = history
+            .terminal
+            .as_ref()
+            .expect("missing terminal snapshot");
+        if let Some(call) = &history.call {
+            assert_eq!(call, &terminal.call);
+        }
+        assert!(!terminal.call.is_empty());
+        assert_eq!(terminal.reports.as_deref(), Some(reports));
+        assert_eq!(terminal.usage, usage);
     }
 }
 
@@ -119,26 +186,27 @@ impl ai::Adapter for Probe {
         let attempt = self.history.lock().unwrap().start_send(body);
         match self.scenario {
             Scenario::RetryTwice if attempt < 3 => {
+                out.report_transport(if attempt == 1 {
+                    HttpStatus(503)
+                } else {
+                    Transport::ConnectFailed
+                });
                 self.entered.notify_one();
                 return Err(CallError::Unavailable);
             }
             Scenario::LoseBeforeRetry => {
+                out.report_transport(HttpStatus(503));
                 self.active.store(false, SeqCst);
                 return Err(CallError::Unavailable);
             }
             Scenario::PartialReply => {
+                out.report_transport(HttpStatus(206));
                 out.emit(Part::Text("partial".into())).await?;
                 return Err(CallError::Unavailable);
             }
-            Scenario::PendingSend => {
-                out.emit(Part::Text("uncommitted".into())).await?;
-                self.entered.notify_one();
-                self.resume.notified().await;
-            }
             _ => {}
         }
-        out.emit(Part::Text("done".into())).await?;
-        out.emit(Part::End(Stop::Complete)).await
+        self.complete_send(out).await
     }
 }
 
@@ -172,18 +240,18 @@ impl ai::Recorder for Probe {
         if self.scenario == Scenario::LoseAfterRecord {
             self.active.store(false, SeqCst);
         }
+        if self.scenario == Scenario::RejectRecord {
+            return Err(CallError::Recording);
+        }
         Ok(())
     }
 
     fn finished(&self, outcome: ai::Outcome<'_>) {
-        let mut history = self.history.lock().unwrap();
-        if let Some(call) = &history.call {
-            assert_eq!(call, outcome.call_id);
-        }
-        history
-            .steps
-            .push(Step::Finished(outcome.attempts, outcome.result));
-        self.finished.notify_one();
+        self.capture(outcome, None);
+    }
+
+    fn finished_with_transport(&self, outcome: ai::Outcome<'_>, reports: &[Transport]) {
+        self.capture(outcome, Some(reports));
     }
 }
 
@@ -233,6 +301,14 @@ async fn withdrawal_prevents_the_next_callback_even_without_a_recorder() {
         assert_eq!(writer.verify_control(), Err(Error::Denied));
         host.shutdown().await.unwrap();
         probe.check(&expected);
+        if record {
+            let reports: &[Transport] = if scenario == LoseBeforeRetry {
+                &[HttpStatus(503), Unknown]
+            } else {
+                &[Unknown]
+            };
+            probe.check_terminal(reports, Usage::default());
+        }
     }
 }
 
@@ -248,6 +324,7 @@ const RETRIED: &[Step] = &[
     Send(3),
     Finished(3, Ok(Stop::Complete)),
 ];
+const RETRY_REPORTS: &[Transport] = &[HttpStatus(503), Transport::ConnectFailed, HttpStatus(200)];
 
 #[tokio::test]
 async fn retry_reuses_the_call_identity_but_prepares_each_body_once() {
@@ -259,12 +336,17 @@ async fn retry_reuses_the_call_identity_but_prepares_each_body_once() {
     assert_eq!(writer.verify_control(), Ok(()));
     host.shutdown().await.unwrap();
     probe.check(RETRIED);
+    probe.check_terminal(RETRY_REPORTS, measured());
 }
 
 #[tokio::test]
 async fn early_rejection_has_no_notification_and_partial_output_cannot_retry() {
     for (scenario, expected) in [
         (PrepareError, vec![Prepare]),
+        (
+            RejectRecord,
+            vec![Prepare, Record(1), Finished(1, Err(CallError::Recording))],
+        ),
         (
             PartialReply,
             vec![
@@ -282,6 +364,12 @@ async fn early_rejection_has_no_notification_and_partial_output_cannot_retry() {
         wait(&writer, false).await;
         host.shutdown().await.unwrap();
         probe.check(&expected);
+        match scenario {
+            PrepareError => assert_eq!(probe.notifications.load(SeqCst), 0),
+            RejectRecord => probe.check_terminal(&[Unknown], Usage::default()),
+            PartialReply => probe.check_terminal(&[HttpStatus(206)], Usage::default()),
+            _ => unreachable!(),
+        }
     }
 }
 
@@ -323,18 +411,33 @@ async fn takeover_keeps_the_grant_and_cannot_resubmit_the_old_operation() {
         }
         expected.push(Finished(1, Err(CallError::Cancelled)));
         probe.check(&expected);
+        if scenario == PendingSend {
+            probe.check_terminal(&[HttpStatus(200)], measured());
+        } else {
+            probe.check_terminal(&[Unknown], Usage::default());
+        }
     }
 }
 
-// Only implement record. The SDK's default record_attempt must still reach it.
-struct Journal(Arc<Mutex<Vec<String>>>);
+// Exercise the defaults of both record_attempt and finished_with_transport.
+struct Journal {
+    records: Arc<Mutex<Vec<String>>>,
+    finished: mpsc::SyncSender<String>,
+}
 
 #[async_trait::async_trait]
 impl ai::Recorder for Journal {
     async fn record(&self, prepared: ai::Prepared<'_>) -> Result<(), CallError> {
         assert_eq!(prepared.attempt, 1);
-        self.0.lock().unwrap().push(prepared.call_id.to_owned());
+        self.records
+            .lock()
+            .unwrap()
+            .push(prepared.call_id.to_owned());
         Ok(())
+    }
+
+    fn finished(&self, outcome: ai::Outcome<'_>) {
+        let _ = self.finished.try_send(outcome.call_id.to_owned());
     }
 }
 
@@ -369,7 +472,13 @@ async fn a_reopened_session_uses_the_new_transport_capability_and_record_policy(
         let (session, mut turn) = session_turn(dir.path());
         turn.include_history = true;
         turn.options = ai::CallOptions::with_adapter(Excerpts(supports));
-        turn.options.recorder = Some(Arc::new(Journal(records.clone())));
+        // A second slot makes accidental duplicate notifications observable.
+        let start = records.lock().unwrap().len();
+        let (finished, notifications) = mpsc::sync_channel(2);
+        turn.options.recorder = Some(Arc::new(Journal {
+            records: records.clone(),
+            finished,
+        }));
         let app = App::open_guarded(session, Notes(None), turn, || true).unwrap();
         let writer = app.take_control().unwrap();
         let cursor = writer.view(0).unwrap().cursor;
@@ -385,6 +494,9 @@ async fn a_reopened_session_uses_the_new_transport_capability_and_record_policy(
         };
         assert_eq!(writer.interaction_end(cursor), Ok(expected));
         app.shutdown().await.unwrap();
+        let received = notifications.try_iter().collect::<Vec<_>>();
+        assert_eq!(received.len(), usize::from(result.is_some()));
+        assert_eq!(received.as_slice(), &records.lock().unwrap()[start..]);
     }
     let ids = records.lock().unwrap();
     assert_eq!(ids.len(), 2);
@@ -399,6 +511,7 @@ async fn timeout_during_recording_preserves_the_attempt_and_never_sends() {
     probe.await_signal(&probe.entered).await;
     wait(&writer, false).await;
     probe.check(&[Prepare, Record(1), Finished(1, Err(CallError::Timeout))]);
+    probe.check_terminal(&[Unknown], Usage::default());
     assert_eq!(writer.send("once", "check"), Ok(false));
     app.shutdown().await.unwrap();
     let _released = session_turn(dir.path());
@@ -448,10 +561,37 @@ async fn revocation_inside_backoff_blocks_the_second_preparation() {
                 Send(1),
                 Finished(2, Err(CallError::Cancelled)),
             ]);
+            probe.check_terminal(&[HttpStatus(503), Unknown], Usage::default());
         } else {
             probe.check(RETRIED);
+            probe.check_terminal(RETRY_REPORTS, measured());
         }
         let _released = session_turn(dir.path());
+    }
+}
+
+#[tokio::test(start_paused = true)]
+async fn cancellation_or_shutdown_in_backoff_preserves_only_the_first_report() {
+    for shutdown in [false, true] {
+        let probe = Probe::new(RetryTwice);
+        let (_dir, host) = probe.open(true);
+        let writer = host.take_control().unwrap();
+        assert_eq!(writer.send("backoff", "review"), Ok(true));
+        probe.await_signal(&probe.entered).await;
+        tokio::time::advance(Duration::from_millis(25)).await;
+        probe.check(&[Prepare, Record(1), Send(1)]);
+        if !shutdown {
+            writer.cancel().unwrap();
+            wait(&writer, false).await;
+        }
+        host.shutdown().await.unwrap();
+        probe.check(&[
+            Prepare,
+            Record(1),
+            Send(1),
+            Finished(1, Err(CallError::Cancelled)),
+        ]);
+        probe.check_terminal(&[HttpStatus(503)], Usage::default());
     }
 }
 
@@ -471,6 +611,7 @@ async fn cancellation_and_record_deadline_preserve_one_attempt_and_no_send() {
         wait(&writer, false).await;
         assert_eq!(writer.send("once", "check"), Ok(false));
         host.shutdown().await.unwrap();
+        probe.check_terminal(&[Unknown], Usage::default());
         let history = probe.history.lock().unwrap();
         let [Prepare, Record(1), Finished(1, Err(result))] = history.steps.as_slice() else {
             panic!("unexpected callbacks {:?}", history.steps)

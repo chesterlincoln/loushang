@@ -232,6 +232,10 @@ impl App {
     /// Only a freshly verified instance may use a replacement grant.
     /// The host must select the adapter explicitly and leave direct tracing off.
     /// An implicit transport or direct trace would bypass the per-attempt check.
+    /// A recorder must also be trusted for bounded nonblocking local cleanup
+    /// after denial, takeover or shutdown. The original receiver can still
+    /// get the terminal outcome and transport observations. It must not
+    /// re-enter this service, start new work or deliver results to a client.
     pub fn open_guarded(
         session: Session,
         product: impl Product + 'static,

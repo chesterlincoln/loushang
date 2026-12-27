@@ -60,7 +60,7 @@
 | [AI37 交错确认](ai/response-events.md) | D2 五方通过身份、交错和整批拒绝设计，I2 合版限定通过 | 存量质量、真实路由及产品集成 |
 | [AI38 控制事件](ai/control-frames.md) | D1 五方通过保活、进度、标注与工具预览设计，I2 合版限定通过 | 存量质量、真实路由及产品集成 |
 | [AI41 解码器质量](ai/decoder-quality.md) | D1 与 I2 通过，I1 未通过。三协议解码等价对照与终态用量复验已完成 | Q4a–c 按变化复核，真实服务另验 |
-| [AI42 逐次传输](ai/transport.md) | D1、I1 各五份通过，实测 HTTP 回环、并发封存与包装器转交 | 旧关闭提示、HR24 上层接入与恢复另验 |
+| [AI42 逐次传输](ai/transport.md) | D1、I1 各五份通过，实测 HTTP 回环、并发封存与包装器转交 | 见 AP09 和 HR24，整体恢复待验 |
 | [AG06 工具批](agent/tool-batch.md) | D2、I1 串行 SDK 消费与门禁限定通过 | 生产授权、持久化交接与恢复 |
 | [AG07 准备时停止](agent/prepare-cancellation.md) | D1、I1 独立 SDK 核对运行取消、错误优先与释放 | 真实资源期限、授权与进程恢复 |
 | [AG08 连续输入](agent/continuous-delivery.md) | D1、I1 通过隔离宿主的续接、竞争、角色和错误 | 持久会话、动态授权与真实邮箱 |
@@ -97,7 +97,7 @@
 | [TUI01 末行按键](apphost/terminal-shortcuts.md) | D1 与 I1 通过，单行提示实测 11–80 列，区分清空、停止请求与退出 | TUI01-R1–3，极窄整屏、读屏及接管另验 |
 | [AP07 本地访问资格](apphost/local-binding.md) | D2、I3 和 X1 通过，G3 在受管 App 上验证原执行者恢复 | 真实租约与多端授权 |
 | [AP08 受管模型调用](apphost/guarded-turn.md) | D1、I3 和 X1 通过，T3 与 G3 共同验证 | 真实授权和服务端结局 |
-| [AP09 终态转交](apphost/terminal-forwarding.md) | D1 示例装配提示有歧义，D2 五份通过 | 正式转交、使用说明、失败路径与变异检出待验 |
+| [AP09 终态转交](apphost/terminal-forwarding.md) | D1 示例装配提示有歧义，D2、I1 各五份通过 | 受管入口与准备门装配另验 |
 | [HA05 原执行方凭据](harness/execution-recovery.md) | D1、I1 和受管 I3 核实 K1–5 | 跨进程证明与持久记录 |
 | [HA06 Agent 注册簿](harness/agent-registry.md) | D1、I1 通过树内寻址、预留、并发争用和凭原票释放 | 载体托管、物理收尾、授权及恢复 |
 | [HA07 子树托管](harness/child-control.md) | D1 因示例输出故障未通过。D2、I1 通过本地单写者托管和线程退出验证 | 实际调度、授权、运行时接入与持久恢复 |

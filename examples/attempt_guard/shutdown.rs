@@ -37,7 +37,7 @@ pub(super) async fn revoke(
     if active != 1 {
         return Err(Unconfirmed::CountMismatch);
     }
-    println!("已阻止新回调。\n关闭时在途 {active} 个。");
+    println!("已停止新的请求借用。\n关闭时在途 {active} 个。");
     let result = timeout(wait, stream.finish())
         .await
         .map_err(|_| Unconfirmed::FinishTimeout)?;

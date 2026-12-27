@@ -62,6 +62,10 @@ impl Recorder for Checked<dyn Recorder> {
         self.target.record_attempt(logical, prepared).await
     }
 
+    fn finished_with_transport(&self, outcome: Outcome<'_>, facts: &[crate::ai::Transport]) {
+        self.target.finished_with_transport(outcome, facts);
+    }
+
     fn finished(&self, outcome: Outcome<'_>) {
         // Internal cleanup for the original recipient, including after a denial.
         self.target.finished(outcome);

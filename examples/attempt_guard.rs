@@ -32,6 +32,10 @@ async fn main() -> Result<ExitCode, Box<dyn std::error::Error>> {
     let ready = Arc::new(Notify::new());
     let (options, control) = permit::protect(CallOptions::with_adapter(Offline(ready.clone())))?;
     let cancel = options.cancellation.clone();
+    if options.recorder.is_none() {
+        println!("本例未配置记录器，没有终态通知接收方。");
+    }
+    println!("若配置了记录器，停止新借用后仍可接收原调用的终态通知。");
     let call = stream(model, Context::user("核对迁移安排"), options).await?;
     let result = shutdown::revoke(&ready, &control, cancel, call, Duration::from_secs(3)).await;
     if let Err(reason) = result {
@@ -39,6 +43,6 @@ async fn main() -> Result<ExitCode, Box<dyn std::error::Error>> {
         eprintln!("{message}\n本地收尾未确认。\n请另核实际发送结果。");
         return Ok(ExitCode::FAILURE);
     }
-    println!("本地回调已退出。\n请另核实际发送结果。");
+    println!("已确认本地取消，受保护的借用已全部归还。\n请另核实际发送结果。");
     Ok(ExitCode::SUCCESS)
 }
