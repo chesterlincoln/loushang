@@ -22,3 +22,21 @@
 - B.md · /root/launch_b · `d4b4433658bf9bd707ce4f5736d6d588a3031d972ceb9ac56627c2645b55b13a`
 - C.md · /root/launch_c · `4896246f714e1f40b139c8e94b212b5423fd5ba97cc1b5e36fe24374e92a1e60`
 - D.md · /root/launch_d · `21e8fe8dcd07bbc5cc6ec9b427b5fdafa7ee6d4cddf8889f34c589c5e9473b80`
+
+## D2 · 两处反例复验
+
+| 项目 | 作者 | A | B | C | D | 复验与处理 |
+| --- | --- | --- | --- | --- | --- | --- |
+| R01 | 通过 | 通过 | 通过 | 通过 | 通过 | [完整身份断言](../../../prototypes/r01/choices.rs)核 44 条。错投第 25 项至第 30 项，旧断言误过，新断言退出 101，原矩阵及替换配置通过。采纳 B1，正式示例注明输出中断以退出状态为准 |
+| G02-Hosting 文件边界 | 通过 | 通过 | 通过 | 通过 | 通过 | 两种配置用同一无命令消费者验证，另保留旧入口兼容。按 A1，清单结构变化时核独立依赖，按 D 席意见在证据归档后回收已闲置的独立输出 |
+| R17.1 | 通过 | 通过 | 通过 | 通过 | 通过 | [新建与重开](../../../prototypes/r17/main.rs)三项通过，诊断输出满盘退出 1。按 A2，实施补保留根被替换后原句柄不可继续用。跨进程登记与真实授权仍待办 |
+
+本轮仅放行所述设计。G02 两个边界的实际独立消费另核，不提前进入依赖该结论的实施。原型复验详见 [R01](../../proposals/r01-offline.md) 和 [R17](../../proposals/r17-roots.md)。
+
+[D2 原件与五份回执](launch-d2.zip) · 26 件 · 文件摘要 `1a98261d3b86d70a3056709767ec326368c6f7f915eeb1adb16e7118c62b5c07` · manifest `45284228749b618e7d9eb60bc584ebd528df516b64a542da6e9e812a3399833b`。
+
+- author.md · /root · `001baa63cd7b7f4f06f04f5cba00d3938468e19a11242fbbe053ae74eba4e0c9`
+- A.md · /root/launch_a2 · `b161230b158c44994f662b914dadab62002991bf9d369a2b34b86facbb406c69`
+- B.md · /root/launch_b2 · `be8374316eb2369eff54d158b4c4e2ce10055f0ce8e043ba94b27d552fa2c117`
+- C.md · /root/launch_c2 · `be49316c00cd61c70904de97e24b1c8e00537c935561390a4b530028be3d3828`
+- D.md · /root/launch_d2 · `b7b0e05611b2c7476dac1e45db3cd7fff562178c9d0fe4665981a07fa89482d7`
