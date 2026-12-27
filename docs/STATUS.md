@@ -16,6 +16,8 @@
 
 [AG06 串行批次](reviews/agent/tool-batch.md)已完成离线 SDK 消费的两轮评审。三项库存中第二项失联时保留首项、核对第二项、停止交付第三项。实机执行与跨进程恢复待验。
 
+[AG07 准备时停止](reviews/agent/prepare-cancellation.md)已完成两轮评审和独立 SDK 复验。外部等待未退出时不能据取消信号宣告回收。真实资源期限及回收责任仍在宿主。
+
 [AG10 撤回后核实](reviews/agent/late-outcome.md) 已完成两轮评审。独立消费验证提前拒绝、撤回、迟到核实和再次驱动顺序，真实设备与持久恢复另验。
 
 [HA01 交付前写权核验](reviews/harness/authority-start.md)两轮限定通过。主工程快照定向 170 项，独立消费 20 项。失权后恢复权限也不能继续使用原写者。H-03 其余项、H-04 和原执行者证明仍开放。

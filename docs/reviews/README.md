@@ -62,7 +62,7 @@
 | [AI37 交错确认](ai/response-events.md) | D2 三种身份、交错片段和整批拒绝 | 两份外评、首个错误帧、语义汇合和真实路由 |
 | [AI38 控制事件](ai/control-frames.md) | D1 组合核对保活、进度、标注与工具预览 | 两份外评、已登记身份错位与同版联调 |
 | [AG06 工具批](agent/tool-batch.md) | D2、I1 串行 SDK 消费与门禁限定通过 | 生产授权、持久化交接与恢复 |
-| [AG07 准备时停止](agent/prepare-cancellation.md) | D1 核对可唤醒与独立等待、错误优先和资源释放 | 设计限定通过，待正式示例和消费者复验 |
+| [AG07 准备时停止](agent/prepare-cancellation.md) | D1、I1 独立 SDK 核对运行取消、错误优先与释放 | 真实资源期限、授权与进程恢复 |
 | [AG08 连续输入](agent/continuous-delivery.md) | D1 隔离宿主的续接、竞争、角色和错误 | 设计限定通过，待持久会话、真实邮箱与单侧取消 |
 | [AG09 邮箱交付](agent/mailbox.md) | D1 空查顺序、两类消息并存和单侧撤回 | 设计限定通过，待迟到结果与持久交付 |
 | [HR02 首条输入](harness/frozen-input.md) | D3 受信单写者的完整身份、版本与接管检查 | 两份外评、Run 和真实产品迁移 |
