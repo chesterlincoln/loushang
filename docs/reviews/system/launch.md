@@ -1384,3 +1384,17 @@ R25-L1 至 L3 继续。采纳 A、B、D 建议，由 Harness 实施时核目录�
 - B.md · /root/audit_d50_b · `4a7c867cd80010d3610c6f690ec532b35bf2687fec3f4ae0c568f2c034d741f6`
 - C.md · /root/audit_d50_c · `54af8e783d21f2b42d23ae1a9feffc3945d4278d2755536b4d36f4c511754233`
 - D.md · /root/audit_d50_d · `6558440d35a8444241a97bb3e7e19c429cfd81d262fca7e9dda95eb92ddeb6ed`
+
+## D51 · R30 单运行进度快照设计通过
+
+基线 2e0ab05f2。/root 自评后隔离新建四席，按空位派。全卷 18 件 1109 行及 D1–5 各五席通过。用户按原运行观察，进度先读后复核，主历史决定最后回复和收尾。两次窗口过期、先写历史、丢弃驱动和跨进程重读已实测。临时目录权限和相对路径被拒，修复夹具后五项通过。
+
+采纳 A、B1、D 的建议。正式轮补测小幅跳号、连续读、纯历史回到原驱动、仅工具调用和 Io 后复用，显式声明消费者的 Tokio sync。按 C 席要求继续由真实上层另核授权、新绑定与订阅。此处没有客户端界面、掉电或交付结论。
+
+[D51 原件与五份回执](launch-d51.zip) · 18 件 · 文件摘要 `366d9dc2c583c215afecfa4eb7ce6e910d32355f570e5372c7c7bb2044223f14` · manifest `cb04fbe7798ebbc9a0649c8d6e5cefb0540edd09b6c5c4d15bbc2a60dc0fc0be`。
+
+- author.md · /root · `f2447a5d407e12b8b47515aae59bd63506a89aeb2c6a2b84970147d13192cc39`
+- A.md · /root/view_d51_a · `1c7952ec67d22bc4ba319438a35c55af85976d741934333fef4dcfd6e5113405`
+- B.md · /root/view_d51_b · `5377a558d04b84758e2528db5e8b173d2ee305fe7ddd12b516e820d27ed879fa`
+- C.md · /root/view_d51_c · `e4e6a8a35d3f903ded846cb3de4ba28e398d69b2ddab64e8e0954a0e646a6a2a`
+- D.md · /root/view_d51_d · `d928c6cffe0a0a571fc1400a50d7256fb53f5b4c341e3153d2e3a4a6ee508149`
