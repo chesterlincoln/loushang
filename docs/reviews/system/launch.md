@@ -277,3 +277,17 @@ A-L1、B1、C1 由 K35、K36 在真实端接入时核实续读开销、List 和 
 - B.md · /root/locate_i10_b · `4edebed0a173eea3c4af9588eb902504639dfe6ca8064a6664908cabab0c7fe8`
 - C.md · /root/locate_i10_c · `4f34ca8526bb6925443efc4ba9cfd67d2cccb7106ea9a842a09ff0cea2218bd3`
 - D.md · /root/locate_i10_d · `a70dfde439a7ba664dc34adac9e47821d8744e355b9459f1c8e1774d7ad1a2e6`
+
+## D9 · R02 分层目录设计
+
+/root/foundation_design 在 93b49e9a9 对照同值不同后备及同位置不同文档。作者先核，再按名额并行及候补委派四席，同版五席通过 D1.1–D1.7。隔离原型的最终 4 项公开契约、2 项组合、7 项宿主检查通过，示例核更新失败与删层回退，独立目录下游确认内置来源并拒绝三类跨层误引。用同值跳过更新的变异验证断言。
+
+A1、B1、C1、D-01 采纳为 R02 实施条件。混合前份业务错误与后份超额时先报超额，核原目录和来源均未改变。同步复查实际导出、层内端点约束、G05 新旧固定输入、工程指标及第三方消费。文件读取及授权交 U49、U12 继续核实。
+
+[D9 原件与五份回执](launch-d9.zip) · 23 件 · 文件摘要 `602fb09277ca4e63fe24b2c8ff8c80af94e14d227794b0ec09421c551b44d3ae` · manifest `6c84da66d29b7c5701da77ada2c27b1a169ffd7ca8cdc47c2c9ff93650584368`。
+
+- author.md · /root · `8cfb05c874b344f231caffe2e69223d127866855eeac05cfff40ed0a7b64f4bf`
+- A.md · /root/origin_d9_a · `b53e17160982203f28e438cc92c7aa7632151d3d32b93ab6e7fbee558c6dec08`
+- B.md · /root/origin_d9_b · `7a9b51f281dda45da563b8bebb7a506705e654d5039a0f8ff2aca084044bc73b`
+- C.md · /root/origin_d9_c · `f36a5d4983dfd14d58ce4e8e9498e5777db750a56e60fded63b7e1a5771ad08b`
+- D.md · /root/origin_d9_d · `ebaadbdc71e2173189c82c8fcab9664c07a5af23a58f389bfae7b4310364ba57`
