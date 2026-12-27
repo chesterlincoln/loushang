@@ -1883,3 +1883,17 @@ A、B1、C65-1、D65-D1 与 D65-L1 的实施要求采纳。实际消费须沿用
 - B.md · /root/plans_65_67_b · `3927e7f998307758cbc8652b343d9567e7ec7708ae43fb1263ea52688528fc3a`
 - C.md · /root/plans_65_67_c · `f85d6023b6762f72cf6186dd6353a39682887cb3bc47c6e276a19b671483acde`
 - D.md · /root/plans_65_67_d · `f4bca6d0f8fe2a370bb814d3448949efe40752e5c534a9a4af3b3f20889ae148`
+
+### D67 · U03-C 浏览前后文设计
+
+以 9391757df 为起点，22 件 583 行。与 D65 两卷同批设计分别送审，D67 五方均明确通过。以报告内的原候选与整份摘要保护续读，选择随翻页清空，摘要持续到报告替换。沿 R35 取件，无新增项目、执行或外发授权。
+
+A、B1、C67-1、D67-D1 及 C3 的实施要求采纳。固定两页和两处变异只证原型。实施须在真实命令行验证首末、空态、无色终端、换根、同名改版、重新批准和失败释放，尤其核对变动时不会显示新正文。
+
+[D67 原件与五份回执](launch-d67.zip) · 22 件 · 文件摘要 `f12cfc7d07aa53f8b9b44a7caa717039e49bf05a88e5736661d511eda931c4cc` · manifest `a958f2db4766c0100dcf864f712110ed4109b36ae5ffd096490ad9baa11380b2`。
+
+- author.md · /root · `6a3cb0fb28e9c54da253651da5b4959c5d7b4e025acd87c0851b78e5c8377c07`
+- A.md · /root/plans_65_67_a · `7f341ce855373d173fd47f2f5b07c6c188be0e0740917bc384f5442db3b998ff`
+- B.md · /root/plans_65_67_b · `717fb60d7a78fd4651f1b3bc02ed34650f5bbc710c32c6fdfdc5cd2db48ccf27`
+- C.md · /root/plans_65_67_c · `ac66f8561d3d64adaad0f460c7d04b8246399b1fdcc6bd1bd6b090ffa79ba7ec`
+- D.md · /root/plans_65_67_d · `ef6f7e73ffb7aea797ec2d76c5ac04528c92adb340a7fc858c897ffacc08d8e5`
