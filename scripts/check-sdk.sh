@@ -53,6 +53,10 @@ print("已核对独立工程的直接依赖和 tokio features")
 PY
     for name in $tests; do cp "tests/$name.rs" "$work/tests/"; done
     for name in $examples; do cp "examples/$name.rs" "$work/examples/"; done
+    if [ "$sdk" = ai ]; then
+        mkdir "$work/examples/session_switch"
+        cp examples/session_switch/host.rs examples/session_switch/local.rs "$work/examples/session_switch/"
+    fi
     cd "$work"
     export CARGO_TARGET_DIR="$PWD/target"
     platform=$(rustc -vV | sed -n "s/^host: //p")

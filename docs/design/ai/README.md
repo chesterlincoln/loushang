@@ -40,3 +40,5 @@
 - [账号隔离与三协议传输矩阵](30-wire-matrix.md) · [评审](../../reviews/ai/wire-matrix.md) · [按任务绑定账号](../../../examples/request_headers.rs)
 
 - [回环接收期限与收尾](32-loopback.md) · [评审](../../reviews/ai/loopback.md)
+
+- [排队与在途请求的目录、账号切换](40-session-switch.md) · [离线切换示例](../../../examples/session_switch.rs)
