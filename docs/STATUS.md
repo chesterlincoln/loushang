@@ -14,6 +14,8 @@
 
 [AI40 目录与账号切换](reviews/ai/session-switch.md)已完成可信串行宿主的离线示例、契约测试及两轮评审。换回原声明不能复用原队列批准。真实授权与在途传输另验。
 
+[AG10 撤回后核实](reviews/agent/late-outcome.md) D2 设计限定通过。提前拒绝与再次驱动顺序已用独立下游复验。
+
 [HA01 交付前写权核验](reviews/harness/authority-start.md)两轮限定通过。主工程快照定向 170 项，独立消费 20 项。失权后恢复权限也不能继续使用原写者。H-03 其余项、H-04 和原执行者证明仍开放。
 
 [HC03 只读复核窗口](reviews/harness/review-window.md)已合入。改名与异常后缀保留原记录，确认前重新核对原历史。
