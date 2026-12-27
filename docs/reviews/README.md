@@ -54,15 +54,15 @@
 | [AI32 回环接收期限](ai/loopback.md) | D3 与 I1 限定通过，合入 AI30 后的私有回环测试 | 真实授权、网络与产品期限另验 |
 | [AI40 目录与账号切换](ai/session-switch.md) | D2、I1 单进程串行离线消费限定通过 | 真实工作区、持久授权、网络与多写者 |
 | [AI33 内置绑定](ai/provider-readiness.md) | D1 核对 44 条绑定与 1,460 格离线请求 | 两份外评、实际出站、认证及真实响应 |
-| [AI34 回调前授权](ai/attempt-guard.md) | D2 受信下游重试、撤销与在途计数 | 两份外评、真实传输、录制与身份装配 |
+| [AI34 回调前授权](ai/attempt-guard.md) | D2 受信下游重试、撤销与在途计数 | Kimi 有条件通过，待补证复审、真实传输、录制与身份装配 |
 | [AI35 响应恢复](ai/response-matrix.md) | D2 三协议断流后区分新旧提案 | 两份外评、并行与真实传输验收 |
 | [AI36 同流交错](ai/message-frames.md) | D2 正文、推理、工具分片与两类断流 | 两份外评、AI31 语义汇合及实际路由 |
 | [AI37 交错确认](ai/response-events.md) | D2 三种身份、交错片段和整批拒绝 | 两份外评、首个错误帧、语义汇合和真实路由 |
 | [AI38 控制事件](ai/control-frames.md) | D1 组合核对保活、进度、标注与工具预览 | 两份外评、已登记身份错位与同版联调 |
-| [AG06 工具批](agent/tool-batch.md) | D2 分开历史去重、宿主拒绝、传输未知和缺失终态 | 两份外评、正式消费和持久化交接 |
-| [AG07 准备时停止](agent/prepare-cancellation.md) | D1 核对可唤醒与独立等待、错误优先和资源释放 | 两份外评、正式示例和消费者复验 |
-| [AG08 连续输入](agent/continuous-delivery.md) | D1 隔离宿主的续接、竞争、角色和错误 | 两份外评、持久会话、真实邮箱与单侧取消 |
-| [AG09 邮箱交付](agent/mailbox.md) | D1 空查顺序、两类消息并存和单侧撤回 | 两份外评、迟到结果与持久交付 |
+| [AG06 工具批](agent/tool-batch.md) | D2 分开历史去重、宿主拒绝、传输未知和缺失终态 | 设计限定通过，待正式消费和持久化交接 |
+| [AG07 准备时停止](agent/prepare-cancellation.md) | D1 核对可唤醒与独立等待、错误优先和资源释放 | 设计限定通过，待正式示例和消费者复验 |
+| [AG08 连续输入](agent/continuous-delivery.md) | D1 隔离宿主的续接、竞争、角色和错误 | 设计限定通过，待持久会话、真实邮箱与单侧取消 |
+| [AG09 邮箱交付](agent/mailbox.md) | D1 空查顺序、两类消息并存和单侧撤回 | 设计限定通过，待迟到结果与持久交付 |
 | [HR02 首条输入](harness/frozen-input.md) | D3 受信单写者的完整身份、版本与接管检查 | 两份外评、Run 和真实产品迁移 |
 | [HR03 运行准入](harness/run-admission.md) | D2 重复提交、策略变化与首条通知后失联 | 两份外评、HR02、真实控制者与发送授权 |
 | [HR04 中断核实](harness/settlement-recheck.md) | D1 核对旧意图、迟到备注和重查权限 | 两份外评、执行凭据、H-01 和 AppHost 汇合 |

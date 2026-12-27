@@ -2,7 +2,7 @@
 
 [基线](../../baseline/ai/attempt-guard.md) · [消费者方案](../../proposals/attempt-guard.md) · [与历史授权的关系](../harness/history-authority.md)
 
-**D2 待外评。** 作者及独立 Codex A、B 均仅认可受信宿主为同一显式适配器和记录器共同管理一次许可的隔离设计。DeepSeek、Kimi 未回执，原因见[恢复位置](../../STATUS.md#r2-恢复位置)。未批准正式实现。
+**D2 未通过。** 作者与独立 Codex A、B 仅认可受信宿主、显式装配、回调许可的设计与原型。
 
 1. D1 未保护时两次准备、记录和发送，一次收尾。设计用同一原子状态核对新增借用和撤权，在操作开始前检查，结束或丢弃时归还。关闭后只报告本地仍在途数量。能力查询和完成元数据有独立信任要求。首次测试把所有拒绝都预期为 Cancelled，实跑记录前失败为 Recording。对照 SDK 的映射后分开验证两个位置的具体错误和进入次数。六项契约、严格 Clippy、一次示例及额外查询探针通过。
 2. 撤回 D1 作者通过意见。A 发现首次发送回调内先关再返回 Unavailable 和宿主观察到重试后再关是不同的切点。B 指出缺少误引上层的负例和 Mutator 的实际版本。三项均采纳。D2 原库实测同一调用的 Retry 通知和快照，第一次借用已经归零。此时撤权，三个回调各一次，结束为 Cancelled。保留授权则各两次，正常结束。两者 SDK 均可进入第 2 次准备，内部尝试计数不证明原文又被交付。
@@ -21,4 +21,16 @@ d8da21b7273f37b4eb82061e5f8449d74acd5d22d2306116c874f74774cfa82a AI34-D2/inputs.
 244368573acf3dbe7ffc33fdc63b9071b003f47abbbb8f08f74934b9c945fb7c AI34-D2/self.md
 32246640f56648a5ebf8747ffe2af8c06f9e3167017d7a5bf6e7ab27b46b2a69 AI34-D2/design-a.md
 d208d02eb6946fb9ddfcea1cd321098389914d0b75472ec0ab070cf7e1190c25 AI34-D2/design-b.md
+```
+
+## 2026 年 12 月 27 日外部设计补审
+
+DeepSeek 限定通过。Kimi 对 67 件给出有条件通过，未据此放行。保留单次许可和回调借用的边界。采纳补齐七个未执行变异、更新覆盖率、并发准入与释放交错和活动中释放控制者的建议。受信宿主必须私有保存选项及裸适配器，不能将此设计推广为对任意插件的强制约束。补证后复审。
+
+原卷清单列明各件完整行区间。下列回执对应同目录各次 prefix 与 start 所记输入，已复算组合摘要。
+
+```text
+9d6b3da16276facc5bbc1f87b0e7b1c7c4917fb9712612be1f5b69b77ace0285  AI34-D2/mcp/full-01-deepseek.md
+4a28e020a23484630e65666d79c1af7ec442d0c2f2bec183900bd4a9a9a67bb1  AI34-D2/mcp/full-01-kimi.md
+b51bac696308f4b995b2bde891c2adc050683240326709cf4f00df2dc0b91e55  AI34-D2/mcp/index.md
 ```
