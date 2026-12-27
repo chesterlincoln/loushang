@@ -40,6 +40,13 @@ pub trait Product: Send {
 
 #[async_trait::async_trait]
 pub trait Interaction: Send {
+    /// Managed bridges must check the original binding and latch a denial
+    /// (Failure::Policy). Stay bounded and local, including during streaming.
+    /// Recheck inside each callback before delivery. A callback does not
+    /// acknowledge visibility. The default is for unguarded hosts only.
+    fn verify(&self) -> Result<(), Failure> {
+        Ok(())
+    }
     fn committed(&mut self, entry: &Entry);
     fn text(&mut self, delta: &str);
     fn notice(&mut self, reason: &str) {
@@ -93,6 +100,10 @@ fn expected_call(entries: &[Entry]) -> Option<&String> {
     None
 }
 
+pub(super) fn valid_timeout(ttl: Duration) -> bool {
+    (1..=3600).contains(&ttl.as_secs()) && ttl.subsec_nanos() == 0
+}
+
 struct Window {
     deadline: tokio::time::Instant,
     end: Duration,
@@ -100,7 +111,7 @@ struct Window {
 
 impl Window {
     fn new(ttl: Duration) -> Result<Self, Failure> {
-        if !(1..=3600).contains(&ttl.as_secs()) || ttl.subsec_nanos() != 0 {
+        if !valid_timeout(ttl) {
             return Err(Failure::Policy);
         }
         Ok(Self {
@@ -113,10 +124,10 @@ impl Window {
         self.end.as_secs() + u64::from(self.end.subsec_nanos() != 0)
     }
 
-    fn time(&self, ui: &mut dyn Interaction) -> Result<u64, Failure> {
+    fn time(&self, run: &mut Run<'_>) -> Result<u64, Failure> {
         let time = now()?;
         if time >= self.end || tokio::time::Instant::now() >= self.deadline {
-            ui.notice("审批已过期，未执行，请重新申请");
+            run.notify("审批已过期，未执行，请重新申请");
             return Err(Failure::Policy);
         }
         Ok(time.as_secs())
@@ -130,36 +141,71 @@ pub struct Run<'a> {
     pub approval_timeout: Duration,
 }
 impl Run<'_> {
-    pub(super) fn append(&mut self, a: Action) -> Result<u64, Failure> {
-        let r = self
+    fn notify(&mut self, reason: &str) {
+        if self.check_writer().is_ok() {
+            self.ui.notice(reason);
+        }
+    }
+
+    pub(super) fn append(&mut self, action: Action) -> Result<u64, Failure> {
+        self.ui.verify()?;
+        self.commit(action)
+    }
+
+    // A revoked task may still settle earlier effects. It cannot start
+    // a proposal or publish a new observation from a slow inspection.
+    fn inspected(&mut self, action: Action, cancel: &Cancellation) -> Result<u64, Failure> {
+        self.ui.verify()?;
+        if cancel.is_cancelled() {
+            return Err(Failure::Cancelled);
+        }
+        self.commit(action)
+    }
+
+    fn commit(&mut self, action: Action) -> Result<u64, Failure> {
+        let sequence = self.store(action)?;
+        self.publish(sequence)?;
+        Ok(sequence)
+    }
+
+    // Called immediately after binding verification. The session alone
+    // decides whether a write is fresh and grants execution.
+    fn store(&mut self, action: Action) -> Result<u64, Failure> {
+        let approval = matches!(action, Action::Decide { approve: true, .. });
+        let receipt = self
             .session
-            .apply(&uuid::Uuid::new_v4().to_string(), a)
+            .apply(&uuid::Uuid::new_v4().to_string(), action)
             .map_err(|_| Failure::Storage)?;
+        if !receipt.fresh || approval && !receipt.permits_execution() {
+            return Err(Failure::Storage);
+        }
+        Ok(receipt.sequence)
+    }
+
+    pub(super) fn publish(&mut self, sequence: u64) -> Result<(), Failure> {
+        self.ui.verify()?;
         let entry = self
             .session
-            .since(r.sequence - 1)
+            .since(sequence - 1)
             .ok()
             .and_then(|s| s.first())
             .ok_or(Failure::Storage)?;
-        if !r.fresh
-            || matches!(entry.action, Action::Decide { approve: true, .. })
-                && !r.permits_execution()
-        {
-            return Err(Failure::Storage);
-        }
         self.ui.committed(entry);
-        Ok(r.sequence)
+        self.ui.verify()
     }
 
     /// Drive one already committed call in the host, including a possible refusal.
     /// A positive decision can be durable even on failure. Reopen the original
     /// storage and investigate Unresolved. Never replay an effect from this log.
+    /// A Policy failure after Result leaves that result intact. Never infer
+    /// completion or replay permission from a notification or its absence.
     /// Writer checks read the log synchronously. Run on a dedicated worker.
     pub async fn handle(
         &mut self,
         c: &ToolCall,
         cancel: &Cancellation,
     ) -> Result<Outcome, Failure> {
+        self.ui.verify()?;
         let key = call_key(self.product, c);
         let entries = self.session.since(0).map_err(|_| Failure::Storage)?;
         let expected = expected_call(entries);
@@ -169,20 +215,21 @@ impl Run<'_> {
         let result = match (expected, key) {
             (Some(id), Some(key)) if *id == key => self.decide(c, key, cancel).await,
             (Some(id), _) if id.starts_with(&format!("{:x}.", Sha256::digest(&c.id))) => {
-                self.ui.notice("调用或能力已变，请重新申请");
+                self.notify("调用或能力已变，请重新申请");
                 Err(Failure::Policy)
             }
             _ => return Err(Failure::Policy),
         };
-        if matches!(result, Err(Failure::Cancelled | Failure::Policy))
-            && matches!(self.session.state(), State::Running | State::Pending(_))
-        {
+        if matches!(result, Err(Failure::Cancelled | Failure::Policy)) {
             self.finish_interrupted(cancel)?;
         }
         result
     }
 
     fn finish_interrupted(&mut self, cancel: &Cancellation) -> Result<(), Failure> {
+        if !matches!(self.session.state(), State::Running | State::Pending(_)) {
+            return Ok(());
+        }
         let reason = if cancel.is_cancelled() {
             "操作已取消"
         } else {
@@ -196,7 +243,10 @@ impl Run<'_> {
     }
 
     pub(super) fn check_writer(&mut self) -> Result<(), Failure> {
-        self.session.verify_owner().map_err(|_| Failure::Storage)
+        self.session.verify_owner().map_err(|_| Failure::Storage)?;
+        // Approval delivery can revoke the root even while this session
+        // remains writable. Both authorities must still permit the handoff.
+        self.ui.verify()
     }
 
     fn inspect(&mut self, c: &ToolCall, cancel: &Cancellation) -> Result<Request, Failure> {
@@ -235,11 +285,14 @@ impl Run<'_> {
         }
         let (summary, version) = match self.inspect(c, cancel)? {
             Request::Observed(o) => {
-                self.append(Action::Observe {
-                    call,
-                    content: o.content.clone(),
-                    failed: o.failed,
-                })?;
+                self.inspected(
+                    Action::Observe {
+                        call,
+                        content: o.content.clone(),
+                        failed: o.failed,
+                    },
+                    cancel,
+                )?;
                 return Ok(o);
             }
             Request::Approval { summary, version } => (summary, version),
@@ -262,15 +315,18 @@ impl Run<'_> {
         cancel: &Cancellation,
     ) -> Result<bool, Failure> {
         let window = Window::new(self.approval_timeout)?;
-        let proposal = self.append(Action::Propose {
-            call: call.into(),
-            summary: summary.into(),
-            version: version.into(),
-            expires: window.expires(),
-        })?;
+        let proposal = self.inspected(
+            Action::Propose {
+                call: call.into(),
+                summary: summary.into(),
+                version: version.into(),
+                expires: window.expires(),
+            },
+            cancel,
+        )?;
         let approve = self.ask(proposal, &window, cancel).await?;
         if approve && !self.current_plan(c, call, summary, version, cancel)? {
-            self.ui.notice("审批内容已变，未执行，请重新申请");
+            self.notify("审批内容已变，未执行，请重新申请");
             return Err(Failure::Policy);
         }
         self.record_decision(proposal, approve, version, &window, cancel)?;
@@ -285,17 +341,25 @@ impl Run<'_> {
         window: &Window,
         cancel: &Cancellation,
     ) -> Result<(), Failure> {
-        let time = window.time(self.ui)?;
+        // Recheck before the clock and token: verification may itself take time.
+        self.ui.verify()?;
+        let time = window.time(self)?;
         if cancel.is_cancelled() {
             return Err(Failure::Cancelled);
         }
-        self.append(Action::Decide {
+        let sequence = self.store(Action::Decide {
             proposal,
             approve,
             version: version.into(),
             now: time,
         })?;
-        Ok(())
+        if approve {
+            self.session
+                .retain_execution()
+                .map_err(|_| Failure::Unresolved)?;
+        }
+        self.publish(sequence)
+            .map_err(|err| if approve { Failure::Unresolved } else { err })
     }
 
     async fn ask(
@@ -305,7 +369,7 @@ impl Run<'_> {
         cancel: &Cancellation,
     ) -> Result<bool, Failure> {
         self.check_writer()?;
-        window.time(self.ui)?;
+        window.time(self)?;
         let entry = self
             .session
             .since(proposal - 1)
@@ -319,8 +383,9 @@ impl Run<'_> {
         if cancel.is_cancelled() {
             return Err(Failure::Cancelled);
         }
+        self.check_writer()?;
         let Some(approve) = decision else {
-            self.ui.notice("审批已超时或断开，未执行，请重新申请");
+            self.notify("审批已超时或断开，未执行，请重新申请");
             return Err(Failure::Policy);
         };
         Ok(approve)
@@ -335,32 +400,37 @@ impl Run<'_> {
     ) -> Result<Outcome, Failure> {
         // The notification may have outlived our writer. The committed
         // intent still requires reconciliation, even if we cannot hand it off.
-        if self.check_writer().is_err() {
-            self.ui.notice("无法确认会话写权，请重开会话并核实");
+        self.check_writer().map_err(|_| Failure::Unresolved)?;
+        if cancel.is_cancelled() {
             return Err(Failure::Unresolved);
         }
         let out = match self.product.perform(c, version, cancel).await {
             Ok(out) => out,
             Err(_) => {
-                let _ = self.append(Action::Interrupt);
-                self.ui.notice("执行结果未知，请重开会话并核实");
+                if self.append(Action::Interrupt).is_ok() {
+                    self.notify("执行结果未知，请重开会话并核实");
+                }
                 return Err(Failure::Unresolved);
             }
         };
-        if self
-            .append(Action::Result {
+        self.record_result(call, &out)?;
+        Ok(out)
+    }
+
+    fn record_result(&mut self, call: String, out: &Outcome) -> Result<(), Failure> {
+        self.ui.verify().map_err(|_| Failure::Unresolved)?;
+        let sequence = self
+            .store(Action::Result {
                 call,
                 content: out.content.clone(),
                 failed: out.failed,
             })
-            .is_err()
-        {
-            // An I/O fault poisons the writer. Only a reopen can tell whether
-            // the atomic rename happened. Never retry the external effect.
-            self.ui.notice("无法确认结果是否已记录，请重开会话并核实");
-            return Err(Failure::Unresolved);
-        }
-        Ok(out)
+            .map_err(|_| Failure::Unresolved)?;
+        // A confirmed result cannot become unresolved on cleanup or notification failure.
+        self.session
+            .release_execution()
+            .map_err(|_| Failure::Storage)?;
+        self.publish(sequence)
     }
 }
 pub use super::runtime::{Recording, Sampling, Start, Turn};

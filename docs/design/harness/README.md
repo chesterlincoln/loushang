@@ -53,3 +53,7 @@
 - [受信 Run 在交付前检查原会话写权](23-authority-start.md) · [核验记录](../../reviews/harness/authority-start.md) · [运行示例](../../../examples/authority_start.rs)
 
 - [本机短会话复核窗口](24-review-window.md) · [示例](../../../examples/review_window.rs) · [契约测试](../../../tests/review_window.rs)
+
+- [从目录扫描到每次采样的本机复核](25-admission.md) · [目录示例](../../../examples/checked_directory.rs) · [治理测试](../../../tests/governance_binding.rs)
+
+- [受管会话的执行恢复](26-execution-recovery.md) · [示例](../../../examples/execution_recovery.rs) · [受管服务实测](../../../tests/apphost/recovery.rs)

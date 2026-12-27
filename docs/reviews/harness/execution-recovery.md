@@ -52,3 +52,7 @@ f8d32b49641f0a1b9261b6ed2da4093a484b0c19bb67e0df21ab56e33db7aee8  HA05-I1/implem
 fb8aa5a94104517d27406cbe3519210fcaec41d2578560febc14efa4e39b10ff  HA05-I1/implementation-d.md
 374ba4964229e4ab558bcb397549d92957e62f7d17466f038b1840e105490a9e  HA05-I1/fault/verification.txt
 ```
+
+## 与受管应用汇合
+
+[AP07-I3 联合实施](../apphost/local-binding.md)核对 K1–5 与 G3、T3 的同版本受管调用。实际审批后撤权、确认未投递和存储成功后丢回执均已实测。历史原件见 034、038 和 177–181。限制在本机同一进程的原执行者登记，跨进程恢复和真实执行记录仍未验收。

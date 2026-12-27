@@ -6,6 +6,8 @@ use std::collections::HashMap;
 mod calls;
 pub mod inputs;
 mod naming;
+mod recovery;
+pub use recovery::ExecutionRecovery;
 mod settlement;
 pub use settlement::{Confirmation, Execution};
 
@@ -30,11 +32,14 @@ pub struct Session {
     operations: HashMap<String, usize>,
     ids: HashSet<String>,
     queue: VecDeque<String>,
+    // Last to drop. A supervisor cannot collect before disk releases the writer.
+    recovery: Option<recovery::Registration>,
 }
 impl Session {
     fn memory(binding: Binding) -> Self {
         Self {
             claimed: false,
+            recovery: None,
             inputs: None,
             disk: None,
             poisoned: false,

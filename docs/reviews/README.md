@@ -37,10 +37,6 @@
 
 ## 设计已通过，等待实施汇合
 
-[AP07 本地访问资格](apphost/local-binding.md) D2 通过。I2 原执行者缺少真实受管路径的结清凭据，转 HA05。
-
-[AP08 受管模型调用](apphost/guarded-turn.md) D1 通过。I2 退避与竞态已复验，T3 依赖未通过的 G3。
-
 [HOST08 已写现场](hosting/write-proof.md)的 D5 已完成五份限定评审。正式合入前核实 W-01、W-02，另审 Coding 的签收路径。F08 仍为交付阻断。
 
 [HOST10 检查结局](hosting/command-start.md)的 D3 已完成五份限定评审。I1 实测监督失败后仍会把零退出当作通过。I2 须验证首次决定、监督连续性和逐项释放，W-04 仍未完成。
@@ -48,8 +44,6 @@
 [HOST11 协作保存](hosting/write-lock.md)的 D3 五份限定通过。W-01、非协作编辑保全与真实双会话仍待验证。
 
 [HOST14 协作保存边界](hosting/save-lifetime.md) D1 仅通过受信目录设计。末次复读与普通项目编辑保护待验。
-
-[HA05 原执行方凭据](harness/execution-recovery.md)的 K1–5 已按原版复核。I1 隔离实现通过，受管恢复仍待 G3、T3 与 HA02 同版联调和合入。
 
 ## 等待补审的设计
 
@@ -86,7 +80,10 @@
 | [HA03 指定历史摘录](harness/history-authority.md) | D3 本地授权、错票与路由漂移、未知交付 | 补齐独立评审、正式重试保护、持久授权与四端 |
 | [HA04 子任务撤权](harness/child-scope.md) | D1 父子许可、同步启动和释放 | 补齐独立评审、真实子进程与持久接管 |
 | [HOST09 私有状态](hosting/private-state.md) | D7 设计与 I4 独立 SDK 限定通过，保留根、撤权与回收 | 正式接入、类型化结果、真实部署和持久恢复 |
-| [AP06 本地交互结束](apphost/interaction-end.md) | D1、I2 本地四端退出限定通过 | 等 AP07、AP08、HOST09 合版及界面复验 |
+| [AP06 本地交互结束](apphost/interaction-end.md) | D1 和 I3 限定通过，核对四端退出及原始画面 | AP06-Q1、U1、E4-L2，TUI01 和全端体验 |
+| [AP07 本地访问资格](apphost/local-binding.md) | D2、I3 和 X1 通过，G3 在受管 App 上验证原执行者恢复 | 真实租约与多端授权 |
+| [AP08 受管模型调用](apphost/guarded-turn.md) | D1、I3 和 X1 通过，T3 与 G3 共同验证 | 真实授权和服务端结局 |
+| [HA05 原执行方凭据](harness/execution-recovery.md) | D1、I1 和受管 I3 核实 K1–5 | 跨进程证明与持久记录 |
 | [HOST12 单文件撤销](hosting/undo.md) | D2 反向替换与结果不明时的现场保护 | 补齐独立评审、竞争、权限、多文件与真实恢复 |
 | [HOST13 文件工作区](hosting/file-access.md) | D2 与 I1 限定通过，无命令实例可读写且拒绝检查 | 私有根汇合、真实授权和 W-05 |
 | [PL06 Skill 扫描](plugins/skill-scan.md) | D1 独立原型范围、资源上限与复杂度 | 补齐独立评审、其余高分函数和正式复验 |
@@ -104,7 +101,7 @@
 | [CP06 写后归属](production/repair-binding.md) | D2 旧日志拒绝、首次缺证停止和三项漂移 | 补齐独立评审、取消与正式路径 F08 |
 | [CP07 取消与签收](production/repair-cancellation.md) | D2 最后复测与签收边界、收据保管 | 补齐独立评审、正式 F08 和真实失联恢复 |
 | [CP08 逐项复核](production/worktree-review.md) | D2 和 I1 限定通过，合成仓库写后核查与取消 | 真实仓库、持久归因及在途依赖汇合 |
-| [AP01 应用配对准入](apphost/option-admission.md) | D1、I1 在 HA02 上核实普通装配拒绝、更正和原号重开 | AP07-I3 受管入口、托管恢复和四端 |
+| [AP01 应用配对准入](apphost/option-admission.md) | D1、I1 在 HA02 上核实普通装配拒绝、更正和原号重开 | 托管来源、权限与四端恢复 |
 | [AP02 备注交接](apphost/note-handoff.md) | D2 控制代、只读重查与取消确认 | 补齐独立评审、执行竞态、持久恢复和客户端 |
 | [AP03 重新订阅](apphost/subscription.md) | D1 同名会话、旧信号与恢复全量观察 | 补齐独立评审、托管与跨端切换 |
 | [AP04 实时进展](apphost/live-projection.md) | D2 观察隔离、确定未执行和未知结果 | 补齐独立评审、日志领先、故障重开与正式入口 |

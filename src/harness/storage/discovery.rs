@@ -56,10 +56,25 @@ impl SessionDirectory {
     /// Enumerate at most 4096 names, including unrelated entries, without reading
     /// their contents. Requires an absolute, private, symlink-free directory.
     pub fn scan(path: &Path) -> Result<Self, Error> {
+        Self::scan_checked(path, |_| true)
+    }
+
+    /// Like [`Self::scan`], with an extra check by the trusted host. Calls
+    /// `confirm` once on the opened private directory before listing names.
+    /// A failed open skips the check. Refusal returns [`Error::Stale`] without
+    /// enumeration. The host must not expose this handle to plugins.
+    ///
+    /// Compare with a pinned, independently authorized root. This one-time
+    /// check grants no ongoing access. Retain the lease and revalidate around
+    /// each operation, including creation, recovery and delivery of results.
+    pub fn scan_checked(path: &Path, confirm: impl FnOnce(&File) -> bool) -> Result<Self, Error> {
         if !path.is_absolute() || path.components().any(|c| c == Component::ParentDir) {
             return Err(Error::Denied);
         }
         let root = private_root(path)?;
+        if !confirm(&root) {
+            return Err(Error::Stale);
+        }
         let mut ids = BTreeSet::new();
         super::admission::scan(&root, |raw| {
             if let Ok(name) = std::str::from_utf8(raw)
@@ -121,22 +136,17 @@ impl SessionDirectory {
         Ok((s, file))
     }
     fn verify(&self) -> Result<(), Error> {
-        let identity = |f: &File| {
-            f.metadata()
-                .map(|m| (m.dev(), m.ino()))
-                .map_err(|_| Error::Io)
-        };
-        if identity(&private_root(&self.path)?)? != identity(&self.root)? {
-            return Err(Error::Stale);
-        }
-        Ok(())
+        resume::same_file(&private_root(&self.path)?, &self.root)
     }
-    fn read(&self, id: &str) -> Result<(SessionSnapshot, [u8; 32], File), Error> {
+    fn candidate(&self, id: &str) -> Result<File, Error> {
         self.ids
             .binary_search_by(|s| s.as_str().cmp(id))
             .map_err(|_| Error::Invalid)?;
         self.verify()?;
-        let file = visible(&self.root, id)?.ok_or(Error::Stale)?;
+        visible(&self.root, id)?.ok_or(Error::Stale)
+    }
+    fn read(&self, id: &str) -> Result<(SessionSnapshot, [u8; 32], File), Error> {
+        let file = self.candidate(id)?;
         let bytes = read_log(&file)?;
         let history = parse_log(&bytes, None)?;
         if history.binding.session != id {

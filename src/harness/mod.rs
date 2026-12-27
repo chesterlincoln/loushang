@@ -121,7 +121,7 @@ pub mod review_window;
 mod session;
 mod storage;
 pub use inspection::SessionSnapshot;
-pub use session::{Confirmation, Execution, Session, inputs};
+pub use session::{Confirmation, Execution, ExecutionRecovery, Session, inputs};
 pub use storage::{
     Ancestor, ForkPoint, ResumeSelection, Retirement, SessionDirectory, SessionSummary,
 };

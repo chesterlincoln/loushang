@@ -17,6 +17,16 @@ pub struct Confirmation {
 }
 
 impl Execution {
+    /// Approval sequence within this session. Not a global operation identity.
+    pub fn decision(&self) -> u64 {
+        self.decision as u64
+    }
+
+    /// The full stored call key. Compare only within the original job and source.
+    pub fn call(&self) -> &str {
+        &self.call
+    }
+
     /// Call only after proving the task never started, or after termination and cleanup.
     /// A cancellation request, disconnection or timeout alone is insufficient.
     pub fn confirm(self, outcome: Disposition) -> Confirmation {
@@ -66,7 +76,7 @@ impl Session {
         self.append(
             op,
             Action::Settled {
-                decision: execution.decision as u64,
+                decision: execution.decision(),
                 call: execution.call.clone(),
                 outcome: proof.outcome,
             },

@@ -1,7 +1,7 @@
 //! Adapt a trusted session to the sole Agent loop. No model or tool retries here.
 use super::{
     Action, Entry, State,
-    governance::{Run, call_key},
+    governance::{Run, call_key, valid_timeout},
 };
 use crate::{
     agent::{self, Failure},
@@ -100,15 +100,13 @@ impl Run<'_> {
     fn admit(&mut self, op: &str, prompt: &str, turn: &Turn) -> Result<super::Receipt, Failure> {
         if turn.options.pairing != ai::Pairing::Strict
             || self.session.binding().model != turn.model.id().to_string()
-            || op.trim().is_empty()
-            || op.len() > 128
-            || prompt.trim().is_empty()
-            || prompt.len() > 16384
-            || !(1..=3600).contains(&self.approval_timeout.as_secs())
-            || self.approval_timeout.subsec_nanos() != 0
+            || !valid_input(op, 128)
+            || !valid_input(prompt, 16384)
+            || !valid_timeout(self.approval_timeout)
         {
             return Err(Failure::Policy);
         }
+        self.ui.verify()?;
         self.session
             .apply(
                 &format!("user/{op}"),
@@ -128,21 +126,11 @@ impl Run<'_> {
     ) -> Result<Start, Failure> {
         let receipt = self.admit(op, prompt, &turn)?;
         if !receipt.fresh {
+            self.ui.verify()?;
             return Ok(Start::Replayed(receipt.sequence));
         }
-        let log = self.session.since(0).map_err(|_| Failure::Storage)?;
-        self.ui.committed(log.last().ok_or(Failure::Storage)?);
-        let mut messages = if turn.include_history {
-            history(log)
-        } else {
-            vec![]
-        };
-        messages.push(Message::User(prompt.into()));
-        let context = ai::Context {
-            system: Some(self.product.instructions()),
-            tools: self.product.tools(),
-            messages,
-        };
+        self.publish(receipt.sequence)?;
+        let context = self.context(prompt, turn.include_history)?;
         let revision = self.product.revision();
         let limits = turn.limits;
         let token = turn.options.cancellation.clone();
@@ -153,6 +141,7 @@ impl Run<'_> {
             turn,
             context,
             revision,
+            sampling: token.child_token(),
         };
         let report = agent::run(&mut host, limits, token).await;
         if matches!(self.session.state(), State::Running | State::Pending(_)) {
@@ -163,6 +152,24 @@ impl Run<'_> {
         }
         Ok(Start::Finished(report))
     }
+
+    fn context(&self, prompt: &str, include_history: bool) -> Result<ai::Context, Failure> {
+        let mut messages = if include_history {
+            history(self.session.since(0).map_err(|_| Failure::Storage)?)
+        } else {
+            vec![]
+        };
+        messages.push(Message::User(prompt.into()));
+        Ok(ai::Context {
+            system: Some(self.product.instructions()),
+            tools: self.product.tools(),
+            messages,
+        })
+    }
+}
+
+fn valid_input(value: &str, max_bytes: usize) -> bool {
+    value.len() <= max_bytes && !value.trim().is_empty()
 }
 
 fn history(log: &[Entry]) -> Vec<Message> {
@@ -209,9 +216,11 @@ struct Driver<'a, 's, 'r> {
     turn: Turn,
     context: ai::Context,
     revision: String,
+    sampling: ai::Cancellation,
 }
 impl Driver<'_, '_, '_> {
     fn validate(&self) -> Result<(), Failure> {
+        self.run.ui.verify()?;
         if self.revision.is_empty()
             || self.run.product.revision() != self.revision
             || self.run.product.tools() != self.context.tools
@@ -223,6 +232,10 @@ impl Driver<'_, '_, '_> {
 }
 #[async_trait::async_trait]
 impl agent::Host for Driver<'_, '_, '_> {
+    fn admit_sample(&mut self) -> Result<(), Failure> {
+        self.run.check_writer()
+    }
+
     async fn prepare(&mut self, round: u16) -> Result<agent::Sample, Failure> {
         self.validate()?;
         let head = self
@@ -230,6 +243,7 @@ impl agent::Host for Driver<'_, '_, '_> {
             .session
             .sampling_head()
             .map_err(|_| Failure::Storage)?;
+        self.run.ui.verify()?;
         let recorder = if let Some(r) = self.recording.as_deref_mut() {
             if self.turn.options.cancellation.is_cancelled() {
                 return Err(Failure::Cancelled);
@@ -251,7 +265,7 @@ impl agent::Host for Driver<'_, '_, '_> {
         let options = ai::CallOptions {
             // AI must see cancellation before send even if the Agent task
             // has not been polled since the recorder returned.
-            cancellation: o.cancellation.clone(),
+            cancellation: self.sampling.clone(),
             timeout: o.timeout,
             idle_timeout: o.idle_timeout,
             max_attempts: o.max_attempts,
@@ -268,8 +282,15 @@ impl agent::Host for Driver<'_, '_, '_> {
         })
     }
     fn display(&mut self, e: ai::Event) {
+        if self.run.ui.verify().is_err() {
+            self.sampling.cancel();
+            return;
+        }
         if let ai::Event::Text(text) = e {
-            self.run.ui.text(&text)
+            self.run.ui.text(&text);
+            if self.run.ui.verify().is_err() {
+                self.sampling.cancel();
+            }
         }
     }
     async fn commit(&mut self, reply: &ai::Reply) -> Result<(), Failure> {
@@ -296,6 +317,7 @@ impl agent::Host for Driver<'_, '_, '_> {
     ) -> Result<agent::Control, Failure> {
         self.validate()?;
         let out = self.run.handle(c, token).await?;
+        self.run.ui.verify()?;
         self.context.messages.push(Message::Tool {
             id: c.id.clone(),
             content: out.content,

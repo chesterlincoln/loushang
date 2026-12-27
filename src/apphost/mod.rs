@@ -50,10 +50,13 @@ impl std::fmt::Display for Error {
     }
 }
 impl std::error::Error for Error {}
+mod interaction;
+pub use interaction::InteractionEnd;
 mod service;
 use service::Inner;
 
 pub struct App {
+    _grant: Option<Arc<service::Grant>>,
     inner: Arc<Mutex<Inner>>,
 }
 #[derive(Clone)]
@@ -76,6 +79,7 @@ impl App {
         if inner.closing || inner.phase == Phase::Closed {
             return Err(Error::Closed);
         }
+        inner.verify()?;
         inner.stop();
         inner.writer = Uuid::new_v4();
         Ok(Client {
@@ -97,11 +101,9 @@ impl Client {
     }
     pub fn view(&self, after: u64) -> Result<View, Error> {
         let s = lock(&self.inner)?;
-        let cursor = s.lines.last().map_or(0, |l| l.sequence);
-        if after > cursor {
-            return Err(Error::Invalid);
-        }
-        Ok(View {
+        s.verify_view()?;
+        let cursor = s.cursor_after(after)?;
+        let view = View {
             cursor,
             lines: s
                 .lines
@@ -112,11 +114,13 @@ impl Client {
             phase: s.phase.clone(),
             note_recorded: s.note_recorded(),
             draft: s.draft.clone(),
-            status: s.status.clone(),
+            status: s.status.label().into(),
             preview: s.preview.clone(),
             owner: !s.closing && Some(s.writer) == self.writer,
             work: s.work(),
-        })
+        };
+        s.verify_view()?;
+        Ok(view)
     }
     pub fn cancel(&self) -> Result<(), Error> {
         self.owner()?.stop();

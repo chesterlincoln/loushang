@@ -178,26 +178,43 @@ async fn approval_is_once_and_persisted_before_result() {
         Action::Result { .. }
     ));
 }
+
+enum ApprovalFault {
+    Refuse,
+    Disconnect,
+    Changed,
+    Cancel,
+    BadTimeout,
+}
+
+impl ApprovalFault {
+    fn arrange(&self, notes: &Notes, ui: &mut Owner, token: &Cancellation) -> Duration {
+        match self {
+            Self::Refuse => ui.choice = Some(false),
+            Self::Disconnect => ui.choice = None,
+            Self::Changed => ui.change = Some(notes.changed.clone()),
+            Self::Cancel => ui.cancel = Some(token.clone()),
+            Self::BadTimeout => return Duration::ZERO,
+        }
+        Duration::from_secs(10)
+    }
+}
+
 #[tokio::test]
 async fn no_effect_without_stable_fresh_approval() {
-    for case in 0..5 {
+    use ApprovalFault::*;
+    for case in [Refuse, Disconnect, Changed, Cancel, BadTimeout] {
         let (mut s, mut n, mut ui, c, _dir) = fixture();
         let token = Cancellation::new();
-        match case {
-            0 => ui.choice = Some(false),
-            1 => ui.choice = None,
-            2 => ui.change = Some(n.changed.clone()),
-            3 => ui.cancel = Some(token.clone()),
-            _ => (),
-        }
+        let approval_timeout = case.arrange(&n, &mut ui, &token);
         let mut r = Run {
             session: &mut s,
             product: &mut n,
             ui: &mut ui,
-            approval_timeout: Duration::from_secs(if case == 4 { 0 } else { 10 }),
+            approval_timeout,
         };
         let out = r.handle(&c, &token).await;
-        if case == 0 {
+        if matches!(case, Refuse) {
             assert!(out.unwrap().failed);
             assert_eq!(s.state(), &State::Running)
         } else {
@@ -208,7 +225,7 @@ async fn no_effect_without_stable_fresh_approval() {
                 Action::Finish { success: false, .. }
             ));
         }
-        if case == 2 {
+        if matches!(case, Changed) {
             assert!(ui.notice.contains("重新申请"))
         }
         assert_eq!(n.writes, 0);
@@ -229,6 +246,8 @@ async fn uncertain_effect_cannot_continue() {
         Failure::Unresolved
     );
     assert_eq!(s.state(), &State::Unresolved(call_key(&n, &c).unwrap()));
+    assert_eq!(ui.seq, [3, 4, 5]);
+    assert!(ui.notice.contains("核实"));
 }
 
 #[tokio::test]
@@ -262,6 +281,15 @@ async fn expiry_and_cancellation_during_execution_are_distinct() {
 }
 #[tokio::test]
 async fn failed_result_requires_reopen_and_never_reexecutes() {
+    failed_record(false).await;
+}
+
+#[tokio::test]
+async fn failed_interrupt_does_not_publish_a_diagnostic() {
+    failed_record(true).await;
+}
+
+async fn failed_record(unknown: bool) {
     use std::os::unix::fs::PermissionsExt;
     let dir = tempfile::Builder::new()
         .permissions(std::fs::Permissions::from_mode(0o700))
@@ -274,6 +302,7 @@ async fn failed_result_requires_reopen_and_never_reexecutes() {
         s.apply(&e.op, e.action.clone()).unwrap();
     }
     let path = dir.path().join("notes.json");
+    n.unknown = unknown;
     n.fault = Some(path.clone());
     let mut r = Run {
         session: &mut s,
@@ -286,7 +315,8 @@ async fn failed_result_requires_reopen_and_never_reexecutes() {
         Failure::Unresolved
     );
     assert!(r.handle(&c, &Cancellation::new()).await.is_err());
-    assert!(ui.notice.contains("核实"));
+    assert!(ui.notice.is_empty(), "uncertain receipt: {}", ui.notice);
+    assert_eq!(ui.seq, [3, 4]);
     assert_eq!(n.writes, 1);
     drop(s);
     std::fs::remove_dir(&path).unwrap();

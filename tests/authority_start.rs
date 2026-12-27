@@ -326,23 +326,8 @@ impl Case {
         let entries = s.since(0).unwrap().to_vec();
         assert_eq!(entries.len(), self.head);
         let unresolved = matches!(self.head, 4 | 7);
-        if self.fault == Fault::None {
-            assert!(matches!(result,Ok(Start::Finished(r)) if r.exit==Exit::Complete));
-        } else {
-            if unresolved {
-                assert!(
-                    matches!(result,Ok(Start::Finished(r)) if r.exit==Exit::Failed(Failure::Unresolved))
-                );
-                assert!(matches!(
-                    &entries.last().unwrap().action,
-                    Action::Decide { approve: true, .. }
-                ));
-            } else {
-                assert!(matches!(result, Err(Failure::Storage)));
-            }
-            if unresolved {
-                assert!(matches!(s.state(), State::Executing(_)));
-            }
+        self.assert_outcome(result, &s, &entries, unresolved);
+        if self.fault != Fault::None {
             ui.restore(&entries);
             assert_eq!(s.recover(), Err(Error::Io));
             assert!(matches!(s.take_execution(), Err(Error::Io)));
@@ -359,25 +344,32 @@ impl Case {
             start(&mut s, &mut p, &mut ui, mode, &mut ledger).await,
             Ok(Start::Replayed(1))
         ));
-        for e in &entries {
-            let receipt = s.apply(&e.op, e.action.clone()).unwrap();
-            assert!(!receipt.fresh && !receipt.permits_execution());
-            assert_eq!(receipt.sequence, e.sequence);
-        }
-        assert!(matches!(s.take_execution(), Err(Error::State)));
-        if unresolved {
-            assert_eq!(
-                s.apply(
-                    "new",
-                    Action::Begin {
-                        prompt: "new".into()
-                    }
-                ),
-                Err(Error::State)
-            );
-        }
+        assert_no_new_execution(&mut s, &entries, unresolved);
         assert_eq!(s.since(0).unwrap(), old);
         self.counts(&p, &ui, mode, &ledger);
+    }
+
+    fn assert_outcome(
+        &self,
+        result: Result<Start, Failure>,
+        session: &Session,
+        entries: &[Entry],
+        unresolved: bool,
+    ) {
+        if self.fault == Fault::None {
+            assert!(matches!(result, Ok(Start::Finished(r)) if r.exit == Exit::Complete));
+        } else if unresolved {
+            assert!(
+                matches!(result, Ok(Start::Finished(r)) if r.exit == Exit::Failed(Failure::Unresolved))
+            );
+            assert!(matches!(
+                entries.last().map(|e| &e.action),
+                Some(Action::Decide { approve: true, .. })
+            ));
+            assert!(matches!(session.state(), State::Executing(_)));
+        } else {
+            assert!(matches!(result, Err(Failure::Storage)));
+        }
     }
 
     fn counts(&self, p: &Notes, ui: &Breakpoint<'_>, mode: Mode, ledger: &Ledger<'_>) {
@@ -400,6 +392,26 @@ impl Case {
             0
         };
         assert_eq!(ledger.calls, [(1, 1), (2, 8)][..bindings]);
+    }
+}
+
+fn assert_no_new_execution(s: &mut Session, entries: &[Entry], unresolved: bool) {
+    for e in entries {
+        let receipt = s.apply(&e.op, e.action.clone()).unwrap();
+        assert!(!receipt.fresh && !receipt.permits_execution());
+        assert_eq!(receipt.sequence, e.sequence);
+    }
+    assert!(matches!(s.take_execution(), Err(Error::State)));
+    if unresolved {
+        assert_eq!(
+            s.apply(
+                "new",
+                Action::Begin {
+                    prompt: "new".into()
+                }
+            ),
+            Err(Error::State)
+        );
     }
 }
 
@@ -575,7 +587,7 @@ async fn handoff_rejects_renamed_marker_replacement_or_modified_contents() {
         );
         assert!(p.entered.is_empty());
         assert_eq!(events.send.load(SeqCst), 1);
-        assert_eq!(ui.notices, ["无法确认会话写权，请重开会话并核实"]);
+        assert!(ui.notices.is_empty(), "lost writer: {:?}", ui.notices);
         match fault {
             Drift::SameBytes => fs::rename(path.with_extension("hold"), &path).unwrap(),
             Drift::SameInode => fs::write(&path, &ui.original).unwrap(),

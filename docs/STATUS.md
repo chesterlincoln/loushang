@@ -8,7 +8,7 @@
 
 依照[现行规范](../AGENTS.md#4-两轮独立评审)，作者自评后并行委派四名独立 Codex 评审者，设计、实现和终审分别取证。此前 [RULES-R8](reviews/system/quality-rules.md) 及下列外部回执保留实际身份，未闭合轮次按现行规则补审。
 
-[HA02 会话配对](reviews/harness/pairing-policy.md)、[AP01 装配准入](reviews/apphost/option-admission.md)及 [HA05 执行恢复](reviews/harness/execution-recovery.md) 已核对变更前的五份设计回执。HA02-I1 已通过直接调用范围的实施评审。HA05-I1 通过同进程隔离实现评审，未合入。AP01-I1 已通过普通装配实施评审，严格配对配置在服务发布前复验。受管入口、持久记录门和四端接管仍待同版核对。
+[HA02 会话配对](reviews/harness/pairing-policy.md)、[AP01 装配准入](reviews/apphost/option-admission.md)及 [HA05 执行恢复](reviews/harness/execution-recovery.md) 已核对变更前的五份设计回执。HA02-I1 与 AP01-I1 已合入，普通及受管入口在发布前复验工具配对。HA05-I1 与 AP07-I3 汇合，仅覆盖同一进程内原执行者凭据。托管记录及跨进程恢复仍待核对。
 
 [AI41 解码器质量](reviews/ai/decoder-quality.md)的设计与本机等价整理实施已通过。按协议拆分解码，纠正 Responses 的用量说明，保留进度和终态对照测试。真实服务与上层集成仍需独立验收。
 
@@ -40,7 +40,7 @@
 
 [AP05 单项交付查询](reviews/apphost/result-status.md)已合入。材料换版时不再沿用旧确认，限受信本机的同一查询截点。
 
-[AP06 交互退出](reviews/apphost/interaction-end.md)、[AP07 本地资格](reviews/apphost/local-binding.md)和 [AP08 受管采样](reviews/apphost/guarded-turn.md)设计已通过。I1 分别因四端接线、失权后诊断与旧任务提案、退避及竞态覆盖未通过。I2 本地退出取得五份限定通过，受管执行仍缺结清凭据交接。已在真实 App 审批后撤权重现。联合候选未合入，HA05 回到 Harness 设计。
+[AP06 交互退出](reviews/apphost/interaction-end.md)、[AP07 本地资格](reviews/apphost/local-binding.md)和 [AP08 受管采样](reviews/apphost/guarded-turn.md)已在联合实施 I3 分别通过。原执行者关闭后核实结果、失权与回执丢失均有直接证据。AP07-X1 在 AI41 上通过三协议本机回环拒绝及流未结束两种情形。普通启动器仍待接入真实受管租约。窄屏提示、缩放裁切、浏览器与读屏保留。
 
 [HOST09 私有状态](reviews/hosting/private-state.md)已合入受信本机 SDK。绑定、关联撤权与回收完成两轮限定评审，主库定向汇合 37 项。真实清单、会话写权、四端退出与收尾仍在接入。
 

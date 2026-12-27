@@ -1,11 +1,25 @@
 //! Inspect a closed conversation and hand over control, without a Coding product.
 use loushang::{
     agent::Failure,
-    ai::{Cancellation, Catalog, Tool, ToolCall},
-    apphost::{App, Error},
+    ai::{self, Cancellation, Catalog, Tool, ToolCall},
+    apphost::{App, Error, InteractionEnd},
     harness::{Action, Binding, Session, governance::*},
 };
-use std::os::unix::fs::PermissionsExt;
+use serde_json::Value;
+use std::{os::unix::fs::PermissionsExt, sync::Arc};
+
+// Reading history never needs model access. Do not inherit environment credentials.
+struct Offline;
+
+#[async_trait::async_trait]
+impl ai::Adapter for Offline {
+    fn prepare(&self, _: ai::Request<'_>) -> Result<Value, ai::CallError> {
+        Err(ai::CallError::Unsupported)
+    }
+    async fn send(&self, _: &Value, _: &ai::Output) -> Result<(), ai::CallError> {
+        Err(ai::CallError::Unsupported)
+    }
+}
 
 struct ReadingRoom;
 #[async_trait::async_trait]
@@ -43,6 +57,30 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let model = Catalog::builtin()?
         .resolve("deepseek:deepseek-v4-pro")?
         .clone();
+    let session = interrupted(dir.path(), &model)?;
+    let mut turn = Turn::new(model);
+    turn.options = ai::CallOptions::with_adapter(Offline);
+    let admission = Arc::new(());
+    let lease = Arc::downgrade(&admission);
+    let app = App::open_guarded(session, ReadingRoom, turn, move || {
+        lease.upgrade().is_some()
+    })?;
+    let handoff = transfer(&app);
+    drop(admission);
+    let revoked = matches!(app.observer().view(0), Err(Error::Denied));
+    app.shutdown().await?;
+    handoff?;
+    if !revoked {
+        return Err("闭馆后仍可查看会话".into());
+    }
+    println!("书目查询记录可读，控制权已交接");
+    Ok(())
+}
+
+fn interrupted(
+    dir: &std::path::Path,
+    model: &ai::Model,
+) -> Result<Session, loushang::harness::Error> {
     let binding = Binding {
         session: "shelf".into(),
         product: "library".into(),
@@ -50,7 +88,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         model: model.id().to_string(),
     };
     {
-        let mut history = Session::open(dir.path(), binding.clone())?;
+        let mut history = Session::open(dir, binding.clone())?;
         history.apply(
             "question",
             Action::Begin {
@@ -59,11 +97,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         )?;
         history.apply("pause", Action::Interrupt)?;
     }
-    let app = App::open(
-        Session::open(dir.path(), binding)?,
-        ReadingRoom,
-        Turn::new(model),
-    )?;
+    Session::open(dir, binding)
+}
+
+fn transfer(app: &App) -> Result<(), Error> {
     let observer = app.observer();
     let view = observer.view(0)?;
     assert_eq!(
@@ -79,7 +116,6 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     assert!(current.view(view.cursor)?.owner);
     current.cancel()?;
     assert!(observer.view(view.cursor)?.lines.is_empty());
-    app.shutdown().await?;
-    println!("书目查询记录可读，控制权已交接");
+    assert_eq!(current.interaction_end(view.cursor)?, InteractionEnd::Ready);
     Ok(())
 }
