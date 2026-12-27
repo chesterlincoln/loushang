@@ -1913,3 +1913,22 @@ A、B1、C67-1、D67-D1 及 C3 的实施要求采纳。固定两页和两处变�
 - B.md · /root/queue_i69_b · `4a188bf522ee634c0435a6c279cae211557fe079f8ec6cb884a281efd3d0cd68`
 - C.md · /root/queue_i69_c · `0866a639668a022c428f20a71b97d99b7599aab759112a629d2f0b40469877f6`
 - D.md · /root/queue_i69_d · `ef5c6c7ac85d344e5aacdc1585f8be224bc2071a49ccce1ac05dfa339f582aaa`
+
+## I70 · R17 会话新件权限及跨进程使用实施通过
+
+作者和独立 A、B、C、D 对同版 123 件 7515 行各自明确通过。基线 6a50cc7e8 含 I68 的同层函数可见性调整，合入前比对八件和移出四件与本卷相同。新件仅在私有创建描述符上设为 0600 并复核，解决 umask 0477 下只写不可读，既有文件不改权。I66 的跨进程缺口经独立消费复验，空工程五测含跨进程创建、改名、重开、退役和按 ID 核验等十四步。八处实注故障、三项 custody、示例及七处示例变异见原卷。存储层既有度量按同版范围沿用。
+
+I70-L1 仅适用普通账户和受信本地目录，宿主须独立确认新目录与原件。32×8 无色终端和写满证据支持文字与退出行为，不代替介质故障与四端画面、读屏，客户端负责人接入时续验。D64 原型已归档，移出如下。
+
+- `prototypes/session-mode/attach.py` · 1–24 · `00572f193c59a68692af074580b98a772c1092d348cf13c7429042b1bed09fa3`
+- `prototypes/session-mode/check.sh` · 1–29 · `08d2722846fe3b356eda38c4feeb519c832af52577f470c820ff778906e39dbf`
+- `prototypes/session-mode/contract.rs` · 1–143 · `25f42f7ec54626c375e793f655e226af1c7fa42fc0c0f009f248b921bdfaa789`
+- `prototypes/session-mode/example.rs` · 1–32 · `77d2bbaade6b553e4d1f6789241394c001ec12ac7ad4f7d24007ddce484d7aba`
+
+[I70 原件与五份回执](launch-i70.zip) · 123 件 · 文件摘要 `668efd3e6f3a777f2bb53e9cd42a4bdc9f3f5256c05279c81abc09c2b86d7b7f` · manifest `934a84bd90ca3f80760ed597a076ba2fd58f5f095fa48eef7bab0c260204ae70`。
+
+- author.md · /root · `27e29e2be62c935b24012c8e08bf48469aef171a60e72573fbe1cffc0ec90b50`
+- A.md · /root/session_i70_a · `2d91cef77a97e9a4a19b2c916fd0beea67523a54accc1605628d1830e1047f95`
+- B.md · /root/session_i70_b · `21f3583f1ce06a39de06c1ba037ebbcb18441a1c231efacb167d61cf744968b1`
+- C.md · /root/session_i70_c · `daf4c37e7dc0bd011664811210989d296da32678ee2486c67aebaf04df5a49f7`
+- D.md · /root/session_i70_d · `82f17999badeef92105d39885bae00b89c5cde801770981744d622c4449b126c`

@@ -1,11 +1,11 @@
 //! Retirement keeps the marker, replacing only the selected idle history.
 //! Callers must independently establish authority and the original source.
-use super::super::{HeldLock, Storage, inputs::read_queue};
+use super::super::{HeldLock, Storage, inputs::read_queue, stage_bytes};
 use super::{resume::same_file, *};
 use crate::harness::inputs::{Checkpoint, verify_withdrawals};
 use rustix::fs::{AtFlags, unlinkat};
 use serde::{Deserialize, Serialize};
-use std::{io::Write, os::fd::AsRawFd};
+use std::os::fd::AsRawFd;
 
 pub mod retention;
 #[cfg(test)]
@@ -132,11 +132,7 @@ impl Tombstone {
             record,
         };
         let bytes = serde_json::to_vec(&saved).map_err(|_| Error::Io)?;
-        let mut tmp = tempfile::NamedTempFile::new_in(base).map_err(|_| Error::Io)?;
-        tmp.write_all(&bytes)
-            .and_then(|_| tmp.as_file().sync_all())
-            .map_err(|_| Error::Io)?;
-        Ok(tmp)
+        stage_bytes(base, &bytes)
     }
 }
 

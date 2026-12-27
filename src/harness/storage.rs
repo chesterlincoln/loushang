@@ -11,7 +11,7 @@ use std::{
     io::{ErrorKind, Read, Write},
     os::{
         fd::AsRawFd,
-        unix::fs::{MetadataExt, OpenOptionsExt},
+        unix::fs::{MetadataExt, OpenOptionsExt, PermissionsExt},
     },
     path::{Path, PathBuf},
 };
@@ -92,16 +92,16 @@ pub(super) fn safe(file: &File, dir: bool) -> Result<(), Error> {
     if !dir && m.is_file() && m.nlink() == 0 {
         return Err(Error::Busy);
     }
-    if !private(&m) {
-        return Err(Error::Denied);
-    }
-    if dir {
-        m.is_dir().then_some(()).ok_or(Error::Denied)
-    } else if m.is_file() && m.nlink() == 1 {
-        Ok(())
+    let valid = if dir {
+        m.is_dir() && private(&m)
     } else {
-        Err(Error::Denied)
-    }
+        private_file(&m)
+    };
+    valid.then_some(()).ok_or(Error::Denied)
+}
+
+fn private_file(m: &std::fs::Metadata) -> bool {
+    m.is_file() && m.nlink() == 1 && private(m)
 }
 
 fn private(m: &std::fs::Metadata) -> bool {
@@ -365,6 +365,29 @@ fn occupied(e: std::io::Error) -> Error {
     }
 }
 
+// A restrictive umask may have removed either owner bit. Only adjust our
+// own fresh, empty file by descriptor, before taking a lock or writing data.
+fn protect(tmp: &tempfile::NamedTempFile) -> Result<(), Error> {
+    const MODE: u32 = 0o600;
+    let file = tmp.as_file();
+    file.set_permissions(std::fs::Permissions::from_mode(MODE))
+        .map_err(|_| Error::Io)?;
+    let m = file.metadata().map_err(|_| Error::Io)?;
+    if !private_file(&m) || m.mode() & 0o7777 != MODE {
+        return Err(Error::Denied);
+    }
+    Ok(())
+}
+
+fn stage_bytes(dir: &Path, bytes: &[u8]) -> Result<tempfile::NamedTempFile, Error> {
+    let mut tmp = tempfile::NamedTempFile::new_in(dir).map_err(|_| Error::Io)?;
+    protect(&tmp)?;
+    tmp.write_all(bytes)
+        .and_then(|_| tmp.as_file().sync_all())
+        .map_err(|_| Error::Io)?;
+    Ok(tmp)
+}
+
 // Both creation paths must lock before the final marker name is visible.
 fn reserve_marker(path: &Path) -> Result<HeldLock, Error> {
     let dir = path.parent().ok_or(Error::Io)?;
@@ -372,7 +395,7 @@ fn reserve_marker(path: &Path) -> Result<HeldLock, Error> {
         ErrorKind::PermissionDenied | ErrorKind::ReadOnlyFilesystem => Error::Denied,
         _ => Error::Io,
     })?;
-    safe(marker.as_file(), false)?;
+    protect(&marker)?;
     let (file, temporary) = marker.into_parts();
     let lock = HeldLock::acquire(file)?;
     temporary
@@ -502,12 +525,7 @@ impl Storage {
     }
 
     fn stage_log(&self, bytes: &[u8]) -> Result<tempfile::NamedTempFile, Error> {
-        let mut tmp = tempfile::NamedTempFile::new_in(self.path.parent().ok_or(Error::Io)?)
-            .map_err(|_| Error::Io)?;
-        tmp.write_all(bytes)
-            .and_then(|_| tmp.as_file().sync_all())
-            .map_err(|_| Error::Io)?;
-        Ok(tmp)
+        stage_bytes(self.path.parent().ok_or(Error::Io)?, bytes)
     }
 
     fn publish_log(&self, tmp: tempfile::NamedTempFile) -> Result<File, Error> {

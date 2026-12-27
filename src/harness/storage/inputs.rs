@@ -29,41 +29,53 @@ impl Storage {
             return Err(Error::Capacity);
         }
         let path = self.path.with_extension("inputs");
-        let mut tmp = tempfile::NamedTempFile::new_in(path.parent().ok_or(Error::Io)?)
-            .map_err(|_| Error::Io)?;
-        tmp.write_all(bytes)
-            .and_then(|_| tmp.as_file().sync_all())
-            .map_err(|_| Error::Io)?;
+        let tmp = stage_bytes(path.parent().ok_or(Error::Io)?, bytes)?;
+        self.check_inputs(expected, Error::Stale)?;
+        self.publish_inputs(&path, tmp, expected.is_none())?;
+        self.check_inputs(Some(bytes), Error::Io)?;
+        #[cfg(test)]
+        if expected.is_none() {
+            admission::pause(admission::Stage::Verified);
+        }
+        Ok(())
+    }
+
+    fn check_inputs(&self, expected: Option<&[u8]>, mismatch: Error) -> Result<(), Error> {
         self.verify()?;
         if self.read_inputs()?.as_deref() != expected {
-            return Err(Error::Stale);
+            return Err(mismatch);
         }
-        if expected.is_none() {
+        Ok(())
+    }
+
+    fn publish_inputs(
+        &self,
+        path: &Path,
+        tmp: tempfile::NamedTempFile,
+        create: bool,
+    ) -> Result<(), Error> {
+        if create {
             #[cfg(test)]
             admission::pause(admission::Stage::Before);
-            tmp.persist_noclobber(&path).map_err(|_| Error::Io)?;
+            tmp.persist_noclobber(path).map_err(|_| Error::Io)?;
         } else {
-            tmp.persist(&path).map_err(|_| Error::Io)?;
+            tmp.persist(path).map_err(|_| Error::Io)?;
         }
         #[cfg(test)]
+        self.input_faults(path)?;
+        self.dir.sync_all().map_err(|_| Error::Io)
+    }
+
+    #[cfg(test)]
+    fn input_faults(&self, path: &Path) -> Result<(), Error> {
         if self.replace_after_publish {
             let mut replacement = tempfile::NamedTempFile::new_in(path.parent().ok_or(Error::Io)?)
                 .map_err(|_| Error::Io)?;
             replacement.write_all(b"replaced").map_err(|_| Error::Io)?;
-            replacement.persist(&path).map_err(|_| Error::Io)?;
+            replacement.persist(path).map_err(|_| Error::Io)?;
         }
-        #[cfg(test)]
         if self.fail_sync {
             return Err(Error::Io);
-        }
-        self.dir.sync_all().map_err(|_| Error::Io)?;
-        self.verify()?;
-        if self.read_inputs()?.as_deref() != Some(bytes) {
-            return Err(Error::Io);
-        }
-        #[cfg(test)]
-        if expected.is_none() {
-            admission::pause(admission::Stage::Verified);
         }
         Ok(())
     }

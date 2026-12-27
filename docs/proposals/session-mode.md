@@ -14,4 +14,4 @@
 
 独立消费先建空会话、在另一进程命名、重读后退役，再以原号查回执。另验队列建档、追加与重读。交替严格和常规掩码，检查每个对象的实际权限、业务内容和失败现场。使用预先受信的临时目录及合成资料。示例仅操作新分配的空目录。实施另验设置失败与设置未生效、旧档未改、调用方掩码未变、重开和旧存储契约。既有不可读原件交给有权限的宿主核实，禁止重建空历史冒充恢复。
 
-从仓库根运行 [sh prototypes/session-mode/check.sh](../../prototypes/session-mode/check.sh)，要求 Linux x86_64、Rust 2024、Python 3.11 以上、缓存依赖、rustfmt 和 Clippy。脚本以 [试验接点](../../prototypes/session-mode/attach.py) 仅修改隔离 SDK。[公开契约](../../prototypes/session-mode/contract.rs) 在独立临时目录、固定子进程中操作合成资料。[示例](../../prototypes/session-mode/example.rs)要求宿主预先分配私有目录，不能用来识别或初始化失联的旧库。
+从仓库根运行 [sh scripts/check-session-mode.sh](../../scripts/check-session-mode.sh)，要求 Linux x86_64、procfs、Rust 2024、Python 3.11 以上、缓存依赖、Clippy 及允许跟踪子进程的 strace。脚本在隔离 SDK 中运行[公开契约](../../tests/session_mode.rs)和[示例](../../examples/session_mode.rs)。测试只在临时目录用合成资料。未安装 strace 时可先运行 `cargo test --frozen --test session_mode`，这会跳过权限故障注入。示例要求宿主预先分配私有空目录，不能用来识别或初始化失联的旧库。设计原型见 [D64 归档](../reviews/system/launch-d64.zip)。
