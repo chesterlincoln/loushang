@@ -148,3 +148,41 @@ async fn cancellation_keeps_accepted_counters_without_granting_success() {
     assert_eq!(view.snapshot().usage, usage);
     assert_eq!(*audit.0.lock().unwrap(), [usage]);
 }
+
+#[tokio::test]
+async fn a_positive_charge_that_rounds_to_zero_invalidates_the_estimate_only() {
+    let mut data: Value = serde_json::from_str(include_str!("../data/lab.json")).unwrap();
+    let normal =
+        serde_json::json!({"currency":"USD","input":1,"output":2,"cacheRead":3,"cacheWrite":4});
+    let measured = Usage {
+        input: Some(1),
+        output: Some(1),
+        reasoning: Some(1),
+        cache_read: Some(1),
+        cache_write: Some(1),
+        total: Some(4),
+    };
+    let mut mispriced = Vec::new();
+    for key in ["input", "output", "cacheRead", "cacheWrite"] {
+        let mut price = normal.clone();
+        price[key] = serde_json::json!(1e-319);
+        data["bindings"][0]["pricing"] = price;
+        let catalog = Catalog::from_json(&data.to_string()).unwrap();
+        let m = catalog.resolve("lab/writer").unwrap();
+        let p = m.pricing().unwrap();
+        assert!(
+            [Some(p.input), Some(p.output), p.cache_read, p.cache_write]
+                .into_iter()
+                .all(|v| v.is_some_and(|n| n > 0.))
+        );
+        let opts = CallOptions::with_adapter(Parts(vec![measured.clone()], false));
+        let r = complete(m, Context::user("问"), opts).await.unwrap();
+        assert_eq!(r.text, "ok");
+        assert_eq!(r.stop, Stop::Complete);
+        assert_eq!(r.usage, measured);
+        if r.cost.is_some() {
+            mispriced.push(key)
+        }
+    }
+    assert_eq!(mispriced, Vec::<&str>::new());
+}

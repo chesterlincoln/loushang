@@ -196,27 +196,23 @@ impl Usage {
         self.total = other.total.or(self.total);
     }
 
-    fn cost(&self, pricing: &Pricing) -> Option<Cost> {
-        fn cache(n: Option<u64>, price: Option<f64>) -> Option<f64> {
-            match n {
-                None => None,
-                Some(0) => Some(0.),
-                Some(n) => Some(n as f64 * price? / 1e6),
-            }
-        }
-        let n = self
-            .input?
-            .checked_add(self.output?)?
-            .checked_add(self.cache_read?)?
-            .checked_add(self.cache_write?)?;
-        if self.total.is_some_and(|total| total != n) || self.reasoning.unwrap_or(0) > self.output?
-        {
+    // Check one cumulative snapshot. Reasoning is already part of output.
+    fn billable_counts(&self) -> Option<[u64; 4]> {
+        let output = self.output?;
+        let counts = [self.input?, output, self.cache_read?, self.cache_write?];
+        let sum = counts.into_iter().try_fold(0u64, u64::checked_add)?;
+        if self.total.is_some_and(|n| n != sum) || self.reasoning.unwrap_or(0) > output {
             return None;
         }
-        let input = self.input? as f64 * pricing.input / 1e6;
-        let output = self.output? as f64 * pricing.output / 1e6;
-        let cache_read = cache(self.cache_read, pricing.cache_read)?;
-        let cache_write = cache(self.cache_write, pricing.cache_write)?;
+        Some(counts)
+    }
+
+    fn cost(&self, pricing: &Pricing) -> Option<Cost> {
+        let [input, output, read, write] = self.billable_counts()?;
+        let input = amount(input, Some(pricing.input))?;
+        let output = amount(output, Some(pricing.output))?;
+        let cache_read = amount(read, pricing.cache_read)?;
+        let cache_write = amount(write, pricing.cache_write)?;
         let total = input + output + cache_read + cache_write;
         total.is_finite().then(|| Cost {
             currency: pricing.currency.clone(),
@@ -227,4 +223,14 @@ impl Usage {
             total,
         })
     }
+}
+
+// A positive charge lost to underflow cannot be reported as a free component.
+fn amount(tokens: u64, per_million: Option<f64>) -> Option<f64> {
+    if tokens == 0 {
+        return Some(0.);
+    }
+    let price = per_million?;
+    let estimate = tokens as f64 * price / 1e6;
+    (estimate.is_finite() && (price == 0. || estimate > 0.)).then_some(estimate)
 }

@@ -541,3 +541,17 @@ A1、B01、C1、D-L1 采纳。空续接误用初始入口已有反例，若准�
 - B.md · /root/loop_d19_b · `a61e6ce13fbae19490886d6b777d9b49a619b951f19b1a53a58f318c570f36fc`
 - C.md · /root/loop_d19_c · `413fccfed20890343545a10af2b1330cbae72483f69b2fdaafcbc7efeee1e69e`
 - D.md · /root/loop_d19_d · `cbeab2da496777f8441b76592415597630cc4cdf84febe60152e9e573c445892`
+
+## I19 · R08 确认回复的用量和估值
+
+基线 6ae13c40e，/root 制作并先签，四个新上下文按空位 A、B、C 后 D。五方通过 D1–3。旧 SDK 四分项极小正价均可能误报免费，现在整笔估值未知，保留回答和有效零价。换价换币不追改。八项行为验证、三处变异检出，40/80 列无色示例和写满退出符合预期。初次复制路径有误，另从仓库根继续定长 HTTPS 回环，实收 6、30、26 次。分块全量、厂商账单、持久审计和四端未验。
+
+I19-L1 汇合 A1、B1、C1、D-L1。撤去混合目录覆盖率作为独立结论。归档前复核发现临时变异副本共用目标目录，末次变异后旧缓存 usage 二进制摘要不符，复现四分类全错。弃用该目录。新目标和剖析目录、核 final.log 前七个输入摘要，按同参数 cargo test --frozen --test usage --test tiny --test charges --test usage_queue 全八项通过。usage 二进制 SHA-256 11593b748de41a9ecbf8ef31c927702ae999b2fb927c31e7d774bfa6cd811744 与变异前 quality.log 一致。单独 llvm-cov report -show-functions 的 TOTAL 238 行未命中 1，export 的 LF/LH 238/237，DA 去重 159 行均命中。函数重叠计数不可当源码行数。G07 由 AI 维护者按版独立采集，复核计价三函数和 I14-L1 的 push、finish。后续变异隔离产物。
+
+[I19 原件与五份回执](launch-i19.zip) · 37 件 · 文件摘要 `f51c16aeeedb9fb72a4eddfe6a8737e78cca3389d84686b661a74431e98f6a23` · manifest `14c47fa0c83c2d47e1941ba308b822ebc82f949f95c3fbe996b4581b9bebf30c`。
+
+- author.md · /root · `888761166213700e82bef5e9fb81ace9f17333a008f8f0516dae6b6492e98b0c`
+- A.md · /root/usage_i19_a · `098ddea2cbbaebd6231d7c2b113afdec701ccd3a5779dceb6d4966f77023c3ee`
+- B.md · /root/usage_i19_b · `c6acc6269b4151dfec67afa3ed889ae59210b88c4b0b4daa3abb139322680845`
+- C.md · /root/usage_i19_c · `009f185867cdc506189719e5417678ed5c76523a14d629f512882072d1a6c0cf`
+- D.md · /root/usage_i19_d · `5dce4acee1d6a9bad5b6ca1b66d1ef61867fb3fdcbf27d2866cca49493a09360`

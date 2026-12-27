@@ -390,3 +390,75 @@ async fn batches() {
         batch(api, "batch", Ok(Stop::ToolUse)).await;
     }
 }
+
+// Same replies as the unpriced matrix, now with a frozen tariff.
+#[tokio::test]
+async fn charges() {
+    for api in PROTOCOLS {
+        for case in ["tool", "broken"] {
+            let pricing = json!({
+                "currency":"USD", "input":1, "output":2, "cacheRead":0.25, "cacheWrite":3
+            });
+            let (model, ctx, mut opts) = fixture_with_pricing(api, case, Some(pricing)).unwrap();
+            let (tx, mut trace) = tokio::sync::mpsc::channel(9);
+            opts.trace = Some(tx);
+            let mut reply = stream(&model, ctx, opts).await.unwrap();
+            let watch = reply.monitor();
+            let expected = usages(api, case == "broken");
+            let mut updates = Vec::new();
+            while let Some(event) = reply.next().await {
+                if let Event::Usage(u) = event {
+                    updates.push(u);
+                }
+            }
+            assert_eq!(updates, expected);
+            let final_usage = expected.last().cloned().unwrap_or_default();
+            let result = reply.finish().await;
+            let end = watch.snapshot();
+            assert_eq!(end.usage, final_usage);
+            assert_eq!(end.dropped_traces, 0);
+            assert_eq!(
+                result.as_ref().map(|r| r.stop).map_err(Clone::clone),
+                expected_stop(case)
+            );
+            for stage in [
+                Stage::Preparing,
+                Stage::Sending,
+                Stage::Finished(expected_stop(case)),
+            ] {
+                let Trace {
+                    call_id,
+                    attempt,
+                    stage: actual,
+                } = trace.try_recv().unwrap();
+                assert_eq!(call_id, end.call_id);
+                assert_eq!(attempt, 1);
+                assert_eq!(actual, stage);
+            }
+            assert!(trace.try_recv().is_err());
+            if let Ok(r) = result {
+                assert_eq!(r.usage, final_usage);
+                assert_eq!(r.calls.len(), 2);
+                check_estimate(api, r.cost.unwrap());
+            }
+        }
+    }
+}
+
+fn check_estimate(api: Protocol, price: Cost) {
+    let writes = if api == Protocol::AnthropicMessages {
+        3.
+    } else {
+        0.
+    };
+    assert_eq!(price.currency, "USD");
+    for (amount, micros) in [
+        (price.input, 8.),
+        (price.output, 10.),
+        (price.cache_read, 1.),
+        (price.cache_write, writes),
+        (price.total, 19. + writes),
+    ] {
+        assert!((amount * 1e6 - micros).abs() < 1e-10);
+    }
+}

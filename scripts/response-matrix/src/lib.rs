@@ -23,14 +23,25 @@ pub fn fixture(
     api: Protocol,
     case: &str,
 ) -> Result<(Model, Context, CallOptions), Box<dyn std::error::Error>> {
+    fixture_with_pricing(api, case, None)
+}
+
+pub fn fixture_with_pricing(
+    api: Protocol,
+    case: &str,
+    pricing: Option<serde_json::Value>,
+) -> Result<(Model, Context, CallOptions), Box<dyn std::error::Error>> {
     let address = local_address(case)?;
-    let binding = json!({"bindings":[{
+    let mut binding = json!({"bindings":[{
         "id":"lab:west:writer","protocol":api.to_string(),"displayName":"Writer",
         "baseUrl":address,
         "capabilities":{"contextWindow":8192,"input":["text"],"output":["text"],
             "stream":true,"toolUse":true,"reasoning":false,"structuredOutput":false,
             "attachment":false,"temperature":true}
     }]});
+    if let Some(rates) = pricing {
+        binding["bindings"][0]["pricing"] = rates;
+    }
     let catalog = Catalog::from_json(&binding.to_string())?;
     let model = catalog.resolve("lab/writer")?.clone();
     let mut ctx = Context::user("核对项目");

@@ -302,6 +302,14 @@ def verify_batches(binary, prefix):
     print(prefix, "交错与回填", len(seen), "次回环请求核对通过")
 
 
+def verify_charges(binary):
+    code, seen, out = trial([binary, "--exact", "charges"], "one")
+    expected = [(path, case, True) for path in apis for case in ("tool", "broken")]
+    assert code == 0 and "1 passed; 0 failed;" in out, (code, out)
+    assert seen == expected, seen
+    print("三协议估价与跟踪核对通过，六次实际收件。")
+
+
 def verify_attempts(binary):
     code, seen, out = trial([binary, "--exact", "reconcile_attempts"], "one")
     expected = ["once", "withdraw", "recover", "recover", "interrupted", "stopped"]
@@ -314,6 +322,7 @@ if __name__ == "__main__":
     signal.signal(signal.SIGALRM, expired)
     products = build()
     verify_attempts(products["attempts"])
+    verify_charges(products["matrix"])
     for prefix in ("one", "two"):
         verify_matrix(products["matrix"], prefix)
         verify_batches(products["matrix"], prefix)
