@@ -1454,3 +1454,19 @@ A1、B1、D-L1 的既有 Agent 注释仅适合连续 next。当前正式指南�
 - B.md · /root/view_i52_b · `c3c0fa7f2dbdc7c8412e03b5cbcb8b6c02c384c6b8755c05740a71fb0361fb1d`
 - C.md · /root/view_i52_c · `0c76186b396b3d97bd71adaa0cfda676acb36364582699ba4cf571df16fa5a99`
 - D.md · /root/view_i52_d · `eb9509c8e9a71420270bf04f515839b5dce60e046f573492599b663c400dbd48`
+
+## I48 · HOST10-D4 首版实现未通过
+
+基线 e646d443a。/root/r40_blackbox 先签，/root 联签，四席均为按空位独立新建、不继承对话的任务。全卷 60 件 9747 行。作者通过，四席均未通过。初版和失败证据完整保留，不能用于 R40–41 放行。
+
+- A、B、C、D 的启动初期失败成立。已建两路输出而未核 EOF 直接认为排空，先 wait 则推迟收尾计时。必须统一期限与排空证据。
+- 四席均指出独立副本删除持续失败会阻塞树回收。已核调用顺序，两个欠项必须各自继续收尾，不能相互饿死。
+- B2 的矛盾终态需要独立证明监督健康。若外层异常不能因目标退出零判成功。D 席的注入路径须在实际生产错误分支复验。I53 在隔离目录复现、修复与核对，不能凭原 53 项内部和 42 项公开回归宣布通过。
+
+[I48 原件与五份回执](launch-i48.zip) · 60 件 · 文件摘要 `078a4d52b4fb60d6ec4378e019156561a2bf32ae1003218efb1e59c560732c06` · manifest `7f318271c75c45f3a7d505f72167fa7f3cdf41ecaccd553103e88f320b5e891d`。
+
+- author.md · /root · `26aae03a951936c94b5e703688b6867a9449ada51c8f177132421e5e78e37b58`
+- A.md · /root/host_i48_a · `5d8141fffa227541abe517446f8cae5d0ba99446352da91243774789888bd528`
+- B.md · /root/host_i48_b · `d3328152e01c4982d2db59e10d5a1ce99493a8a6a54386608c8022d0ab40c789`
+- C.md · /root/host_i48_c · `26acf9cbb45d9678edf64c013898150b2e6524fe20d9d9ecf7e750eabf11a32d`
+- D.md · /root/host_i48_d · `a79a7fb9c60164f9e5e16258c2086aa1a26c8e3d96b15a60dde1e1f88cf38a29`
