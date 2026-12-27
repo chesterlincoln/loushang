@@ -2,6 +2,9 @@
 //! current names with the held objects, not just the original inode numbers.
 use super::{Digest, Error, File, LIMIT, MetadataExt, Read, Sha256, Storage, options, safe};
 
+use rustix::fs::{Access, AtFlags, accessat};
+use std::path::Path;
+
 pub(super) struct Published {
     file: File,
     digest: [u8; 32],
@@ -44,12 +47,29 @@ fn same(current: &File, pinned: &File, dir: bool) -> Result<(), Error> {
     Ok(())
 }
 
+// A writer reopens the directory, resolves children and publishes by rename.
+// Ordinary readers need no write access. This check does not reserve a write.
+fn writer_directory(root: &Path, dir: &File) -> Result<(), Error> {
+    let current = options().open(root).map_err(|_| Error::Io)?;
+    same(&current, dir, true)?;
+    let mode = dir.metadata().map_err(|_| Error::Io)?.mode();
+    if mode & 0o777 != 0o700 {
+        return Err(Error::Io);
+    }
+    accessat(
+        dir,
+        ".",
+        Access::READ_OK | Access::WRITE_OK | Access::EXEC_OK,
+        AtFlags::EACCESS,
+    )
+    .map_err(|_| Error::Io)
+}
+
 impl Storage {
     // The marker is empty only during initialization or recovery of a
     // newly published log whose creator did not finish marking it.
     pub(super) fn check_marker(&self) -> Result<bool, Error> {
-        let root = options().open(&self.root).map_err(|_| Error::Io)?;
-        same(&root, &self.dir, true)?;
+        writer_directory(&self.root, &self.dir)?;
         let lock = options()
             .open(self.path.with_extension("lock"))
             .map_err(|_| Error::Io)?;

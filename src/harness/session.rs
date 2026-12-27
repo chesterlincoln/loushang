@@ -126,7 +126,7 @@ impl Session {
             .ok_or(Error::State)
     }
 
-    fn verify_owner(&mut self) -> std::result::Result<(), Error> {
+    pub(super) fn verify_owner(&mut self) -> std::result::Result<(), Error> {
         if self.poisoned
             || self
                 .disk

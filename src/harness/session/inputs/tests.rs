@@ -222,13 +222,18 @@ fn rehashed_withdrawal_before_target_and_wrong_turn_are_rejected() {
 
 #[test]
 fn input_reservation_excludes_creation_until_its_file_is_dropped() {
-    let (dir, s) = empty();
+    let (dir, mut s) = empty();
     let index = crate::harness::SessionDirectory::scan(dir.path()).unwrap();
     let next = Binding {
         session: "other".into(),
         ..s.binding().clone()
     };
-    let reservation = s.disk.as_ref().unwrap().reserve_input_name().unwrap();
+    let reservation = s
+        .disk
+        .as_ref()
+        .unwrap()
+        .reserve_input_name(&mut s.poisoned)
+        .unwrap();
     assert!(matches!(index.create(next.clone()), Err(Error::Busy)));
     drop(reservation);
     index.create(next).unwrap();

@@ -4,8 +4,13 @@ use super::*;
 // covers the binding, 128 records of metadata and all withdrawal IDs.
 const INPUT_LIMIT: usize = 2 * 1024 * 1024;
 impl Storage {
-    pub(in crate::harness) fn reserve_input_name(&self) -> Result<impl Drop + use<>, Error> {
-        admission::reserve(&self.dir, 1, |_| self.verify())
+    pub(in crate::harness) fn reserve_input_name(
+        &self,
+        writer_lost: &mut bool,
+    ) -> Result<impl Drop + use<>, Error> {
+        admission::reserve(&self.dir, 1, |_| {
+            self.verify().inspect_err(|_| *writer_lost = true)
+        })
     }
 
     pub(in crate::harness) fn read_inputs(&self) -> Result<Option<Vec<u8>>, Error> {

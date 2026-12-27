@@ -78,6 +78,8 @@ impl Run<'_> {
     }
 
     /// Wait to completion, including the cleanup of a cancelled tool.
+    /// Each sample checks the original writer synchronously. Use a dedicated
+    /// worker. Per-attempt permission still belongs to the trusted recorder.
     pub async fn start(&mut self, op: &str, prompt: &str, turn: Turn) -> Result<Start, Failure> {
         self.start_inner(op, prompt, turn, None).await
     }
@@ -209,23 +211,25 @@ impl Driver<'_, '_, '_> {
 impl agent::Host for Driver<'_, '_, '_> {
     async fn prepare(&mut self, round: u16) -> Result<agent::Sample, Failure> {
         self.validate()?;
+        let head = self
+            .run
+            .session
+            .sampling_head()
+            .map_err(|_| Failure::Storage)?;
         let recorder = if let Some(r) = self.recording.as_deref_mut() {
-            let head = self
-                .run
-                .session
-                .sampling_head()
-                .map_err(|_| Failure::Storage)?;
             if self.turn.options.cancellation.is_cancelled() {
                 return Err(Failure::Cancelled);
             }
-            Some(r.bind(Sampling {
+            let bound = r.bind(Sampling {
                 binding: self.run.session.binding(),
                 begin: self.begin,
                 head,
                 round,
                 product_revision: &self.revision,
                 model: &self.turn.model,
-            })?)
+            })?;
+            self.run.check_writer()?;
+            Some(bound)
         } else {
             self.turn.options.recorder.clone()
         };

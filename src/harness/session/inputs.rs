@@ -168,8 +168,9 @@ impl Session {
         if self.inputs.is_some() {
             return Err(Error::Stale);
         }
-        // This is a pre-publication refusal, not an uncertain write.
-        let _reservation = disk.reserve_input_name()?;
+        // Only a failed writer check under the directory lock invalidates
+        // this session. Contention and name exhaustion remain retryable.
+        let _reservation = disk.reserve_input_name(&mut self.poisoned)?;
         let view = View::empty(self.binding.clone())?;
         self.publish_inputs(view)
     }

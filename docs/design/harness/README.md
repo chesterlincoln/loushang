@@ -47,3 +47,5 @@
 - [发送前的持久确认与移交](21-preparation-gate.md) · [评审](../../reviews/harness/preparation-gate.md) · [示例](../../../examples/preparation_gate.rs) · [测试](../../../tests/preparation_interrupt.rs)
 
 - [会话工具调用身份](22-call-identity.md) · [评审](../../reviews/harness/resolve-identity.md) · [示例](../../../examples/resolve_identity.rs)
+
+- [受信 Run 在交付前检查原会话写权](23-authority-start.md) · [核验记录](../../reviews/harness/authority-start.md) · [运行示例](../../../examples/authority_start.rs)

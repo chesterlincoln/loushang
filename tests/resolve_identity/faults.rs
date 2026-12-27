@@ -43,7 +43,7 @@ async fn drive(s: &mut Session, p: &mut Notes, ui: &mut dyn Interaction) -> Resu
 
 #[tokio::test]
 async fn lost_writer_before_batch_proposal_decision_or_finish_cannot_retry() {
-    for (after, approvals, effects) in [(1, 0, 0), (2, 0, 0), (3, 1, 0), (9, 2, 2)] {
+    for (after, approvals, effects) in [(1, 0, 0), (2, 0, 0), (3, 0, 0), (9, 2, 2)] {
         let dir = directory();
         let path = dir.path().join("writer.json");
         let mut s = Session::open(dir.path(), binding("writer")).unwrap();
