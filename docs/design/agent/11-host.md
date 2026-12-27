@@ -10,9 +10,9 @@ Linux x86_64 上按 [SDK 说明](05-package.md)准备 Rust 2024、Clippy、rustf
 sh scripts/check-agent.sh --consumer
 ```
 
-[隔离脚本](../../../scripts/check-sdk.sh)从当前工作树生成仅导出 AI 和 Agent 的库，复制 [desk](../../../scripts/agent-consumer/Cargo.toml) 到它下面的 client 目录。只需本地 loushang、async-trait 0.1、serde_json 1、tokio 1 的 macros 和 rt。库本身另有依赖和 Tokio 特性。要在自己的工程复用，按这个父子目录放置库和 desk，在库根保留 [data/lab.json](../../../data/lab.json)。进入 client 后首次生成锁文件，执行 `cargo test --frozen --test contract` 和 `cargo run --frozen --example desk`。这里验证的是独立消费，未发布新 crate。
+[隔离脚本](../../../scripts/check-sdk.sh)从当前工作树生成仅导出 AI 和 Agent 的库，复制 [desk](../../../scripts/agent-consumer/Cargo.toml) 到它下面的 client 目录。只需本地 loushang、async-trait 0.1、serde_json 1、tokio 1 的 macros、rt、sync 和 time。库本身另有依赖和 Tokio 特性。要在自己的工程复用，按这个父子目录放置库和 desk，在库根保留 [data/lab.json](../../../data/lab.json)。进入 client 后首次生成锁文件，执行 `cargo test --frozen --test contract` 和 `cargo run --frozen --example desk`。这里验证的是独立消费，未发布新 crate。
 
-[检查脚本](../../../scripts/agent-consumer/check.sh)核四项契约，在空工作目录和空环境运行示例，逐行比对输出，另核写满设备时退出 1 和误引 Harness 时编译失败。预期业务输出如下。
+[检查脚本](../../../scripts/agent-consumer/check.sh)保留本节四项契约，另核[输入、观察与余额](12-shift-budget.md)。脚本在空工作目录和空环境运行示例，逐行比对输出，另核写满设备时退出 1 和误引 Harness 时编译失败。预期业务输出如下。
 
 ```text
 查询结果已记入工单，剩一轮答复

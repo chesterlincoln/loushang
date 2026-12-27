@@ -1,5 +1,5 @@
 //! 单张库存单的内存宿主。进程内核对回执，不做持久恢复。
-mod offline;
+mod inventory;
 use loushang::{agent::*, ai::*};
 use serde_json::json;
 
@@ -63,6 +63,7 @@ impl Ticket {
     pub fn polls(&self) -> usize {
         self.polls
     }
+    /// 进入 commit 的次数，包括因旧号或策略而拒绝的尝试。
     pub fn commits(&self) -> usize {
         self.commits
     }
@@ -175,7 +176,7 @@ impl Host for Desk<'_> {
         Ok(Sample {
             model,
             context,
-            options: CallOptions::with_adapter(offline::Inventory(self.1)),
+            options: CallOptions::with_adapter(inventory::Inventory(self.1)),
         })
     }
 

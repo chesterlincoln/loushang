@@ -1,4 +1,4 @@
-use desk::{Plan, Ticket};
+use desk::budget::{Plan, Ticket};
 use loushang::agent::{Exit, Failure, Limits};
 use std::io::{self, Write};
 

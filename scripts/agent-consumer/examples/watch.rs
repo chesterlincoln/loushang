@@ -1,6 +1,5 @@
 //! 慢读者暂停期间任务仍然执行。先用快照刷新，再跳过已经显示的旧事件。
-#[path = "../shift.rs"]
-pub mod shift;
+use desk::shift;
 use loushang::{
     agent::{self, EntryPoint, Exit, Phase},
     ai::Cancellation,
@@ -12,7 +11,7 @@ use std::io::{self, Write};
 async fn main() -> io::Result<()> {
     let gate = Gate::default();
     let mut host = Desk::new(&gate);
-    host.detail = true;
+    host.detail = shift::Detail::Answer;
     let (driver, mut monitor) =
         agent::observe(&mut host, LIMIT, Cancellation::new(), EntryPoint::Run);
     let _ready = monitor.next().await;

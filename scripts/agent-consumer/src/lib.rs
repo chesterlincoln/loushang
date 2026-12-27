@@ -1,5 +1,7 @@
-//! 两个消费同一 Agent 的离线宿主。每个任务至多查询一次库存。
+//! 独立 Agent 消费程序。根模块演示一次只读查询，shift 与 budget 演示多项查询。
+pub mod budget;
 mod offline;
+pub mod shift;
 pub use offline::{Mode, Probe};
 
 use loushang::{

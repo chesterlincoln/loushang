@@ -1,4 +1,4 @@
-use desk::{Plan::*, Ticket};
+use desk::budget::{Plan::*, Ticket};
 use loushang::agent::{Exit::*, Failure, Limits, Report};
 
 fn limits(turns: u16, tools: u16) -> Limits {
@@ -168,4 +168,22 @@ async fn exact_fit_completes_in_one_drive() {
     assert_eq!(t.answer(), Some("纸有货，墨缺货，笔有货"));
     assert_eq!(t.dispatched(), ["paper", "ink", "pen"]);
     assert_eq!(t.executed(), ["paper", "ink", "pen"]);
+}
+
+#[tokio::test]
+async fn dropping_a_started_drive_leaves_no_spendable_balance() {
+    let mut ticket = Ticket::new(limits(3, 3));
+    // 单线程运行时只轮询到首次等待。模型任务尚未返回，没有可用于结算的报告。
+    tokio::select! {
+        biased;
+        result = ticket.drive(2, Normal) => panic!("未等到挂起点 {result:?}"),
+        () = std::future::ready(()) => {}
+    }
+    assert_eq!(ticket.polls(), 1);
+    assert_eq!(ticket.remaining(), None);
+    assert!(ticket.proposed().is_empty());
+    assert_eq!(ticket.drive(1, Normal).await, Err(Failure::Unresolved));
+    assert_eq!(ticket.polls(), 1);
+    assert!(ticket.dispatched().is_empty());
+    assert!(ticket.executed().is_empty());
 }

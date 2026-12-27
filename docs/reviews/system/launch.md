@@ -738,3 +738,17 @@ R13 M1–3、R14 D1–5 同版各五份本地通过。刷新进度不替代报�
 - B.md · /root/files_d27_b · `0c73947b76e2e18e0bb277e22c69b7d10c491dd39e2ec7934060062a00ab52c0`
 - C.md · /root/files_d27_c · `e9fccb66a72f05bea716899e0da9e89a537a2f722234c084d21f1a74fab7e183`
 - D.md · /root/files_d27_d · `873383511abab3e899ef83f981a40d456bffc29452d341b4a581daac7f6d52cd`
+
+## I26 · R12、R13、R14 独立下游复审
+
+基线 b72cb8905，/root/consumer_r11 修订，/root 核对四件差异并联签。A/B/C 同期按空位派发，再补 D，均为无继承的新席。三项分别取得五份本地实施通过。A12-1、B12-1、C1、D-01 已复现并解决。修复离线消费者对用户消息先后次序的假设。先纠正再通知、先通知再纠正均能用原来两笔读数续答，不重复派发或提前取走后续。复验输入五项、观察四项、两例与两个变异，未动预算逻辑及正式 SDK 运行代码，依原同版结果核 R14 两种回复各八项。默认合计 22 项含等待定向一项，四例。保留被迁移的 14 件原型原文。
+
+I26-A1、B01、C1 采纳。默认单位本就是件，当前核实消息和核销，R25 扩单位时加不同显示的实测。只读串行夹具不足以证明异步副作用，R15 接入时核逐项派发及驱动丢弃，R26、R29 补原执行者与持久归责，R30 查跨运行投影。真实使用与四端另验。
+
+[I26 原件与五份回执](launch-i26.zip) · 68 件 · 文件摘要 `adfd9af2586672eed300650759d2131064778fb14447b37b99b3be8a58ef409d` · manifest `18c87889d745723da0dcc421c6e83dfb91c91c0de02f36b98ccef39db353db2b`。
+
+- author.md · /root · `97b79b17a9f37b79f74e3d3867626af2ff129a556337fa5af14259d1277121f7`
+- A.md · /root/agent_i26_a · `4a7c24454923b0aecf2b5bb847b2e088d720592f6ddac90af6e7a8fb3b807ca0`
+- B.md · /root/agent_i26_b · `e968c3ea096aac03e3c29212fd262fa11c7bad1fc342e080370293fbe96055e0`
+- C.md · /root/agent_i26_c · `3e4b805a60328f8f040e01b8e7d76887db8d3555e26e3a453a3ec2af0c90de80`
+- D.md · /root/agent_i26_d · `e42b4ba8534a71cff90f52da6c5e92d0f27b566438bffa99eb6f38bc4aa8eebf`

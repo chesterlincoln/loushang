@@ -1,5 +1,4 @@
-#[path = "../shift.rs"]
-pub mod shift;
+use desk::shift;
 
 use loushang::{
     agent::{self, Control, EntryPoint, Exit, Failure, Phase::*, Report},
@@ -11,7 +10,7 @@ use shift::{Desk, Gate, LIMIT};
 async fn recover_a_slow_cursor_without_rolling_back_the_display() {
     let gate = Gate::default();
     let mut host = Desk::new(&gate);
-    host.detail = true;
+    host.detail = shift::Detail::Answer;
     let (run, mut slow) = agent::observe(&mut host, LIMIT, Cancellation::new(), EntryPoint::Run);
     assert_eq!(slow.next().await.unwrap().phase, Ready);
     let mut early = slow.clone();
@@ -129,4 +128,34 @@ async fn dropping_the_driver_is_different_from_cancelling_and_waiting() {
         assert!(reader.next().await.is_none());
         assert_eq!((host.reads, host.log.messages.len()), (0, 2));
     }
+}
+
+#[tokio::test]
+async fn live_events_resume_after_refresh_without_replaying_older_previews() {
+    let gate = Gate::default();
+    let mut host = Desk::new(&gate);
+    host.detail = shift::Detail::Proposal;
+    let (run, mut monitor) = agent::observe(&mut host, LIMIT, Cancellation::new(), EntryPoint::Run);
+    assert_eq!(monitor.next().await.unwrap().phase, Ready);
+    let mut screen = shift::Screen::default();
+    let (report, refreshed) = tokio::join!(run, async {
+        gate.entered.notified().await;
+        let snapshot = monitor.snapshot();
+        assert_eq!(snapshot.phase, ToolDispatched);
+        assert_eq!(screen.advance(&mut monitor).await, Some(snapshot.clone()));
+        assert!(screen.missing > 0);
+        gate.release.notify_one();
+        snapshot.sequence
+    });
+    assert_eq!(report.exit, Exit::Complete);
+    let first = screen.advance(&mut monitor).await.unwrap();
+    assert_eq!(first.sequence, refreshed + 1);
+    assert_eq!(first.phase, ToolReturned(Ok(Control::Continue)));
+    let mut last = first;
+    while let Some(next) = screen.advance(&mut monitor).await {
+        assert_eq!(next.sequence, last.sequence + 1);
+        last = next;
+    }
+    assert_eq!(last.phase, Finished(Exit::Complete));
+    assert_eq!(screen.missing, refreshed - 64);
 }

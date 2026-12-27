@@ -1,6 +1,5 @@
 //! 盘点中排入后续工作、纠正计量单位，撤回过时的另一条纠正。
-#[path = "../shift.rs"]
-pub mod shift;
+use desk::shift;
 use loushang::{
     agent::{self, Exit},
     ai::{Cancellation, Message},

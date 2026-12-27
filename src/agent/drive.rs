@@ -21,6 +21,10 @@ pub fn observe(
 
 /// Drive a run until its terminal report. Signal cancellation and keep polling
 /// so the host can reap active tools and commit their actual outcome.
+/// Start with a committed input or a reconciled batch awaiting an answer.
+/// Before another drive, account for this [Report] and check the host's
+/// records for unresolved results and unissued calls. A new drive only sees
+/// identifiers present in its own prepared history and admitted replies.
 pub async fn run(host: &mut dyn Host, limits: Limits, cancel: Cancellation) -> Report {
     start(
         host,
@@ -37,6 +41,8 @@ pub async fn run(host: &mut dyn Host, limits: Limits, cancel: Cancellation) -> R
 /// an uncancelled run returns Complete with zero turns. Pending work may
 /// require waiting, fail or trigger more sampling after input delivery.
 /// Use [run] instead if input is already committed and pending.
+/// With another turn available, current-task notices and corrections take
+/// precedence over follow-ups. A last-turn reply can leave inputs queued.
 pub async fn continue_after_reply(
     host: &mut dyn Host,
     limits: Limits,

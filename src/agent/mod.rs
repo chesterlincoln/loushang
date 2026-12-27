@@ -9,9 +9,13 @@ pub struct Sample {
     pub options: ai::CallOptions,
 }
 
+/// Allowance for one drive. The host owns any budget shared across drives.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Limits {
+    /// Zero skips input delivery and sampling. Cleanup may still be owed.
     pub turns: u16,
+    /// Each proposed batch must fit in the unused allowance as a whole.
+    /// Zero still allows a text reply.
     pub tools: u16,
 }
 impl Default for Limits {
@@ -48,9 +52,14 @@ pub enum Exit {
     Failed(Failure),
 }
 
+/// Settle both counts once against the host's pre-drive balance, even on
+/// failure. Reconcile a lost report before issuing any more allowance.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Report {
+    /// Admitted model calls, including failures. Retries within a call share a turn.
     pub turns: u16,
+    /// Dispatches to [Host::execute], including refusals and unresolved calls.
+    /// The host's per-call records determine which actions actually occurred.
     pub tools: u16,
     pub exit: Exit,
 }
@@ -107,6 +116,9 @@ pub trait Host: Send {
     /// Return true only when the next prepare will include those records.
     /// Keep a recoverable receipt before removing delivered items. Earlier
     /// deliveries stand even if another source fails or the run is cancelled.
+    /// The host arbitrates withdrawal by identity before commitment. Recheck
+    /// competing current-task input when claiming a follow-up, as each
+    /// source check is separate. Mailbox notices are never user-editable.
     async fn accept_input(
         &mut self,
         _kind: InputKind,
@@ -128,12 +140,16 @@ pub trait Host: Send {
     }
     /// Display only. This callback may not pause the stream or execute tools.
     fn display(&mut self, _event: ai::Event) {}
-    /// Atomically reject IDs already used in this session before any execution.
+    /// Save the ordered proposal atomically, rejecting IDs already used in
+    /// this session even if they are absent from the prepared history.
+    /// An error stops the drive before dispatching any call in this reply.
     async fn commit(&mut self, reply: &ai::Reply) -> Result<(), Failure>;
     /// Return Continue only once a result (including refusal) has been committed.
     /// A running receipt requires [Host::pending_work] until delivery and
     /// cleanup are resolved. Record each terminal outcome at most once,
     /// through the waiting tool or the mailbox, after checking its identity.
+    /// Record each dispatch against the committed proposal. On early exit
+    /// distinguish undispatched calls from calls with unknown effects.
     async fn execute(
         &mut self,
         call: &ai::ToolCall,

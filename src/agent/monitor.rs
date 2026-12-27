@@ -83,6 +83,10 @@ impl Trail {
 }
 
 /// A read-only cursor. Cloning copies the current position, not the driver.
+/// Sequence numbers belong to a single run. On a gap, refresh from
+/// [Self::snapshot] and suppress older or equal sequence numbers in the
+/// display. Later events still arrive through [Self::next]. A snapshot
+/// cannot recover expired events or confirm an external action.
 #[derive(Clone)]
 pub struct RunMonitor {
     rx: watch::Receiver<Trail>,

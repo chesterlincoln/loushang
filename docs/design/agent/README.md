@@ -12,3 +12,4 @@
 10. [停止仍在准备的任务](09-prepare-cancellation.md) · [等待文档示例](../../../examples/agent_preparation.rs) · [契约测试](../../../tests/agent_preparation.rs) · [评审](../../reviews/agent/prepare-cancellation.md)
 11. [交付快照前的准入](10-sample-admission.md) · [馆藏示例](../../../examples/agent_admission.rs) · [契约测试](../../../tests/agent_admission.rs) · [评审](../../reviews/agent/sample-admission.md)
 12. [消息簿与库存工单两种宿主](11-host.md) · [契约测试](../../../scripts/agent-consumer/tests/contract.rs) · [示例](../../../scripts/agent-consumer/examples/desk.rs)
+13. [盘点时变更要求、处理观察缺口和分段额度](12-shift-budget.md) · [输入与游标](../../proposals/r12-13.md) · [逐项核对与余额](../../proposals/r14.md)
