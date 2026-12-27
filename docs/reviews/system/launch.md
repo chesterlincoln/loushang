@@ -1854,3 +1854,18 @@ A1、B1、C1、D-1 采纳。当前队列读回只证实可读，实际接管须�
 - B.md · /root/save_i67_b · `07ff2f732f1663650e0b48d68d05c139e28f0bf033b37d34b08343b456a6cf6b`
 - C.md · /root/save_i67_c · `4155a2de9054ad9ce6cf9efc41d9a31b73ec00a7dd3d1554d6d3581599b0d67b`
 - D.md · /root/save_i67_d · `954a8bec147bfc2f40de392a86be18add65195f9597b866045c0ccf1b73c7ce8`
+
+## I66 · R17 发布时恢复文件所有者读写权
+
+**未通过。** 作者、A、C、D 通过，B 未通过。全卷 74 件 4780 行。以 a50bf19c4 加 overlay.diff 三处可见性为基线，已核对 07a006913 的 storage.rs 字节相同。手动复验原先的双掩码空会话路径通过，独立实施脚本仍未把这条跨进程契约保留在正式测试中。原型未从主树移出，交 I70 继续修订。未签发交付结论。
+
+- I66-B 采纳。D64 要求从另一进程命名、重读、退役并按原号查单。一次额外执行的旧契约不能保证移走旧路径后用户仍能复验。保留队列和旧档不变用例，新增正式消费路径，核实移出清单、关联与合入后的协作路径。
+- I66-A/C/D-01 采纳。示例已核实后输出写满须说明结果与回显故障分离，提示按原单核对。仅验无色终端和受信本机，不代表物理掉电与四端操作。
+
+[I66 原件与五份回执](launch-i66.zip) · 74 件 · 文件摘要 `b014a604b7d8239476ebd8c259ce42d14d38fe73fa61faa6b3abd29b39487ab3` · manifest `2b896882f9e16af19c7ab178ed5cea4612457827c83d61796d83b137f171eb9c`。
+
+- author.md · /root · `58bc960524e651e85adcf6bc2d0f418e59958c03bbc692656a8879c3f21b4de8`
+- A.md · /root/mode_i66_a · `d09f15d98a9d3d4449a4a5518f3f90c61a4a3b9579a335daa738e6f47555b3e3`
+- B.md · /root/mode_i66_b · `e95a7b84802782cacb922a809a3adfcf1603a5423c5c5f8cb68286bec255f02f`
+- C.md · /root/mode_i66_c · `85cfcf3cf2fc66d72f933aeaa98f927cf1c6e9cfbf97d556be35db85b1d50ce6`
+- D.md · /root/mode_i66_d · `846bbcfbc1a5a18f0e23564268fc2faa15c9580e3bf482f7c4352dfadc1e3f43`
