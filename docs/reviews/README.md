@@ -97,6 +97,7 @@
 | [TUI01 末行按键](apphost/terminal-shortcuts.md) | D1 与 I1 通过，单行提示实测 11–80 列，区分清空、停止请求与退出 | TUI01-R1–3，极窄整屏、读屏及接管另验 |
 | [AP07 本地访问资格](apphost/local-binding.md) | D2、I3 和 X1 通过，G3 在受管 App 上验证原执行者恢复 | 真实租约与多端授权 |
 | [AP08 受管模型调用](apphost/guarded-turn.md) | D1、I3 和 X1 通过，T3 与 G3 共同验证 | 真实授权和服务端结局 |
+| [AP09 终态转交](apphost/terminal-forwarding.md) | D1 示例装配提示有歧义，D2 五份通过 | 正式转交、使用说明、失败路径与变异检出待验 |
 | [HA05 原执行方凭据](harness/execution-recovery.md) | D1、I1 和受管 I3 核实 K1–5 | 跨进程证明与持久记录 |
 | [HA06 Agent 注册簿](harness/agent-registry.md) | D1、I1 通过树内寻址、预留、并发争用和凭原票释放 | 载体托管、物理收尾、授权及恢复 |
 | [HA07 子树托管](harness/child-control.md) | D1 因示例输出故障未通过。D2、I1 通过本地单写者托管和线程退出验证 | 实际调度、授权、运行时接入与持久恢复 |
