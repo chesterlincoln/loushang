@@ -3,6 +3,9 @@
 use super::Budget;
 use crate::{ai, harness::model_input::Projection};
 
+mod guard;
+pub use guard::{Capacity, guard};
+
 /// Whole-input token count with its source. Zero is never a usable reading.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Count {

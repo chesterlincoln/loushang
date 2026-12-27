@@ -5,11 +5,14 @@ use loushang::ai::{Recorder, Transport};
 use loushang::harness::context::window::{
     Balance, CapacityError, Count, Room, Window, estimate_text,
 };
-use tool_consumer::{Capacity, guard};
+use loushang::harness::context::window::{Capacity, guard};
 
 #[derive(Default)]
 struct Trace {
     selected: Vec<u16>,
+    ids: Vec<String>,
+    stops: Vec<Result<ai::Stop, CallError>>,
+    usage: Vec<Option<u64>>,
     checked: Vec<(Count, Balance)>,
     original: Vec<u16>,
     sent: usize,
@@ -20,12 +23,14 @@ struct Trace {
 #[derive(Clone, Copy, PartialEq)]
 enum Mode {
     Full,
+    Exact,
     ShrinkRetry,
     Refuse,
     SelectDenied,
     Unknown,
     Changed,
     HeadMismatch,
+    More,
 }
 
 #[derive(Clone)]
@@ -42,22 +47,31 @@ impl Capacity for Job {
         prepared: &ai::Prepared<'_>,
     ) -> Result<Window, CallError> {
         assert_eq!(logical.model.id(), prepared.model);
-        self.trace.lock().unwrap().selected.push(prepared.attempt);
+        {
+            let mut t = self.trace.lock().unwrap();
+            t.selected.push(prepared.attempt);
+            t.ids.push(prepared.call_id.into());
+        }
         if self.mode == Mode::SelectDenied {
             return Err(CallError::Cancelled);
         }
         let small = self.mode == Mode::ShrinkRetry && prepared.attempt > 1;
         Ok(Window {
             percent: 100,
-            ceiling: small.then_some(512),
+            ceiling: if self.mode == Mode::Exact {
+                Some(520)
+            } else {
+                small.then_some(512)
+            },
         })
     }
     fn count(&self, logical: &ai::Request<'_>) -> Count {
         assert!(self.mode != Mode::SelectDenied);
-        if self.mode == Mode::Unknown {
-            Count::Unknown
-        } else {
-            estimate_text(logical)
+        match self.mode {
+            Mode::Unknown => Count::Unknown,
+            // 仅演练替换计量器及恰好装满，不代表真实模型的词元数。
+            Mode::Exact => Count::Measured(8),
+            _ => estimate_text(logical),
         }
     }
     fn checked(
@@ -111,11 +125,11 @@ impl Recorder for Job {
     }
     fn finished_with_transport(&self, report: ai::Outcome<'_>, attempts: &[Transport]) {
         assert_eq!(report.attempts as usize, attempts.len());
-        self.trace
-            .lock()
-            .unwrap()
-            .finished
-            .push(attempts.to_owned());
+        let mut t = self.trace.lock().unwrap();
+        assert_eq!(Some(report.call_id), t.ids.last().map(String::as_str));
+        t.stops.push(report.result);
+        t.usage.push(report.usage.total);
+        t.finished.push(attempts.to_owned());
     }
 }
 
@@ -135,15 +149,16 @@ impl ai::Adapter for Job {
             return Err(CallError::Unavailable);
         }
         out.report_transport(Transport::HttpStatus(200));
+        out.emit(Part::Usage(ai::Usage {
+            total: Some(n as u64 + 50),
+            ..Default::default()
+        }))
+        .await?;
         self.model.send(body, out).await
     }
 }
 
-async fn count_stock(mode: Mode) -> (Job, loushang::agent::Report, inputs::View) {
-    drive_with(mode, Limits { turns: 3, tools: 2 }).await
-}
-
-async fn drive_with(mode: Mode, limits: Limits) -> (Job, loushang::agent::Report, inputs::View) {
+fn setup(mode: Mode) -> (tempfile::TempDir, Binding, Job, Turn) {
     let job = Job {
         mode,
         trace: Arc::default(),
@@ -164,6 +179,73 @@ async fn drive_with(mode: Mode, limits: Limits) -> (Job, loushang::agent::Report
         workspace: "local".into(),
         model: model.id().to_string(),
     };
+    let mut turn = Turn::new(model);
+    turn.options = ai::CallOptions::with_adapter(job.clone());
+    turn.options.max_attempts = 2;
+    turn.options.generation.max_output_tokens = Some(512);
+    (root, binding, job, turn)
+}
+
+struct Ledger {
+    binding: Binding,
+    model: ai::Model,
+    job: Job,
+    rounds: Vec<u16>,
+}
+
+impl Recording for Ledger {
+    fn bind(&mut self, site: Sampling<'_>) -> Result<Arc<dyn Recorder>, Failure> {
+        if site.binding != &self.binding
+            || site.model != &self.model
+            || site.product_revision != "inventory-v1"
+        {
+            return Err(Failure::Policy);
+        }
+        self.rounds.push(site.round);
+        Ok(guard(Arc::new(self.job.clone()), self.job.clone()))
+    }
+}
+
+#[tokio::test]
+async fn bind_once_per_round_and_measure_each_attempt() {
+    let (root, binding, job, turn) = setup(Mode::Exact);
+    let mut session = loushang::harness::Session::open(root.path(), binding.clone()).unwrap();
+    let mut ledger = Ledger {
+        binding,
+        model: turn.model.clone(),
+        job,
+        rounds: vec![],
+    };
+    let mut run = Run {
+        session: &mut session,
+        product: &mut Stock,
+        ui: &mut Counter::default(),
+        approval_timeout: Duration::from_secs(1),
+    };
+    let Start::Finished(report) = run
+        .start_recorded("begin", "盘点", turn, &mut ledger)
+        .await
+        .unwrap()
+    else {
+        panic!("no sample")
+    };
+    assert_eq!(report.exit, Exit::Complete);
+    assert_eq!(ledger.rounds, [1, 2]);
+    let trace = ledger.job.trace.lock().unwrap();
+    assert_eq!(trace.original, [1, 2, 1]);
+    assert_eq!(
+        trace.checked,
+        [(Count::Measured(8), Balance::Available(0)); 3]
+    );
+    assert_eq!(trace.sent, 3);
+}
+
+async fn count_stock(mode: Mode) -> (Job, loushang::agent::Report, inputs::View) {
+    drive_with(mode, Limits { turns: 3, tools: 2 }).await
+}
+
+async fn drive_with(mode: Mode, limits: Limits) -> (Job, loushang::agent::Report, inputs::View) {
+    let (root, binding, job, mut turn) = setup(mode);
     let mut queue = inputs::create_first_with_inputs(
         &SessionDirectory::scan(root.path()).unwrap(),
         &binding,
@@ -173,10 +255,6 @@ async fn drive_with(mode: Mode, limits: Limits) -> (Job, loushang::agent::Report
         |_| Ok(()),
     )
     .unwrap();
-    let mut turn = Turn::new(model);
-    turn.options = ai::CallOptions::with_adapter(job.clone());
-    turn.options.max_attempts = 2;
-    turn.options.generation.max_output_tokens = Some(512);
     turn.options.recorder = Some(guard(Arc::new(job.clone()), job.clone()));
     turn.limits = limits;
     let mut first = request("按件", Lane::Steering);
@@ -190,6 +268,10 @@ async fn drive_with(mode: Mode, limits: Limits) -> (Job, loushang::agent::Report
     if mode == Mode::HeadMismatch {
         queue.change(second).unwrap();
     }
+    let follow = request("按仓库列出", Lane::FollowUp);
+    if mode == Mode::More {
+        queue.change(follow.clone()).unwrap();
+    }
     let mut ui = Counter::default();
     let (report, view) = queue
         .drive(
@@ -199,7 +281,9 @@ async fn drive_with(mode: Mode, limits: Limits) -> (Job, loushang::agent::Report
             turn,
             |_| Ok(()),
             |item| {
-                if item.turn == Some(1) && expected.contains(&item.request) {
+                if (item.turn == Some(1) && expected.contains(&item.request))
+                    || (mode == Mode::More && item.request == follow)
+                {
                     Ok(())
                 } else {
                     Err(Failure::Policy)
@@ -219,6 +303,10 @@ async fn a_retry_and_a_tool_batch_use_different_counters() {
     assert_eq!(view.committed().count(), 1);
     let trace = job.trace.lock().unwrap();
     assert_eq!(trace.selected, [1, 2, 1]);
+    assert_eq!(trace.ids[0], trace.ids[1]);
+    assert_ne!(trace.ids[1], trace.ids[2]);
+    assert_eq!(trace.stops, [Ok(ai::Stop::ToolUse), Ok(ai::Stop::Complete)]);
+    assert_eq!(trace.usage, [Some(52), Some(53)]);
     assert_eq!(trace.original, trace.selected);
     assert_eq!(trace.sent, 3);
     assert_eq!(trace.checked.len(), 3);
@@ -258,6 +346,8 @@ async fn retry_rechecks_the_window_but_does_not_buy_another_turn() {
     let trace = job.trace.lock().unwrap();
     assert_eq!(trace.selected, [1, 2]);
     assert_eq!(trace.original, [1]);
+    assert_eq!(trace.stops, [Err(CallError::Recording)]);
+    assert_eq!(trace.usage, [None]);
     assert_eq!(trace.sent, 1);
     assert!(matches!(trace.checked[1].1, Balance::Short(_)));
     assert_eq!(
@@ -327,6 +417,15 @@ async fn a_replaced_head_blocks_both_messages() {
     assert_eq!(view.committed().count(), 0);
 }
 
+#[tokio::test]
+async fn a_follow_up_requires_a_new_turn() {
+    let (job, report, view) = count_stock(Mode::More).await;
+    assert_eq!(report.exit, Exit::Complete);
+    assert_eq!(report.turns, 3);
+    assert_eq!(job.trace.lock().unwrap().sent, 4);
+    assert_eq!(view.committed().count(), 2);
+}
+
 // 仅验证一个任务的原单保管。两个独立的示例会话分用同一份总额。
 // 实际保管人还需核身份、前缀和原件，不能从这些计数还原业务结果。
 mod shifts {
@@ -343,12 +442,9 @@ mod shifts {
         writeln!(file, "{TASK} {} {}", amount.turns, amount.tools).unwrap();
         file.sync_all().unwrap();
     }
-    fn restore() -> Option<Limits> {
-        if std::fs::read_to_string("first").ok()? != "inventory-7 3 2\n" {
-            return None;
-        }
+    fn read(name: &str) -> Option<Limits> {
         let mut recorded = String::new();
-        File::open("first-report")
+        File::open(name)
             .ok()?
             .take(65)
             .read_to_string(&mut recorded)
@@ -356,13 +452,24 @@ mod shifts {
         if recorded.len() > 64 {
             return None;
         }
-        let mut fields = recorded.split_whitespace();
-        if fields.next()? != TASK {
+        let fields = recorded.split_whitespace().collect::<Vec<_>>();
+        let [TASK, turns, tools] = fields[..] else {
+            return None;
+        };
+        Some(Limits {
+            turns: turns.parse().ok()?,
+            tools: tools.parse().ok()?,
+        })
+    }
+    fn restore() -> Option<Limits> {
+        if read("first")? != TOTAL {
             return None;
         }
-        let turns = TOTAL.turns.checked_sub(fields.next()?.parse().ok()?)?;
-        let tools = TOTAL.tools.checked_sub(fields.next()?.parse().ok()?)?;
-        fields.next().is_none().then_some(Limits { turns, tools })
+        let spent = read("first-report")?;
+        Some(Limits {
+            turns: TOTAL.turns.checked_sub(spent.turns)?,
+            tools: TOTAL.tools.checked_sub(spent.tools)?,
+        })
     }
     async fn begin() {
         reserve("first", TOTAL);
@@ -391,7 +498,11 @@ mod shifts {
         let Some(left) = restore() else { return false };
         assert_eq!(left, Limits { turns: 2, tools: 2 });
         reserve("second", left);
-        let (_, report, _) = drive_with(Mode::Full, left).await;
+        let (job, report, view) = drive_with(Mode::More, left).await;
+        assert_eq!(job.trace.lock().unwrap().sent, 3);
+        assert_eq!(view.records().len(), 2);
+        assert!(view.records()[1].request == request("按仓库列出", Lane::FollowUp));
+        assert_eq!(view.committed().count(), 1);
         assert_eq!(report.exit, Exit::Complete);
         assert_eq!(report.turns, left.turns);
         assert_eq!(report.tools, left.tools);

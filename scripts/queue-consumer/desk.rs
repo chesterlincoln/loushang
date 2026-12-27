@@ -1,4 +1,4 @@
-//! 单用户离线盘点。宿主在受理和实际消费时核原单及当前资格。
+//! 单用户离线盘点。消费时复核固定主体和配置。重开时另核完整原单。
 mod offline;
 pub use loushang::harness::inputs::{Inbox, Queued, create_first_with_inputs};
 use loushang::{

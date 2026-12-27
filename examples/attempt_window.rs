@@ -3,12 +3,12 @@ use loushang::ai::{self, CallError, Prepared, Request};
 use loushang::harness::context::window::{
     Balance, CapacityError, Count, Room, Window, estimate_text,
 };
+use loushang::harness::context::window::{Capacity, guard};
 use serde_json::{Value, json};
 use std::{
     io::{self, Write},
     sync::{Arc, Mutex},
 };
-use tool_consumer::{Capacity, guard};
 
 struct Reading {
     ceiling: u64,

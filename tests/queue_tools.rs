@@ -220,3 +220,6 @@ async fn both_tools_before_steering_and_complete_before_follow_up() {
         (2..=9).collect::<Vec<_>>()
     );
 }
+
+#[path = "queue_tools/metered.rs"]
+mod metered;

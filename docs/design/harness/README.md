@@ -1,5 +1,7 @@
 # Harness
 
+- [逐次检查模型输入](47-attempt-window.md) · [估算示例](../../../examples/attempt_window.rs) · [队列与额度](../../../tests/queue_tools/metered.rs)
+
 - [只读运行进度](46-run-view.md) · [重开示例](../../../examples/run_view.rs) · [契约测试](../../../tests/run_view.rs)
 
 - [只读核对执行原件](45-execution-audit.md) · [归档示例](../../../examples/execution_audit.rs) · [契约测试](../../../tests/execution_audit.rs)

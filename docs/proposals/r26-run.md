@@ -32,4 +32,4 @@ Capacity 是只能由受信宿主提供的同步策略。读取前先确认账�
 
 独立消费者用本地准备体和真实 AI、Agent、Queued::drive 验证一次拒发、重试时换窗、保留录制器与传输观察、补充收录及续跑。计数比对实际发送，不从核算成功推定已经发出。换计量策略不改运行循环。另核录制器拒绝、从同一任务继续、缺原始报告、同主体同配置错文在头、旧接口和终端失败。正式工作恢复、真实模型与四端由 R28、R29、U08、U12、U16 和 J10 另验。
 
-在根目录运行 [sh prototypes/r26-run/check.sh](../../prototypes/r26-run/check.sh)。[guard 原型](../../prototypes/r26-run/guard.rs)先作为独立消费者内部库，正式入口见 D1。[下游示例](../../prototypes/r26-run/quote.rs)把同一摘要请求分别置于两个本地窗口，只显示本次结果。[队列用例](../../prototypes/r26-run/cases.rs)复用本项目的合成库存模型，不访问远端。演练跨进程时，使用单独的合成目录和唯一写者，信任测试进程创建的原件，不接受外界提供的存储。
+[D52](../reviews/system/launch-d52.zip) 保存 d2ea5dcd8 同版的四件独立原型、反例和原始日志。现运行 [sh scripts/check-attempt-window.sh](../../scripts/check-attempt-window.sh) 复验[正式入口](../design/harness/47-attempt-window.md)、[下游示例](../../examples/attempt_window.rs)和[库存任务](../../tests/queue_tools/metered.rs)。仅使用本地合成输入和单写者私有目录。
