@@ -1,9 +1,11 @@
-//! Admission and withdrawal only. A trusted controller checks authority before
+//! Admission, local commitment and withdrawal. A trusted controller checks authority before
 //! each access, including lookups and retries. Never feed this file to a model.
 use super::{Binding, Error, Session};
+mod commit;
 mod journal;
 use crate::agent::InputKind;
-use journal::{Envelope, validate};
+pub use commit::InputCommit;
+use journal::Envelope;
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 
@@ -63,6 +65,8 @@ pub struct Record {
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Status {
     Queued,
+    /// Position in the session. Not proof of model delivery.
+    Committed(u64),
     /// The original turn ended. A new turn cannot inherit this request.
     Held,
     /// Position of the withdrawal. The original request remains inspectable.
@@ -86,6 +90,7 @@ pub struct Checkpoint {
 /// An immutable snapshot. Retain the original when retrying a frozen request.
 #[derive(Clone)]
 pub struct View {
+    commits: Vec<(u64, usize)>,
     writer: Arc<()>,
     file: Arc<Envelope>,
     leaf: u64,
@@ -112,6 +117,12 @@ impl Cache {
         }
         Ok(Self { view, bytes })
     }
+}
+
+fn withdrawal<'a>(records: &'a [Record], id: &str) -> Option<&'a Record> {
+    records
+        .iter()
+        .find(|r| matches!(&r.request.change, Change::Withdraw { target } if target == id))
 }
 
 impl Record {
@@ -171,11 +182,10 @@ impl View {
         if !matches!(record.request.change, Change::Submit { .. }) {
             return None;
         }
-        if let Some(w) = self
-            .records()
-            .iter()
-            .find(|r| matches!(&r.request.change, Change::Withdraw { target } if target == id))
-        {
+        if let Some(seq) = self.sequence(id) {
+            return Some(Status::Committed(seq));
+        }
+        if let Some(w) = withdrawal(self.records(), id) {
             Some(Status::Withdrawn(w.position))
         } else if self.turn == record.turn {
             Some(Status::Queued)
@@ -277,7 +287,7 @@ impl Session {
             anchor: now.anchor,
             request: req,
         };
-        validate(now.records(), &record)?;
+        now.validate(now.records(), &record)?;
         Arc::make_mut(&mut now.file).push(record);
         self.publish_inputs(now)?;
         Ok(Receipt {

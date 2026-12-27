@@ -238,3 +238,81 @@ fn input_reservation_excludes_creation_until_its_file_is_dropped() {
     drop(reservation);
     index.create(next).unwrap();
 }
+
+fn ready_to_commit() -> (tempfile::TempDir, Session, Request, View) {
+    let (dir, mut writer) = empty();
+    let request = accepted(&mut writer).find("a").unwrap().request.clone();
+    writer
+        .apply(
+            "reply",
+            Action::Assistant {
+                text: "ready".into(),
+                calls: vec![],
+            },
+        )
+        .unwrap();
+    let base = writer.inputs().unwrap();
+    (dir, writer, request, base)
+}
+
+#[test]
+fn loss_of_access_before_commit_preserves_both_files_and_holds_the_request() {
+    use std::fs::{Permissions, read, set_permissions};
+
+    let (dir, mut writer, request, base) = ready_to_commit();
+    let files = || ["s.json", "s.inputs"].map(|name| read(dir.path().join(name)).unwrap());
+    let before = files();
+    let mark = base.checkpoint();
+    set_permissions(dir.path(), Permissions::from_mode(0o500)).unwrap();
+    let attempt = writer.commit_input(&base, &request);
+    set_permissions(dir.path(), Permissions::from_mode(0o700)).unwrap();
+
+    assert_eq!(attempt, Err(Error::Io));
+    assert_eq!(writer.commit_input(&base, &request), Err(Error::Io));
+    assert!(writer.since(2).unwrap().is_empty());
+    drop(writer);
+    let directory = crate::harness::SessionDirectory::scan(dir.path()).unwrap();
+    let selected = directory
+        .prepare_resume(&directory.summary("s").unwrap())
+        .unwrap();
+    let preview = selected.preview_inputs(&mark).unwrap();
+    assert_eq!(preview.status("a"), Some(Status::Queued));
+    assert!(files() == before);
+
+    let mut resumed = selected.resume_at_inputs(&mark).unwrap();
+    let held = resumed.inputs().unwrap();
+    assert!(held.checkpoint() == mark);
+    assert_eq!(held.status("a"), Some(Status::Held));
+    assert!(held.find("a").unwrap().request == request);
+    assert_eq!(held.committed().count(), 0);
+    assert_eq!(resumed.since(2).unwrap().len(), 1);
+    assert_eq!(resumed.since(2).unwrap()[0].action, Action::Interrupt);
+    assert!(files()[1] == before[1]);
+}
+
+#[test]
+fn uncertain_commit_is_reconciled_once_at_the_original_position() {
+    let (dir, mut writer, request, base) = ready_to_commit();
+    let mark = base.checkpoint();
+    writer.disk.as_mut().unwrap().fail_sync = true;
+    assert_eq!(writer.commit_input(&base, &request), Err(Error::Io));
+    assert_eq!(writer.since(2).unwrap(), &[]);
+    writer.disk.as_mut().unwrap().fail_sync = false;
+    assert_eq!(writer.commit_input(&base, &request), Err(Error::Io));
+    drop(writer);
+    let directory = crate::harness::SessionDirectory::scan(dir.path()).unwrap();
+    let selected = directory
+        .prepare_resume(&directory.summary("s").unwrap())
+        .unwrap();
+    let preview = selected.preview_inputs(&mark).unwrap();
+    assert_eq!(preview.status("a"), Some(Status::Committed(3)));
+    assert!(preview.find("a").unwrap().request == request);
+    let mut resumed = selected.resume_at_inputs(&mark).unwrap();
+    let checked = resumed.inputs().unwrap();
+    assert!(checked.checkpoint() == mark);
+    assert_eq!(checked.committed().count(), 1);
+    assert_eq!(checked.status("a"), Some(Status::Committed(3)));
+    assert_eq!(resumed.commit_input(&checked, &request), Err(Error::State));
+    assert_eq!(resumed.since(3).unwrap().len(), 1);
+    assert_eq!(resumed.since(3).unwrap()[0].action, Action::Interrupt);
+}

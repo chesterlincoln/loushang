@@ -23,6 +23,9 @@ struct Task {
     ops: usize,
 }
 fn fixture() -> Task {
+    setup(false)
+}
+fn setup(with_queue: bool) -> Task {
     let dir = tempfile::Builder::new()
         .permissions(std::fs::Permissions::from_mode(0o700))
         .tempdir()
@@ -59,6 +62,9 @@ fn fixture() -> Task {
         },
     )
     .unwrap();
+    if with_queue {
+        log.create_inputs().unwrap();
+    }
     log.apply(
         "input",
         Action::Begin {
@@ -323,4 +329,120 @@ async fn changed_inputs_do_not_start_and_closed_work_rejects_more_results() {
             )
             .is_err()
     );
+}
+
+#[tokio::test]
+async fn a_later_change_of_scope_must_not_inherit_the_previous_check() {
+    use loushang::harness::inputs::{Change, Lane, Request, Status};
+    let mut t = setup(true);
+    assert!(!t.verify().await);
+    assert!(t.write("fixed", true).await);
+    let req = Request {
+        id: "revised".into(),
+        operator: "owner".into(),
+        change: Change::Submit {
+            lane: Lane::Steering,
+            text: "同时核实另一份文件".into(),
+            configuration: "local".into(),
+        },
+    };
+    let base = t.log.inputs().unwrap();
+    let r = t.log.change_inputs(&base, req.clone()).unwrap();
+    assert!(r.fresh);
+    assert!(t.verify().await);
+    let before = t.coding.work(&t.log);
+    let v = t.log.inputs().unwrap();
+    assert_eq!(v.status(&req.id), Some(Status::Queued));
+    let at = t.log.commit_input(&v, &req).unwrap();
+    assert!(before.check.unwrap() < at);
+    assert_eq!(
+        t.log.inputs().unwrap().status(&req.id),
+        Some(Status::Committed(at))
+    );
+    t.log
+        .apply(
+            "answer",
+            Action::Assistant {
+                text: "好".into(),
+                calls: vec![],
+            },
+        )
+        .unwrap();
+    let work = t.finish(true);
+    assert_eq!(work.begin, before.begin);
+    assert_eq!(work.changes, before.changes);
+    assert_eq!(work.baseline, before.baseline);
+    assert_eq!(work.check, before.check);
+    assert_eq!(work.stage, Stage::Changed);
+}
+
+#[tokio::test]
+async fn checking_the_original_target_does_not_certify_a_new_requirement() {
+    use loushang::harness::{
+        SessionDirectory,
+        inputs::{Change, Lane, Request},
+    };
+    let mut t = setup(true);
+    assert!(!t.verify().await);
+    assert!(t.write("fixed", true).await);
+    let v = t.log.inputs().unwrap();
+    let req = Request {
+        id: "more".into(),
+        operator: "owner".into(),
+        change: Change::Submit {
+            lane: Lane::FollowUp,
+            text: "还要核对此前的摘要".into(),
+            configuration: "local".into(),
+        },
+    };
+    t.log.change_inputs(&v, req.clone()).unwrap();
+    t.log
+        .apply(
+            "first-answer",
+            Action::Assistant {
+                text: "已修复".into(),
+                calls: vec![],
+            },
+        )
+        .unwrap();
+    let current = t.log.inputs().unwrap();
+    let at = t.log.commit_input(&current, &req).unwrap();
+    assert!(t.verify().await);
+    let work = t.finish(true);
+    assert!(work.check.unwrap() > at);
+    assert_eq!(work.stage, Stage::Changed);
+    let mark = t.log.inputs().unwrap().checkpoint();
+    let history = t.log.since(0).unwrap().to_vec();
+    drop(t.log);
+    let directory = SessionDirectory::scan(t.dir.path()).unwrap();
+    let summary = directory.summary("repair").unwrap();
+    let selected = directory.prepare_resume(&summary).unwrap();
+    assert_eq!(selected.snapshot().since(0).unwrap(), history);
+    t.log = selected.resume_at_inputs(&mark).unwrap();
+    assert!(t.log.inputs().unwrap().checkpoint() == mark);
+    assert_eq!(t.coding.work(&t.log), work);
+    std::fs::write(t.dir.path().join("project/source"), "wrong").unwrap();
+    assert_eq!(t.coding.work(&t.log).stage, Stage::Stale);
+    t.log
+        .apply(
+            "retry",
+            Action::Begin {
+                prompt: "再次修复源文件".into(),
+            },
+        )
+        .unwrap();
+    assert_eq!(t.coding.work(&t.log).stage, Stage::Open);
+    assert!(!t.verify().await);
+    assert!(t.write("fixed", true).await);
+    assert!(t.verify().await);
+    t.log
+        .apply(
+            "finish2",
+            Action::Finish {
+                success: true,
+                reason: "done".into(),
+            },
+        )
+        .unwrap();
+    assert_eq!(t.coding.work(&t.log).stage, Stage::Verified);
 }

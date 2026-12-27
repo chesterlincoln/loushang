@@ -88,6 +88,9 @@ impl Session {
         {
             return Err(Error::Version);
         }
+        if inputs.is_none() && s.log.iter().any(|e| matches!(e.action, Input(_))) {
+            return Err(Error::Stale);
+        }
         s.disk = Some(disk);
         s.inputs = inputs;
         s.recover()?;
@@ -168,7 +171,10 @@ impl Session {
     /// supply complete keys from [super::governance::call_key] in one batch.
     /// Reusing their protocol ID in this local session rejects the whole batch.
     pub fn apply(&mut self, op: &str, a: Action) -> std::result::Result<Receipt, Error> {
-        if matches!(a, Rename { .. } | Settled { .. } | Resolve { .. }) {
+        if matches!(
+            a,
+            Input(_) | Rename { .. } | Settled { .. } | Resolve { .. }
+        ) {
             self.verify_owner()?;
             return Err(Error::Denied);
         }

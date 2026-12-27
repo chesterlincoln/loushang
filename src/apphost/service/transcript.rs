@@ -1,9 +1,16 @@
 //! Rendering is independent of live queue state and replay bookkeeping.
 use super::Line;
-use crate::harness::{Action, Disposition, Entry};
+use crate::harness::{Action, Disposition, Entry, inputs::Lane};
 
 pub(super) fn line(entry: &Entry) -> Line {
     let (kind, text) = match &entry.action {
+        Action::Input(commit) => {
+            let message = match commit.lane() {
+                Lane::Steering => "本地已收录补充要求，模型是否收到尚不确定",
+                Lane::FollowUp => "本地已收录后续请求，模型是否收到尚不确定",
+            };
+            ("input_commit", message.into())
+        }
         Action::Begin { prompt } => ("user", prompt.clone()),
         Action::Assistant { text, calls } => ("assistant", assistant(text, calls.len())),
         Action::Observe {
@@ -74,6 +81,94 @@ mod tests {
         assert_eq!(rendered.sequence, 27);
         assert_eq!(rendered.kind, kind);
         assert_eq!(rendered.text, text);
+    }
+
+    #[test]
+    fn local_input_advances_history_without_claiming_delivery_or_ending_the_turn() {
+        use crate::{
+            apphost::{
+                Phase,
+                service::{Inner, Scope},
+            },
+            harness::{
+                Binding, Session,
+                inputs::{Change, Request},
+            },
+        };
+        use std::os::unix::fs::PermissionsExt;
+
+        let dir = tempfile::Builder::new()
+            .permissions(std::fs::Permissions::from_mode(0o700))
+            .tempdir()
+            .unwrap();
+        let mut session = Session::open(
+            dir.path(),
+            Binding {
+                session: "review".into(),
+                product: "plan".into(),
+                workspace: "local".into(),
+                model: "reader".into(),
+            },
+        )
+        .unwrap();
+        session.create_inputs().unwrap();
+        session
+            .apply(
+                "user/start",
+                Action::Begin {
+                    prompt: "start".into(),
+                },
+            )
+            .unwrap();
+        for (lane, id, seq, expected) in [
+            (
+                Lane::Steering,
+                "private-a",
+                3,
+                "本地已收录补充要求，模型是否收到尚不确定",
+            ),
+            (
+                Lane::FollowUp,
+                "private-b",
+                5,
+                "本地已收录后续请求，模型是否收到尚不确定",
+            ),
+        ] {
+            let request = Request {
+                id: id.into(),
+                operator: "private-operator".into(),
+                change: Change::Submit {
+                    lane,
+                    configuration: "private-config".into(),
+                    text: "private-text".into(),
+                },
+            };
+            let base = session.inputs().unwrap();
+            session.change_inputs(&base, request.clone()).unwrap();
+            session
+                .apply(
+                    id,
+                    Action::Assistant {
+                        text: "ready".into(),
+                        calls: vec![],
+                    },
+                )
+                .unwrap();
+            let base = session.inputs().unwrap();
+            assert_eq!(session.commit_input(&base, &request), Ok(seq));
+            let view = Inner::restore(Scope::Unbound, &session, (Phase::Running, "处理中".into()))
+                .unwrap();
+            let item = view.lines.last().unwrap();
+            assert_eq!(view.cursor_after(seq - 1), Ok(seq));
+            assert_eq!(item.kind, "input_commit");
+            assert_eq!(item.text, expected);
+            assert_eq!(view.phase, Phase::Running);
+            assert_eq!(view.status.label(), "处理中");
+            assert_eq!(view.prompts.len(), 1);
+            assert_eq!(view.can_submit("start", "start"), Ok(false));
+            assert!(view.answers.is_empty());
+            assert!(!view.note);
+        }
     }
 
     #[test]

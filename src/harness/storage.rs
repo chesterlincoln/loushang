@@ -1,5 +1,5 @@
 //! The on-disk format is private. UI messages must never be decoded as this type.
-use super::{Action, Binding, Entry, Error};
+use super::{Action, Binding, Entry, Error, valid_id};
 use rustix::{
     fs::{AtFlags, CWD, FileType, Mode, OFlags, ResolveFlags, openat, openat2, statat},
     io::Errno,
@@ -63,6 +63,8 @@ fn encode_log(b: &Binding, ancestry: &[Ancestor], entries: &[Entry]) -> Result<V
 }
 mod admission;
 mod discovery;
+#[cfg(test)]
+mod input_replay;
 mod inputs;
 pub use discovery::{ResumeSelection, Retirement, SessionDirectory, SessionSummary};
 mod identity;
@@ -108,12 +110,6 @@ fn options() -> OpenOptions {
         .custom_flags((OFlags::NOFOLLOW | OFlags::NONBLOCK).bits() as i32);
     o
 }
-fn valid_id(id: &str) -> bool {
-    (1..=96).contains(&id.len())
-        && id
-            .bytes()
-            .all(|c| c.is_ascii_alphanumeric() || b"-_".contains(&c))
-}
 fn validate(b: &Binding) -> Result<(), Error> {
     if !valid_id(&b.session)
         || [&b.product, &b.model, &b.workspace]
@@ -154,8 +150,9 @@ fn format(entries: &[Entry]) -> u32 {
     let mut format = 1;
     for entry in entries {
         match entry.action {
-            Action::Rename { .. } => return 3,
-            Action::Note { .. } | Action::Settled { .. } => format = 2,
+            Action::Input(_) => return 8,
+            Action::Rename { .. } => format = 3,
+            Action::Note { .. } | Action::Settled { .. } => format = format.max(2),
             _ => {}
         }
     }
@@ -174,7 +171,7 @@ fn parse_log(bytes: &[u8], expected: Option<&Binding>) -> Result<History, Error>
     if header.format == 4 {
         return branch::decode(bytes, expected);
     }
-    if !matches!(header.format, 1..=3) {
+    if !matches!(header.format, 1..=3 | 8) {
         return Err(Error::Version);
     }
     let log: Log = serde_json::from_slice(bytes).map_err(|_| Error::Corrupt)?;

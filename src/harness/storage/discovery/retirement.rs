@@ -152,7 +152,8 @@ impl SessionDirectory {
             return Ok(saved);
         }
         let (disk, view) = self.prepare_resume(item)?.acquire()?;
-        if view.state() != &State::Idle {
+        // An absent journal does not mean a session never referenced one.
+        if view.state() != &State::Idle || view.references_inputs() {
             return Err(Error::State);
         }
         let queue = disk.read_inputs()?;

@@ -25,6 +25,12 @@
 | legacy_resolution | 旧版人工解除，不能充当执行方证明 | 无 |
 | confirmed_not_started、confirmed_success、confirmed_failure、confirmed_cancelled | 原执行方确认未启动、成功、失败、已取消 | approved |
 
+## 含本地收录的 JSONL v2
+
+主历史含 [本地收录](../harness/11-queue.md) 时，首行 format 改为 `loushang.activity.v2`。其余字段和事件沿用 v1，新增行只有 sequence 和 event，事件名为 `input_committed`。它与开始回合的 input 不同。HTML 在原序号说明本地会话已收录、模型接收情况未知。仅排队或撤回不产生主历史行，无收录时保持 v1 输出。
+
+不写出正文、请求 ID 或渠道字段，顺序仍可能提示渠道。例如工具结果后立即收录的只能是 Steering。接收方无权知道这类信息时禁止分享。使用 [字节与兼容性测试](../../../tests/input_activity.rs) 核对新旧版本、工具边界和分享范围。输出顺序由导出器固定，读取方仍按键名解析。
+
 ## 输出边界
 
 两种格式使用相同的阶段和动作映射，只允许固定词表、布尔值和经过重演的序号。HTML 使用原生有序列表，引用带井号，禁用外部资源。每次追加前按 UTF-8 字节计数，包含头尾与换行。上限 4 MiB，超出返回 Capacity，不提供半份。Encoding 表示无法转为活动记录，不能退回原始序列化。输出上限不包含输入快照或分配器余量。转换同步完成，不占用写锁。

@@ -1,5 +1,5 @@
 //! A read-only view for a trusted host, independent of the live writer.
-use super::{Binding, Entry, Error, Session, State, storage};
+use super::{Action, Binding, Entry, Error, Session, State, storage};
 use std::path::Path;
 
 /// One complete visible version. Contains sensitive history. Never send to a client.
@@ -11,6 +11,11 @@ pub struct SessionSnapshot {
 }
 
 impl SessionSnapshot {
+    pub(super) fn references_inputs(&self) -> bool {
+        self.entries
+            .iter()
+            .any(|e| matches!(e.action, Action::Input(_)))
+    }
     pub fn binding(&self) -> &Binding {
         &self.binding
     }

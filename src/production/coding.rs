@@ -4,17 +4,17 @@ use crate::{
     agent::Failure,
     ai::{Cancellation, Tool, ToolCall},
     harness::{
-        Action, Session,
+        Session,
         governance::*,
         plugins::{Contribution, Registry, Revision},
-        work::*,
+        work::Work,
     },
 };
 use serde::{Deserialize, Serialize};
 use serde_json::json;
-use std::collections::BTreeMap;
 use uuid::Uuid;
 pub mod extensions;
+mod projection;
 
 const BUILTINS: [&str; 3] = ["read", "write", "verify"];
 const METHOD: &str = "repair.v1";
@@ -102,9 +102,12 @@ impl Coding {
         };
         BUILTINS.contains(&op).then_some(op)
     }
+    /// Project evidence for the latest task. An input committed during
+    /// this task preserves existing checks but precludes Verified because
+    /// repair.v1 cannot prove that the command covers the amended scope.
     pub fn work(&self, s: &Session) -> Work {
         let current = self.workspace.fingerprint().unwrap_or_default();
-        project(s, &current)
+        projection::project(s, &current)
     }
     fn plan(&self, c: &ToolCall) -> Option<Plan> {
         let args = c.arguments.as_object()?;
@@ -118,86 +121,6 @@ impl Coding {
         };
         self.workspace.plan(op).ok()
     }
-}
-fn project(s: &Session, current: &str) -> Work {
-    let mut work = Work {
-        method: METHOD.into(),
-        ..Work::default()
-    };
-    let mut expected = None;
-    let mut contents = BTreeMap::new();
-    let mut passed = false;
-    let mut done = false;
-    for e in s.since(0).unwrap_or_default() {
-        match &e.action {
-            Action::Begin { .. } => {
-                work = Work {
-                    method: METHOD.into(),
-                    begin: e.sequence,
-                    ..Work::default()
-                };
-                expected = None;
-                contents.clear();
-                passed = false;
-                done = false;
-            }
-            Action::Result {
-                content, failed, ..
-            } => {
-                passed = false;
-                match serde_json::from_str(content) {
-                    Ok(Evidence::Checked {
-                        method,
-                        input,
-                        passed: ok,
-                        ..
-                    }) if method == METHOD && ok != *failed => {
-                        if !ok && work.changes.is_empty() {
-                            work.baseline = Some(e.sequence);
-                            expected = Some(input.clone());
-                        }
-                        work.check = Some(e.sequence);
-                        passed = ok && expected.as_ref() == Some(&input);
-                    }
-                    Ok(Evidence::Written {
-                        method,
-                        input,
-                        output,
-                        path,
-                        before,
-                        after,
-                        ..
-                    }) if method == METHOD && !*failed => {
-                        if expected.as_ref() != Some(&input) {
-                            work.baseline = None
-                        }
-                        expected = Some(output);
-                        let pair = contents.entry(path).or_insert((before, after.clone()));
-                        pair.1 = after;
-                        work.changes.push(e.sequence);
-                        work.check = None;
-                    }
-                    _ => work.baseline = None,
-                }
-            }
-            Action::Finish { success, .. } => done = *success,
-            _ => {}
-        }
-    }
-    if !work.changes.is_empty() {
-        work.stage = if expected.as_deref() != Some(current) {
-            Stage::Stale
-        } else if done
-            && work.baseline.is_some()
-            && passed
-            && contents.values().any(|(a, b)| a != b)
-        {
-            Stage::Verified
-        } else {
-            Stage::Changed
-        }
-    }
-    work
 }
 fn failure() -> Outcome {
     Outcome {

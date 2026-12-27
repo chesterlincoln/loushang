@@ -51,11 +51,13 @@ fn label(kind: &str) -> &'static str {
         ("title", "会话标题"),
         ("note", "用户备注"),
         ("settled", "执行方确认"),
+        ("input_commit", "本地收录"),
+        ("finish", "结束"),
     ];
     LABELS
         .iter()
         .find(|(name, _)| *name == kind)
-        .map_or("结束", |(_, text)| text)
+        .map_or("记录", |(_, text)| text)
 }
 
 fn lines(v: &View, streamed: &str) -> String {
@@ -561,6 +563,8 @@ mod presentation {
             ("note", "用户备注"),
             ("settled", "执行方确认"),
             ("finish", "结束"),
+            ("input_commit", "本地收录"),
+            ("future", "记录"),
         ] {
             view.lines = vec![Line {
                 sequence: 4,

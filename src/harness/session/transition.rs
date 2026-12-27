@@ -51,6 +51,7 @@ impl Session {
         source: Source,
     ) -> std::result::Result<Change, Error> {
         match action {
+            Input(commit) if self.allows_input(commit) => Ok(Change::enter(State::Running)),
             Assistant { calls, .. } if self.queue.is_empty() => {
                 self.validate_calls(calls, source)?;
                 Ok(Change {

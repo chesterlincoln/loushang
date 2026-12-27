@@ -1,6 +1,15 @@
 //! Trusted single-writer session core. Public clients use AppHost, never this log.
 use std::collections::{HashSet, VecDeque};
 
+// Session and queue files share the same portable identifier alphabet.
+// Uniqueness and authority are checked in their respective domains.
+fn valid_id(id: &str) -> bool {
+    (1..=96).contains(&id.len())
+        && id
+            .bytes()
+            .all(|c| c.is_ascii_alphanumeric() || b"-_".contains(&c))
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Binding {
@@ -13,6 +22,8 @@ pub struct Binding {
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub enum Action {
+    /// A local admission reference. Requires the validated queue for its text.
+    Input(inputs::InputCommit),
     /// Title change recorded by Session::rename. Not a model message.
     Rename {
         expected: u64,

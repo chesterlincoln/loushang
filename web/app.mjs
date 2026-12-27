@@ -13,6 +13,7 @@ let issue = '',
   active,
   queue = Promise.resolve()
 const labels = {
+  __proto__: null,
   user: '我',
   assistant: '助手',
   read: '读取',
@@ -26,6 +27,7 @@ const labels = {
   title: '会话标题',
   note: '用户备注',
   settled: '执行方确认',
+  input_commit: '本地收录',
 }
 const narrow = matchMedia('(max-width:760px)')
 function panel(show) {

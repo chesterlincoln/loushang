@@ -55,6 +55,9 @@ impl SessionSnapshot {
         if matches!(self.state, State::Executing(_) | State::Unresolved(_)) {
             return Err(Error::State);
         }
+        if self.references_inputs() {
+            return Err(Error::Version);
+        }
         if !valid_id(id) {
             return Err(Error::Binding);
         }
@@ -135,7 +138,7 @@ pub(super) fn decode(bytes: &[u8], expected: Option<&Binding>) -> Result<super::
     }
     if entries
         .iter()
-        .any(|e| matches!(e.action, Action::Resolve { .. }))
+        .any(|e| matches!(e.action, Action::Resolve { .. } | Action::Input(_)))
     {
         return Err(Error::Version);
     }
@@ -151,7 +154,7 @@ pub(super) fn decode(bytes: &[u8], expected: Option<&Binding>) -> Result<super::
             || segment
                 .entries
                 .iter()
-                .any(|e| matches!(e.action, Action::Resolve { .. }))
+                .any(|e| matches!(e.action, Action::Resolve { .. } | Action::Input(_)))
         {
             return Err(Error::Corrupt);
         }

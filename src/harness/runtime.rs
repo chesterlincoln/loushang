@@ -202,6 +202,10 @@ fn excerpts(log: &[Entry]) -> impl Iterator<Item = (&str, &str)> {
     let mut answer = None;
     log.iter().filter_map(move |entry| {
         match &entry.action {
+            Action::Input(_) => {
+                question = None;
+                answer = None;
+            }
             Action::Begin { prompt } => {
                 question = Some(prompt.as_str());
                 answer = None;

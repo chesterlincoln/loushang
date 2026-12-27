@@ -104,18 +104,20 @@ impl ResumeSelection<'_> {
     }
 
     /// For queue-enabled sessions, require the exact trusted queue head under
-    /// the writer lock before any recovery write. Missing or changed heads are
-    /// stale. After recovery starts, I/O failure can mean an unknown outcome.
-    /// The writer remembers the checked queue. Recheck your trusted
-    /// checkpoint on the first read. If the file disappeared or its
-    /// readable bytes changed, stop on Stale and verify the original
-    /// source. Do not create another queue or fall back to plain resume.
+    /// the writer lock before recovery. A missing queue or a valid replay
+    /// with a different checkpoint returns Stale. A missing or changed
+    /// prefix referenced by the history can fail replay with Corrupt first.
+    /// Either requires checking the original files. Recovery I/O errors
+    /// can mean an unknown outcome. Recheck the trusted checkpoint on
+    /// first read. Never recreate the queue or fall back to plain resume.
     pub fn resume_at_inputs(self, expected: &Checkpoint) -> Result<Session, Error> {
         Self::take_over(self.acquire()?, Some(expected))
     }
 
     /// Consume this selection without checking any input queue.
-    /// A live writer wins (Busy). Refresh on Stale.
+    /// A live writer wins (Busy). For queue-enabled histories use
+    /// resume_at_inputs with trusted progress instead. A history with
+    /// committed inputs will keep returning Stale here even after refresh.
     /// An I/O failure may follow an interruption write. Inspect before retrying.
     pub fn resume(self) -> Result<Session, Error> {
         Self::take_over(self.acquire()?, None)
