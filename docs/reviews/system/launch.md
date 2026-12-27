@@ -990,3 +990,41 @@ A16-1、B1、C16-1、D-L1 采纳。R16 实施补修订调用号、受控等待�
 - B.md · /root/retain_d35_b · `dd2e73c49a9e95446f75b073c8f46cf39cb50dd0eadaa7c16fe04408595925e6`
 - C.md · /root/retain_d35_c · `200ab1ae5824bb739d675f73917dcc38725ec6a131c1ae5b858d7bd2bff1d48b`
 - D.md · /root/retain_d35_d · `68c9436f3efba78b0572c68c2e25eb8cb0e1499c33ea72a2fd7219702e387c26`
+
+## D35 · R24 退役后收尾设计未通过
+
+33a705a91 上 /root 作者先签。与 D36 同批分卷，A、B 和 C、D 两批新席分别独立。D 席未通过。三席也发现容量风险，不能放行。测得本例日志 182 字节、回执 523 字节。原六项测试没有覆盖上限附近的收尾情形。改前保留本卷，补临界反例、收尾范围和中断准入再复审。
+
+[D35 原件与五份回执](launch-d35.zip) · 20 件 · 文件摘要 `26633e8d8ca27cd97788091365a6c433f64f8aa1e824ef2fe983172d978911ec` · manifest `020f45019ad7cf1981244787bf6d0997b19e339466e12fb217d04eb48cc910b9`。
+
+- author.md · /root · `1ee2151893b5915d88cfc7a2bc993750adc1985033891a5720879e9997eb2db0`
+- A.md · /root/retain_d35_a · `614f3eba0e9e77d644ac8ee0cd50de1353347ee99ee1fe7a3c326285d764e2f4`
+- B.md · /root/retain_d35_b · `f4b2ada28d463891af953f7aa8cbb5be370303bf771ec06a08e3e46028abfd69`
+- C.md · /root/retain_d35_c · `8e8e58997809dce2c21d03bc88e1878946ab019219bba35fd6d0799e9a2ebe7b`
+- D.md · /root/retain_d35_d · `dd355e975c5e5d8313650a03be0bc9723e65742b52900b0fa688eb1b11153d40`
+
+## I37 · R19 单槽占用实施复审未通过
+
+36dd6dfc2 上 /root 修订、先签，全新四席按名额独立重审。三种残留在查询和换号重交后均保持原样，I34 C1 已核实处理。A、B、D 通过，C 指出未知占用探测失败的文字不一致。已在 0700 独占目录复现 intent 自指后重交报原始系统错误。保留未通过。B1 旧 open 已在 storage.rs 拒绝标记为空的非空历史，查询禁止该入口，下次改动旧 open 时由 Harness 维护者补直验。
+
+[I37 原件与五份回执](launch-i37.zip) · 51 件 · 文件摘要 `425bc94ae62ca022556a740eacdee2f51d159e0fea3c4f22bbf7b2dece8edc0e` · manifest `9acb0612fb0af914428939b628a6f69c68da916d8d2684d10861887b34bb3b19`。
+
+- author.md · /root · `379d1c2092bb12fcea0c166e4239f89ae9f24787898bbde9ed8c735f1f497ada`
+- A.md · /root/slot_i37_a · `c3001d1b7d417f0b44c0135c515e459925c0067e7f96003d342b81a3db0ebd8b`
+- B.md · /root/slot_i37_b · `ad027c33b709fd4d672c9b4e8337800f63b5aab2c25c65264cb94645adf26d88`
+- C.md · /root/slot_i37_c · `58cb8e021c2409eb6fb4fb2ea38ede65c33522d4398b6faaa30d3f97b4f98537`
+- D.md · /root/slot_i37_d · `9333358fa805c0780331dde68a4b6102210e8741fa29434045f1aefeb4e1cda2`
+
+## D37 · R24 核实退役与原单收尾设计通过
+
+基线 33a705a91，/root 修订、先签。新四席分两批无继承。五份明确通过 D1–4。D35 临界故障用同一真实 32 MiB 反例复现，原先退役完成后重开报 Capacity。现在先在锁内检查全部分支，收尾仅核已退役的原事务、原队列与当前资格。回执不能取代独立意图。实测七项、示例、反向依赖及收尾变异，最高 CRAP 9。
+
+A1、B1、D-1 实施补 257 项、间接后代、锁竞争、检查点和收尾中断。C1 新清理超限仍拒绝，由 U07/J05 解释保留占名、容量与维护。宿主须确保原号唯一和历史无法重新导入，已收录输入、真实外部引用及四端另验。
+
+[D37 原件与五份回执](launch-d37.zip) · 21 件 · 文件摘要 `7130d5d35b3f040a1a3dffe371552cef82649851c366d6220689f6b884eb8b0c` · manifest `ef0fa941b40c78dca213ba36e4eb817d55a066194faa0a3fff45a473f5e5915d`。
+
+- author.md · /root · `c0a886e7476879d02c05f0517a9b8634921a5bace59c5cdbc5690c1b64fbb9f4`
+- A.md · /root/receipt_d37_a · `6780c10cbc25d8d404137b120a123887c86d701ec3e7253e9144b3696338baea`
+- B.md · /root/receipt_d37_b · `879127dfa4edff6a357a64885898f81ed5b81dbd80afda47235d4fd5308bcf97`
+- C.md · /root/receipt_d37_c · `eabff23a6e4e74cff22d3919f6fe6acc5a05aefe96e4928c5ffab8dab342ebe9`
+- D.md · /root/receipt_d37_d · `aef93e5b35da9a259dafaade127faf9964c0604989d36a5258fe462722b993bb`
