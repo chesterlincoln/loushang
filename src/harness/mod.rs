@@ -127,6 +127,7 @@ impl std::error::Error for Error {}
 
 pub mod children;
 pub mod context;
+pub mod discovery;
 mod identity;
 mod inspection;
 mod progress;

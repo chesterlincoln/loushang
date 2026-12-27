@@ -499,3 +499,17 @@ D18-L1 合并 A、B、C1、D-R1。原型第二次用量为完整快照，不能�
 - B.md · /root/usage_d18_b · `d6f6b006b4f83e9c00ea5b3e509914fd5c8a32187e3ff925d02b3fc4e5caf5b7`
 - C.md · /root/usage_d18_c · `059400e415d5a3edd9be67c454985ba120ea5e0658952975cc0fa11ad05be5be`
 - D.md · /root/usage_d18_d · `40e6ae464ea773c9eb72da085f61c2c66407a5406f8f2b8751e6214a2be6896b`
+
+## I17 · R18 会话查找与本机只读回看
+
+/root/session_index 在 d4e5fc276 制作，/root 合入 da19ccecc 的 managed 导出后重验，先签再按空位依次派发四个新上下文。逐件核同版各 1 至清单末行，五方明确通过 D1–5 本机单来源实施。收回可见性后返回 Denied，曾经换根移回也不能复活旧许可，退役须核回执。原独立工程 47 项，汇合后 9 项、严格 SDK Clippy 与 52 列无色终端通过。首次合验取独立 Hosting 锁失败，改用真实下游锁。五个逻辑源文件 801/825 行，91 处变异取 6 处均被断言检出。未计整包覆盖。
+
+I17-L1 合并 A1、D-L1，采纳。现测试一个已收录与一个未收录，代码按主序配对并核实逐条位置，未单测多条逆请求号顺序。Harness 在 R25 队列交接时补两条逆号的正逆序及未收录排除。I17-L2 合并 B1、C1。同步来源不能阻止上层滞留旧文本。只允许授权宿主持有，U03–05、U23、U26、U28 接入核代次、交付与撤权互斥、迟到响应丢弃、恢复草稿及四端。多源聚合须重新审查身份冲突。
+
+[I17 原件与五份回执](launch-i17.zip) · 45 件 · 文件摘要 `10c92fae45c814a428f7036d312d812086e035847d4c622d37bf3baf0e332a3a` · manifest `df276bee77e69ad1f8dd6bcbb58d5a5346969811ae936e901c8c1cf83a8bab10`。
+
+- author.md · /root · `46775e1e06310fb853f6a25dfa0e9f8ac0eb71ca67e57d84f469b8727214b1e0`
+- A.md · /root/recall_i17_a · `84bf93b6cc42ad9a68d2f836aa95815a03c5e17526f77b522550d70611b8b59b`
+- B.md · /root/recall_i17_b · `3fa000cafd53a5428b8db1bb2ebf9fdd5b1f9d106a12e1befc1c0f58f34ef472`
+- C.md · /root/recall_i17_c · `22ba1c63420ba8701022cca8d61358baccc6f22d9e1926b7774f6c709b79fc54`
+- D.md · /root/recall_i17_d · `7908ce414965d7170eb6b533571a0b8d0341587574debb276d200a6a986041d4`

@@ -4,7 +4,7 @@ use super::{
     private_root, read_error, read_log, valid_id, visible,
 };
 use crate::harness::{Session, SessionSnapshot, State};
-use std::{collections::BTreeSet, path::Component, sync::Arc};
+use std::{collections::BTreeSet, io::Read, path::Component, sync::Arc};
 
 mod create;
 mod resume;
@@ -103,6 +103,14 @@ impl SessionDirectory {
     /// Validate and replay one selected file. A later selection may see newer data.
     pub fn summary(&self, id: &str) -> Result<SessionSummary, Error> {
         let (s, fingerprint, _) = self.read(id)?;
+        self.describe(&s, fingerprint)
+    }
+
+    fn describe(
+        &self,
+        s: &SessionSnapshot,
+        fingerprint: [u8; 32],
+    ) -> Result<SessionSummary, Error> {
         let legacy = s
             .since(0)?
             .iter()
@@ -112,8 +120,8 @@ impl SessionDirectory {
             fingerprint,
             revision: s.revision(),
             title: s.title().map(str::to_owned),
-            binding: s.binding,
-            state: s.state,
+            binding: s.binding().clone(),
+            state: s.state().clone(),
             legacy,
         })
     }
@@ -148,6 +156,15 @@ impl SessionDirectory {
     fn read(&self, id: &str) -> Result<(SessionSnapshot, [u8; 32], File), Error> {
         let file = self.candidate(id)?;
         let bytes = read_log(&file)?;
+        self.replay(id, file, bytes)
+    }
+
+    fn replay(
+        &self,
+        id: &str,
+        file: File,
+        bytes: Vec<u8>,
+    ) -> Result<(SessionSnapshot, [u8; 32], File), Error> {
         let history = parse_log(&bytes, None)?;
         if history.binding.session != id {
             return Err(Error::Binding);
@@ -158,4 +175,82 @@ impl SessionDirectory {
         self.verify()?;
         Ok((snapshot, fingerprint, file))
     }
+}
+
+// One scan budget also covers rejected and out-of-scope logs. Borrow the
+// pinned queue selection only for the requested id, never for its neighbors.
+pub(in crate::harness) struct Candidate<'a> {
+    pub(in crate::harness) summary: SessionSummary,
+    pub(in crate::harness) queue: Option<ResumeSelection<'a>>,
+}
+
+impl SessionSummary {
+    pub(in crate::harness) fn same_version(&self, other: &Self) -> bool {
+        self.binding == other.binding
+            && self.revision == other.revision
+            && self.fingerprint == other.fingerprint
+    }
+}
+
+impl SessionDirectory {
+    pub(in crate::harness) const LOG_BUDGET: usize = super::LIMIT;
+
+    pub(in crate::harness) fn check_source(
+        &self,
+        check: impl FnOnce(&File) -> bool,
+    ) -> Result<(), Error> {
+        // Surface a changed path to the lease as well. Skipping its check on
+        // Stale would let a moved-back path resurrect the old registration.
+        let location = self.verify();
+        let permitted = check(&self.root);
+        location?;
+        permitted.then_some(()).ok_or(Error::Denied)
+    }
+
+    fn live_log(&self, id: &str, left: &mut usize) -> Result<Option<(File, Vec<u8>)>, Error> {
+        let file = self.candidate(id)?;
+        let bytes = metered(&file, left)?;
+        if retirement::retired(id, &bytes)? {
+            self.marked(id)?;
+            return Ok(None);
+        }
+        Ok(Some((file, bytes)))
+    }
+
+    pub(in crate::harness) fn observe(
+        &self,
+        id: &str,
+        left: &mut usize,
+        selected: bool,
+    ) -> Result<Option<Candidate<'_>>, Error> {
+        let Some((file, bytes)) = self.live_log(id, left)? else {
+            return Ok(None);
+        };
+        let (view, digest, file) = self.replay(id, file, bytes)?;
+        let summary = self.describe(&view, digest)?;
+        let queue = if selected && view.references_inputs() {
+            Some(self.pin(&summary, view, file)?)
+        } else {
+            None
+        };
+        Ok(Some(Candidate { summary, queue }))
+    }
+}
+
+// No extra probe past the aggregate limit. Published logs are immutable.
+// Reject a size mismatch even if a concurrent truncation left valid JSON.
+fn metered(file: &File, left: &mut usize) -> Result<Vec<u8>, Error> {
+    super::safe(file, false)?;
+    let len = file.metadata().map_err(|_| Error::Io)?.len();
+    if len > *left as u64 {
+        return Err(Error::Capacity);
+    }
+    let mut bytes = Vec::new();
+    let read = file.take(*left as u64).read_to_end(&mut bytes);
+    *left -= bytes.len();
+    read.map_err(|_| Error::Io)?;
+    if bytes.len() as u64 != len || file.metadata().map_err(|_| Error::Io)?.len() != len {
+        return Err(Error::Stale);
+    }
+    Ok(bytes)
 }

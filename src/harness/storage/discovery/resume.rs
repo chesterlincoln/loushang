@@ -65,6 +65,15 @@ impl SessionDirectory {
     /// A legacy resolution is only available through preview.
     pub fn prepare_resume(&self, item: &SessionSummary) -> Result<ResumeSelection<'_>, Error> {
         let (view, log) = self.selected(item)?;
+        self.pin(item, view, log)
+    }
+
+    pub(super) fn pin(
+        &self,
+        item: &SessionSummary,
+        view: SessionSnapshot,
+        log: File,
+    ) -> Result<ResumeSelection<'_>, Error> {
         if item.legacy_resolution() {
             return Err(Error::Version);
         }

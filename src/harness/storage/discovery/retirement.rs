@@ -76,16 +76,31 @@ impl SessionSummary {
     }
 }
 
+pub(super) fn retired(id: &str, bytes: &[u8]) -> Result<bool, Error> {
+    if bytes.len() > 2048 {
+        return Ok(false);
+    }
+    if Tombstone::is_marker(bytes)? {
+        Tombstone::validated_record(id, bytes)?;
+        return Ok(true);
+    }
+    Ok(false)
+}
+
 impl Tombstone {
     const FORMAT: u32 = 5;
 
-    fn decode(id: &str, bytes: &[u8]) -> Result<Option<Record>, Error> {
+    fn is_marker(bytes: &[u8]) -> Result<bool, Error> {
         #[derive(Deserialize)]
         struct Header {
             format: u32,
         }
         let header: Header = serde_json::from_slice(bytes).map_err(|_| Error::Corrupt)?;
-        if header.format != Self::FORMAT {
+        Ok(header.format == Self::FORMAT)
+    }
+
+    fn decode(id: &str, bytes: &[u8]) -> Result<Option<Record>, Error> {
+        if !Self::is_marker(bytes)? {
             if parse_log(bytes, None)?.binding.session != id {
                 return Err(Error::Binding);
             }
