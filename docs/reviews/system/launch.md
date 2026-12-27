@@ -527,3 +527,17 @@ A1、B1、D-L1 合并。A07 明确为内存交接，受理结果不明即锁住�
 - B.md · /root/select_i18_b · `ae3b784b50a892754e7abbe47668199252b2f70b4943ebe842f8a3e134523993`
 - C.md · /root/select_i18_c · `426b28be294404acd87dd069f6118024db32e8ca06743928961fbdf6bdd727d5`
 - D.md · /root/select_i18_d · `040a9dbc6930d25fdd9ea036dc1548b00dfce43c7b68a900f40acc868d2960e3`
+
+## D19 · R11 消息簿与工单双宿主
+
+基线 da19ccecc，/root/session_index 制作，/root 复核先签，新上下文按空位 A、B、C 后 D。五方通过离线设计 D1–5。同一 Agent 驱动，存储与待答事实由宿主维护。两项既有验证和三项双宿主契约、示例与写失败、隔离误引均如预期。修正首次外层清单缺入口、轨迹拼接、全平台离线依赖、工具目录和字节索引后复核。早期并发检查不用，另取干净目录。保留不同测试场景与拒绝阶段的两对相似结构。三项时点改坏和反转调用身份均检出。
+
+A1、B01、C1、D-L1 采纳。空续接误用初始入口已有反例，若准备提前拒绝再被驱动吞错，原探针无法单独观察。实施轮将两处准备计数移至入口并验证，补错配提案拒绝。仅针对单次只读库存，R12–16、持久、真实服务和客户端不在范围。
+
+[D19 原件与五份回执](launch-d19.zip) · 23 件 · 文件摘要 `e49d1c84c7fdaab4bbb22f1e446c6e353800e531772dcfb935a1a8c91c9085ec` · manifest `60d16c12caf57ebe7167a2977d360111f92b7c11ef0207d2eaf190bfb70f425a`。
+
+- author.md · /root · `fe7ba897547d3c736adb0e19cf965cf0062069eb5bd40478362ed7bca9d5b111`
+- A.md · /root/loop_d19_a · `f0fdd1cd2e4ef992e3b3b82493484c54c47bd5836d7364900ef8503f78c03652`
+- B.md · /root/loop_d19_b · `a61e6ce13fbae19490886d6b777d9b49a619b951f19b1a53a58f318c570f36fc`
+- C.md · /root/loop_d19_c · `413fccfed20890343545a10af2b1330cbae72483f69b2fdaafcbc7efeee1e69e`
+- D.md · /root/loop_d19_d · `cbeab2da496777f8441b76592415597630cc4cdf84febe60152e9e573c445892`
