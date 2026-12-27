@@ -724,3 +724,17 @@ R13 M1–3、R14 D1–5 同版各五份本地通过。刷新进度不替代报�
 - B.md · /root/agent_i24_b · `1d0a250dc48008eb20865e121d1a477ab96741fe7c0622a00e6eada906be1e15`
 - C.md · /root/agent_i24_c · `139fef118c8660d8fac4b40f3f152a1cc2869b6c50ee6cd1159b670344e92168`
 - D.md · /root/agent_i24_d · `921787113d9f079559021d85541bc440bebac6c4654db4d7a37846c9483e8028`
+
+## D27 · K34-B 按文件实际授权装配 Coding
+
+848ef8c06，/root/profile_k34 制作，/root 复核联签。同批其他节点占用名额，按 A、B、C、D 顺序在空位新建无继承独立席，未交叉提供意见。D1–5 五方通过本地设计。旧入口给只读任务三种工具的反例已重现。新入口由工作区限定实际操作，按操作过滤别名，再由受管选择公布工具。七项契约、三项旧扩展与三个变异按卷验证。旧修复在沙箱未通过，同二进制原生通过，保留两种记录，未定位具体系统限制。40 列仅核终端文字。
+
+采纳 A1、B1、C1、D-R1。实施核新表 128/129 边界、禁用同类全部名称、错绑、重建重开、取消、文件漂移与未决写恢复，不接裸循环。K34B-L1–3 同步保留。五处未修改旧函数本轮定向 CRAP 超标，随生产包汇合复核。实际披露许可、四端与真实模型另验。
+
+[D27 原件与五份回执](launch-d27.zip) · 40 件 · 文件摘要 `496a2c1ae64c9ae625073ae54f5aabbc8afa4e9cd3c4114335628fdd641da800` · manifest `566b08b2b239c97e36d6dfdefb154314a28f78d9bce68fb8f7da36abfab3c140`。
+
+- author.md · /root · `0c97bfac549d62bd07116ac838d37c6b9d1156a0ffe32962c6f8b89e2192b570`
+- A.md · /root/files_d27_a · `73ede1a3a21896db7dd66a129cac13b7045127a07011f2062d51009b8326ed35`
+- B.md · /root/files_d27_b · `0c73947b76e2e18e0bb277e22c69b7d10c491dd39e2ec7934060062a00ab52c0`
+- C.md · /root/files_d27_c · `e9fccb66a72f05bea716899e0da9e89a537a2f722234c084d21f1a74fab7e183`
+- D.md · /root/files_d27_d · `873383511abab3e899ef83f981a40d456bffc29452d341b4a581daac7f6d52cd`
