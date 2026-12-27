@@ -1,4 +1,6 @@
 //! The host supplies the full protected set. Keep admission local to this binding.
+mod registration;
+
 use super::*;
 use rustix::fs::{AtFlags, StatxFlags, mkdirat, statx};
 use std::{

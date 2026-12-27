@@ -133,3 +133,17 @@ R17-R 作者原自评通过，四名评审均未通过。核实 A1、B1、C-R1�
 - B.md · /root/roots_i4_b · `3b19c0c166aa5716c4e1686ad07a495e1cf665da30eab33f661f8b40aca270dd`
 - C.md · /root/roots_i4_c · `cbc4597ca5d413d470cb616c88fe40485271339f383575693b0cae330b2e61cc`
 - D.md · /root/roots_i4_d · `47a31fb4151493b708ad8db717d43d923fa9bd9149dabbb514bf3331f8652482`
+
+## I5 · R17-R 实施复审
+
+基线 896d6fc30，后续 fa3f9aeae 仅改 Foundation 和台账。A、B、C 并行后补 D。作者和四席均通过本轮[重开契约](../../design/hosting/14-registration.md)。已将读取损坏和目录拒绝与身份冲突统一为保留原因、提示核对位置和保留旧记录。三种失败实跑均退出 1，标准输出空，原记录未改，不补建目录。两种满盘失败和正常重开也已复验。I4 的四条阻断已关闭。
+
+合并 A1、B1、C1、D1。受信稳定挂载是前提，无创建时间时返回 Io 的分支只有静态核查。宿主在扩大文件系统支持矩阵前须实测该分支，当前不承诺支持缺失这些属性的卷。现场脚本只供追溯，重新运行请按正式示例使用新目录。注销与旧代次防重放仍归 U03–05，不能据此勾选完整 R17。
+
+[I5 原件与五份回执](launch-i5.zip) · 15 件 · 文件摘要 `87c5041f1e0a7365f9201dd3d68d303b5cabc90b50245473c557841efdef468a` · manifest `b7b539dd1884ce67cefa3bb291a2a9b757ee33f90424fa619cf58af9b72a2811`。
+
+- author.md · /root · `88700a56f6874f1d1ef627c969a3b56b7ac63d30276c13fe41d12b2a1f054b24`
+- A.md · /root/roots_i5_a · `63a66830017fc86d0de7d7d4bd817da6cfb976cb4613bed561776f167df6ac2d`
+- B.md · /root/roots_i5_b · `14262422c4f41af258635bf39ace12a90fb2f958eaa8ac2e28c8656fc97bfa5d`
+- C.md · /root/roots_i5_c · `9ac46f5931d2fad3d65d5585e021a1f8cd1c51ce8664ea08f942d6407a9dab6b`
+- D.md · /root/roots_i5_d · `bf562bd46deb0d1664a662fb0269a37a9529c4e7821da49a861fcb2e98813f64`

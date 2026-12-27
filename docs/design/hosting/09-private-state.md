@@ -6,7 +6,7 @@
 
 两个项目会话可能位于不同目录。即使用户同意读取整个项目，宿主也要防止项目授权覆盖当前或旧会话。使用 Linux 本地的 `loushang::hosting::WorkspaceRoots`，在读取项目、显示授权或打开会话前，先从受信部署记录取得项目、活动目录和所有须保留的私有位置。旧记录、其他并用的状态目录都要计入。若清单不全、私有位置失踪、旧会话已在仓库中或需要迁移，停止准入，先由宿主核实。仓库、模型和插件均不能改写清单。
 
-1. **建目录或重开。** 只有明确授权首次建目录时，才调用 `WorkspaceRoots::initialize(project, active, retained)`。重开使用 `WorkspaceRoots::open(project, active, retained)`，缺失时不会补建。第三项为 `&[&Path]`，没有其他目录时传 `&[]`。最多七个保留目录。私有目录之间可以嵌套，同一对象不能重复。任一目录与项目相同、嵌套或不合规，整组拒绝。
+1. **建目录或重开。** 只有明确授权首次建目录时，才调用 `WorkspaceRoots::initialize(project, active, retained)`。首次选择已有位置用 `WorkspaceRoots::open(project, active, retained)`，缺失时不会补建。恢复已登记的位置须用 [WorkspaceRoots::reopen](14-registration.md) 核对原登记。第三项为 `&[&Path]`，没有其他目录时传 `&[]`。最多七个保留目录。私有目录之间可以嵌套，同一对象不能重复。任一目录与项目相同、嵌套或不合规，整组拒绝。
 2. **核实宿主的句柄。** 调用 `roots.state_dir()?` 取得 `StateLease`。宿主以可信方式打开候选目录，在枚举、读取或写入会话之前用 `lease.confirm(&file)?` 比对并一直使用这个句柄。先关闭宿主句柄再释放租约。租约只提供核对与元数据，不授予插件私有目录访问权。
 3. **限权工作。** `roots.project_path()?` 只提供初选规范路径，供受信宿主显示和构造相对清单。只处理文件时调用 `roots.workspace_files(grants)?`。无命令仍按每个授权的写位决定可否编辑。需要检查时，另行授权并调用 `roots.workspace(grants, command)?`。两者返回同一个 [Workspace](01-workspace.md) 类型。不要取出路径再调用独立构造函数，那会丢失受管绑定的撤销和保留根复核。需要 [Discovery](05-discovery.md) 时单独授权并调用 `roots.discovery(tree, extensions)?`。历史计划、命中、文件名、权限位和工作区身份均不能证明当前仍有许可。宿主在显示、准备、记录和发送每一步分别复核许可并调用 `roots.verify()?`。
 4. **结束或切换。** 停止受理，保存最终位置复核结果，再调用 `roots.revoke()`。对每个已登记的检查继续用 [finish_check](02-lifetime.md) 核实终态。丢弃未领取的回执会使该绑定永久无法确认成功。关闭会话、宿主句柄、租约、工作区、发现、创建目标和其他副本，协调者消耗最后一个所有者调用 `roots.try_release()`。核实旧位置后再以新配置重新授权。

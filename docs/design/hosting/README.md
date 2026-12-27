@@ -18,3 +18,5 @@
 - [项目与私有状态的绑定和撤销](09-private-state.md) · [评审](../../reviews/hosting/private-state.md) · [示例](../../../examples/private_state.rs) · [目录契约](../../../tests/private_state.rs) · [释放契约](../../../tests/revoke.rs)
 
 - [无需配置检查的文件工作区](13-file-access.md) · [评审](../../reviews/hosting/file-access.md) · [示例](../../../examples/workspace_files.rs) · [测试](../../../tests/workspace_files.rs)
+
+- [登记后核对原目录](14-registration.md) · [两轮评审](../../reviews/system/launch.md) · [跨进程示例](../../../examples/reopen_project.rs) · [测试](../../../tests/registered_roots.rs)
