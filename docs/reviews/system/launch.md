@@ -1112,3 +1112,17 @@ A1、C1 现无队列后多出文件一律停，R21、R25 后续若准许首次�
 - B.md · /root/resume_d40_b · `3cc889c6e255531a98f47eb7e020f80ff0e764f8dd0aa31e053a8c166b17008e`
 - C.md · /root/resume_d40_c · `40d8b959baa146afb926c22c2db009cca08e87925f62c738b38edd366355bf6b`
 - D.md · /root/resume_d40_d · `be1b2187c62b282686325d642220950474912331b448a320f90943bd5b5153e9`
+
+## I39 · K35 受管目录、路径和文字检索实施通过
+
+4b89f84d6，/root/profile_k34 先签、/root 联签，四席无继承分批独立复核。D1–5 五份通过，撤下五件原型。K34 独立工程断裂已复现并调整装配，完整消费脚本复验通过。已核最长路径满页 6807 字节、限额、在途停止与撤根、收窄后主动请求已关闭工具零调度。验证卷保留共享缓存干扰与独立重建、旧验证命令复验。四处变异均检出，八件最高 CRAP 9.2。
+
+A、B、C1、D 的限定接受。K35-L2 大仓与物理目录另核。K35-L3 同 Scope 包内能接 K36，公开组合仍报 E0308。Coding 公开组合时须复验累计读取、表冲突、撤权和实际回执。接真实模型前从原报告投影坐标，增加同号错行对照，演示的固定替身校验不能用于产品。持久恢复、真实模型及四端另验。
+
+[I39 原件与五份回执](launch-i39.zip) · 59 件 · 文件摘要 `3a343199ad3b5607bab2085544788f82ac64f6400ab44dd76bf34915a9cc9bde` · manifest `e989d1ee04ab498b7a00fa72ba1d7c38f1dc1cc68fbd5e872cd24ffb5bc599ab`。
+
+- author.md · /root · `3c91efae9ca0a254a49e12cada13683cc218c336ed649e266d307ac025f26d6e`
+- A.md · /root/repo_i39_a · `dcf02b9e37c571f010939604de4b9b5cc7ed2784fbf20ab7bd6f44b6a038d5fb`
+- B.md · /root/repo_i39_b · `8c0194c96181f240a38cae0b2604afc90904f97726b4fa8982d2b2ca37e9c536`
+- C.md · /root/repo_i39_c · `b7c30b553d4271c696e1f2401cf5783e00830a0d2cdcd6a8480bbeaa90a3c9b2`
+- D.md · /root/repo_i39_d · `0211295b6c62c4e47b7d780a2a77f4fd5298acb28d948bf78ff147e7b13020d8`

@@ -40,11 +40,16 @@ impl Project {
         if request.trim().is_empty() || request.contains('\0') {
             return Err(Error::Denied);
         }
-        roots.verify()?;
-        Ok(Self {
+        let project = Self {
             roots: roots.clone(),
             request: request.to_owned(),
-        })
+        };
+        project.verify()?;
+        Ok(project)
+    }
+
+    pub(super) fn verify(&self) -> Result<(), Error> {
+        self.roots.verify()
     }
 
     pub fn request(&self) -> &str {

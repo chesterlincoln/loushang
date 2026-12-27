@@ -1,5 +1,5 @@
 #!/bin/sh
-# 固定基线的仓库根目录。只在新目录中给 SDK 增加一个原型模块。
+# 在固定基线仓库根执行。可以用绝对路径 CARGO_TARGET_DIR 指定专用缓存。
 set -eu
 umask 077
 root=$(pwd -P)
@@ -11,11 +11,8 @@ cp -R src/agent src/ai src/foundation src/harness src/hosting "$out/sdk/src/"
 cp -R src/production/coding src/production/coding.rs "$out/sdk/src/production/"
 cp data/models.json data/lab.json data/route.json "$out/sdk/data/"
 cp Cargo.lock "$out/"
-cp -R prototypes/k35/examples prototypes/k35/tests "$out/"
-mkdir "$out/sdk/src/production/coding/project"
-cp prototypes/k35/search.rs "$out/sdk/src/production/coding/project/"
-echo "mod search;
-pub use search::Search;" >> "$out/sdk/src/production/coding/project.rs"
+cp -R examples/find_error.rs examples/find_error "$out/examples/"
+cp -R tests/coding_search.rs tests/coding_search "$out/tests/"
 sed -En '1,/^\[dependencies\]/p; /^\[features\]/q; /^(serde|serde_json|url|async-trait|jsonschema|tokio-util|getrandom|uuid|base64|reqwest|sha2|sha1|flate2|similar|tempfile|rustix) =/p' Cargo.toml > "$out/sdk/Cargo.toml"
 echo 'tokio = { version = "1", features = ["rt","macros","sync","time"] }' >> "$out/sdk/Cargo.toml"
 cd "$out"
@@ -62,16 +59,17 @@ PY
 cargo fmt --all -- --check
 cargo clippy --frozen -p loushang --lib -- -D warnings
 cargo clippy --frozen --all-targets -- -D warnings
-cargo test --frozen --test contract > result || { cat result; exit 1; }
+cargo test --frozen --test coding_search > result || { cat result; exit 1; }
 cat result
-grep -q '^test result: ok\. 10 passed; 0 failed; 0 ignored;' result
-cargo build --frozen --example locate
-exe="$CARGO_TARGET_DIR/debug/examples/locate"
+grep -q '^test result: ok\. 15 passed; 0 failed; 0 ignored;' result
+cargo build --frozen --example find_error
+exe="$CARGO_TARGET_DIR/debug/examples/find_error"
 env -i TMPDIR="$out/run" "$exe" > actual
 diff -u - actual <<'EXPECTED'
 src/bill.rs 第 2 行
 src/unit.rs 第 1 行
 内容检索已停用。
+已核对原报告。
 EXPECTED
 cat actual
 if env -i TMPDIR="$out/run" "$exe" --decline > declined 2> rejection; then exit 1; else test "$?" = 1; fi

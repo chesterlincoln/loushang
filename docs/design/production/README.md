@@ -15,3 +15,5 @@
 - [按授权文件分析与修改](08-file-task.md) · [示例](../../../examples/file_task.rs) · [契约测试](../../../tests/coding_files.rs)
 
 - [查阅命中行并扩展上下文](09-reading.md) · [示例](../../../examples/read_lines.rs) · [契约测试](../../../tests/coding_study.rs)
+
+- [按片段查找错误位置](10-search.md) · [示例](../../../examples/find_error.rs) · [契约测试](../../../tests/coding_search.rs)

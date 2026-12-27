@@ -3,7 +3,7 @@ use loushang::{
     agent::Failure,
     ai::{Adapter, CallError, Message, Output, Part, Request, Stop},
     harness::{
-        Binding, Entry,
+        Action, Binding, Entry,
         governance::Interaction,
         managed::{Access, Control},
         tools::{Change, Registration},
@@ -17,6 +17,7 @@ pub struct Host<'a> {
     pub binding: Binding,
     pub allow: bool,
     pub answer: String,
+    pub report: Option<String>,
 }
 fn allowed(rows: &[Registration]) -> bool {
     rows.iter()
@@ -41,7 +42,20 @@ impl Interaction for Host<'_> {
     fn verify(&self) -> Result<(), Failure> {
         self.roots.verify().map_err(|_| Failure::Policy)
     }
-    fn committed(&mut self, _: &Entry) {}
+    fn committed(&mut self, entry: &Entry) {
+        // 仅此合成会话。只保存最后一份已提交的成功观察所对应的本地报告号。
+        if self.verify().is_ok()
+            && let Action::Observe {
+                content,
+                failed: false,
+                ..
+            } = &entry.action
+        {
+            self.report = serde_json::from_str::<Value>(content)
+                .ok()
+                .and_then(|v| v["id"].as_str().map(str::to_owned));
+        }
+    }
     fn text(&mut self, text: &str) {
         if self.verify().is_ok() {
             self.answer.push_str(text)
@@ -68,7 +82,10 @@ fn step(id: &str, data: &Value) -> Result<Value, CallError> {
             if rows
                 == &json!([{"path":"src/bill.rs","line":2,"byte":8},{"path":"src/unit.rs","line":1,"byte":0}]) =>
         {
-            Ok(json!("src/bill.rs 第 2 行\nsrc/unit.rs 第 1 行\n"))
+            let id = data["id"].as_str().ok_or(CallError::Protocol)?;
+            Ok(json!(format!(
+                "{id}\nsrc/bill.rs 第 2 行\nsrc/unit.rs 第 1 行\n"
+            )))
         }
         _ => Err(CallError::Protocol),
     }

@@ -1,5 +1,5 @@
 //! 合成目录已准许扫描、反复查询和结果披露。第二轮只收窄可调用工具，历史仍授权。
-#[path = "search/local.rs"]
+#[path = "find_error/local.rs"]
 mod local;
 use local::{Host, ModelStub};
 use loushang::{
@@ -116,6 +116,7 @@ async fn run(
         roots,
         binding,
         answer: String::new(),
+        report: None,
         allow: std::env::args_os().len() == 1,
     };
     let (mut session, mut recovery) =
@@ -126,8 +127,47 @@ async fn run(
         return Err("出现未决操作".into());
     }
     result?;
-    roots.verify()?;
-    Ok(host.answer)
+    confirm(&mut search, &host, &stop)
+}
+
+// 宿主另外批准这两个合成文件的本地行读。取报告使用已提交的观察，不信任模型复述。
+fn confirm(search: &mut Search<'_>, host: &Host<'_>, stop: &Cancellation) -> Result<String, Error> {
+    let id = host.report.as_deref().ok_or("缺少已提交报告")?;
+    let report = search.take_report(id)?;
+    let files = report.files();
+    if report.has_omissions() || files.len() != 2 {
+        return Err("报告不完整".into());
+    }
+    for (file, path) in files.iter().zip(["src/bill.rs", "src/unit.rs"]) {
+        if file.path() != path {
+            return Err("请重新核准文件".into());
+        }
+        check_line(search, file, stop)?;
+    }
+    host.roots.verify()?;
+    render(&host.answer, id)
+}
+
+fn render(response: &str, id: &str) -> Result<String, Error> {
+    let (reference, answer) = response.split_once('\n').ok_or("缺少报告引用")?;
+    if reference != id {
+        return Err("模型引用与报告不符".into());
+    }
+    Ok(format!("{answer}\n已核对原报告。"))
+}
+
+fn check_line(
+    search: &Search<'_>,
+    file: &loushang::hosting::discovery::Found,
+    stop: &Cancellation,
+) -> Result<(), Error> {
+    let n = file.locations().first().ok_or("缺少位置")?.line;
+    let part = search.discovery().read_lines(file, n..=n, stop)?;
+    if !part.text().contains("E_ZERO") {
+        return Err("请重新定位".into());
+    }
+
+    Ok(())
 }
 
 fn sample() -> Result<(tempfile::TempDir, WorkspaceRoots), Error> {
