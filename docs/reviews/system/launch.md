@@ -1563,3 +1563,27 @@ b660043f5，合著 /root/k01_packs 先签，作者再核并签，四席按空位
 - B.md · /root/launch_i56_b · `80e9cde20ec93266a93809f4913a18ad3b9e1a2f844c995152fda0c02621326a`
 - C.md · /root/launch_i56_c · `ea197a2006cf084fca0a9e6069f05835194a73b9cdc26b620aa465228bc93dec`
 - D.md · /root/launch_i56_d · `26b258e02db5a5437685bca25fe2dd0ec447c9c64068f77c975ffe2524921988`
+
+## D54 · R27-A 前缀压缩设计未通过
+
+作者与 A、C、D 通过，B 否决。B1 已由下游独立复现。缩减器取消子令牌后父级仍有效，错误返回 Source(State)，容易误导调用者改变正确截点。四席均要求区分外层预取消与内层 Busy。我另复现了用户拒绝操作只留下请求、遗漏拒绝事实的情况。保持未放行。新一轮复验子令牌、预取消、已占用、拒绝配对和新增队列的边界。
+
+[D54 原件与五份回执](launch-d54.zip) · 22 件 · 文件摘要 `c1b86c8556719175fe80508b33b2cb89cfa89844267b5eeda918b870b786b816` · manifest `ccec1ed4e37f302bcc69b65876134050264323c6989a66bf9ff30bda1875ff73`。
+
+- author.md · /root · `dacc8324fb1101e81ca88affa666ce0c816143e5ee01b06ce32d98f0bb3730e1`
+- A.md · /root/design_5455_a · `3ad804bad325ac1cd2e032ff4163745830b51f0976ab987164d5c2aa5463f9fb`
+- B.md · /root/design_5455_b · `9c5f01b70712fc9defd9740f092c0b39c4e44aa2f4e1fda3d59a2ca6b45dfbbf`
+- C.md · /root/design_5455_c · `cb109ff7de9cdfae0f0d7831566153a32bc23c6dffa68f0038ff9e7e657e7f5a`
+- D.md · /root/design_5455_d · `9347d0e70b9a15861fcef3ae7ffca001de5acdd982af8ec7983fb67532e715e9`
+
+## D55 · K03 本地安装设计未通过
+
+作者与 A、B、D 通过，C 否决。C55-1 核实成立。D5 将按号找到成功或拒绝与本次请求属实混为一谈，号被复用且冲突回执丢失时会把其他操作的终局误当本次结果。复审前补独立保管实收依据和完整请求的只读对照。正式存储的链验证、升级、容量恢复及同步失答要求不变。
+
+[D55 原件与五份回执](launch-d55.zip) · 36 件 · 文件摘要 `ffd4f82644719e56030d4ee62f3a4784cac89149ac56cd4c37706da9e1837211` · manifest `1c668ebf05900a2311b183757e0d833aff1115c7edcf081001658f7f5639d69b`。
+
+- author.md · /root · `f250c8b1caa39aae0805b5c7c266c73c6a384b06b045f9be58bfd225952e4543`
+- A.md · /root/design_5455_a · `42d40572e8de408b24cf27fa562e18fd9c13100fa83945017e852fb941d727ac`
+- B.md · /root/design_5455_b · `a685992bfc2ef96ed39ca21af89749077e788e5d74cd8b6ad730f15a47a754f1`
+- C.md · /root/design_5455_c · `35e9ab67af72ff5331ef6318808f2259a6de553e3597d0068859e1e8f78398d7`
+- D.md · /root/design_5455_d · `4341762195183975858f35f84b75b40a1e7dadee1a7b66d782fbbd4f954cf612`
