@@ -8,6 +8,8 @@
 
 依照[现行规范](../AGENTS.md#4-两轮独立评审)，作者自评后并行委派四名独立 Codex 评审者，设计、实现和终审分别取证。此前 [RULES-R8](reviews/system/quality-rules.md) 及下列外部回执保留实际身份，未闭合轮次按现行规则补审。
 
+[HA02 会话配对](reviews/harness/pairing-policy.md)、[AP01 装配准入](reviews/apphost/option-admission.md)及 [HA05 执行恢复](reviews/harness/execution-recovery.md) 已核对变更前的五份设计回执。实施仍待独立验证与评审，不能据此关闭受管服务或四端接管。
+
 当前[待补评设计](reviews/README.md#等待补审的设计)均保留原件与独立回执。2026 年 12 月 26 日，HOST09-D4 两次经 MCP 发送项目材料被自动审批拒绝，相关原件未沿其他渠道外送。恢复后，[单文件写入证明](reviews/hosting/write-proof.md) D5 已收齐五份设计结论。[写后归属](reviews/production/repair-binding.md) D2 有 Kimi 的限定通过，DeepSeek 送审被自动审批拒绝。未送达或调用失败的批次仍未通过。
 
 [AI30 账号与传输](reviews/ai/wire-matrix.md)设计及实施均取得五份限定通过。当前清单 44 条路由，核对 88 次普通请求、34 次结构化请求和 10 条结构化拒绝路径。[AI32 回环期限](reviews/ai/loopback.md)已在该版基础上完成设计与实施评审。两项均不涵盖真实授权、线上模型或产品请求期限。
