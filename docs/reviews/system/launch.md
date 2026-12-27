@@ -73,3 +73,18 @@ R17.1 作者自评通过，A、B、C、D 均未通过。核实 A-1、B17-1、C-1
 - B.md · /root/runtime_b · `827d87dde97d0aed1a6b975e3f4b05de2113ff5b3739dc6baf328a6af7a54e6f`
 - C.md · /root/runtime_c · `38bd815291788ca916a12736ba5ee6bfde9a422290803bbb66a7d845683167fb`
 - D.md · /root/runtime_d · `3091eea9b5b97fa38f95276faccf6e06be348bf56a5ff497ec414deeaf1eca8a`
+
+## I3 · R17.1 与 G05 实施
+
+基线 b48bc0924。作者先自评，A 后按名额补发 B、C、D，独立复核同一批 43 件 2486 行。两项各五份明确通过。送审后核对两个交付文件集与原件逐字节相同。各端 UI 不在本轮。
+
+- R17.1 修正 HOST09 的命令条件，承接 I2 的四条意见。两种输入共用绑定和核验位置。四项受管工作区测试、独立私有示例、旧入口兼容和失败退出取证有效。C1 仅验证编辑预览，用户文件未修改。Hosting 负责人在 R17 后续核跨进程登记与注销，在 R35–39 核真实文件效果。当前不可将进程内绑定当作持久身份。
+- G05 本轮通过的是三种固定输入的正式入口。七项外部测试与三项进程限制测试通过，实际构建中断后回收进程组并可换号重试。相反行为副本和业务错值均可区分。已处理祖先工作区误写锁的反例。A1、C2 合并保留，工具适用于可信 Linux 本机，磁盘抽查无法保证瞬时限额，阻塞 I/O 或强杀后不信任残留结果，维护者在扩展输入、平台或更换锁时重验。脚本复杂度检查不等同覆盖或变异结论。历史 B2.1–7 另循 G05、G06 核对。
+
+[I3 原件与五份回执](launch-i3.zip) · 43 件 · 文件摘要 `23ddc45d88af2b32c2319ba4709600a81eab233feccf3c9c208a00c1dc2e5329` · manifest `05482f8a63be09fcd167df4627efec9b62ff023fb579d7d2bdfaf632fa82766b`。
+
+- author.md · /root · `97a1e7685be0ddca890986e9773d4d095d7dd65c021f402dfb6cd58c07971f82`
+- A.md · /root/host_a · `4821f30b6cb0ecf6144d44b3d853ad3687cdaceb790b5e24db3cebe1cdddb5c5`
+- B.md · /root/host_b · `ee0df02bf8659c43f64afbf2aac9c844f105944154d31ef47269c0f9fcd8e3c1`
+- C.md · /root/host_c · `2fe139eebc9cce2d3c5af3d66fff7f2db9f836e3969843464fb38dfda37a28ae`
+- D.md · /root/host_d · `978f276066e44afade9ae80e7f548fea9f01003ef4c6e4d639cfd5db4f778a11`

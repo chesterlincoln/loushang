@@ -8,10 +8,10 @@
 
 1. **建目录或重开。** 只有明确授权首次建目录时，才调用 `WorkspaceRoots::initialize(project, active, retained)`。重开使用 `WorkspaceRoots::open(project, active, retained)`，缺失时不会补建。第三项为 `&[&Path]`，没有其他目录时传 `&[]`。最多七个保留目录。私有目录之间可以嵌套，同一对象不能重复。任一目录与项目相同、嵌套或不合规，整组拒绝。
 2. **核实宿主的句柄。** 调用 `roots.state_dir()?` 取得 `StateLease`。宿主以可信方式打开候选目录，在枚举、读取或写入会话之前用 `lease.confirm(&file)?` 比对并一直使用这个句柄。先关闭宿主句柄再释放租约。租约只提供核对与元数据，不授予插件私有目录访问权。
-3. **限权工作。** `roots.project_path()?` 只提供初选规范路径，供受信宿主显示和构造相对清单。调用 `roots.workspace(grants, command)?` 取得独立的 [Workspace](01-workspace.md)。需要 [Discovery](05-discovery.md) 时单独授权并调用 `roots.discovery(tree, extensions)?`。历史计划、命中、文件名、权限位和工作区身份均不能证明当前仍有许可。宿主在显示、准备、记录和发送每一步分别复核许可并调用 `roots.verify()?`。
+3. **限权工作。** `roots.project_path()?` 只提供初选规范路径，供受信宿主显示和构造相对清单。只处理文件时调用 `roots.workspace_files(grants)?`。无命令仍按每个授权的写位决定可否编辑。需要检查时，另行授权并调用 `roots.workspace(grants, command)?`。两者返回同一个 [Workspace](01-workspace.md) 类型。不要取出路径再调用独立构造函数，那会丢失受管绑定的撤销和保留根复核。需要 [Discovery](05-discovery.md) 时单独授权并调用 `roots.discovery(tree, extensions)?`。历史计划、命中、文件名、权限位和工作区身份均不能证明当前仍有许可。宿主在显示、准备、记录和发送每一步分别复核许可并调用 `roots.verify()?`。
 4. **结束或切换。** 停止受理，保存最终位置复核结果，再调用 `roots.revoke()`。对每个已登记的检查继续用 [finish_check](02-lifetime.md) 核实终态。丢弃未领取的回执会使该绑定永久无法确认成功。关闭会话、宿主句柄、租约、工作区、发现、创建目标和其他副本，协调者消耗最后一个所有者调用 `roots.try_release()`。核实旧位置后再以新配置重新授权。
 
-运行 `cargo run --frozen -p loushang --example private_state`。示例只读取合成项目中的五字节文件，新建与重开各一次，在业务出错时也执行释放。示例从未启动检查，真实宿主须保存未决意图和协调者。受管工作区仍要求显式提供有效的 `Command`，无效命令不会降级为文件模式。尚未选定命令时，不能用占位程序或独立入口绕过私有目录约束。独立的 `Workspace::open`、[Workspace::open_files](13-file-access.md) 和 `Discovery::open` 适用于没有产品私有状态的受信使用者，不能用于上述产品装配。仅在启动器过滤路径无法保护嵌入式消费者，按目录名过滤也无法区分同名源码和真实状态。
+只有带检查能力的 `roots.workspace(grants, command)` 要求有效的 `Command`，无效命令不会降级为文件模式。尚未选定命令时使用 `roots.workspace_files(grants)`，禁止以占位程序替代授权。独立的 `Workspace::open`、[Workspace::open_files](13-file-access.md) 和 `Discovery::open` 适用于没有产品私有状态的受信使用者，不能用于上述产品装配。仅在启动器过滤路径无法保护嵌入式消费者，按目录名过滤也无法区分同名源码和真实状态。
 
 ## 准入和失败
 
@@ -37,5 +37,7 @@
 宿主负责受信的 Linux 本地挂载、procfs、/usr、临时树、私有树、祖先和配置的稳定性。禁止在操作中并发迁移、导出私有内容、替换临时树或改挂。跨进程登记、崩溃重启后的回收、未登记历史、恶意同身份竞争和外发许可无法靠单进程目录比较解决。无法满足前提时拒绝装配。
 
 ## 复验
+
+仅需文件权限时，运行 `cargo run --frozen --example private_state`。示例使用临时项目、活动目录和独立保留目录，初建和重开各打印一次样本长度，均为 5 字节。示例不配置或运行命令，读取失败时也会尝试释放绑定。真实宿主须另行保存未决意图和协调者。[受管文件测试](../../../tests/managed_files.rs)可单独运行 `cargo test --frozen --test managed_files`，验证同名项目切换、保留目录替换、旧计划、撤销、占用与最终释放。示例中的打开只对受信宿主已选定的根有效。重启时须另行核对登记身份，单靠同名路径不足以接管历史。
 
 在支持 statx 挂载标识、openat2、非特权用户命名空间、Git、bubblewrap 与 prlimit 的 Linux x86_64 上运行 `cargo test --frozen --test private_state --test revoke` 和 `cargo test --frozen --lib hosting::workspace::roots:: hosting::isolation::cleanup:: private_binding_revocation`。[目录契约](../../../tests/private_state.rs)、[撤权与回执](../../../tests/revoke.rs)、[故障注入](../../../src/hosting/workspace/roots_tests.rs)和[新建临界点](../../../src/hosting/workspace/create/tests.rs)分别覆盖位置冲突、原始字节、部分创建、旧根替换、检查停止、复制前撤权、删除失败及提交后失效。

@@ -20,7 +20,7 @@
 
 ## R17.3　G02 复验
 
-在已缓存锁定依赖的仓库根运行 `sh prototypes/r17/check.sh`。每次在 /tmp 新建独立工程并指定本次中间及最终输出目录，只复制 src/hosting。SDK 直接依赖见[脚本](../../prototypes/r17/check.sh)第 1–36 行，无桌面或产品依赖。下游只引 SDK 和 tempfile。[原型](../../prototypes/r17/adapter.rs)第 1–6 行仅在副本装入。
+本节复现旧原型，须在 b48bc0924 的独立副本中执行，当前版本请按[正式入口](../design/hosting/09-private-state.md)复验。在已缓存锁定依赖的旧副本根运行 `sh prototypes/r17/check.sh`。每次在 /tmp 新建独立工程并指定本次中间及最终输出目录，只复制 src/hosting。SDK 直接依赖见[脚本](../../prototypes/r17/check.sh)第 1–36 行，无桌面或产品依赖。下游只引 SDK 和 tempfile。[原型](../../prototypes/r17/adapter.rs)第 1–6 行仅在副本装入。
 
 Linux x86_64、rustc 1.100.1。初次精简 tokio 漏 macros，select! 编译失败，补后确认当前入口缺失 E0599。隔离脚本退出 0，误引 production 得 E0432。既有 private_state 宿主走带命令入口两次读出 5 字节且未执行命令。覆盖两个 Cargo 输出变量后，共享位置未产生文件。
 

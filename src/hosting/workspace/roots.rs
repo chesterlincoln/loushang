@@ -390,13 +390,18 @@ impl WorkspaceRoots {
 
     /// Create a separately authorized workspace whose operations honor this binding.
     pub fn workspace(&self, grants: Vec<Grant>, command: Command) -> Result<Workspace, Error> {
-        self.verify()?;
         Workspace::open_bound(
-            &self.0.project.path,
+            self.project_path()?,
             grants,
             Some(command),
             Some(self.clone()),
         )
+    }
+
+    /// Open authorized files under this binding without enabling command execution.
+    /// Write access still depends on each grant. Revoking the binding stops both modes.
+    pub fn workspace_files(&self, grants: Vec<Grant>) -> Result<Workspace, Error> {
+        Workspace::open_bound(self.project_path()?, grants, None, Some(self.clone()))
     }
 
     /// Authorize local discovery separately. No workspace access is implied.
