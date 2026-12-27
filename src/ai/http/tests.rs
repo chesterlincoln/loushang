@@ -41,6 +41,14 @@ impl Recorder for Captured {
     }
 }
 
+fn header_values<'a>(received: &'a str, key: &str) -> Vec<&'a str> {
+    received
+        .lines()
+        .filter_map(|line| line.split_once(": "))
+        .filter_map(|(k, v)| (k == key).then_some(v))
+        .collect()
+}
+
 fn server(
     model: &Model,
     status: &str,
@@ -69,7 +77,13 @@ fn server(
 }
 
 fn serve_once(listener: &TcpListener, status: &str, data: &str) -> (String, Vec<u8>) {
-    let (mut conn, _) = listener.accept().unwrap();
+    let (conn, _) = listener.accept().unwrap();
+    serve_connection(conn, status, data)
+}
+
+fn serve_connection(mut conn: std::net::TcpStream, status: &str, data: &str) -> (String, Vec<u8>) {
+    conn.set_write_timeout(Some(Duration::from_secs(3)))
+        .unwrap();
     conn.set_read_timeout(Some(Duration::from_secs(3))).unwrap();
     let mut request = Vec::new();
     let mut ch = [0u8; 1];
@@ -87,12 +101,14 @@ fn serve_once(listener: &TcpListener, status: &str, data: &str) -> (String, Vec<
         })
         .collect::<Vec<_>>()
         .join("\n");
-    let n = headers
+    let n: usize = headers
         .lines()
         .find_map(|s| s.strip_prefix("content-length: "))
         .unwrap()
         .parse()
         .unwrap();
+    // The test peer accepts only the same maximum body as the HTTP adapter.
+    assert!(n <= 16 * 1024 * 1024, "request exceeds the transport limit");
     let mut body = vec![0; n];
     conn.read_exact(&mut body).unwrap();
     let head = format!(

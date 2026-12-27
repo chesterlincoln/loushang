@@ -10,6 +10,8 @@
 
 当前[待补评设计](reviews/README.md#等待补审的设计)均保留原件与独立回执。2026 年 12 月 26 日，HOST09-D4 两次经 MCP 发送项目材料被自动审批拒绝，相关原件未沿其他渠道外送。恢复后，[单文件写入证明](reviews/hosting/write-proof.md) D5 已收齐五份设计结论。[写后归属](reviews/production/repair-binding.md) D2 有 Kimi 的限定通过，DeepSeek 送审被自动审批拒绝。未送达或调用失败的批次仍未通过。
 
+[AI30 账号与传输](reviews/ai/wire-matrix.md)设计及实施均取得五份限定通过。当前清单 44 条路由，核对 88 次普通请求、34 次结构化请求和 10 条结构化拒绝路径。离线证据不涵盖宿主真实授权、线上模型或 AI32 接收期限。
+
 **交付阻断 F08。** 在 1ea8fcbee 隔离工程的公开 Coding 和 Session 路径，外部只改变目标、对照文件或检查脚本，均可能让未修好的批准版本显示 Verified，重开后仍然如此。[复现与复验条件](reviews/coverage.md#f08-修复结果的归属)。当前不得据此签收。
 
 [构建隔离盘点](reviews/system/build-isolation.md#历史证据重开与复验)的七项历史疑点已分别在新目录定向核对。HM05-D6 曾因背景与实跑源码不同被否决，D7 补入原件。七项均待两份外评，历史通过结论不能用于相关放行。

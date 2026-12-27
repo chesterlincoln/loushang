@@ -36,3 +36,5 @@
 - [具名对象与刷新](28-catalog-shape.md) · [评审](../../reviews/ai/catalog-shape.md) · [保留可用目录](../../../examples/catalog_refresh.rs)
 
 - [工具回填后的预检](29-roundtrip.md) · [评审](../../reviews/ai/roundtrip.md) · [分辨两次限额](../../../examples/tool_roundtrip.rs)
+
+- [账号隔离与三协议传输矩阵](30-wire-matrix.md) · [评审](../../reviews/ai/wire-matrix.md) · [按任务绑定账号](../../../examples/request_headers.rs)

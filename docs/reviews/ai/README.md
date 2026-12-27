@@ -16,6 +16,8 @@ AI SDK 的[整包复核](26-package.md)两轮通过，应用接入和在线验�
 | P01.2d 三协议 | http.rs、http 下 prepare、decode、sse 与 tests，tests/routes.rs，preview、live。逐协议分别核验完整、流式、工具、结构化、用量、错误和取消 | [Responses 接收](21-responses.md)两轮通过，已补 AI18–20 关联项。[Chat 和 Messages](22-chat-messages.md)两轮通过，已联测 AI18 用量和 AI21 参数及外层身份。[出站与认证](23-outbound.md)两轮通过，[SSE 分帧](24-sse.md)两轮通过，已补 Chat 严格模式及具名工具特性头。[账号辅助头](25-request-headers.md)两轮通过，已补 Responses 严格模式。新增 OAuth 之前需固定测试端点。实际线路仍待核对。无参数 live 不算实测 |
 | P01.3 历史与授权 | SDK 历史推理、Harness 恢复、宿主切换。旧模型私有上下文不能自动送往新绑定 | [SDK 历史推理](06-history.md)与[授权后可见摘录表示](11-excerpts.md)两轮通过。应用权限仍待核验。P03.2、P07.1 和 P08.1–4 分别承担上层义务 |
 
+[AI30 账号与传输矩阵](wire-matrix.md)完成 W1–4 两轮限定评审。[AI32 回环接收](loopback.md)另核接入等待及错误收尾。
+
 ## 旧节点与重审对应
 
 - [AI01](01-catalog.md) 的 D、D2、I、I2a、I2b 拆给 P01.1a–d。D 和 I 的历史失败不因查找通过而消除，各自新证据见 P01.1a–d，AI26 已合并核对历史对象和跨项行为。
