@@ -18,6 +18,8 @@
 
 [HOST09 私有状态](reviews/hosting/private-state.md) D7 设计限定通过。正式接入正在核对已有会话写权和绑定失效。四端退出依据与收尾必须分开验证。
 
+[HOST10 命令启动](reviews/hosting/command-start.md)实施第二版未通过。已在隔离工程修复持续观察故障阻塞清理、启动器异常退出误判和放行前许可过期。部署证明、三类异常示例及合版复审尚缺。
+
 [HOST13 文件工作区](reviews/hosting/file-access.md)已完成两轮评审。通过公开接口独立读取和编辑，无需预设命令。
 
 [CP08 逐项复核](reviews/production/worktree-review.md)已完成受控示例与测试的两轮评审。合成仓库中保留暂存、未暂存和未跟踪内容，能区分写入成功与写后核验中断。普通仓库与真实授权仍开放。

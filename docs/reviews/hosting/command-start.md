@@ -150,3 +150,31 @@ c5629bd470e1d20fda0ef9b6b320ac94ae12a7b4d1fa1c975f2cc15848f581ad  HOST10-D3/mcp/
 8f70384f3791111bfa0be581e897115af84b235a88f69b85d222afb8c6b339c7  HOST10-D3/mcp/full-02-kimi.md
 68b6a101902fc47ed63ad36d30a891cb35324a22916cbc160933d34b0f3b8966  HOST10-D3/mcp/full-03-kimi.md
 ```
+
+## HOST10-I2　实施未通过
+
+2026-12-27 UTC。R2/HOST10-I2 的 I001–130 按 CS1–10 复核受信 Linux 单根检查 SDK。作者原先认为可以限定通过，独立 A（impl_a95）、B（impl_b95）和 Kimi 均否决，DeepSeek 超时。经复现撤回作者的放行判断。保留原件，未将候选装入主工程。没有产品界面结论。
+
+| 项目 | 实际影响和处置 | I3 隔离复验 |
+| --- | --- | --- |
+| A1 持续观察失败 | 无法核实退出会阻塞本可单独进行的副本清理。把可安全完成的清理从退出判定分离，继续保留回收责任 | poll-red.log 和 residual.txt 确认测试副本滞留，green.log 确认持续失败时也能清理 |
+| B2 启动器退出 | 仅凭已回收会把异常终止当成健康监督。分别记录退出方式和回收事实。初修又发现外层过早停止，须留足内层报告时间 | red.log、initial-green.log、probe.log、grace-red.log 至 green.log |
+| B3 许可时点 | 停止请求在最后一次检查与放行之间到达，仍可能启动程序。交接前重查许可 | gate-red.log 至 green.log |
+| A、B1、B4、Kimi 对 CS9 的要求 | 固定版本、默认进程布局、崩溃时原挂载身份及无额外持有者的部署证据仍不足。工作目录的观察不能替代上述事实 | 未解决，不能据此确认部署准入或崩溃恢复 |
+| B、Kimi 对 CS10 的要求 | 同一公开消费者还须区分已知建立失败、监督受损与迟到核实，并明确只有获得授权才能发起停止 | 未解决，现有三种普通命令示例不足 |
+
+I3 的 green.log 有 9 项定向通过，command-green.log 有 5 项公开入口通过。仅是对上述修复的局部验证，尚未冻结复审，后续须与私有目录和撤权联调。所有文件按同名 R2 节点目录定位。
+
+```text
+9595ff15174574eea3095b11ba1e3d765f5eaec5b4b46a8877fee90b34ce3479  HOST10-I2/request.txt
+8b134b783c2b31e23c3620016fd1a926639a61551fc442d136ee374ae0fd1101  HOST10-I2/self.md
+61ffaca746cb5765c41cd3b5fbe559bcb59272087ce320ff5c4a018dc630574a  HOST10-I2/implementation-a.md
+0a63f03b6c7226a4360ccbe121325f331fd0aa8a46489703771028431d49d6da  HOST10-I2/implementation-b.md
+8571257cea96794775410bf39cdaab089431d2fc3857642683dbe9592060dc63  HOST10-I2/mcp/full-01-deepseek.md
+e7d2747efe806bffcf906c20114f147291614ef4093bf35312f4e460e3ff7591  HOST10-I2/mcp/full-01-kimi.md
+5520c8cf102ab90c5466c6a6815de0f7a1df948e4b5e43a4ec0181adb4d96fd3  HOST10-I3/poll-red.log
+0a3dd8457243a00b6780250b628320ec62ee4b671c01803a9ffa23a0554fb746  HOST10-I3/residual.txt
+f00eb38392becd6656a4bfc69aad35862ed7df01e1b4334a2fcc0c809254f4bf  HOST10-I3/gate-red.log
+f35841482ee1ed77df21d5d8d2ff8bd81d33b012cac9f3a3de3ce0f8ed968f25  HOST10-I3/green.log
+d9f78763726c64b9cfc24229f82d37faf425627d070915263d2885d15d1f8d9a  HOST10-I3/command-green.log
+```
