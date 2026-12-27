@@ -89,7 +89,7 @@
 | [HR22 写接管](harness/write-identity.md) | D1 退回，D2 与 I1 各五份通过。重号拒绝，取号出错可核查原进度 | 真实持久化与接管集成 |
 | [HR23 工作与准备](harness/work-handoff.md) | D1、I1 各五份通过。按工作核对准备意图与确认，支持按来源反查 | 真实保管、传输和接管另验 |
 | [HR24 原采样终态](harness/sampling-report.md) | D1 未通过，D2、I1 五份通过，撤权同场核实切片与调用身份 | 持久化、重开和受管装配另验 |
-| [HR25 重开查证](../baseline/harness/invocation-recovery.md) | 已实测八种分支的进程内外差异 | 原写者的终态持久化、设计与实施评审未完成 |
+| [HR25 重开查证](harness/invocation-recovery.md) | D1、D2 未通过，D3 五份设计通过，三次尝试与绑定回调次序有反证 | 真实写入、异常交还、进程恢复、工作接管与实施评审 |
 | [HA02 会话配对](harness/pairing-policy.md) | D1、I1 直接调用时拒绝冲突配置、原号重试和历史重开 | AP01 受管入口、持久记录门和执行者联调 |
 | [HA03 指定历史摘录](harness/history-authority.md) | D3 本地授权、错票与路由漂移、未知交付 | 补齐独立评审、正式重试保护、持久授权与四端 |
 | [HA04 子任务撤权](harness/child-scope.md) | D1 未通过。D2 通过作用域、父子策略、同步撤权、取消与原件报告 | 正式接入、真实子进程与持久接管 |
