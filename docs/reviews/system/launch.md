@@ -1667,3 +1667,18 @@ I62-L1，STATUS 下部旧“恢复入口”中的推送约定仅限该历史批�
 - B.md · /root/status_i62_b · `557e0ab60710d94c37a3e209a65888611fbb286574ca66184bf32815023145eb`
 - C.md · /root/status_i62_c · `a1da1246e2758524b270de305b1d0b23cb49b39afa5e78ee2b6c7d185453a5af`
 - D.md · /root/status_i62_d · `78b568fbb3c14c65fecaadae27815c5893c9f2e7268e2d48a7f6a37da3e382ba`
+
+## I58 · R27-A 持久前缀摘要实施通过
+
+作者和独立四席通过 43 件 5629 行。D58 的实现建议纳入逐行 JSON 数组说明、同批批准和拒绝对照、包含转义和末尾换行的 1 MiB 界限、否决或变化时零提交验证。按主历史顺序读取队列，重开按已确认原件回比。原型四件核对后从工作树退出，留在 evidence/prototypes/r27 和 D58。十二项、两进程、写满、误引和严格 Clippy 覆盖隔离下游。五件质量测量最高 CRAP 9.3。独立宿主仍须保管原号与凭据。
+
+- I58-L1（A1、D-01）更正冻结记录措辞。三个定向变异均检出，m3589 是变异后准备有效队列意外返回 Stale，测试通过问号传播提前失败，**没有**到确认断言。m7354 与 m1539 分别由禁止提交和重开身份断言检出。真实队列变更后的拒绝由无变异契约另证。
+- I58-L2（B、C、D）现有显式比较和调用顺序可核。Harness 下次调整限额或确认时补等限 NoGain、范围不符的零回调验证。R27-B 仍核实际授权、自动触发、同步时延、防回退和丢失回执，四端实操另验。
+
+[I58 原件与五份回执](launch-i58.zip) · 43 件 · 文件摘要 `c52c5e9cc8ad20919bfc86122444c7c1b53128f88154d9baf7124c52ec8e78c9` · manifest `535f30bd2b4de76ed6b794da39f15122b3d046c7a85ba80f005b2393f2422a09`。
+
+- author.md · /root · `11de60f1258e3a3b0962856aee7772d5c94367e82eeffc809a08b77af1c97ec8`
+- A.md · /root/compact_i58_a · `faf20de662d3d6d49f38190e182b5c25aaa1573545566d43988ce12ba3104a54`
+- B.md · /root/compact_i58_b · `1155aba9ee4a0af03af2514a514bc49971964dcfec7aa025fee3d8e8cd9122e0`
+- C.md · /root/compact_i58_c · `d68146f73daa70df62a59a6ba5a412cc1d43d21ec1d0de54035ae84373923871`
+- D.md · /root/compact_i58_d · `96589b341bf250416a9837003483668357aa7819fb15887e3ed92573934aee18`

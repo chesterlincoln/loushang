@@ -1,8 +1,9 @@
 //! Budgets for authorized groups and complete logical requests.
-//! No tokenizer, persistence or model dispatch.
+//! No tokenizer, storage ownership or model dispatch.
 //! Treat even omitted items and their identifiers as sensitive.
 use std::collections::HashSet;
 
+pub mod compaction;
 pub mod reduction;
 pub mod window;
 

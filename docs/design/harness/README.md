@@ -1,5 +1,7 @@
 # Harness
 
+- [确认长会话前缀摘要](48-compaction.md) · [原文与重开](../../../examples/compact.rs) · [公开契约](../../../tests/compact.rs)
+
 - [逐次检查模型输入](47-attempt-window.md) · [估算示例](../../../examples/attempt_window.rs) · [队列与额度](../../../tests/queue_tools/metered.rs)
 
 - [只读运行进度](46-run-view.md) · [重开示例](../../../examples/run_view.rs) · [契约测试](../../../tests/run_view.rs)

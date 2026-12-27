@@ -30,7 +30,7 @@ impl Reducer<String> for Totals {
     }
 }
 
-async fn save(root: &Path) -> Result {
+fn create_source(root: &Path) -> Result<SessionDirectory> {
     use std::os::unix::fs::DirBuilderExt;
     fs::DirBuilder::new().mode(0o700).create(root)?;
     fs::DirBuilder::new()
@@ -63,7 +63,11 @@ async fn save(root: &Path) -> Result {
             reason: "done".into(),
         },
     )?;
-    let dir = SessionDirectory::scan(&root.join("sessions"))?;
+    Ok(SessionDirectory::scan(&root.join("sessions"))?)
+}
+
+async fn save(root: &Path) -> Result {
+    let dir = create_source(root)?;
     let history = dir.preview(&dir.summary("boxes")?)?.history_checkpoint(3)?;
     let job = Job {
         id: TASK.into(),
@@ -105,11 +109,16 @@ fn commit(root: &Path, bytes: &[u8]) -> io::Result<()> {
     File::open(root)?.sync_all()
 }
 
-fn read(root: &Path) -> Result {
+fn confirmed(root: &Path) -> Result<Vec<u8>> {
     let mut bytes = Vec::new();
     File::open(root.join("confirmed"))?
         .take(262145)
         .read_to_end(&mut bytes)?;
+    Ok(bytes)
+}
+
+fn read(root: &Path) -> Result {
+    let bytes = confirmed(root)?;
     let dir = SessionDirectory::scan(&root.join("sessions"))?;
     let note = reopen(&dir, TASK, SCOPE, &bytes)?;
     if note.text() != "已核到货" || note.job().through != 3 || dir.summary("boxes")?.revision() != 3

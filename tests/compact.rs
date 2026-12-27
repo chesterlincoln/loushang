@@ -347,7 +347,7 @@ async fn change_while_reviewing_or_veto_does_not_publish() -> Test {
                 enqueue(&mut d.log, input("during", "新的要求"));
                 true
             },
-            |_| Ok(()),
+            |_| panic!("unapproved draft"),
         );
         assert_eq!(
             result,
@@ -419,7 +419,8 @@ async fn cancelled_reducer_is_not_a_bad_history_boundary() -> Test {
     assert_eq!(result.err(), Some(Fault::Cancelled));
     let mut retry = d.job(Cause::Manual);
     retry.id = "again".into();
-    prepare(&one, retry, &d.dir, |_| true, &Local::default(), &parent).await?;
+    let retry_draft = prepare(&one, retry, &d.dir, |_| true, &Local::default(), &parent).await?;
+    assert_eq!(retry_draft.job().id, "again");
     Ok(())
 }
 
@@ -511,13 +512,7 @@ async fn declined_operation_has_a_paired_decision_without_an_execution_result() 
 
 #[tokio::test]
 async fn adding_a_queue_after_confirmation_requires_a_new_selection() -> Test {
-    let d = desk();
-    let mut log = d.dir.create(Binding {
-        session: "other".into(),
-        product: "books".into(),
-        workspace: "library".into(),
-        model: "demo".into(),
-    })?;
+    let (root, mut log) = isolated();
     log.apply(
         "open",
         Action::Begin {
@@ -531,18 +526,8 @@ async fn adding_a_queue_after_confirmation_requires_a_new_selection() -> Test {
             reason: "no action".into(),
         },
     )?;
-    let dir = SessionDirectory::scan(d._root.path())?;
-    let history = dir.preview(&dir.summary("other")?)?.history_checkpoint(2)?;
-    let job = Job {
-        id: "new".into(),
-        session: "other".into(),
-        scope: "books".into(),
-        cause: Cause::Manual,
-        history,
-        queue: None,
-        through: 2,
-        bytes: 32,
-    };
+    let dir = SessionDirectory::scan(root.path())?;
+    let job = current(&dir, 2);
     let draft = prepare(
         &Coordinator::default(),
         job,
@@ -555,19 +540,24 @@ async fn adding_a_queue_after_confirmation_requires_a_new_selection() -> Test {
     let mut raw = vec![];
     draft.confirm(
         &dir,
-        "books",
+        "desk",
         |_, _| true,
         |b| {
             raw = b.to_vec();
             Ok(())
         },
     )?;
-    assert_eq!(reopen(&dir, "new", "books", &raw)?.text(), "done");
+    assert_eq!(reopen(&dir, "audit", "desk", &raw)?.text(), "done");
+    let changed = [raw.as_slice(), b" "].concat();
+    assert!(matches!(
+        reopen(&dir, "audit", "desk", &changed),
+        Err(Error::Corrupt)
+    ));
     assert!(matches!(log.create_inputs(), Err(Error::State)));
     // Only the fixture can introduce an unexpected file after the first Begin.
-    std::fs::File::create_new(d._root.path().join("other.inputs"))?;
+    std::fs::File::create_new(root.path().join("order.inputs"))?;
     assert!(matches!(
-        reopen(&dir, "new", "books", &raw),
+        reopen(&dir, "audit", "desk", &raw),
         Err(Error::Stale)
     ));
     Ok(())
@@ -578,4 +568,165 @@ impl Reducer<String> for Short {
     async fn reduce(&self, _: Batch<'_, String>) -> Result<Item<String>, Failure> {
         Ok(Item::new("brief", 4, "done".into()))
     }
+}
+
+struct Mixed;
+impl Reducer<String> for Mixed {
+    async fn reduce(&self, b: Batch<'_, String>) -> Result<Item<String>, Failure> {
+        let lines = b.items[0]
+            .content
+            .lines()
+            .map(|s| serde_json::from_str::<serde_json::Value>(s).unwrap())
+            .collect::<Vec<_>>();
+        assert_eq!(
+            lines,
+            [
+                serde_json::json!(["user", "核实清单"]),
+                serde_json::json!(["assistant", "先盘点", ["inventory", "order"]]),
+                serde_json::json!(["tool", "inventory", "短缺两件", false]),
+                serde_json::json!(["declined", "order"]),
+            ]
+        );
+        Ok(Item::new("summary", 12, "未下订单".into()))
+    }
+}
+
+fn isolated() -> (TempDir, Session) {
+    let root = tempfile::Builder::new()
+        .permissions(Permissions::from_mode(0o700))
+        .tempdir()
+        .unwrap();
+    let log = SessionDirectory::scan(root.path())
+        .unwrap()
+        .create(Binding {
+            session: "order".into(),
+            product: "supply".into(),
+            workspace: "desk".into(),
+            model: "demo".into(),
+        })
+        .unwrap();
+    (root, log)
+}
+
+fn current(dir: &SessionDirectory, end: u64) -> Job {
+    Job {
+        id: "audit".into(),
+        scope: "desk".into(),
+        session: "order".into(),
+        cause: Cause::Manual,
+        history: dir
+            .preview(&dir.summary("order").unwrap())
+            .unwrap()
+            .history_checkpoint(end)
+            .unwrap(),
+        through: end,
+        bytes: 16,
+        queue: None,
+    }
+}
+
+fn mixed_history() -> Result<TempDir, Error> {
+    let (root, mut log) = isolated();
+    log.apply(
+        "open",
+        Action::Begin {
+            prompt: "核实清单".into(),
+        },
+    )?;
+    log.apply(
+        "calls",
+        Action::Assistant {
+            text: "先盘点".into(),
+            calls: vec!["inventory".into(), "order".into()],
+        },
+    )?;
+    for (n, id) in [(3, "inventory"), (6, "order")] {
+        log.apply(
+            id,
+            Action::Propose {
+                call: id.into(),
+                version: "private".into(),
+                summary: "仅供审批".into(),
+                expires: 42,
+            },
+        )?;
+        log.apply(
+            &format!("decision-{id}"),
+            Action::Decide {
+                proposal: n,
+                approve: n == 3,
+                version: "private".into(),
+                now: 7,
+            },
+        )?;
+        if n == 3 {
+            log.apply(
+                "observed",
+                Action::Result {
+                    call: id.into(),
+                    content: "短缺两件".into(),
+                    failed: false,
+                },
+            )?;
+        }
+    }
+    log.apply(
+        "finish",
+        Action::Finish {
+            success: true,
+            reason: "ok".into(),
+        },
+    )?;
+    Ok(root)
+}
+
+#[tokio::test]
+async fn approved_and_declined_from_one_batch_stay_distinct() -> Test {
+    let root = mixed_history()?;
+    let dir = SessionDirectory::scan(root.path())?;
+    let draft = prepare(
+        &Coordinator::default(),
+        current(&dir, 8),
+        &dir,
+        |_| true,
+        &Mixed,
+        &Cancellation::new(),
+    )
+    .await?;
+    assert_eq!(draft.text(), "未下订单");
+    Ok(())
+}
+
+#[tokio::test]
+async fn input_limit_includes_json_escapes_and_last_separator() -> Test {
+    const LIMIT: usize = 1024 * 1024;
+    for excess in [0, 1] {
+        let (root, mut log) = isolated();
+        let overhead = "[\"user\",\"\\n\"]\n".len();
+        let prompt = format!("\n{}", "x".repeat(LIMIT - overhead + excess));
+        log.apply("first", Action::Begin { prompt })?;
+        log.apply(
+            "done",
+            Action::Finish {
+                success: true,
+                reason: "ok".into(),
+            },
+        )?;
+        let dir = SessionDirectory::scan(root.path())?;
+        let result = prepare(
+            &Coordinator::default(),
+            current(&dir, 2),
+            &dir,
+            |_| true,
+            &Short,
+            &Cancellation::new(),
+        )
+        .await;
+        if excess == 0 {
+            assert_eq!(result?.text(), "done");
+        } else {
+            assert_eq!(result.err(), Some(Fault::Source(Error::Capacity)));
+        }
+    }
+    Ok(())
 }
