@@ -13,7 +13,7 @@ import tempfile
 if not __debug__ or not sys.flags.isolated:
     raise RuntimeError("请使用 python3 -IBu run.py")
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from wire import apis, cases, cuts, response  # noqa: E402
+from wire import apis, batch_cases, cases, cuts, dump, paused, response  # noqa: E402
 
 
 def build():
@@ -40,6 +40,49 @@ def build():
     return binaries
 
 
+def check_history(path, body):
+    # Classify from the bytes actually received on the original /batch route.
+    # A follow-up may contain either both pairs or just the surviving pair.
+    rows = body["input" if path == "responses" else "messages"]
+    if len(rows) == 1:
+        return "batch"
+    assert not body["stream"]
+    if path == "chat/completions":
+        _, assistant, *results = rows
+        calls = assistant["tool_calls"]
+    elif path == "responses":
+        _, assistant, *tail = rows
+        calls = [row for row in tail if row["type"] == "function_call"]
+        results = tail[len(calls):]
+        assert tail == calls + results
+    else:
+        _, assistant, user = rows
+        calls = assistant["content"][1:]
+        assert user["role"] == "user"
+        results = user["content"]
+
+    assert len(calls) in {1, 2}
+    repaired = len(calls) == 1
+    expected = [("a", "乙.md")] if repaired else [("z", "甲.md"), ("a", "乙.md")]
+    for item, (key, file) in zip(calls, expected, strict=True):
+        args = dict(file=file)
+        if path == "chat/completions":
+            assert item == dict(type="function", id=key, function=dict(name="read", arguments=dump(args)))
+        elif path == "responses":
+            assert item == dict(type="function_call", call_id=key, name="read", arguments=dump(args))
+        else:
+            assert item == dict(type="tool_use", id=key, name="read", input=args)
+    for result, (key, _) in zip(results, reversed(expected), strict=True):
+        content = "result-" + key
+        if path == "chat/completions":
+            assert result == dict(role="tool", tool_call_id=key, content=content)
+        elif path == "responses":
+            assert result == dict(type="function_call_output", call_id=key, output=content)
+        else:
+            assert result == dict(type="tool_result", tool_use_id=key, content=content, is_error=False)
+    return "repaired" if repaired else "paired"
+
+
 def request(conn, prefix):
     content = b""
     while b"\r\n\r\n" not in content:
@@ -51,7 +94,8 @@ def request(conn, prefix):
     method, url, version = first.split(" ")
     assert method == "POST" and version == "HTTP/1.1"
     empty, base, case, path = url.split("/", 3)
-    assert empty == "" and base == prefix and case in cases and path in apis
+    assert empty == "" and base == prefix and path in apis
+    assert case in cases or case in batch_cases
     headers = {k.lower(): v for k, v in (row.split(": ", 1) for row in rows)}
     assert len(headers) == len(rows) and "transfer-encoding" not in headers
     key, value = (
@@ -81,6 +125,8 @@ def request(conn, prefix):
         assert tool == dict(type="function", **read, parameters=schema)
     else:
         assert tool == dict(read, input_schema=schema)
+    if case == "batch":
+        case = check_history(path, b)
     return path, case, b["stream"]
 
 
@@ -100,7 +146,17 @@ def serve(server, tls, prefix, child):
             with tls.wrap_socket(raw, server_side=True) as conn:
                 item = request(conn, prefix)
                 seen.append(item)
-                conn.sendall(response(prefix, *item))
+                path, case, stream = item
+                reply = "text" if case in {"paired", "repaired"} else case
+                conn.sendall(response(prefix, path, reply, stream))
+                if case in paused:
+                    # Leave HTTP and SSE open. SDK idle timeout is four seconds.
+                    conn.settimeout(2)
+                    try:
+                        assert conn.recv(1) == b"", "unexpected client data"
+                    except ConnectionResetError:
+                        pass
+                    print(prefix, path, case, "客户端已先断开，未发送尾帧")
     assert not select.select([server], [], [], 0)[0]
     return seen
 
@@ -165,47 +221,71 @@ def trial(cmd, prefix):
     return child.returncode, seen, out
 
 
-def verify(binary, prefix, test):
-    cmd = [binary, "--exact", "matrix", "--nocapture"] if test else [binary]
+def verify_matrix(binary, prefix):
+    cmd = [binary, "--exact", "matrix", "--nocapture"]
     code, seen, out = trial(cmd, prefix)
     expected = [
         (path, case, stream)
         for path in apis
         for case in cases
         for stream in [False, True]
-        if stream or (test and case not in cuts)
+        if stream or case not in cuts
     ]
     assert code == 0 and seen == expected, (code, seen)
-    if test:
-        assert (
-            "1 passed; 0 failed; 0 ignored;" in out
-            and out.count("checked ") == len(expected) == 30
-        )
-        assert [s for s in out.splitlines() if s.startswith("case ")] == [
-            f"case {apis[path]} {case} {str(stream).lower()}"
-            for path, case, stream in seen
-        ]
-    else:
-        actions = [
-            "核验正文",
-            "丢弃候选，检查协议或参数",
-            "丢弃候选，调整预算",
-            "丢弃候选，检查协议或参数",
-            "待查原请求，勿重发",
-            "整批待审批，尚未执行",
-        ]
-        assert out.splitlines() == [
-            f"{api} {case} {action}"
-            for api in apis.values()
-            for case, action in zip(cases, actions, strict=True)
-        ]
-        print(out, end="")
-    print(prefix, "契约" if test else "示例", len(seen), "次回环请求核对通过")
+    assert "1 passed; 0 failed; 0 ignored;" in out and out.count("checked ") == len(expected) == 30
+    assert [s for s in out.splitlines() if s.startswith("case ")] == [
+        f"case {apis[path]} {case} {str(stream).lower()}"
+        for path, case, stream in seen
+    ]
+    print(prefix, "契约", len(seen), "次回环请求核对通过")
+
+
+def verify_example(binary, prefix):
+    discard = "丢弃候选，检查协议或参数"
+    review = "整批待审批，尚未执行"
+    actions = {
+        "text": (0, 0, "核验正文"),
+        "wrong": (2, 0, discard),
+        "length": (2, 0, "丢弃候选，调整预算"),
+        "eof": (2, 0, discard),
+        "broken": (2, 0, "待查原请求，勿重发"),
+        "tool": (2, 2, review),
+        "half": (2, 0, discard),
+        "misplaced": (1, 0, discard),
+        "batch": (2, 2, review),
+    }
+    plan, lines = [], []
+    for path, api in apis.items():
+        for case, (count, queued, action) in actions.items():
+            if case != "misplaced" or path == "responses":
+                plan.append((path, case, True))
+                lines.extend([f"{api} {case}", f"  预览 {count} 项，待审 {queued} 项", f"  {action}"])
+    code, seen, out = trial([binary], prefix)
+    assert code == 0 and seen == plan, (code, seen)
+    assert out.splitlines() == lines
+    print(out, end="")
+    print(prefix, "示例", len(seen), "次回环请求核对通过")
+
+
+def verify_batches(binary, prefix):
+    plan = []
+    for path in apis:
+        if path == "responses":
+            plan.extend([(path, "misplaced", True), (path, "hold", True)])
+        plan.extend((path, c, True) for c in ["half", "cut", "damaged", "cancel", "batch"])
+        plan.extend((path, c, False) for c in ["batch", "paired", "repaired"])
+    cmd = [binary, "--exact", "batches", "--nocapture"]
+    code, seen, out = trial(cmd, prefix)
+    assert code == 0 and seen == plan, (code, seen)
+    assert "1 passed; 0 failed;" in out
+    print(out, end="")
+    print(prefix, "交错与回填", len(seen), "次回环请求核对通过")
 
 
 if __name__ == "__main__":
     signal.signal(signal.SIGALRM, expired)
     products = build()
     for prefix in ("one", "two"):
-        verify(products["matrix"], prefix, True)
-        verify(products["read"], prefix, False)
+        verify_matrix(products["matrix"], prefix)
+        verify_batches(products["matrix"], prefix)
+        verify_example(products["read"], prefix)

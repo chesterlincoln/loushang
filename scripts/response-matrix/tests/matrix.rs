@@ -3,6 +3,7 @@ use receive_lab::*;
 use serde_json::json;
 use std::sync::{Arc, mpsc};
 
+#[derive(Debug, PartialEq)]
 enum Mark {
     Begin(String, u16),
     End(String, u16, Result<Stop, CallError>, Usage),
@@ -112,6 +113,17 @@ fn check_events(events: Vec<Event>, case: &str, expected: &[Usage]) {
     }
 }
 
+fn expected_stop(case: &str) -> Result<Stop, CallError> {
+    match case {
+        "text" => Ok(Stop::Complete),
+        "length" => Ok(Stop::Length),
+        "tool" => Ok(Stop::ToolUse),
+        "wrong" | "eof" => Err(CallError::Protocol),
+        "broken" => Err(CallError::OutcomeUnknown),
+        _ => panic!("未知场景"),
+    }
+}
+
 fn check_result(
     model: &Model,
     case: &str,
@@ -119,14 +131,7 @@ fn check_result(
     result: &Result<Reply, CallError>,
     usage: &Usage,
 ) -> Result<Stop, CallError> {
-    let expected = match case {
-        "text" => Ok(Stop::Complete),
-        "length" => Ok(Stop::Length),
-        "tool" => Ok(Stop::ToolUse),
-        "wrong" | "eof" => Err(CallError::Protocol),
-        "broken" => Err(CallError::OutcomeUnknown),
-        _ => panic!("未知场景"),
-    };
+    let expected = expected_stop(case);
     assert_eq!(
         result.as_ref().map(|r| r.stop).map_err(Clone::clone),
         expected
@@ -229,5 +234,159 @@ async fn matrix() {
             }
             assert!(ids.insert(check(api, case, true).await));
         }
+    }
+}
+
+fn previews(case: &str) -> Vec<Event> {
+    let start = |index, id: &str| Event::ToolStarted {
+        index,
+        id: id.into(),
+        name: "read".into(),
+    };
+    let args = |index, s: &str| Event::ToolFragment {
+        index,
+        arguments: s.into(),
+    };
+    let mut all = vec![
+        Event::Text("核".into()),
+        start(7, "a"),
+        args(7, r#"{"file":"乙"#),
+        Event::Text("对".into()),
+        start(3, "z"),
+        args(3, r#"{"file":"甲"#),
+        Event::Reasoning("比".into()),
+        args(3, r#".md"}"#),
+        Event::Text("！".into()),
+        Event::Reasoning("较".into()),
+        args(7, r#".md"}"#),
+    ];
+    all.truncate(match case {
+        "cancel" => 3,
+        "misplaced" | "hold" => 4,
+        "half" => 10,
+        _ => all.len(),
+    });
+    all
+}
+
+async fn batch(api: Protocol, case: &str, expected: Result<Stop, CallError>) {
+    let (model, ctx, mut opts) = fixture(api, case).unwrap();
+    let cancel = opts.cancellation.clone();
+    let (tx, rx) = mpsc::channel();
+    opts.recorder = Some(Arc::new(Audit(tx)));
+    let mut pending = stream(&model, ctx.clone(), opts).await.unwrap();
+    let started = std::time::Instant::now();
+    let monitor = pending.monitor();
+    let id = monitor.snapshot().call_id;
+    let mut events = vec![];
+    while let Some(event) = pending.next().await {
+        events.push(event);
+        if case == "cancel" && events.len() == 3 {
+            cancel.cancel();
+        }
+    }
+    assert_eq!(events, previews(case), "{api} {case}");
+    assert_eq!(monitor.snapshot().stage, Stage::Sending);
+    assert_eq!(
+        rx.try_iter().collect::<Vec<_>>(),
+        [Mark::Begin(id.clone(), 1)]
+    );
+    let result = pending.finish().await;
+    if matches!(case, "hold" | "cancel") {
+        // The server withheld the tail. Neither finish nor the connection
+        // should need the four-second SDK idle timeout.
+        assert!(started.elapsed() < std::time::Duration::from_secs(3));
+    }
+    assert_eq!(
+        result.as_ref().map(|r| r.stop).map_err(Clone::clone),
+        expected
+    );
+    assert_eq!(monitor.snapshot().stage, Stage::Finished(expected.clone()));
+    assert_eq!(
+        rx.try_iter().collect::<Vec<_>>(),
+        [Mark::End(id, 1, expected.clone(), Usage::default())]
+    );
+    assert_eq!(rx.try_recv(), Err(mpsc::TryRecvError::Disconnected));
+    if expected.is_ok() {
+        let read = |id: &str, file: &str| ToolCall {
+            id: id.into(),
+            name: "read".into(),
+            arguments: json!({"file":file}),
+        };
+        assert_eq!(
+            for_review(&result),
+            [read("z", "甲.md"), read("a", "乙.md")]
+        );
+        let reply = result.unwrap();
+        assert_eq!(reply.origin(), (model.id(), api));
+        assert_eq!(reply.text, "核对！");
+        assert_eq!(reply.reasoning, "比较");
+        let (_, _, fresh) = fixture(api, case).unwrap();
+        assert_eq!(
+            complete(&model, ctx.clone(), fresh.clone()).await.unwrap(),
+            reply
+        );
+        pair(&model, ctx, reply, fresh).await;
+    } else {
+        assert!(for_review(&result).is_empty());
+    }
+    println!("{api} {case} {} events {expected:?}", events.len());
+}
+
+fn result_for(id: &str) -> Message {
+    Message::Tool {
+        id: id.into(),
+        content: format!("result-{id}"),
+        failed: false,
+    }
+}
+
+async fn pair(model: &Model, mut ctx: Context, reply: Reply, mut opts: CallOptions) {
+    ctx.messages.extend([reply.into(), result_for("a")]);
+    for extra in [
+        vec![],
+        vec![result_for("z"), result_for("a")],
+        vec![result_for("z"), result_for("unknown")],
+        vec![Message::User("next".into()), result_for("z")],
+    ] {
+        let mut invalid = ctx.clone();
+        invalid.messages.extend(extra);
+        let (tx, rx) = mpsc::channel();
+        let mut strict = opts.clone();
+        strict.recorder = Some(Arc::new(Audit(tx)));
+        assert_eq!(
+            complete(model, invalid, strict).await,
+            Err(CallError::InvalidInput)
+        );
+        assert_eq!(rx.try_recv(), Err(mpsc::TryRecvError::Disconnected));
+    }
+    // Both follow-ups go to the same endpoint. The peer verifies IDs and values.
+    let mut paired = ctx.clone();
+    paired.messages.push(result_for("z"));
+    check_follow_up(model, paired, opts.clone(), 0).await;
+    ctx.messages.push(result_for("unknown"));
+    opts.pairing = Pairing::DropUnpaired;
+    check_follow_up(model, ctx, opts, 2).await;
+}
+
+async fn check_follow_up(model: &Model, ctx: Context, opts: CallOptions, repairs: usize) {
+    let reply = complete(model, ctx, opts).await.unwrap();
+    assert_eq!(reply.repairs, repairs);
+    assert_eq!(reply.stop, Stop::Complete);
+    assert_eq!(reply.text, "已核对");
+}
+
+#[tokio::test]
+async fn batches() {
+    for api in PROTOCOLS {
+        if api == Protocol::OpenAiResponses {
+            batch(api, "misplaced", Err(CallError::Protocol)).await;
+            batch(api, "hold", Err(CallError::Protocol)).await;
+        }
+        batch(api, "half", Err(CallError::Protocol)).await;
+        batch(api, "cut", Err(CallError::Protocol)).await;
+        batch(api, "damaged", Err(CallError::OutcomeUnknown)).await;
+        batch(api, "cancel", Err(CallError::Cancelled)).await;
+        batch(api, "batch", Ok(Stop::ToolUse)).await;
     }
 }

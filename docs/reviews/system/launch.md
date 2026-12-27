@@ -373,3 +373,17 @@ A1、B1、C1、D-1 要求实施复验错位后暂扣剩余事件，排除等到�
 - B.md · /root/bind_d12_b · `626dacda2656d335433b27555bfa15a457f19254ec8b4db4b00c75b245aa6329`
 - C.md · /root/bind_d12_c · `a6f0158011009e32022d292d490f8b00f744dcbdf7cbb63bea212f06aba41975`
 - D.md · /root/bind_d12_d · `d8719dd4533fc396c7cbe4de082d9c672032bc31dfdc8b6c702519addfd5705c`
+
+## I14 · R06 三协议工具预览和回填实施
+
+基线 6b94fea77，/root/report_delivery 实施，/root 合验。先自评，四独立新席按空位分两批，共五份同版明确通过。D11 的 D1–3 限 delivered.sha256 五项和沿用 SDK 已核规则。未附代码只认关联行为，不兜底签全包。第三方用同一入口观察预览，完整确认后才给出待审项。两种传输各 30 次原矩阵、26 次交错回填、25 次示例，8 次对端先观察到客户端断开。I12–13 汇合后按 b707ab453 重编，补跑 one 的交错回填 26 次通过。未接触真实厂商或执行工具。
+
+40 与 80 列终端记录、写满非零、误引 E0432 符合，评审者仅核材料。三处定向变异均检出，不推算整体分数。Q1 旧 Assembly::push、finish 和 pairs::plan 的 CRAP 仍为 27.6、26.9、18.2。此次用交错、拒绝、修复和实际收件约束已有行为，AI 维护者在 G07 汇合结合分支证据简化复查。后续涉及逐项执行、调用状态或共享构建变化时重核。
+
+[I14 原件与五份回执](launch-i14.zip) · 41 件 · 文件摘要 `1403878fa6df05885296dc792f2bd9872c2146f83102708e666f9a27500a1b21` · manifest `128ab4d70901068972775a956075c606d92ab9a3f5af36e6796ddcd390a0a0bc`。
+
+- author.md · /root · `800b3d06270f5388f12df4e908a7df77e744bc1505bf21c5aa30defb4fb84493`
+- A.md · /root/batch_i14_a · `be4c6410ef8a230270b484c8230dd0e00474bfbb006d2c16168b516d84ce422e`
+- B.md · /root/batch_i14_b · `01e298a8047f1d87d31d116627357c2b917a55b717e35773e57a78c294eea3be`
+- C.md · /root/batch_i14_c · `6c390cbe48147acecb412cf529dda22cba4da76ce3881193ee70f3100ccd80c8`
+- D.md · /root/batch_i14_d · `23ab3fdc88c01ee2999aadb54aa932371b68aacd6e85192a87daa29615b08a88`
