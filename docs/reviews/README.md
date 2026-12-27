@@ -39,7 +39,7 @@
 
 [AP08 受管模型调用](apphost/guarded-turn.md) D1 仅通过黑盒设计与离线原型，需复验正式 SDK 的每次准备、记录和发送。
 
-[AG11 采样准入](agent/sample-admission.md) D1 通过隔离设计。正式 Agent、受管转发与停机恢复仍待验。
+[AG11 采样准入](agent/sample-admission.md) D1 通过隔离设计。I1 未通过，预算耗尽可在复核后、进入 SDK 前让出执行权，等待修复与联调。
 
 [HOST08 已写现场](hosting/write-proof.md)的 D5 已完成五份限定评审。正式合入前核实 W-01、W-02，另审 Coding 的签收路径。F08 仍为交付阻断。
 
@@ -59,8 +59,8 @@
 | [AI40 目录与账号切换](ai/session-switch.md) | D2、I1 单进程串行离线消费限定通过 | 真实工作区、持久授权、网络与多写者 |
 | [AI33 内置绑定](ai/provider-readiness.md) | D1 核对 44 条绑定与 1,460 格离线请求 | 两份外评、实际出站、认证及真实响应 |
 | [AI34 回调前授权](ai/attempt-guard.md) | D4、I1 受信宿主撤回与限时收尾离线通过 | 真实传输、录制与身份装配 |
-| [AI35 响应恢复](ai/response-matrix.md) | D2 三协议断流后区分新旧提案 | 两份外评、并行与真实传输验收 |
-| [AI36 同流交错](ai/message-frames.md) | D2 正文、推理、工具分片与两类断流 | 两份外评、AI31 语义汇合及实际路由 |
+| [AI35 响应恢复](ai/response-matrix.md) | D2 五方限定通过，三协议区分新旧提案 | 正式消费、并行与真实传输验收 |
+| [AI36 同流交错](ai/message-frames.md) | D2 五方限定通过，正文、推理和工具分片交错 | 正式实现、AI31 语义汇合及实际路由 |
 | [AI37 交错确认](ai/response-events.md) | D2 三种身份、交错片段和整批拒绝 | 两份外评、首个错误帧、语义汇合和真实路由 |
 | [AI38 控制事件](ai/control-frames.md) | D1 组合核对保活、进度、标注与工具预览 | 两份外评、已登记身份错位与同版联调 |
 | [AG06 工具批](agent/tool-batch.md) | D2、I1 串行 SDK 消费与门禁限定通过 | 生产授权、持久化交接与恢复 |

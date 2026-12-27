@@ -17,3 +17,20 @@ b40309f660b13f981bc341d1f01f054a1061ec2e11caa0e7fc9f0f902bd44533  AG11-D1/self.m
 72686abeea46d54a07b641bd0eab2850937251bfe7fcda7d5efd2bb2f99b88cf  AG11-D1/mcp/full-01-deepseek.md
 5ad1324aea91b41f0ec1afdceecd168be7a174866fa5b94e070ba68292848a40  AG11-D1/mcp/full-01-kimi.md
 ```
+
+## I1 实施未通过
+
+2026-12-27 UTC。作者 agent_sample_gate、B ag11_b123、DeepSeek、Kimi 均限定通过独立 SDK。A ag11_a123 提出阻断 A1。卷首及 AG11-I1/ranges.txt 给出 01–95 全件区间与摘要，13–22 为实施候选。两份 MCP 回执均为 full-01。此次评审未批准受管服务。
+
+- **采纳 A1。** 14 号原件 L214–218 在计轮后进入 L327–336 的选择器。锁定的 Tokio 1.55.0 在轮询分支前先检查协作预算。耗尽预算时可以先返回 Pending，越过了 S2 要求的连续交付边界。B 与两份外评对普通时序的分析不能排除这个调度分支。
+- **现场复现。** 在受预算管理的任务中，首次轮询只记录绑定和准入，进度却已是 Sampling，适配器尚未准备。预检用例中无效尝试上限没有立即报 InvalidInput，恢复前取消改变了可见错误。对照组在复核中取消仍为零轮。AG11-I2/red/results.log 摘要为 `13ddd01ab1787f4398f5473dfb922ddcd288b76edefc1a3ea8dfa90f5438d2fc`。未见真实外发证据。
+- **复审范围。** I1 普通与隔离门禁各 109 项测试、12 次示例运行，27 处变异有检出记录。已测路径未覆盖预算耗尽。保留 D1 契约，重开实施，复验完整与流式入口、预检、双信号、在途清理及同一任务的首次轮询。AG11-L2 还须用新实现检查受管装配、原写权和重开。不能将 I1 当作已通过前置。
+
+```text
+20763512605adda7d03cdbc9b26dbdfe72e37ec5a9d954da7400ec8b93a7a4c6  AG11-I1/request.txt
+4c584d0c6eee5f86de98099fc923f79708919e77ae05f7e3230f3d5755c2adf6  AG11-I1/self.md
+791828488f6c83422b41076eeb3c722de9023f71630b027ba79482b880f4b6b9  AG11-I1/implementation-a.md
+9b7e5e0412c7614aa1843c6f0b3582a9a22cb2933e99bef38e3224ccefcafafc  AG11-I1/implementation-b.md
+835a03d03cfef7fcc2db6e2bfdbcdb7d29ec2ec8a6a1c86bc47031097071bab5  AG11-I1/mcp/full-01-deepseek.md
+8662fb3c531e23de3f9f8d87fcb188f4ddf2eb6a0f3efb50ab73503849290d16  AG11-I1/mcp/full-01-kimi.md
+```

@@ -12,6 +12,8 @@
 
 [AI30 账号与传输](reviews/ai/wire-matrix.md)设计及实施均取得五份限定通过。当前清单 44 条路由，核对 88 次普通请求、34 次结构化请求和 10 条结构化拒绝路径。[AI32 回环期限](reviews/ai/loopback.md)已在该版基础上完成设计与实施评审。两项均不涵盖真实授权、线上模型或产品请求期限。
 
+[AI35 响应恢复](reviews/ai/response-matrix.md)与 [AI36 Messages 交错](reviews/ai/message-frames.md)已补齐 D2 五份限定设计结论，正式下游、协议实现与汇合待验。
+
 [AI34 撤回回调许可](reviews/ai/attempt-guard.md)已完成正式 SDK 离线消费与两轮评审。关闭后拒绝新回调，另行取消在途调用并核对退出。外部发送结果仍需对账。
 
 [AI40 目录与账号切换](reviews/ai/session-switch.md)已完成可信串行宿主的离线示例、契约测试及两轮评审。换回原声明不能复用原队列批准。真实授权与在途传输另验。
@@ -19,6 +21,8 @@
 [AG06 串行批次](reviews/agent/tool-batch.md)已完成离线 SDK 消费的两轮评审。三项库存中第二项失联时保留首项、核对第二项、停止交付第三项。实机执行与跨进程恢复待验。
 
 [AG07 准备时停止](reviews/agent/prepare-cancellation.md)已完成两轮评审和独立 SDK 复验。外部等待未退出时不能据取消信号宣告回收。真实资源期限及回收责任仍在宿主。
+
+[AG11 采样准入](reviews/agent/sample-admission.md)已复现协作预算耗尽时的交付间隔。I1 未通过，受管服务汇合须等修复及同版复验。
 
 [AG10 撤回后核实](reviews/agent/late-outcome.md) 已完成两轮评审。独立消费验证提前拒绝、撤回、迟到核实和再次驱动顺序，真实设备与持久恢复另验。
 
