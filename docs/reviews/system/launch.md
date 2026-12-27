@@ -177,3 +177,19 @@ A、B、C 并发，补 D。作者及四席分别通过 [G02 工具](../../propos
 - B.md · /root/boundary_d5_b · `a8f42ff0b36659a4588918bde53f5e557986a117abd1943412b67f972f2f9309`
 - C.md · /root/boundary_d5_c · `5e63c1d4d7988f88d935589ca3e9c8a9fc4161ead262c444eed5f57038206d6d`
 - D.md · /root/boundary_d5_d · `5be59c8e9d3fa513a4bf7d000eb17efbecc4e6b34bdcb0ebfe779e4c4e782af1`
+
+## D6 · R05 设计与 G03 补充设计
+
+作者先自评，按并发名额依次派 A、B、C、D。五席分别通过 [R05](../../proposals/r05.md) D1–2 和 [G03](../../proposals/g03-catalog.md) D2.1–3。基线 ab819496a，G03 的公开面和已过 D5 原型不变。
+
+R05 合并 A1、B1、C1、D-R1。已锁定显式支持仍在编码器拒绝的反例。原型的空值判断不足以证明字段缺席，实施改查键存在性，区分普通与结构化，关闭时记录各阶段的实际调用次数。须从预检到回环核同一份完整正文及限制。
+
+G03 合并 B2、C2、D-G1。第一次组合实现虽有七项通过，但独立构建暴露两项未使用函数且扫描函数满覆盖仍达 10，未进入实施评审。改为 Foundation 统一预算，目录消费侧识别起点和定位，按 D2.3 复验。
+
+[D6 原件与五份回执](launch-d6.zip) · 30 件 · 文件摘要 `d7c3855b2305f41979c7cd9f7c06c9ba2f2c892b1c39b995891a7e5c1b2d1c63` · manifest `3a66cfbb07715c278f6aa8c1ee556928835c851c1e11194d6a07df388f4ef615`。
+
+- author.md · /root · `ee58be13d13203bff476117921e298af2aa459090040d82a7bba80c2f2bc2581`
+- A.md · /root/reports_d6_a · `5a8a7b93b7e57d0e6cfce045e7c0a5bb43efb00373c7f211e7471dafa548af1a`
+- B.md · /root/reports_d6_b · `bfcfe1f454e365e5e837f7ac9b29f39931299ee39228920232b01f04caaca950`
+- C.md · /root/reports_d6_c · `b63ef8ec9184d7241001b7f075e949189abf12311aeeaff9f69262bd6f38d904`
+- D.md · /root/reports_d6_d · `7d64247946621a8077db8399b795ef413c610a39584ab7d80e4142cf8da19d18`
