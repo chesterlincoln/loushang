@@ -46,3 +46,5 @@
 - [三协议断流后的提案确认](35-response-matrix.md) · [流式下游示例](../../../scripts/response-matrix/examples/read.rs)
 
 - [排队与在途请求的目录、账号切换](40-session-switch.md) · [离线切换示例](../../../examples/session_switch.rs)
+
+- [三协议解码与提案确认](41-decoder.md) · [契约与验收清单](../../proposals/decoder-quality.md) · [用量与身份测试](../../../src/ai/http/tests/usage.rs)

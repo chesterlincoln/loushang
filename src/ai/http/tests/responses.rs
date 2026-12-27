@@ -934,3 +934,169 @@ async fn arguments_done_rejects_an_embedded_item_after_tool_start() {
         (vec![started], Err(Invalid))
     );
 }
+
+#[tokio::test]
+async fn a_snapshot_can_introduce_a_whole_batch_but_cannot_extend_one() {
+    let mut second = call(r#"{"n":2}"#);
+    second["id"] = json!("second");
+    second["call_id"] = json!("b");
+    let receipt = snapshot(vec![call(r#"{"n":1}"#), second]);
+    let expected = [
+        Event::ToolStarted {
+            index: 0,
+            id: "c".into(),
+            name: "read".into(),
+        },
+        Event::ToolFragment {
+            index: 0,
+            arguments: r#"{"n":1}"#.into(),
+        },
+        Event::ToolStarted {
+            index: 1,
+            id: "b".into(),
+            name: "read".into(),
+        },
+        Event::ToolFragment {
+            index: 1,
+            arguments: r#"{"n":2}"#.into(),
+        },
+    ];
+    let (events, result) = observe(Responses, sse_data(std::slice::from_ref(&receipt))).await;
+    assert_eq!(events, expected);
+    let reply = result.unwrap();
+    assert_eq!(reply.stop, Stop::ToolUse);
+    assert_eq!(
+        reply.calls,
+        [
+            ToolCall {
+                id: "c".into(),
+                name: "read".into(),
+                arguments: json!({"n":1})
+            },
+            ToolCall {
+                id: "b".into(),
+                name: "read".into(),
+                arguments: json!({"n":2})
+            },
+        ]
+    );
+    assert_eq!(full(receipt["response"].clone()).await.unwrap(), reply);
+
+    // Only the initial state differs. The second call must not even start.
+    assert_eq!(
+        observe(Responses, sse_data(&[add(), delta(), receipt])).await,
+        (expected[..2].to_vec(), Err(Invalid))
+    );
+}
+
+#[tokio::test]
+async fn snapshot_rejection_preserves_the_exact_prefix_and_withholds_usage() {
+    let mut second = msg("B");
+    second["id"] = json!("second");
+    let mut receipt = snapshot(vec![msg("A"), second]);
+    receipt["response"]["usage"] = json!({"output_tokens":9});
+    let reply = wire(vec![receipt.clone()]).await.unwrap();
+    assert_eq!(reply.text, "AB");
+    assert_eq!(reply.usage.output, Some(9));
+    receipt["response"]["output"][1]["status"] = json!("incomplete");
+    assert_eq!(
+        observe(Responses, sse_data(&[receipt])).await,
+        (vec![Event::Text("A".into())], Err(Invalid))
+    );
+}
+
+#[tokio::test]
+async fn a_repeated_empty_start_cannot_publish_the_following_text() {
+    let start = json!({"type":"response.output_item.added","output_index":0,
+        "item":{"type":"message","id":"m","content":[]}});
+    let text = json!({"type":"response.output_text.delta","output_index":0,"delta":"A"});
+    let mut frames = vec![start.clone(), text, end()];
+    assert_eq!(wire(frames.clone()).await.unwrap().text, "A");
+    frames.insert(1, start);
+    assert_eq!(
+        observe(Responses, sse_data(&frames)).await,
+        (vec![], Err(Invalid))
+    );
+}
+
+#[tokio::test]
+async fn indexed_and_compact_text_receipts_must_match_block_counts() {
+    let compact = json!({"type":"response.output_text.delta","delta":"A"});
+    let mut two = msg("A");
+    two["content"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!({"type":"output_text","text":"B"}));
+    let longer = snapshot(vec![two]);
+    let shorter = snapshot(vec![msg("A")]);
+    for first in [compact, done(msg("A"))] {
+        assert_eq!(
+            wire(vec![first.clone(), shorter.clone()])
+                .await
+                .unwrap()
+                .text,
+            "A"
+        );
+        assert_eq!(
+            observe(Responses, sse_data(&[first, longer.clone()])).await,
+            (vec![Event::Text("A".into())], Err(Invalid))
+        );
+    }
+    let a =
+        json!({"type":"response.output_text.delta","output_index":0,"content_index":0,"delta":"A"});
+    let b =
+        json!({"type":"response.output_text.delta","output_index":0,"content_index":1,"delta":"B"});
+    assert_eq!(
+        wire(vec![a.clone(), b.clone(), longer]).await.unwrap().text,
+        "AB"
+    );
+    assert_eq!(
+        observe(Responses, sse_data(&[a, b, shorter])).await,
+        (
+            vec![Event::Text("A".into()), Event::Text("B".into())],
+            Err(Invalid)
+        )
+    );
+}
+
+#[tokio::test]
+async fn an_empty_arguments_receipt_already_seals_the_call() {
+    let mut frames = [
+        add(),
+        arguments_done(),
+        done(call(r#"{"n":1}"#)),
+        json!({"type":"response.output_text.delta","delta":"later"}),
+        end(),
+    ];
+    let reply = wire(frames.to_vec()).await.unwrap();
+    assert_eq!(reply.stop, Stop::ToolUse);
+    assert_eq!(reply.text, "later");
+    frames[1]["arguments"] = json!("");
+    assert_eq!(
+        observe(Responses, sse_data(&frames)).await,
+        (
+            vec![Event::ToolStarted {
+                index: 0,
+                id: "c".into(),
+                name: "read".into()
+            }],
+            Err(Invalid)
+        )
+    );
+}
+
+#[tokio::test]
+async fn invalid_response_identity_cannot_confirm_a_text_preview() {
+    let text = json!({"type":"response.output_text.delta","delta":"A"});
+    for id in ["  ", "x\ny"] {
+        let mut receipt = end();
+        receipt["response"]["id"] = json!(id);
+        assert_eq!(
+            observe(Responses, sse_data(&[text.clone(), receipt])).await,
+            (vec![Event::Text("A".into())], Err(Invalid))
+        );
+    }
+    let mut receipt = end();
+    receipt["response"]["id"] = json!("valid");
+    assert_eq!(wire(vec![text, receipt]).await.unwrap().text, "A");
+}

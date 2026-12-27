@@ -10,7 +10,7 @@
 
 [HA02 会话配对](reviews/harness/pairing-policy.md)、[AP01 装配准入](reviews/apphost/option-admission.md)及 [HA05 执行恢复](reviews/harness/execution-recovery.md) 已核对变更前的五份设计回执。HA02-I1 已通过直接调用范围的实施评审。HA05-I1 通过同进程隔离实现评审，未合入。AP01-I1 已通过普通装配实施评审，严格配对配置在服务发布前复验。受管入口、持久记录门和四端接管仍待同版核对。
 
-[AI41 解码器质量](reviews/ai/decoder-quality.md)的本机等价整理设计已通过。新增实测固定了两项工具同时出现、单独一小时分桶错误和失败整包的用量记录。仍待实施复验和评审。
+[AI41 解码器质量](reviews/ai/decoder-quality.md)的设计与本机等价整理实施已通过。按协议拆分解码，纠正 Responses 的用量说明，保留进度和终态对照测试。真实服务与上层集成仍需独立验收。
 
 当前[待补评设计](reviews/README.md#等待补审的设计)均保留原件与独立回执。2026 年 12 月 26 日，HOST09-D4 两次经 MCP 发送项目材料被自动审批拒绝，相关原件未沿其他渠道外送。恢复后，[单文件写入证明](reviews/hosting/write-proof.md) D5 已收齐五份设计结论。[写后归属](reviews/production/repair-binding.md) D2 有 Kimi 的限定通过，DeepSeek 送审被自动审批拒绝。未送达或调用失败的批次仍未通过。
 

@@ -184,28 +184,26 @@ async fn full_respects_stop_and_single_candidate() {
     assert_eq!(full(Anthropic,json!({"type":"message","role":"assistant","content":[{"type":"text","text":"short"}],"stop_reason":"max_tokens"})).await.unwrap().stop,Stop::Length);
 }
 
-#[tokio::test]
-async fn corrupt_usage_cannot_publish_or_confirm_a_tool() {
-    for api in [Chat, Anthropic, Responses] {
-        let valid = match api {
-            Chat => json!({"prompt_tokens":3}),
-            Responses | Anthropic => json!({"output_tokens":4}),
-        };
-        let details = match api {
-            Chat => "prompt_tokens_details",
-            Anthropic => "cache_creation",
-            Responses => "output_tokens_details",
-        };
-        let mut isolated = vec![];
-        for key in ["error", "refusal", "stop_reason", "finish_reason"] {
-            let mut at_root = valid.clone();
-            at_root[key] = json!("unexpected");
-            isolated.push(at_root);
-            let mut in_details = valid.clone();
-            in_details[details][key] = json!("unexpected");
-            isolated.push(in_details);
-        }
-        for bad in isolated.into_iter().chain([
+fn corrupt_usage(api: Protocol) -> Vec<Value> {
+    let valid = match api {
+        Chat => json!({"prompt_tokens":3}),
+        Responses | Anthropic => json!({"output_tokens":4}),
+    };
+    let details = match api {
+        Chat => "prompt_tokens_details",
+        Anthropic => "cache_creation",
+        Responses => "output_tokens_details",
+    };
+    let mut isolated = vec![];
+    for key in ["error", "refusal", "stop_reason", "finish_reason"] {
+        let mut at_root = valid.clone();
+        at_root[key] = json!("unexpected");
+        isolated.push(at_root);
+        let mut in_details = valid.clone();
+        in_details[details][key] = json!("unexpected");
+        isolated.push(in_details);
+    }
+    isolated.into_iter().chain([
             json!({"prompt_tokens":3,"prompt_tokens_details":{"completion_tokens_details":{"error":"failed"}}}),
             json!({"prompt_tokens":100,"completion_tokens_details":{"cached_tokens":40}}),
             json!({"input_tokens":10,"output_tokens_details":{"cached_tokens":4}}),
@@ -216,56 +214,109 @@ async fn corrupt_usage_cannot_publish_or_confirm_a_tool() {
             json!({"prompt_tokens":3,"output_tokens":4,"finish_reason":"length"}),
             json!({"prompt_tokens":3,"output_tokens":4,"prompt_tokens_details":{"error":"failed"}}),
             json!({"prompt_tokens":3,"output_tokens":4,"completion_tokens_details":{"stop_reason":"length"}}),
-        ]) {
-            let m = model(api);
-            let mut ctx = Context::user("inspect");
-            ctx.tools.push(Tool {
-                name: "read".into(),
-                description: "check".into(),
-                parameters: json!({"type":"object"}),
-            });
-            let mut body: Value = serde_json::from_str(&tool_result(api, false)).unwrap();
-            body["usage"] = bad.clone();
-            let (a, peer) = server(&m, "200 OK", body.to_string());
-            let answer = complete(&m, ctx.clone(), CallOptions::with_adapter(a)).await;
-            peer.join().unwrap();
-            assert_eq!(answer, Err(Invalid));
-            let source = tool_result(api, true);
-            let wire = source
-                .replace(
-                    r#""usage":{"completion_tokens":7}"#,
-                    &format!(r#""usage":{bad}"#),
-                )
-                .replace(
-                    r#""usage":{"output_tokens":7}"#,
-                    &format!(r#""usage":{bad}"#),
-                );
-            assert_ne!(wire, source);
-            let (a, peer) = server(&m, "200 OK", wire);
-            let mut events = stream(&m, ctx, CallOptions::with_adapter(a)).await.unwrap();
-            let monitor = events.monitor();
-            let mut published = vec![];
-            while let Some(event) = events.next().await {
-                if let Event::Usage(u) = event {
-                    published.push(u);
-                }
-            }
-            assert_eq!(events.finish().await, Err(Invalid));
-            peer.join().unwrap();
-            if api != Anthropic {
-                assert!(published.is_empty());
-                assert_eq!(monitor.snapshot().usage, Usage::default());
+        ]).collect()
+}
+
+fn tool_usage_wire(api: Protocol, update: Value) -> String {
+    let source = tool_result(api, true);
+    let mut replaced = 0;
+    let mut wire = String::new();
+    for chunk in source.split_terminator("\r\n\r\n") {
+        let data = chunk.strip_prefix("data: ").unwrap();
+        if data == "[DONE]" {
+            wire.push_str(chunk);
+        } else {
+            let mut frame: Value = serde_json::from_str(data).unwrap();
+            let target = if api == Responses {
+                "/response/usage"
             } else {
-                let first = Usage {
-                    input: Some(11),
-                    ..Usage::default()
+                "/usage"
+            };
+            if let Some(usage) = frame.pointer_mut(target) {
+                let original = if api == Chat {
+                    json!({"completion_tokens":7})
+                } else {
+                    json!({"output_tokens":7})
                 };
-                assert_eq!(published, vec![first.clone()]);
-                assert_eq!(monitor.snapshot().usage, first);
+                assert_eq!(*usage, original);
+                *usage = update.clone();
+                replaced += 1;
             }
+            wire.push_str(&format!("data: {frame}"));
+        }
+        wire.push_str("\r\n\r\n");
+    }
+    assert_eq!(replaced, 1);
+    wire
+}
+
+fn prior_events(api: Protocol) -> (Vec<Event>, Usage) {
+    let mut events = vec![];
+    let mut known = Usage::default();
+    if api == Anthropic {
+        known.input = Some(11);
+        events.push(Event::Usage(known.clone()));
+    }
+    let index = if api == Responses { 3 } else { 0 };
+    events.push(Event::ToolStarted {
+        index,
+        id: "t".into(),
+        name: "read".into(),
+    });
+    let args = json!({"path":"说明.txt"}).to_string();
+    let fragments = if api == Chat {
+        vec!["{", &args[1..]]
+    } else {
+        vec![args.as_str()]
+    };
+    for piece in fragments {
+        events.push(Event::ToolFragment {
+            index,
+            arguments: piece.into(),
+        });
+    }
+    (events, known)
+}
+
+async fn reject_tool_usage(api: Protocol, bad: Value) {
+    let m = model(api);
+    let mut ctx = Context::user("inspect");
+    ctx.tools.push(Tool {
+        name: "read".into(),
+        description: "check".into(),
+        parameters: json!({"type":"object"}),
+    });
+    let mut body: Value = serde_json::from_str(&tool_result(api, false)).unwrap();
+    body["usage"] = bad.clone();
+    let (a, peer) = server(&m, "200 OK", body.to_string());
+    let answer = complete(&m, ctx.clone(), CallOptions::with_adapter(a)).await;
+    peer.join().unwrap();
+    assert_eq!(answer, Err(Invalid));
+
+    let (a, peer) = server(&m, "200 OK", tool_usage_wire(api, bad));
+    let mut events = stream(&m, ctx, CallOptions::with_adapter(a)).await.unwrap();
+    let monitor = events.monitor();
+    let (prefix, known) = prior_events(api);
+    for expected in prefix {
+        assert_eq!(events.next().await, Some(expected));
+    }
+    assert_eq!(events.next().await, None);
+    assert_eq!(events.finish().await, Err(Invalid));
+    peer.join().unwrap();
+    assert_eq!(monitor.snapshot().usage, known);
+}
+
+#[tokio::test]
+async fn corrupt_usage_cannot_publish_or_confirm_a_tool() {
+    for api in [Chat, Anthropic, Responses] {
+        let cases = corrupt_usage(api);
+        assert_eq!(cases.len(), 18);
+        for bad in cases {
+            reject_tool_usage(api, bad).await;
         }
     }
 }
+
 #[tokio::test]
 async fn stop_cannot_silently_discard_text_or_thinking() {
     for field in ["text", "thinking", "partial_json", "signature", "input"] {
@@ -594,4 +645,62 @@ async fn messages_require_one_start_and_one_stop_reason_in_order() {
             (vec![], Err(Invalid))
         );
     }
+}
+
+#[tokio::test]
+async fn complete_messages_validate_hidden_blocks_without_disclosing_them() {
+    let body = json!({
+        "content":[
+            {"type":"redacted_thinking","data":"private"},
+            {"type":"thinking","thinking":"plan","signature":"opaque"},
+            {"type":"text","text":"answer"}
+        ],
+        "stop_reason":"end_turn"
+    });
+    let answer = full(Anthropic, body.clone()).await.unwrap();
+    assert_eq!(answer.reasoning, "plan");
+    assert_eq!(answer.text, "answer");
+    for (index, field, value) in [
+        (0, "data", json!(1)),
+        (0, "type", json!("unknown")),
+        (1, "signature", json!({})),
+    ] {
+        let mut invalid = body.clone();
+        invalid["content"][index][field] = value;
+        assert_eq!(full(Anthropic, invalid).await, Err(Invalid));
+    }
+}
+
+#[tokio::test]
+async fn initial_tool_input_is_published_once_and_seals_the_block() {
+    let mut frames = messages("tool_use");
+    frames[1]["content_block"] = json!({"type":"tool_use","id":"t","name":"read","input":{"n":1}});
+    let (prefix, result) = observe(Anthropic, sse_data(&frames)).await;
+    assert_eq!(
+        prefix,
+        [
+            Event::ToolStarted {
+                index: 0,
+                id: "t".into(),
+                name: "read".into()
+            },
+            Event::ToolFragment {
+                index: 0,
+                arguments: r#"{"n":1}"#.into()
+            },
+        ]
+    );
+    let reply = result.unwrap();
+    assert_eq!(reply.stop, Stop::ToolUse);
+    assert_eq!(reply.calls.len(), 1);
+    assert_eq!(reply.calls[0].arguments, json!({"n":1}));
+    frames.insert(
+        2,
+        json!({"type":"content_block_delta","index":0,
+        "delta":{"type":"input_json_delta","partial_json":" "}}),
+    );
+    assert_eq!(
+        observe(Anthropic, sse_data(&frames)).await,
+        (prefix, Err(Invalid))
+    );
 }

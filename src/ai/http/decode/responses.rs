@@ -50,6 +50,27 @@ impl Kind {
             _ => Err(Invalid),
         }
     }
+
+    fn validate(self, item: &Value) -> Result {
+        shape(
+            item,
+            match self {
+                Self::Call => &["arguments"],
+                Self::Message => &["content"],
+                Self::Reasoning => &["content", "summary"],
+            },
+        )?;
+        if self == Self::Message && !item["role"].is_null() && item["role"] != "assistant" {
+            return Err(Invalid);
+        }
+        Ok(())
+    }
+
+    fn channels(self) -> impl Iterator<Item = Channel> {
+        [Channel::Text, Channel::Summary, Channel::Reasoning]
+            .into_iter()
+            .filter(move |channel| channel.kind() == self)
+    }
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -58,12 +79,78 @@ enum ItemEnd {
     Incomplete,
 }
 
+impl ItemEnd {
+    fn read(status: &Value, phase: Phase) -> Result<Option<Self>> {
+        if status.is_null() {
+            return Ok(None);
+        }
+        match (phase, string(status)?) {
+            (Phase::Start, "in_progress") => Ok(None),
+            (Phase::Done | Phase::Snapshot, "completed") => Ok(Some(Self::Completed)),
+            (Phase::Done | Phase::Snapshot, "incomplete") => Ok(Some(Self::Incomplete)),
+            _ => Err(Invalid),
+        }
+    }
+}
+
+struct CallIdentity {
+    id: String,
+    name: String,
+}
+
+impl CallIdentity {
+    // An item reports both fields. An arguments event can echo either.
+    fn check(&self, id: Option<&str>, name: Option<&str>) -> Result {
+        if id.is_some_and(|id| id != self.id) || name.is_some_and(|name| name != self.name) {
+            return Err(Invalid);
+        }
+        Ok(())
+    }
+}
+
 struct Slot {
     end: Option<ItemEnd>,
     kind: Kind,
     id: Option<String>,
-    call: Option<(String, String)>,
+    call: Option<CallIdentity>,
     done: bool,
+}
+
+impl Slot {
+    fn bind_id(&mut self, i: u32, id: &Value, ids: &mut BTreeMap<String, u32>) -> Result {
+        bind(&mut self.id, id)?;
+        if !id.is_null() && ids.insert(string(id)?.into(), i).is_some_and(|n| n != i) {
+            return Err(Invalid);
+        }
+        Ok(())
+    }
+
+    fn register_call(&mut self, item: &Value) -> Result<bool> {
+        let id = string(&item["call_id"])?;
+        let name = string(&item["name"])?;
+        if let Some(known) = &self.call {
+            known.check(Some(id), Some(name))?;
+            return Ok(false);
+        }
+        self.call = Some(CallIdentity {
+            id: id.into(),
+            name: name.into(),
+        });
+        Ok(true)
+    }
+
+    fn check_arguments(&self, event: &Value) -> Result {
+        let call = self.call.as_ref().ok_or(Invalid)?;
+        let echo = |field: &str| {
+            event
+                .get(field)
+                .filter(|v| !v.is_null())
+                .map(string)
+                .transpose()
+        };
+        let name = echo("name")?;
+        call.check(echo("call_id")?, name)
+    }
 }
 
 #[derive(Clone, Copy, Eq, PartialEq, Ord, PartialOrd)]
@@ -101,6 +188,22 @@ impl Channel {
             "summary"
         } else {
             "content"
+        }
+    }
+
+    fn part_index(self, v: &Value) -> Result<u32> {
+        let key = if self == Self::Summary {
+            "summary_index"
+        } else {
+            "content_index"
+        };
+        Ok(v.get(key).map(index).transpose()?.unwrap_or(0))
+    }
+
+    fn blocks(self, item: &Value, phase: Phase) -> Result<&[Value]> {
+        match &item[self.field()] {
+            Value::Null if self.kind() == Kind::Reasoning || phase == Phase::Start => Ok(&[]),
+            value => list(value),
         }
     }
 }
@@ -147,47 +250,46 @@ enum Phase {
     Snapshot,
 }
 
+impl Layout {
+    // Empty items compete for ownership too. Only done/snapshot may bind
+    // an unindexed delta to the single matching slot.
+    fn verify(self, mut candidates: impl Iterator<Item = u32>) -> Result {
+        match self {
+            Self::Indexed => Ok(()),
+            Self::Compact if candidates.next().is_none() => Ok(()),
+            Self::Bound(i) if candidates.next() == Some(i) && candidates.next().is_none() => Ok(()),
+            _ => Err(Invalid),
+        }
+    }
+}
+
 impl State {
-    // A consumer already saw deltas in arrival order. Do not confirm a
-    // different rendering when assembling the indexed snapshot.
     fn verify_order(&self) -> Result {
-        // Empty items still compete for ownership of unindexed deltas.
-        // Only a matching done/snapshot may disambiguate a single item.
         for (channel, layout) in &self.layouts {
-            let mut candidates = self
+            let candidates = self
                 .slots
                 .iter()
                 .filter(|(_, s)| s.kind == channel.kind())
-                .map(|(index, _)| *index);
-            match layout {
-                Layout::Indexed => {}
-                Layout::Compact if candidates.next().is_none() => {}
-                Layout::Bound(index)
-                    if candidates.next() == Some(*index) && candidates.next().is_none() => {}
-                _ => return Err(Invalid),
+                .map(|(i, _)| *i);
+            layout.verify(candidates)?;
+        }
+        self.verify_rendering(Kind::Message, &self.emitted[0])?;
+        self.verify_rendering(Kind::Reasoning, &self.emitted[1])
+    }
+
+    // With no indexed items there is no canonical order to compare to.
+    // Keep summary and reasoning deltas in their arrival order.
+    fn verify_rendering(&self, kind: Kind, mut rest: &str) -> Result {
+        if !self.slots.values().any(|s| s.kind == kind) {
+            return Ok(());
+        }
+        for ((_, channel, _), text) in &self.text {
+            if channel.kind() == kind {
+                rest = rest.strip_prefix(&text.body).ok_or(Invalid)?;
             }
         }
-
-        for (n, emitted) in self.emitted.iter().enumerate() {
-            let kind = if n == 0 {
-                Kind::Message
-            } else {
-                Kind::Reasoning
-            };
-            // With no indexed items there is no canonical order to compare
-            // to. Keep summary and reasoning deltas in their arrival order.
-            if !self.slots.values().any(|s| s.kind == kind) {
-                continue;
-            }
-            let mut rest = emitted.as_str();
-            for ((_, channel, _), text) in &self.text {
-                if channel.kind() == kind {
-                    rest = rest.strip_prefix(&text.body).ok_or(Invalid)?;
-                }
-            }
-            if !rest.is_empty() {
-                return Err(Invalid);
-            }
+        if !rest.is_empty() {
+            return Err(Invalid);
         }
         Ok(())
     }
@@ -206,19 +308,84 @@ impl State {
         if slot.kind != kind || (slot.done && phase != Phase::Snapshot) {
             return Err(Invalid);
         }
-        bind(&mut slot.id, id)?;
-        if !id.is_null()
-            && self
-                .ids
-                .insert(string(id)?.into(), i)
-                .is_some_and(|n| n != i)
-        {
-            return Err(Invalid);
-        }
+        slot.bind_id(i, id, &mut self.ids)?;
         if phase == Phase::Done {
             slot.done = true;
         }
         Ok(slot)
+    }
+
+    // Check all channels before accepting any block of a closed item.
+    fn check_closed_blocks(&self, i: u32, kind: Kind, item: &Value) -> Result {
+        for channel in kind.channels() {
+            let n = item[channel.field()].as_array().map_or(0, Vec::len);
+            if n != 0 && !self.text.contains_key(&(Some(i), channel, (n - 1) as u32)) {
+                return Err(Invalid);
+            }
+        }
+        Ok(())
+    }
+
+    fn accept_item(&mut self, i: u32, item: &Value, id: &Value, phase: Phase) -> Result<&mut Slot> {
+        let kind = Kind::parse(item)?;
+        kind.validate(item)?;
+        let terminal = ItemEnd::read(&item["status"], phase)?;
+        if phase == Phase::Snapshot && self.slots.get(&i).is_some_and(|s| s.done) {
+            self.check_closed_blocks(i, kind, item)?;
+        }
+        let slot = self.slot(i, kind, id, phase)?;
+        if let Some(end) = terminal
+            && slot.end.replace(end).is_some_and(|old| old != end)
+        {
+            return Err(Invalid);
+        }
+        Ok(slot)
+    }
+
+    fn text_position(&mut self, v: &Value, channel: Channel) -> Result<(Option<u32>, u32)> {
+        let i = v.get("output_index").map(index).transpose()?;
+        if let Some(i) = i {
+            self.slot(i, channel.kind(), &v["item_id"], Phase::Update)?;
+        } else if !v["item_id"].is_null() {
+            return Err(Invalid);
+        }
+        let part = channel.part_index(v)?;
+        let layout = match (self.layouts.get(&channel), i) {
+            (None | Some(Layout::Compact), None) if part == 0 => Layout::Compact,
+            (None | Some(Layout::Indexed), Some(_)) => Layout::Indexed,
+            _ => return Err(Invalid),
+        };
+        self.layouts.insert(channel, layout);
+        Ok((i, part))
+    }
+
+    fn bind_blocks(&mut self, i: u32, channel: Channel, count: usize, phase: Phase) -> Result {
+        let layout = self.layouts.entry(channel).or_insert(Layout::Indexed);
+        match *layout {
+            Layout::Compact if count == 1 && phase != Phase::Start => {
+                let prior = self.text.remove(&(None, channel, 0)).ok_or(Invalid)?;
+                self.text.insert((Some(i), channel, 0), prior);
+                *layout = Layout::Bound(i);
+            }
+            Layout::Bound(old) if old == i && count == 1 => {}
+            Layout::Indexed => {}
+            _ => return Err(Invalid),
+        }
+        Ok(())
+    }
+
+    fn snapshot_status(&mut self, v: &Value, expected: Option<&str>) -> Result<bool> {
+        let status = string(&v["status"])?;
+        bind(&mut self.response_id, &v["id"])?;
+        shape(v, &["output", "incomplete_details"])?;
+        if expected.is_some_and(|s| s != status) {
+            return Err(Invalid);
+        }
+        match status {
+            "completed" if v["incomplete_details"].is_null() => Ok(false),
+            "incomplete" if v["incomplete_details"]["reason"] == "max_output_tokens" => Ok(true),
+            _ => Err(Invalid),
+        }
     }
 }
 
@@ -242,11 +409,8 @@ impl Decoder<'_> {
         let slot = self
             .responses
             .slot(i, Kind::Call, &v["item_id"], Phase::Update)?;
-        let (id, name) = slot.call.as_ref().ok_or(Invalid)?;
-        if (!v["name"].is_null() && string(&v["name"])? != name)
-            || (!v["call_id"].is_null() && string(&v["call_id"])? != id)
-            || self.sealed.contains(&i)
-        {
+        slot.check_arguments(v)?;
+        if self.sealed.contains(&i) {
             return Err(Invalid);
         }
         if done {
@@ -256,18 +420,14 @@ impl Decoder<'_> {
         }
     }
 
-    async fn response_call(&mut self, i: u32, item: &Value, phase: Phase) -> Result {
-        let identity = (
-            string(&item["call_id"])?.to_owned(),
-            string(&item["name"])?.to_owned(),
-        );
-        let slot = self.responses.slots.get_mut(&i).ok_or(Invalid)?;
-        if let Some(known) = &slot.call {
-            if *known != identity {
-                return Err(Invalid);
-            }
-        } else {
-            slot.call = Some(identity);
+    async fn response_call(
+        &mut self,
+        i: u32,
+        item: &Value,
+        phase: Phase,
+        new_call: bool,
+    ) -> Result {
+        if new_call {
             self.tool(i, &item["call_id"], &item["name"]).await?;
         }
         if phase == Phase::Start {
@@ -318,25 +478,7 @@ impl Decoder<'_> {
     }
 
     async fn text_event(&mut self, v: &Value, channel: Channel, done: bool) -> Result {
-        let i = v.get("output_index").map(index).transpose()?;
-        if let Some(i) = i {
-            self.responses
-                .slot(i, channel.kind(), &v["item_id"], Phase::Update)?;
-        } else if !v["item_id"].is_null() {
-            return Err(Invalid);
-        }
-        let key = if channel == Channel::Summary {
-            "summary_index"
-        } else {
-            "content_index"
-        };
-        let part = v.get(key).map(index).transpose()?.unwrap_or(0);
-        let layout = match (self.responses.layouts.get(&channel), i) {
-            (None | Some(Layout::Compact), None) if part == 0 => Layout::Compact,
-            (None | Some(Layout::Indexed), Some(_)) => Layout::Indexed,
-            _ => return Err(Invalid),
-        };
-        self.responses.layouts.insert(channel, layout);
+        let (i, part) = self.responses.text_position(v, channel)?;
         let text = if let Some(block) = v.get("part").filter(|part| !part.is_null()) {
             if !done && self.responses.text.contains_key(&(i, channel, part)) {
                 return Err(Invalid);
@@ -355,30 +497,10 @@ impl Decoder<'_> {
         channel: Channel,
         phase: Phase,
     ) -> Result {
-        let blocks = match &item[channel.field()] {
-            Value::Null if channel.kind() == Kind::Reasoning || phase == Phase::Start => &[][..],
-            value => list(value)?,
-        };
+        let blocks = channel.blocks(item, phase)?;
         if !blocks.is_empty() {
-            let layout = self
-                .responses
-                .layouts
-                .entry(channel)
-                .or_insert(Layout::Indexed);
-            match *layout {
-                Layout::Compact if blocks.len() == 1 && phase != Phase::Start => {
-                    let prior = self
-                        .responses
-                        .text
-                        .remove(&(None, channel, 0))
-                        .ok_or(Invalid)?;
-                    self.responses.text.insert((Some(i), channel, 0), prior);
-                    *layout = Layout::Bound(i);
-                }
-                Layout::Bound(old) if old == i && blocks.len() == 1 => {}
-                Layout::Indexed => {}
-                _ => return Err(Invalid),
-            }
+            self.responses
+                .bind_blocks(i, channel, blocks.len(), phase)?;
         }
         if phase != Phase::Start
             && self
@@ -404,106 +526,66 @@ impl Decoder<'_> {
     }
 
     async fn response_item(&mut self, i: u32, item: &Value, id: &Value, phase: Phase) -> Result {
-        let kind = Kind::parse(item)?;
-        shape(
-            item,
-            match kind {
-                Kind::Call => &["arguments"],
-                Kind::Message => &["content"],
-                Kind::Reasoning => &["content", "summary"],
-            },
-        )?;
-        if kind == Kind::Message && !item["role"].is_null() && item["role"] != "assistant" {
-            return Err(Invalid);
+        let slot = self.responses.accept_item(i, item, id, phase)?;
+        let kind = slot.kind;
+        if kind == Kind::Call {
+            let new_call = slot.register_call(item)?;
+            return self.response_call(i, item, phase, new_call).await;
         }
-        let terminal = match item["status"].as_str() {
-            None if item["status"].is_null() => None,
-            Some("in_progress") if phase == Phase::Start => None,
-            Some("completed") if phase != Phase::Start => Some(ItemEnd::Completed),
-            Some("incomplete") if phase != Phase::Start => Some(ItemEnd::Incomplete),
-            _ => return Err(Invalid),
-        };
-        if phase == Phase::Snapshot
-            && self.responses.slots.get(&i).is_some_and(|s| s.done)
-            && kind != Kind::Call
-        {
-            for channel in [Channel::Text, Channel::Summary, Channel::Reasoning] {
-                if channel.kind() != kind {
-                    continue;
-                }
-                let n = item[channel.field()].as_array().map_or(0, Vec::len);
-                if n != 0
-                    && !self
-                        .responses
-                        .text
-                        .contains_key(&(Some(i), channel, (n - 1) as u32))
-                {
-                    return Err(Invalid);
-                }
-            }
+        for channel in kind.channels() {
+            self.text_snapshot(i, item, channel, phase).await?;
         }
-        let slot = self.responses.slot(i, kind, id, phase)?;
-        if let Some(end) = terminal
-            && slot.end.replace(end).is_some_and(|old| old != end)
-        {
-            return Err(Invalid);
-        }
-        match kind {
-            Kind::Call => self.response_call(i, item, phase).await,
-            Kind::Message => self.text_snapshot(i, item, Channel::Text, phase).await,
-            Kind::Reasoning => {
-                self.text_snapshot(i, item, Channel::Summary, phase).await?;
-                self.text_snapshot(i, item, Channel::Reasoning, phase).await
-            }
-        }
+        Ok(())
     }
 
-    pub(super) async fn response_snapshot(&mut self, v: &Value, expected: Option<&str>) -> Result {
-        let status = string(&v["status"])?;
-        bind(&mut self.responses.response_id, &v["id"])?;
-        shape(v, &["output", "incomplete_details"])?;
-        if expected.is_some_and(|s| s != status) {
+    fn check_snapshot_item(
+        &self,
+        i: u32,
+        item: &Value,
+        had_tools: bool,
+        truncated: bool,
+    ) -> Result {
+        if had_tools && item["type"] == "function_call" && !self.tools.contains(&i) {
             return Err(Invalid);
         }
-        let truncated = match status {
-            "completed" if v["incomplete_details"].is_null() => false,
-            "incomplete" if v["incomplete_details"]["reason"] == "max_output_tokens" => true,
-            _ => return Err(Invalid),
-        };
-        if let Some(output) = v.get("output") {
-            let items = list(output)?;
-            if self
-                .responses
-                .slots
-                .keys()
-                .next_back()
-                .is_some_and(|i| *i as usize >= items.len())
-            {
-                return Err(Invalid);
-            }
-            let had_tools = !self.tools.is_empty();
-            for (n, item) in items.iter().enumerate() {
-                let i = n as u32;
-                if had_tools && item["type"] == "function_call" && !self.tools.contains(&i) {
-                    return Err(Invalid);
-                }
-                if !truncated && !item["status"].is_null() && item["status"] != "completed" {
-                    return Err(Invalid);
-                }
-                self.response_item(i, item, &item["id"], Phase::Snapshot)
-                    .await?;
-            }
-            if self
-                .responses
-                .text
-                .keys()
-                .any(|(slot, _, _)| slot.is_none())
-            {
-                return Err(Invalid);
-            }
-        } else if expected.is_none() {
+        if !truncated && !item["status"].is_null() && item["status"] != "completed" {
             return Err(Invalid);
         }
+        Ok(())
+    }
+
+    async fn response_output(&mut self, items: &[Value], truncated: bool) -> Result {
+        if self
+            .responses
+            .slots
+            .keys()
+            .next_back()
+            .is_some_and(|i| *i as usize >= items.len())
+        {
+            return Err(Invalid);
+        }
+
+        // Capture this before the loop. A snapshot may introduce a whole
+        // batch, but may not extend a previously announced one.
+        let had_tools = !self.tools.is_empty();
+        for (n, item) in items.iter().enumerate() {
+            let i = n as u32;
+            self.check_snapshot_item(i, item, had_tools, truncated)?;
+            self.response_item(i, item, &item["id"], Phase::Snapshot)
+                .await?;
+        }
+        if self
+            .responses
+            .text
+            .keys()
+            .any(|(slot, _, _)| slot.is_none())
+        {
+            return Err(Invalid);
+        }
+        Ok(())
+    }
+
+    fn response_stop(&self, truncated: bool) -> Result<Stop> {
         if !truncated
             && self
                 .responses
@@ -514,13 +596,24 @@ impl Decoder<'_> {
             return Err(Invalid);
         }
         self.responses.verify_order()?;
-        self.stop = Some(if truncated {
+
+        Ok(if truncated {
             Stop::Length
         } else if self.tools.is_empty() {
             Stop::Complete
         } else {
             Stop::ToolUse
-        });
+        })
+    }
+
+    pub(super) async fn response_snapshot(&mut self, v: &Value, expected: Option<&str>) -> Result {
+        let truncated = self.responses.snapshot_status(v, expected)?;
+        match v.get("output") {
+            Some(output) => self.response_output(list(output)?, truncated).await?,
+            None if expected.is_none() => return Err(Invalid),
+            None => {}
+        }
+        self.stop = Some(self.response_stop(truncated)?);
         self.usage(&v["usage"]).await
     }
 }

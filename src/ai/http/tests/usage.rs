@@ -133,45 +133,248 @@ async fn a_tail_without_counters_creates_no_usage_event() {
     peer.join().unwrap();
 }
 
+type Completion = (u16, Usage, Result<Stop, CallError>);
+
 #[derive(Default)]
-struct Recorded(Mutex<Vec<(Usage, Result<Stop, CallError>)>>);
+struct Recorded(Mutex<Vec<Completion>>);
 #[async_trait::async_trait]
 impl Recorder for Recorded {
     async fn record(&self, _: Prepared<'_>) -> Result<(), CallError> {
         Ok(())
     }
     fn finished(&self, o: Outcome<'_>) {
-        self.0.lock().unwrap().push((o.usage.clone(), o.result));
+        self.0
+            .lock()
+            .unwrap()
+            .push((o.attempts, o.usage.clone(), o.result));
     }
+}
+
+impl Recorded {
+    fn options(self: &std::sync::Arc<Self>, adapter: HttpAdapter) -> CallOptions {
+        let mut options = CallOptions::with_adapter(adapter);
+        options.recorder = Some(self.clone());
+        options
+    }
+
+    fn assert_finished(&self, usage: Usage, result: Result<Stop, CallError>) {
+        assert_eq!(*self.0.lock().unwrap(), [(1, usage, result)]);
+    }
+}
+
+async fn check_text_counters(
+    api: Protocol,
+    wire: String,
+    expected: &[Event],
+    usage: Usage,
+    expected_text: Result<&str, CallError>,
+) {
+    let m = model(api);
+    let (adapter, peer) = server(&m, "200 OK", wire);
+    let recorded = std::sync::Arc::new(Recorded::default());
+    let mut stream = stream(&m, Context::user("test"), recorded.options(adapter))
+        .await
+        .unwrap();
+    let monitor = stream.monitor();
+    for event in expected {
+        assert_eq!(stream.next().await.as_ref(), Some(event));
+    }
+    assert_eq!(stream.next().await, None);
+    let result = stream.finish().await;
+    peer.join().unwrap();
+    let outcome = expected_text.clone().map(|_| Stop::Complete);
+    let snapshot = monitor.snapshot();
+    assert_eq!(snapshot.attempt, 1);
+    assert_eq!(snapshot.usage, usage);
+    assert_eq!(snapshot.stage, Stage::Finished(outcome.clone()));
+    let actual = result.map(|reply| {
+        assert_eq!(reply.stop, Stop::Complete);
+        assert_eq!(reply.usage, usage);
+        reply.text
+    });
+    assert_eq!(actual, expected_text.map(String::from));
+    recorded.assert_finished(usage, outcome);
+}
+
+fn chat_counters(input: u64, hits: u64) -> Usage {
+    Usage {
+        input: Some(input),
+        cache_read: Some(hits),
+        cache_write: Some(0),
+        output: Some(1),
+        ..Default::default()
+    }
+}
+
+fn updates(output: i64) -> String {
+    sse_data(&[
+        json!({"choices":[],"usage":{"prompt_tokens":40,"prompt_cache_hit_tokens":10,"completion_tokens":1}}),
+        json!({"choices":[],"usage":{"prompt_tokens":90,"prompt_cache_hit_tokens":20,"completion_tokens":output}}),
+    ])
 }
 
 #[tokio::test]
 async fn a_damaged_update_cannot_replace_the_last_valid_counters() {
-    let m = model(Chat);
-    let wire = [
-        json!({"choices":[],"usage":{"prompt_tokens":40,"prompt_cache_hit_tokens":10,"completion_tokens":1}}),
-        json!({"choices":[],"usage":{"prompt_tokens":90,"prompt_cache_hit_tokens":20,"completion_tokens":-1}}),
-    ].iter().map(|v|format!("data: {v}\n\n")).collect::<String>();
-    let (a, peer) = server(&m, "200 OK", wire);
-    let recorded = std::sync::Arc::new(Recorded::default());
-    let mut options = CallOptions::with_adapter(a);
-    options.recorder = Some(recorded.clone());
-    let mut r = stream(&m, Context::user("test"), options).await.unwrap();
-    let m = r.monitor();
-    let known = Usage {
-        input: Some(30),
-        cache_read: Some(10),
+    let first = chat_counters(30, 10);
+    let last = chat_counters(70, 20);
+    let expected = [
+        Event::Usage(first.clone()),
+        Event::Usage(last.clone()),
+        Event::Text("a".into()),
+        Event::Text("b".into()),
+    ];
+    let tail = sse_data(&[
+        json!({"choices":[{"delta":{"content":"a"}}]}),
+        json!({"choices":[{"delta":{"content":"b"},"finish_reason":"stop"}]}),
+    ]) + "data: [DONE]\n\n";
+    check_text_counters(Chat, updates(1) + &tail, &expected, last, Ok("ab")).await;
+    for wire in [updates(-1) + &tail, updates(-1)] {
+        check_text_counters(Chat, wire, &expected[..1], first.clone(), Err(Invalid)).await;
+    }
+}
+
+#[tokio::test]
+async fn messages_validate_each_cache_bucket_without_inferring_writes() {
+    for (minutes, hour, outcome) in [
+        (2, 3, Ok("中")),
+        (-1, 3, Err(Invalid)),
+        (2, -1, Err(Invalid)),
+    ] {
+        let bins = json!({"ephemeral_5m_input_tokens":minutes,"ephemeral_1h_input_tokens":hour});
+        let wire = sse_data(&[
+            json!({"type":"message_start","message":{"usage":{"cache_creation":bins}}}),
+            json!({"type":"content_block_start","index":1,"content_block":{"type":"text","text":"中"}}),
+            json!({"type":"content_block_stop","index":1}),
+            json!({"type":"message_delta","delta":{"stop_reason":"end_turn"}}),
+            json!({"type":"message_stop"}),
+        ]);
+        let text = [Event::Text("中".into())];
+        let expected = if outcome.is_ok() { &text[..] } else { &[] };
+        check_text_counters(Anthropic, wire, expected, Usage::default(), outcome).await;
+    }
+}
+
+fn output_only() -> Usage {
+    Usage {
+        output: Some(7),
         cache_write: Some(0),
-        output: Some(1),
         ..Default::default()
+    }
+}
+
+#[tokio::test]
+async fn full_chat_records_valid_usage_even_if_the_stop_is_missing() {
+    let body: Value = serde_json::from_str(&tool_result(Chat, false)).unwrap();
+    let mut missing_stop = body.clone();
+    missing_stop["choices"][0]
+        .as_object_mut()
+        .unwrap()
+        .remove("finish_reason");
+    let mut bad_usage = body.clone();
+    bad_usage["usage"]["completion_tokens"] = json!(-1);
+    let m = model(Chat);
+    let mut ctx = Context::user("read");
+    ctx.tools.push(Tool {
+        name: "read".into(),
+        description: "read".into(),
+        parameters: json!({"type":"object"}),
+    });
+    for (payload, usage, outcome) in [
+        (body, output_only(), Ok(Stop::ToolUse)),
+        (missing_stop, output_only(), Err(Invalid)),
+        (bad_usage, Usage::default(), Err(Invalid)),
+    ] {
+        let (adapter, peer) = server(&m, "200 OK", payload.to_string());
+        let recorded = std::sync::Arc::new(Recorded::default());
+        let result = complete(&m, ctx.clone(), recorded.options(adapter)).await;
+        peer.join().unwrap();
+        assert_eq!(result.map(|r| r.stop), outcome);
+        recorded.assert_finished(usage, outcome);
+    }
+}
+
+#[tokio::test]
+async fn chat_rejects_repeated_identity_before_the_next_fragment_or_usage() {
+    let expected = [
+        Event::ToolStarted {
+            index: 0,
+            id: "t".into(),
+            name: "read".into(),
+        },
+        Event::ToolFragment {
+            index: 0,
+            arguments: "{".into(),
+        },
+        Event::ToolFragment {
+            index: 0,
+            arguments: "\"n\":1}".into(),
+        },
+        Event::Usage(output_only()),
+    ];
+    let rest = json!({"index":0,"function":{"arguments":"\"n\":1}"}});
+    let mut null_id = rest.clone();
+    null_id["id"] = Value::Null;
+    let mut null_name = rest.clone();
+    null_name["function"]["name"] = Value::Null;
+    let mut repeated_id = rest.clone();
+    repeated_id["id"] = json!("t");
+    let mut repeated_name = rest.clone();
+    repeated_name["function"]["name"] = json!("read");
+    for second in [rest, null_id, null_name] {
+        let (events, result) = observe(Chat, tool_continuation(second)).await;
+        assert_eq!(events, expected);
+        let reply = result.unwrap();
+        assert_eq!(reply.stop, Stop::ToolUse);
+        assert_eq!(reply.usage, output_only());
+        assert_eq!(
+            reply.calls,
+            [ToolCall {
+                id: "t".into(),
+                name: "read".into(),
+                arguments: json!({"n":1}),
+            }]
+        );
+    }
+    for second in [repeated_id, repeated_name] {
+        let (events, result) = observe(Chat, tool_continuation(second)).await;
+        assert_eq!(events, expected[..2]);
+        assert_eq!(result, Err(Invalid));
+    }
+}
+
+fn tool_continuation(second: Value) -> String {
+    let first = json!({"index":0,"id":"t","function":{"name":"read","arguments":"{"}});
+    sse_data(&[
+        json!({"choices":[{"delta":{"tool_calls":[first]}}]}),
+        json!({"choices":[{"delta":{"tool_calls":[second]},"finish_reason":"tool_calls"}]}),
+        json!({"choices":[],"usage":{"completion_tokens":7}}),
+    ]) + "data: [DONE]\n\n"
+}
+
+#[tokio::test]
+async fn responses_progress_cannot_supply_missing_final_usage() {
+    let progress = json!({"type":"response.in_progress","response":{
+        "status":"in_progress","usage":{"input_tokens":30}
+    }});
+    let text = json!({"type":"response.output_text.delta","delta":"ok"});
+    let end = json!({"type":"response.completed","response":{
+        "status":"completed","usage":{
+            "input_tokens_details":{"cached_tokens":8},"output_tokens":7,"total_tokens":37
+        }
+    }});
+    let (events, result) = observe(Responses, sse_data(&[progress, text, end])).await;
+    let usage = Usage {
+        cache_read: Some(8),
+        cache_write: Some(0),
+        output: Some(7),
+        total: Some(37),
+        ..Usage::default()
     };
-    assert_eq!(r.next().await, Some(Event::Usage(known.clone())));
-    assert_eq!(r.next().await, None);
-    assert_eq!(r.finish().await, Err(CallError::Protocol));
-    assert_eq!(m.snapshot().usage, known);
     assert_eq!(
-        *recorded.0.lock().unwrap(),
-        vec![(known, Err(CallError::Protocol))]
+        events,
+        [Event::Text("ok".into()), Event::Usage(usage.clone())]
     );
-    peer.join().unwrap();
+    let reply = result.unwrap();
+    assert_eq!(reply.stop, Stop::Complete);
+    assert_eq!(reply.usage, usage);
 }

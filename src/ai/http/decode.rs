@@ -1,6 +1,9 @@
+mod chat;
 mod control;
+mod messages;
 mod responses;
 mod stream;
+mod usage;
 use super::*;
 use Protocol::{
     AnthropicMessages as Anthropic, OpenAiCompletions as Chat, OpenAiResponses as Responses,
@@ -154,8 +157,7 @@ pub(super) struct Decoder<'a> {
     blocks: BTreeMap<u32, String>,
     seen_blocks: BTreeSet<u32>,
     started: bool,
-    gross: Option<u64>,
-    cached: Option<u64>,
+    counts: usage::InputCounts,
 }
 impl<'a> Decoder<'a> {
     pub fn new(api: Protocol, out: &'a Output) -> Self {
@@ -171,15 +173,16 @@ impl<'a> Decoder<'a> {
             blocks: BTreeMap::new(),
             seen_blocks: BTreeSet::new(),
             started: false,
-            gross: None,
-            cached: None,
+            counts: usage::InputCounts::default(),
         }
     }
     async fn text(&self, v: &Value, reasoning: bool) -> Result {
         if v.is_null() {
             return Ok(());
         }
-        let text = string(v)?;
+        self.emit_text(string(v)?, reasoning).await
+    }
+    async fn emit_text(&self, text: &str, reasoning: bool) -> Result {
         if text.is_empty() {
             return Ok(());
         }
@@ -222,206 +225,6 @@ impl<'a> Decoder<'a> {
             })
             .await
     }
-    async fn usage(&mut self, v: &Value) -> Result {
-        fn count(v: &Value) -> Result<Option<u64>> {
-            if v.is_null() {
-                return Ok(None);
-            }
-            Ok(Some(v.as_u64().ok_or(Invalid)?))
-        }
-        if v.is_null() {
-            return Ok(());
-        }
-        let mut u = Usage::default();
-        // Keep updates local until the entire usage block has been accepted.
-        let mut next_gross = self.gross;
-        let mut next_cached = self.cached;
-        match self.api {
-            Anthropic => {
-                fields(
-                    v,
-                    &[
-                        "input_tokens",
-                        "output_tokens",
-                        "cache_read_input_tokens",
-                        "cache_creation_input_tokens",
-                        "cache_creation",
-                    ],
-                )?;
-                let cache = &v["cache_creation"];
-                if !cache.is_null() {
-                    let bins = ["ephemeral_5m_input_tokens", "ephemeral_1h_input_tokens"];
-                    fields(cache, &bins)?;
-                    for bin in bins {
-                        count(&cache[bin])?;
-                    }
-                }
-                u.input = count(&v["input_tokens"])?;
-                u.cache_read = count(&v["cache_read_input_tokens"])?;
-                u.cache_write = count(&v["cache_creation_input_tokens"])?;
-                u.output = count(&v["output_tokens"])?;
-            }
-            Chat | Responses => {
-                let (input, output, details, out_details) = if self.api == Chat {
-                    (
-                        "prompt_tokens",
-                        "completion_tokens",
-                        "prompt_tokens_details",
-                        "completion_tokens_details",
-                    )
-                } else {
-                    (
-                        "input_tokens",
-                        "output_tokens",
-                        "input_tokens_details",
-                        "output_tokens_details",
-                    )
-                };
-                fields(
-                    v,
-                    &[
-                        input,
-                        output,
-                        details,
-                        out_details,
-                        "total_tokens",
-                        "prompt_cache_hit_tokens",
-                    ],
-                )?;
-                for (key, counter) in [
-                    (details, "cached_tokens"),
-                    (out_details, "reasoning_tokens"),
-                ] {
-                    if !v[key].is_null() {
-                        fields(&v[key], &[counter])?;
-                    }
-                }
-                let gross = count(&v[input])?;
-                let detail = count(&v[details]["cached_tokens"])?;
-                let hits = count(&v["prompt_cache_hit_tokens"])?;
-                if let (Some(x), Some(y)) = (detail, hits)
-                    && x != y
-                {
-                    return Err(Invalid);
-                }
-                let cached = detail.or(hits);
-                if gross.is_some() || cached.is_some() {
-                    next_gross = gross.or(self.gross);
-                    next_cached = cached.or(self.cached);
-                    u.cache_read = cached;
-                    u.input = next_gross
-                        .map(|n| n.checked_sub(next_cached.unwrap_or(0)).ok_or(Invalid))
-                        .transpose()?;
-                }
-                u.output = count(&v[output])?;
-                u.reasoning = count(&v[out_details]["reasoning_tokens"])?;
-                u.total = count(&v["total_tokens"])?;
-                if u != Usage::default() {
-                    u.cache_write = Some(0);
-                }
-            }
-        }
-        if u == Usage::default() {
-            return Ok(());
-        }
-        self.out.emit(Part::Usage(u)).await?;
-        self.gross = next_gross;
-        self.cached = next_cached;
-        Ok(())
-    }
-    async fn chat(&mut self, v: &Value, stream: bool) -> Result {
-        fields(v, &["id", "choices", "usage"])?;
-        if let Some(id) = response_id(v)? {
-            if self.chat_id.as_deref().is_some_and(|old| old != id) {
-                return Err(Invalid);
-            }
-            self.chat_id.get_or_insert_with(|| id.to_owned());
-        }
-        let choices = list(&v["choices"])?;
-        if choices.len() > 1 {
-            return Err(Invalid);
-        }
-        if let Some(c) = choices.first() {
-            if self.stop.is_some() {
-                return Err(Invalid);
-            }
-            let field = if stream { "delta" } else { "message" };
-            fields(c, &["index", field, "finish_reason"])?;
-            let msg = &c[field];
-            fields(msg, &["role", "content", "tool_calls", "reasoning_content"])?;
-            check_message(msg)?;
-            if c.get("index").is_some_and(|i| i.as_u64() != Some(0)) {
-                return Err(Invalid);
-            }
-            self.text(&msg["reasoning_content"], true).await?;
-            self.text(&msg["content"], false).await?;
-            if !msg["tool_calls"].is_null() {
-                for (n, t) in list(&msg["tool_calls"])?.iter().enumerate() {
-                    let i = if stream {
-                        index(&t["index"])?
-                    } else {
-                        n as u32
-                    };
-                    let f = &t["function"];
-                    fields(t, &["index", "id", "type", "function"])?;
-                    fields(f, &["name", "arguments"])?;
-                    if (!stream && t.get("index").is_some_and(|v| v.as_u64() != Some(i as u64)))
-                        || t.get("type").is_some_and(|kind| kind != "function")
-                    {
-                        return Err(Invalid);
-                    }
-                    if !self.tools.contains(&i) || self.sealed.contains(&i) {
-                        self.tool(i, &t["id"], &f["name"]).await?;
-                    } else if !t["id"].is_null() || !f["name"].is_null() {
-                        return Err(Invalid);
-                    }
-                    if !f["arguments"].is_null() {
-                        self.arguments(i, string(&f["arguments"])?).await?;
-                    }
-                }
-            }
-            if !c["finish_reason"].is_null() {
-                self.stop = Some(stop(Chat, &c["finish_reason"])?);
-            }
-        } else if !stream || v["usage"].is_null() {
-            return Err(Invalid);
-        }
-        self.usage(&v["usage"]).await
-    }
-
-    async fn anthropic_block(&mut self, i: u32, b: &Value, stream: bool) -> Result {
-        let kind = string(&b["type"])?;
-        fields(
-            b,
-            match kind {
-                "text" => &["type", "text"],
-                "thinking" => &["type", "thinking", "signature"],
-                "redacted_thinking" => &["type", "data"],
-                "tool_use" => &["type", "id", "name", "input"],
-                _ => return Err(Invalid),
-            },
-        )?;
-        if !b["signature"].is_null() && !b["signature"].is_string() {
-            return Err(Invalid);
-        }
-
-        match kind {
-            "text" if b["text"].is_string() => self.text(&b["text"], false).await,
-            "thinking" if b["thinking"].is_string() => self.text(&b["thinking"], true).await,
-            "redacted_thinking" if b["data"].is_string() => Ok(()),
-            "tool_use" => {
-                let input = b["input"].as_object().ok_or(Invalid)?;
-                self.tool(i, &b["id"], &b["name"]).await?;
-                if !stream || !input.is_empty() {
-                    self.arguments(i, &b["input"].to_string()).await?;
-                    self.sealed.insert(i);
-                }
-                Ok(())
-            }
-            _ => Err(Invalid),
-        }
-    }
-
     pub async fn full(&mut self, v: Value) -> Result {
         if !v["error"].is_null() || !v["refusal"].is_null() {
             return Err(Invalid);
@@ -429,14 +232,7 @@ impl<'a> Decoder<'a> {
         match self.api {
             Chat => self.chat(&v, false).await?,
             Responses => self.response_snapshot(&v, None).await?,
-            Anthropic => {
-                messages_header(&v, false)?;
-                for (n, b) in list(&v["content"])?.iter().enumerate() {
-                    self.anthropic_block(n as u32, b, false).await?;
-                }
-                self.stop = Some(stop(Anthropic, &v["stop_reason"])?);
-                self.usage(&v["usage"]).await?;
-            }
+            Anthropic => self.full_message(&v).await?,
         }
         self.end().await
     }

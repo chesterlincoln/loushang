@@ -81,3 +81,38 @@ aa318b272781ca0f78e5afdba2074874d70e07e5674e8c6f266ad065d2fffe02  AI41-D1/design
 7710d81c5e4460634767fb80cdf48de33868c45170f984e66721bf4e030dbde1  AI41-I1/probe/client/tests/matrix.rs
 ea8cfdc6b188f7d5ce5b333c9fb6463fcdc1e5328b33e715c177bae55d6c1719  AI41-I1/probe/wire.py
 ```
+
+## AI41-I1 与 I2 · 解码器实施复核
+
+[正式设计](../../design/ai/41-decoder.md)对应 Q1–4。两次均先由作者自评，再向不继承对话且未参与候选工作的 Codex A、B、C、D 提供相同材料。三个名额并行，第四人随后独立复核。下表中的任务名按 A–D 顺序对应下方同名回执。原件位于 R2 评审归档。manifest.txt 的序号、路径、摘要、完整行区间和长度与 request.txt 内的分隔行对应，回执逐项列出职责和风险。
+
+| 实施轮次 | 范围 | 结论与处置 |
+| --- | --- | --- |
+| I1 | 001–087，ai41_i1_a142 至 ai41_i1_d142 | **未通过**。作者初评和 A、B、D 通过，C 指出 005 第 15 行把共享计数器支持的分次输入误写成 Responses 的行为。作者核对事件入口后撤回原结论。 |
+| I2 | 001–099 和同轮补件 100–102，ai41_i2_a143 至 ai41_i2_d143 | **五份明确通过**。006–013 和 089–090 为最终十件，005、014 只供比较。修正文档并增补公开行为断言，生产代码未变。A、B、C 要求补原始覆盖记录，向四人提供相同补件，逐份闭合。 |
+
+- **行为比较。** 新旧隔离 SDK 各运行两种传输的 213 个合成样本和两组各 3 次示例请求。432 次的比较摘要相同。核对错误前缀、记录器、请求字节和工具确认，误引 Agent 得到 E0432。HTTP 定向测试同一制品分两组 77 和 62 项，另有用量与队列 3 和 1 项，格式和定向严格 Clippy 通过。旧版与新版材料、验证程序和执行结果见 I1 的 015–065。
+- **用量修订。** Chat 可分次接收输入和缓存量。Responses 进度中给出 30，终态只有命中 8、总量 37 和输出 7 时，输入仍未知，只发布一次用量。同一终态含输入 30 和命中 8 时才得到 22。092 第二次复用旧制品，已排除。093–096 重建，核对新 ID 后复验两项及其余十项。100–102 用同一制品和两份原始 profile 重新导出，逐字节相同。仅用量测试文件的 331 个唯一可计行全部命中。
+- **Q4 质量。** 064 中生产测量项从 69 到 107，旧局部函数未单列。最大圈复杂度从 38 到 9，拆分职责使总值从 523 到 582。I1 测量的 265 项最高 CRAP 为 9.0469，I2 新测试单列为 1。066–087 的 12 个定向变异中，首次有 59 和 95 幸存。补上参数封口与空白响应标识断言后两者均检出。
+- **保留限制。** Q4a 的 13 个未命中生产行、未测分支和未选变异由 AI 维护者在改动槽位、身份、顺序、限额或用量规则时再核。Q4b 的 Dryer 0.8 命中 013 第 9–11、62–64 行，事件名和字段不同，保留独立字面样本以发现键名错配，协议扩展时复查总复杂度和同形样本。Q4c 由构建负责人在输入变化时隔离目标或强制重建并核制品。真实供应商与四端仍按产品清单另验。
+
+```text
+5c699985ab817db63e9402cdc87d9a977689aaa9e912b4efdea2316b1da1b3f4  AI41-I1/request.txt
+577640fffa179cf707bc36ac79cd663c01c818ec3f6fb28c8cadc7066fb59c80  AI41-I1/manifest.txt
+1af52982fab2931b38706157346841c8ff2ecf900255b16f46b616896087a2fe  AI41-I1/self.md
+7cb22645b953286a8105b8c099aedc7ec5ab2f9623dfef920a781d015946e662  AI41-I1/implementation-a.md
+76a1148d432b6e75499842acab2d2a6855b7ec66c45ef46a4572786349147065  AI41-I1/implementation-b.md
+8dde3db814f670434ee64c940aabd7696a8d14890c8ce84b0ab9cc85593c50d7  AI41-I1/implementation-c.md
+d896bef4fa04a19f144dc8e306cee1687dfbd96dfd8a9dba8e4e88fbb99b06a5  AI41-I1/implementation-d.md
+173991b666104919910c20b8e39bbcb178ee84f771cb94370b205bdc45fd62ed  AI41-I1/evidence/SHA256SUMS
+52482d9c217166cddf7c6be8f6faaaebea06f16f03dccbad447cac7fd8ed0e89  AI41-I2/request.txt
+2c0ab1769863ac3266f3e06d4effaa0768de8770be8b247e6111639f8a5e708b  AI41-I2/manifest.txt
+e0e0d0a412a29b73dfd9eedebc369327b32b967afcc1ca55934e6a859763d499  AI41-I2/self.md
+c59e8645ed88a048080879494764d98fb5ee3c4cb8a0833c0c026caaef2630e3  AI41-I2/implementation-a.md
+8a5f560531281bbe662f6034e4c5265c64232761720ccfd7f1453c77c8907b1c  AI41-I2/implementation-b.md
+9ee7e69f59998b2ab1bc41e893e1abdfd37d4dede9e92c8f9f2e59a18b99ed26  AI41-I2/implementation-c.md
+37e3a49549938e16685aaa09a7eab18e35a58f314dea9115e1f3e5df13b4fa62  AI41-I2/implementation-d.md
+af453fc98f83fe6d9840d66aa064c69851f664c5b5462ed925047a058fffe9ae  AI41-I2/evidence/SHA256SUMS
+e4e0ee848c6027272a949f7780ee69bb362b8fa323dbd4ec312658cf26cfa645  AI41-I2/supplement.txt
+5ce35ba0ee17b6bf48f10637a22649e42caab993bdabd587f51eacbc8f0caf95  AI41-I2/self-extra.md
+```
