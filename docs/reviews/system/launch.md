@@ -878,3 +878,17 @@ A15-1、B01、C1、D-L1 由 R40、R41 复验。单线程模拟设备允许人工
 - B.md · /root/admit_i29_b · `233e9ceaf36e25a041a3915f3594e0fd74634a6a39d9563c807cd6c25b03cfc1`
 - C.md · /root/admit_i29_c · `ff1e8f3d24917617ad19a43dcdbf0d7cbfdc516ef11865578033ed9004a66c09`
 - D.md · /root/admit_i29_d · `7bd23b60c1cf152a08a5b9a462b6319ebec0ef0addb5447776b7399aafc7a17a`
+
+## D33 · R26-A 核对完整请求的窗口设计通过
+
+基线 6a5ffd5db，/root 制作、先签，按空位派无继承 A、B，随后 C、D 与 D34 同批分卷。五方 D1–4 同版明确通过。按本次请求限制输入并预留输出，区分实测与估算。五项含工具对缩窗拒发与恢复，空环境示例、误引、写满和三个变异均有核对。最高 CRAP 8。
+
+A1、B1、C1、D-L1 实施补核声明与配置上界、无效输出、非文字、超限与计量时机。R26A-L1–2 的字节估算受供应商模板影响。R26-B 联 R14、R28 复核原任务余额、重试、授权和实际归档。无模型界面与真实服务留 J10 等逐端验证。
+
+[D33 原件与五份回执](launch-d33.zip) · 17 件 · 文件摘要 `68ad4563f848e3750825c76afbc7197d0f8e93b848388a1e3de692135d83a19f` · manifest `093ef41600e0b01c104c67c5553f036c62266547ee5598d4294df542f6c78df2`。
+
+- author.md · /root · `a44bb4ea3e35a782e7968bed87e783afe95a85ee121b7d407c2aed6d35b44a6c`
+- A.md · /root/room_d33_a · `c738b4afcae6872e02d9e5a4d957441f21c96e16a653a15784dcd14e7d96b4ec`
+- B.md · /root/room_d33_b · `10df452ff468d690e08458bd17572946889c44efc6eeec636a94cf9bde53af5b`
+- C.md · /root/room_d33_c · `e9272cd7f2e372453a6f218634065b28fb8f7508d12f4ab1c4be154986301580`
+- D.md · /root/room_d33_d · `8d224aac87fefafd346bba78112e2d75cef782c67b75bb8e76deebcd0dd19c1b`
