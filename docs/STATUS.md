@@ -16,6 +16,8 @@
 
 [AI30 账号与传输](reviews/ai/wire-matrix.md)设计及实施均取得五份限定通过。当前清单 44 条路由，核对 88 次普通请求、34 次结构化请求和 10 条结构化拒绝路径。[AI32 回环期限](reviews/ai/loopback.md)已在该版基础上完成设计与实施评审。两项均不涵盖真实授权、线上模型或产品请求期限。
 
+[AI33 内置模型清单](reviews/ai/provider-readiness.md)两轮通过。用 `sh scripts/check-ai.sh --readiness` 离线检查 44 条绑定，25 种组合只在 HTTP 准备时拒绝。未访问真实服务。
+
 [AI35 响应恢复](reviews/ai/response-matrix.md)已完成两轮限定评审与独立下游验证。三协议均核对新旧提案参数，真实传输另验。[AI36 Messages 交错](reviews/ai/message-frames.md)D2 和联合实施 I2 均获五份限定通过。
 
 [AI31 事件解码](reviews/ai/event-decoding.md) D3、[AI37 分片确认](reviews/ai/response-events.md) D2 和 [AI38 控制事件](reviews/ai/control-frames.md) D1 补齐五方限定设计评审。与 AI36 联合实施。I1 因 AI37 的错层字段测试会提前失败而未通过。I2 经单字段变异、内外部复验、五份同版确认和 261 项汇合检查后通过本机协议范围。保留旧复杂度和真实网关验证。

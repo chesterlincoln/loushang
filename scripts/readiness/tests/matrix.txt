@@ -1,0 +1,44 @@
+anthropic:anthropic-messages:claude-fable-5-2 anthropic-messages key default=++++D on=++++D off=DDDDD level:low=++++D level:medium=++++D level:high=++++D level:xhigh=++++D level:max=++++D
+anthropic:anthropic-messages:claude-haiku-5-5 anthropic-messages key default=++++D on=++++D off=DDDDD level:low=++++D level:medium=++++D level:high=++++D level:xhigh=++++D level:max=++++D
+anthropic:anthropic-messages:claude-opus-5-5 anthropic-messages key default=++++D on=++++D off=DDDDD level:low=++++D level:medium=++++D level:high=++++D level:xhigh=++++D level:max=++++D
+anthropic:anthropic-messages:claude-sonnet-5-5 anthropic-messages key default=++++D on=++++D off=DDDDD level:low=++++D level:medium=++++D level:high=++++D level:xhigh=++++D level:max=++++D
+baidu-qianfan:openai-completions-cn:ernie-5.1 openai-completions key default=+++++ on=HHHHH off=DDDDD
+baidu-qianfan:openai-completions-cn:ernie-5.5-flash-preview openai-completions key default=+++++ on=HHHHH off=DDDDD
+baidu-qianfan:openai-completions-cn:ernie-light-dt-1.0 openai-completions key default=+++++ on=+++++ off=+++++ level:low=+++++ level:high=+++++ level:max=+++++
+dashscope:openai-responses:qwen3.7-plus openai-responses key default=+++++ on=HHHHH off=HHHHH
+dashscope:openai-responses:qwen3.8-flash openai-responses key default=+++++ on=+++++ off=+++++ level:none=+++++ level:low=+++++ level:medium=+++++ level:xhigh=+++++
+dashscope:openai-responses:qwen3.8-max openai-responses key default=+++++ on=+++++ off=+++++ level:none=+++++ level:low=+++++ level:medium=+++++ level:xhigh=+++++
+dashscope:openai-responses:qwen4-max openai-responses key default=+++++ on=+++++ off=+++++ level:none=+++++ level:low=+++++ level:high=+++++ level:xhigh=+++++
+deepseek:openai-completions:deepseek-flash openai-completions key default=+++++ on=+++++ off=+++++ level:low=+++++ level:high=+++++ level:max=+++++
+deepseek:openai-completions:deepseek-v4-pro openai-completions key default=+++++ on=+++++ off=+++++ level:low=+++++ level:high=+++++ level:max=+++++
+kimi-code:kimi-code-anthropic:k3.1-pro anthropic-messages key default=++++D on=++++D off=DDDDD level:low=++++D level:high=++++D level:max=++++D
+kimi-code:kimi-code-anthropic:k3.1-pro-highspeed anthropic-messages key default=++++D on=++++D off=DDDDD level:low=++++D level:high=++++D level:max=++++D
+kimi-code:kimi-code-anthropic:kimi-for-coding anthropic-messages key default=++++D on=++++D off=++++D level:low=++++D level:high=++++D level:max=++++D
+kimi-code:kimi-code-openai:k3.1-pro openai-completions key default=+++++ on=+++++ off=DDDDD level:low=+++++ level:high=+++++ level:max=+++++
+kimi-code:kimi-code-openai:k3.1-pro-highspeed openai-completions key default=+++++ on=+++++ off=DDDDD level:low=+++++ level:high=+++++ level:max=+++++
+kimi-code:kimi-code-openai:kimi-for-coding openai-completions key default=+++++ on=+++++ off=HHHHH level:low=+++++ level:high=+++++ level:max=+++++
+minimax:anthropic-messages:MiniMax-M3 anthropic-messages key default=++++D on=++++D off=++++D
+minimax:anthropic-messages:MiniMax-M3.1-Flash anthropic-messages key default=++++D on=++++D off=DDDDD level:low=++++D level:medium=++++D level:high=++++D level:xhigh=++++D level:max=++++D
+minimax:anthropic-messages:MiniMax-M4 anthropic-messages key default=++++D on=++++D off=DDDDD level:low=++++D level:medium=++++D level:high=++++D level:xhigh=++++D level:max=++++D
+moonshot:openai-completions:kimi-k3.1-pro openai-completions key default=+++++ on=+++++ off=DDDDD level:low=+++++ level:high=+++++ level:max=+++++
+moonshot:openai-completions:kimi-k3.1-pro-highspeed openai-completions key default=+++++ on=+++++ off=DDDDD level:low=+++++ level:high=+++++ level:max=+++++
+openai:coding-responses:gpt-6-luna openai-responses oauth default=+++++ on=+++++ off=+++++ level:none=+++++ level:low=+++++ level:medium=+++++ level:high=+++++ level:xhigh=+++++ level:max=+++++
+openai:coding-responses:gpt-6.1-terra openai-responses oauth default=+++++ on=+++++ off=+++++ level:none=+++++ level:low=+++++ level:medium=+++++ level:high=+++++ level:xhigh=+++++ level:max=+++++
+openai:coding-responses:gpt-6.2-astra openai-responses oauth default=+++++ on=+++++ off=DDDDD level:low=+++++ level:medium=+++++ level:high=+++++ level:xhigh=+++++ level:max=+++++
+openai:coding-responses:gpt-6.2-sol openai-responses oauth default=+++++ on=+++++ off=DDDDD level:low=+++++ level:medium=+++++ level:high=+++++ level:xhigh=+++++ level:max=+++++
+openai:coding-responses:gpt-6.3-astra openai-responses oauth default=+++++ on=+++++ off=DDDDD level:low=+++++ level:medium=+++++ level:high=+++++ level:xhigh=+++++ level:max=+++++
+openai:openai-responses:gpt-6-luna openai-responses key default=+++++ on=+++++ off=+++++ level:none=+++++ level:low=+++++ level:medium=+++++ level:high=+++++ level:xhigh=+++++ level:max=+++++
+openai:openai-responses:gpt-6.1-terra openai-responses key default=+++++ on=+++++ off=+++++ level:none=+++++ level:low=+++++ level:medium=+++++ level:high=+++++ level:xhigh=+++++ level:max=+++++
+openai:openai-responses:gpt-6.2-astra openai-responses key default=+++++ on=+++++ off=DDDDD level:low=+++++ level:medium=+++++ level:high=+++++ level:xhigh=+++++ level:max=+++++
+openai:openai-responses:gpt-6.2-sol openai-responses key default=+++++ on=+++++ off=DDDDD level:low=+++++ level:medium=+++++ level:high=+++++ level:xhigh=+++++ level:max=+++++
+openai:openai-responses:gpt-6.3-astra openai-responses key default=+++++ on=+++++ off=DDDDD level:low=+++++ level:medium=+++++ level:high=+++++ level:xhigh=+++++ level:max=+++++
+stepfun:openai-completions:step-3.7-flash openai-completions key default=+++++ on=+++++ off=DDDDD level:low=+++++ level:medium=+++++ level:high=+++++
+stepfun:openai-completions:step-5-preview openai-completions key default=+++++ on=+++++ off=DDDDD level:low=+++++ level:medium=+++++ level:high=+++++
+tencent-hunyuan:openai-responses:hy4 openai-responses key default=+++++ on=+++++ off=+++++ level:none=+++++ level:high=+++++
+tencent-hunyuan:openai-responses:hy4-flash openai-responses key default=+++++ on=+++++ off=+++++ level:none=+++++ level:high=+++++
+volcano-ark:openai-completions-cn-beijing:doubao-seed-2-1-lite-260915 openai-completions key default=+++++ on=+++++ off=+++++ level:none=+++++ level:low=+++++ level:medium=+++++ level:high=+++++
+volcano-ark:openai-completions-cn-beijing:doubao-seed-2-1-pro-260915 openai-completions key default=+++++ on=+++++ off=+++++ level:none=+++++ level:low=+++++ level:medium=+++++ level:high=+++++
+volcano-ark:openai-completions-cn-beijing:doubao-seed-evolving openai-completions key default=+++++ on=+++++ off=+++++ level:none=+++++ level:low=+++++ level:medium=+++++ level:high=+++++
+zai:openai-completions:glm-5.3 openai-completions key default=+++++ on=+++++ off=DDDDD level:low=+++++ level:high=+++++ level:max=+++++
+zai:openai-completions:glm-5.3-flash openai-completions key default=+++++ on=+++++ off=DDDDD level:low=+++++ level:high=+++++ level:max=+++++
+zai:openai-completions:glm-5.3-flashx openai-completions key default=+++++ on=+++++ off=DDDDD level:low=+++++ level:high=+++++ level:max=+++++

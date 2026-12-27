@@ -1,18 +1,34 @@
 #!/bin/sh
 # 由 check-ai.sh 或 check-agent.sh 载入。调用者指定 sdk、tests 和 examples。
 set -eu
+client=
+if [ "$sdk" = ai ] && [ "$#" -eq 1 ]; then
+    case "$1" in
+        --responses)
+            client=receive-lab
+            files="run.py wire.py tests/matrix.rs examples/read.rs"
+            source_dir=scripts/response-matrix
+            ;;
+        --readiness)
+            client=readiness
+            files="tests/readiness.rs tests/matrix.txt examples/readiness.rs"
+            source_dir=scripts/readiness
+            # 只有最终报告写入原标准输出。校验、编译与测试信息交给标准错误。
+            exec 3>&1 >&2
+            ;;
+    esac
+fi
+
 echo 'f5eebb35ebab4d8f3811124af0ca83cccbb7f5dea4efc26162b92160ef0d6247  data/models.json' | sha256sum --check
 
-responses=no
-if [ "$sdk" = ai ] && [ "$#" -eq 1 ] && [ "$1" = --responses ]; then
-    responses=yes
+if [ -n "$client" ]; then
     tests=
     examples=
     set -- --isolated
 fi
 if [ "$#" -gt 1 ] || { [ "$#" -eq 1 ] && [ "$1" != "--isolated" ]; }; then
     options=--isolated
-    if [ "$sdk" = ai ]; then options="--isolated|--responses"; fi
+    if [ "$sdk" = ai ]; then options="--isolated|--responses|--readiness"; fi
     echo "用法  sh scripts/check-$sdk.sh [$options]" >&2
     exit 2
 fi
@@ -64,12 +80,12 @@ print("已核对独立工程的直接依赖和 tokio features")
 PY
     for name in $tests; do cp "tests/$name.rs" "$work/tests/"; done
     for name in $examples; do cp "examples/$name.rs" "$work/examples/"; done
-    if [ "$responses" = yes ]; then
+    if [ -n "$client" ]; then
         mkdir "$work/client"
         cp Cargo.lock "$work/client/"
-        for file in Cargo.toml run.py wire.py src/lib.rs tests/matrix.rs examples/read.rs; do
+        for file in Cargo.toml src/lib.rs $files; do
             mkdir -p "$work/client/$(dirname "$file")"
-            cp "scripts/response-matrix/$file" "$work/client/$file"
+            cp "$source_dir/$file" "$work/client/$file"
         done
     elif [ "$sdk" = ai ]; then
         mkdir "$work/examples/attempt_guard"
@@ -83,14 +99,14 @@ PY
         cp examples/agent_late_outcome/host.rs examples/agent_late_outcome/offline.rs "$work/examples/agent_late_outcome/"
     fi
     cd "$work"
-    if [ "$responses" = yes ]; then cd client; fi
+    if [ -n "$client" ]; then cd client; fi
     # Cargo 的中间产物目录可单独配置，必须随本次 target 一起隔离。
     export CARGO_TARGET_DIR="$PWD/target"
     export CARGO_BUILD_BUILD_DIR="$CARGO_TARGET_DIR"
     platform=$(rustc -vV | sed -n "s/^host: //p")
     cargo metadata --offline --format-version 1 --filter-platform "$platform" > /dev/null
     # 裁剪依赖后 Cargo 会重写临时锁。允许减包，不允许悄悄改版或换源。
-    python3 - "$root/Cargo.lock" Cargo.lock "$responses" <<'PY'
+    python3 - "$root/Cargo.lock" Cargo.lock "$client" <<'PY'
 import sys
 import tomllib
 
@@ -100,16 +116,25 @@ def packages(path):
                 for p in tomllib.load(file)["package"]}
 
 original, isolated = map(packages, sys.argv[1:3])
-if sys.argv[3] == "yes":
-    isolated.remove(("receive-lab", "0.1.0", None, None))
+if sys.argv[3]:
+    isolated.remove((sys.argv[3], "0.1.0", None, None))
 if not isolated or not isolated <= original:
     sys.exit("独立工程中的依赖与主锁文件不一致")
 print(f"已核对独立工程 {len(isolated)} 个包，主工程 {len(original)} 个包")
 PY
-    if [ "$responses" = yes ]; then
-        python3 -IBu run.py
-        exit
-    fi
+    case "$client" in
+        receive-lab)
+            python3 -IBu run.py
+            exit
+            ;;
+        readiness)
+            cargo fmt --all -- --check
+            cargo clippy --frozen --all-targets -- -D warnings
+            cargo test --frozen
+            cargo run --frozen --example readiness >&3 3>&-
+            exit
+            ;;
+    esac
     cargo check --frozen --all-targets
 fi
 

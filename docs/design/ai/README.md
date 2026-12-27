@@ -40,6 +40,7 @@
 - [账号隔离与三协议传输矩阵](30-wire-matrix.md) · [评审](../../reviews/ai/wire-matrix.md) · [按任务绑定账号](../../../examples/request_headers.rs)
 
 - [回环接收期限与收尾](32-loopback.md) · [评审](../../reviews/ai/loopback.md)
+- [内置模型的离线请求清单](33-provider-readiness.md) · [独立选模示例](../../../scripts/readiness/examples/readiness.rs)
 
 - [撤回下一次读取正文的许可](34-attempt-guard.md) · [撤回与取消示例](../../../examples/attempt_guard.rs)
 
