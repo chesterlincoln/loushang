@@ -1,18 +1,31 @@
-//! K04 组合预检原型。只供同一作用域的受信宿主使用，无加载和批准能力。
-use super::harness::plugins::author::{Artifact, Pin};
+//! 预检同一产品、工作区、主体和策略下的完整选择。仅供获准读原件的宿主使用。
+//! 宿主先独立核准具体来源、配置和可开放的槽位，再用 [resolve] 比对本次选件。
+//! 不传递权限，不执行实现，不改变在线状态。
+use super::{
+    MAX_PACKAGES,
+    author::{Artifact, Pin},
+    valid,
+};
+use std::collections::{BTreeMap, BTreeSet};
 
+const MAX_SLOTS: usize = 64;
+const MAX_PERMITS: usize = 2048;
+
+/// 宿主核实的包来源类别，不能替代具体来源记录。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Origin {
     Builtin,
     Local,
 }
 
+/// 此次整包选择由哪一层配置指定。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Layer {
     Product,
     Workspace,
 }
 
+/// 已核原件和实际来源。宿主保管输入下标与真实来源的对应关系。
 #[derive(Clone, Copy)]
 pub struct Pick<'a> {
     pub artifact: &'a Artifact,
@@ -20,6 +33,7 @@ pub struct Pick<'a> {
     pub layer: Layer,
 }
 
+/// 聚合按能力名列示，有序按 rank 再按能力名排序，独占最多一项。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Mode {
     Aggregate,
@@ -38,27 +52,31 @@ pub struct Permit<'a> {
     pub rank: Option<u16>,
 }
 
+/// 受信产品开放的位置。仅 Ordered 要求每项都提供 rank，其他模式禁止指定。
 pub struct Slot<'a> {
     pub name: &'a str,
     pub mode: Mode,
     pub permits: &'a [Permit<'a>],
 }
 
+/// 完整匹配的一项贡献，只用于查阅。
 pub struct Binding<'a> {
     pub slot: &'a str,
     pub mode: Mode,
     pub permit: Permit<'a>,
 }
 
+/// 包按依赖就绪顺序，贡献按槽名和槽内规则排序。此视图可构造，不作准入证据。
 pub struct Preview<'a> {
     pub packages: Vec<Pick<'a>>,
     pub bindings: Vec<Binding<'a>>,
 }
 
-/// 位置均指本次输入，包内下标采用 K01 原序。
+/// 包下标和包内能力下标。Missing 和 DependencyVersion 的首个位置指依赖项。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Site(pub usize, pub usize);
 
+/// 下标均从零开始，按原输入回查。Cycle 的首尾为同一个包。
 #[derive(Debug, PartialEq, Eq)]
 pub enum Error {
     Limit,
@@ -77,10 +95,10 @@ pub enum Error {
     Exclusive(Site, Site),
 }
 
-use std::collections::{BTreeMap, BTreeSet};
-
+/// 同步核对整组选择，最多 64 个包、64 个槽和 2048 项预期。
+/// 每项能力和预期必须一一对应。失败后核对来源和报错位置，修正整组再试。
 pub fn resolve<'a>(picks: &[Pick<'a>], slots: &[Slot<'a>]) -> Result<Preview<'a>, Error> {
-    if picks.len() > 64 || slots.len() > 64 {
+    if picks.len() > MAX_PACKAGES || slots.len() > MAX_SLOTS {
         return Err(Error::Limit);
     }
     check_slots(slots)?;
@@ -92,18 +110,14 @@ pub fn resolve<'a>(picks: &[Pick<'a>], slots: &[Slot<'a>]) -> Result<Preview<'a>
     })
 }
 
-fn valid_name(name: &str) -> bool {
-    (1..=64).contains(&name.len()) && name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
-}
-
 fn check_slots(slots: &[Slot<'_>]) -> Result<(), Error> {
     let mut names = BTreeSet::new();
-    let mut remaining = 2048usize;
+    let mut remaining = MAX_PERMITS;
     for (i, slot) in slots.iter().enumerate() {
         remaining = remaining
             .checked_sub(slot.permits.len())
             .ok_or(Error::Limit)?;
-        if !valid_name(slot.name) || !names.insert(slot.name) {
+        if !valid(slot.name) || !names.insert(slot.name) {
             return Err(Error::Slot(i));
         }
         if slot.permits.iter().any(|p| {
@@ -137,8 +151,9 @@ fn dependencies(picks: &[Pick<'_>]) -> Result<Vec<usize>, Error> {
     }
     let edges = required_providers(picks, &names)?;
     let mut ready = Vec::new();
+    let mut path = Vec::new();
     for &root in roots.values() {
-        visit(root, &edges, &mut Vec::new(), &mut ready)?;
+        visit(root, &edges, &mut path, &mut ready)?;
     }
     Ok(ready)
 }
@@ -184,6 +199,7 @@ fn visit(
 }
 
 fn assign<'a>(picks: &[Pick<'a>], slots: &[Slot<'a>]) -> Result<Vec<Binding<'a>>, Error> {
+    // 同一键下保留原位置。重复预期在对应能力处报错，未匹配者按输入顺序定位。
     let mut permits = BTreeMap::<_, Vec<_>>::new();
     for (s, slot) in slots.iter().enumerate() {
         for (n, p) in slot.permits.iter().enumerate() {

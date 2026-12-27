@@ -1,7 +1,7 @@
 //! 受信阅读室宿主已独立选定索引和书目版次，仅预检，不执行 read。
-use loushang::{
+use loushang::harness::plugins::{
+    author::{Pin, verify},
     composition::*,
-    harness::plugins::author::{Pin, verify},
 };
 use std::io::{self, Write};
 

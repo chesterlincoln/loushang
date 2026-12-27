@@ -1965,3 +1965,22 @@ I70-L1 仅适用普通账户和受信本地目录，宿主须独立确认新目�
 - B.md · /root/ui_plugins_b · `2c9e0d9ef1d08c75e9901f4bcd3df8e410285f83f716d94a211f172d4b29ac27`
 - C.md · /root/ui_plugins_c · `82b4d09fda859dfbf627faf0b0d5d132c25ce60a12591b78fc7a43509723fcb5`
 - D.md · /root/ui_plugins_d · `9b48cc3af6d6fc57ca2ebe7a665560ae98298c91edb05d0f426c676147e4fdf4`
+
+## I72 · K04 静态组合预检实施通过
+
+与 I71 分开核对。联合作者一席和独立 A–D 同版五份明确通过 35 件 3188 行。交付九件及移出四件按原卷比对，5ac460f79 后正式导出链、K01、依赖及锁未变。以完整能力名与 ABI 连接依赖，发布号、摘要、来源与选择层逐项核销。缺项、歧义与独占冲突整组拒绝。预览不能授权、装载或改动旧注册表。
+
+隔离消费者十二测含 64 包、2048 项、4 MiB 边界。示例、误引、借用、释放、写满及 32 列终端文字见日志。Dryer 无阈值内候选，CRAP 最高 9，23 处模块变异检出。I72-L1 模块行覆盖 139/140，第 170 行异版依赖在 K01 v1 前置下不可达，插件维护者开放新 ABI 时补两端定位，未计分支全覆盖。K05–08、U14、J25 继续核查实际来源、启停、撤权、调用及四端恢复。D65 原型归档移出如下。
+
+- `prototypes/k04/check.sh` · 1–64 · `0de212a34a60ef3d33c199214464993e051ec49834996ebe0a7f20ee26886bdd`
+- `prototypes/k04/composition.rs` · 1–242 · `2427dd5a9e6e2e09836a2a6e6072d1d60e919b66df1c1ec5cdd748af08a66a65`
+- `prototypes/k04/contract.rs` · 1–237 · `a154aa60b9899ca6488247cc54515957a8e718efa3e32e0f2637e0b98e024c81`
+- `prototypes/k04/reading.rs` · 1–80 · `707210accc51f06c1a6079265d73d5e159e049443b8b5ad154190f2f5cb0bcc6`
+
+[I72 原件与五份回执](launch-i72.zip) · 35 件 · 文件摘要 `1d893bfa20dd5430161244af5c0c230fe3d7ff3588234065ef0845c780b57170` · manifest `69661fc284a70799dcaf2f674e6116cfad4efffb2bfb3501c78cb92c5f17fc8c`。
+
+- author.md · /root · `b39ac68e3d88888c53880187a45ad73314a7562cacde5ca07d5052cdb385d5fe`
+- A.md · /root/ui_plugins_a · `cc0fe7c7ce336f3f49f037d9c5c995bf08592cc94fd009949c4ee66dfa37edb8`
+- B.md · /root/ui_plugins_b · `f82106a62ae981481dcc9ac8ac0ae01fab009c1a0b70367ce26c5ca617e3a9cb`
+- C.md · /root/ui_plugins_c · `de31ad80938b6c0c618fe024817fa4f223f53301b9eb9a0533a5378a2535a951`
+- D.md · /root/ui_plugins_d · `6124e9f18fa45f04fefb36530975480e2d2ce41c47c430c5f78034a0b124286f`

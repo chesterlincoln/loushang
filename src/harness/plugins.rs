@@ -3,6 +3,7 @@
 //! 独立保管安装选择及按号恢复用 [local::Store]。此操作不改变会话或授权。
 pub mod assembly;
 pub mod author;
+pub mod composition;
 pub mod instances;
 pub mod local;
 pub mod manifest;
