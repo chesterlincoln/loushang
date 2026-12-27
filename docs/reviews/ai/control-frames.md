@@ -2,7 +2,7 @@
 
 [现状](../../baseline/ai/control-frames.md) · [设计](../../proposals/control-frames.md) · [台账](../README.md)
 
-**设计未通过。** D1 作者和两名独立 Codex A71、B71 分别通过 C1–C3 引用 E1a、E1b 的组合实验。受外发审批限制未送 DeepSeek 和 Kimi。未改正式 SDK。[原约束](event-decoding.md)、[Messages](message-frames.md)、[Responses](response-events.md) 的独立覆盖和未关闭项照旧保留。
+**D1 设计限定通过。** D1 作者和两名独立 Codex A71、B71 分别通过 C1–C3 引用 E1a、E1b 的组合实验。初评受外发审批限制，授权后补齐外评。未改正式 SDK。[原约束](event-decoding.md)、[Messages](message-frames.md)、[Responses](response-events.md) 的独立覆盖和未关闭项照旧保留。
 
 - **判据和对照。** 对应 117 件原文和 251 项构建输入。原入口对 38 项中的 24 个收紧场景仍给出成功。经相同消费者，AI31 与组合候选分别在定长和具名分块两路各核对 38 个请求和三次示例调用，预览和终态一致。失败的预览不交审批。所有请求只用受信本机合成数据，无实际工具执行或厂商兼容结论。
 - **采纳 A1、A2、B1。** C1 的序号指 `annotation_index`。`sequence_number` 只允许字段存在，不校验值或单调性。标注不能首次登记正文 `item_id`，但全流 `response_id` 可由标注或保活首次提供，之后冲突必拒绝。保留两种身份各自的绑定时机和测试。
@@ -16,4 +16,15 @@ ba4a737b6ee9f2a895dd39a1403ac608c01113d1eba1ef482274abb91111785f AI38-D1/request
 06a6091db14ca25e6da4d0323d7c14af885e71ddb9f5cf420cd9cdb0b5e03c29 AI38-D1/self.md
 04788edf60e78df41dc6ad303055b2895a2561d1210d37bcd454ce8b54317a92 AI38-D1/design-a.md
 ebdc331e279748eb461559064c62a10931b347d79d32a4e9feb0b8d0395c820e AI38-D1/design-b.md
+```
+
+## AI38-D1 设计补审
+
+2026-12-27 UTC。作者及原两名独立 Codex 回执与原卷摘要已核对。基线和提案与送审字节一致。DeepSeek、Kimi 各自通过 MCP full-01 复核 1–117，C1–3 全行和跨件关系，均明确通过本机隔离设计。完整请求含指令 SHA-256 为 `3db55162acd622b18002dfcaf97d049db87564f29791b168997c695bf17a4d61`。各时刻见回执。五份结论仅覆盖本节点设计。
+
+两方均认可控制帧、身份与最终工具回执之间的约束。接受补测要求。SDK 维护者应把 metadata 第 19 和 45 行的额外样本纳入正式覆盖，补已登记 ID 错位、简版确认、缺省标注索引与非空进度输出。按同一候选复跑内部和独立消费矩阵、交错分片与变异，逐函数复核。本轮不接受用两处变异代表全量，也不外推到线路、扩展字段、取消或进程恢复。
+
+```text
+93835cbfa20f8b7441fe3b638ba1059d2186db53a4b253a077ad9baef9789042  AI38-D1/mcp/full-01-deepseek.md
+f8e6334bf1aade3cb84936f7c282e4ef07b405662d6131aa6ddb0d08dcc0f2b4  AI38-D1/mcp/full-01-kimi.md
 ```

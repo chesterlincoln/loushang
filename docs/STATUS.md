@@ -14,6 +14,8 @@
 
 [AI35 响应恢复](reviews/ai/response-matrix.md)与 [AI36 Messages 交错](reviews/ai/message-frames.md)已补齐 D2 五份限定设计结论，正式下游、协议实现与汇合待验。
 
+[AI31 事件解码](reviews/ai/event-decoding.md) D3、[AI37 分片确认](reviews/ai/response-events.md) D2 和 [AI38 控制事件](reviews/ai/control-frames.md) D1 补齐五方限定设计评审。与 AI36 一起核对实际解码器、独立下游、身份、交错及扩展字段兼容。
+
 [AI34 撤回回调许可](reviews/ai/attempt-guard.md)已完成正式 SDK 离线消费与两轮评审。关闭后拒绝新回调，另行取消在途调用并核对退出。外部发送结果仍需对账。
 
 [AI40 目录与账号切换](reviews/ai/session-switch.md)已完成可信串行宿主的离线示例、契约测试及两轮评审。换回原声明不能复用原队列批准。真实授权与在途传输另验。

@@ -2,7 +2,7 @@
 
 [现状](../../baseline/ai/response-events.md) · [设计](../../proposals/response-events.md) · [台账](../README.md)
 
-设计未通过。作者撤回 D1 自评通过，独立 Codex A67 通过、B67 否决。D2 作者及新评审 A70、B70 分别通过 R1–5 局部设计。两版均受外发审批限制，未送 DeepSeek 和 Kimi。未进入正式实现。
+D2 设计限定通过。作者撤回 D1 自评通过，独立 Codex A67 通过、B67 否决。D2 作者及新评审 A70、B70 分别通过 R1–5 局部设计。初评两版受外发审批限制，授权后仅补审 D2。未进入正式实现。
 
 - **设计取舍。** 分开事件与快照。按合法标签和阶段识别私有转换，约束结构字段。输出索引、条目 ID、调用 ID 分开核对。共用已登记状态，不从进度或预览取得审批资格。本设计只整理已有行为，保活、进度和标注的收紧仍需合并验证。
 - **D1 的范围。** 原版和候选在两种 HTTPS 传输中各有 37 项和三项示例请求。四份完整公开轨迹逐行相同。仅新 events.rs 的 CC 与 CRAP 最高 9，原入口 CC 45。LLVM 汇总 116/118，唯一行号 111/113，另补仅携带内层 ID 与非法内容阶段的示例。第 5、11 项变异分别误拒合法提案、排队状态，均被识别。错误引入 Agent 编译拒绝。
@@ -20,4 +20,15 @@ c9ab4647175a7668cda7a0510cab09b3aa1745e03bd999aabcc2a6509c9e8585 AI37-D1/request
 e8a54c0b5634ac51c5c9aab44c704020586ced7eee14d6a8a54c18b9c59d7250 AI37-D2/self.md
 6e65529d61d64244f9684ad8d1d2f5996f4cc42fb85529df23baddd8954a9bc6 AI37-D2/design-a.md
 59e3ca3e53d5c0d2d15813234c395aac3fbce4a145d101ac74ee1567a17e63fe AI37-D2/design-b.md
+```
+
+## AI37-D2 设计补审
+
+2026-12-27 UTC。作者及原两名独立 Codex 回执与原卷摘要已核对。基线和提案与送审字节一致。DeepSeek、Kimi 各自通过 MCP full-01 复核 1–104，R1–5，90 替代 3 全行和跨件关系，均明确通过本机隔离设计。完整请求含指令 SHA-256 为 `5a95d375624ea25c3d2284bd6b6e549d22cafc92ec0f73da71d0f98e43eab535`。各时刻见回执。五份结论仅覆盖本节点设计。
+
+两方认可在交错分片和最终快照之间核实三类身份，按输出索引整批交付。接受建议，SDK 维护者在实施时单验首个出错帧和之前的预览，在封卷时断言探针输出，独立度量 R5。Kimi 指出的链接位于卷内 delta/current.md。核对其与 docs/proposals/response-events.md 同字节，仓内相邻的 ai-responses.md 存在。保留仓内链接，以实际安装路径解释归档副本。独立夹具移除未用的开发依赖并重核锁。
+
+```text
+0d5dc79ee70fad1382f08c0145d7ef5acfd2764a81b69f6724eeacd24635ad31  AI37-D2/mcp/full-01-deepseek.md
+a42f40b31e11dc064bd4a0032368cad20d08cbeb622aabaae3f7e299b9ba541c  AI37-D2/mcp/full-01-kimi.md
 ```
