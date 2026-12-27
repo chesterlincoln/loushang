@@ -39,7 +39,7 @@
 
 [HOST08 已写现场](hosting/write-proof.md)的 D5 已完成五份限定评审。正式合入前核实 W-01、W-02，另审 Coding 的签收路径。F08 仍为交付阻断。
 
-[HOST10 检查结局](hosting/command-start.md)的 D3 已完成五份限定评审。I1 实测监督失败后仍会把零退出当作通过。I2 须验证首次决定、监督连续性和逐项释放，W-04 仍未完成。
+[HOST10 检查结局](hosting/command-start.md)的 I2 未通过。I3 仅在隔离工程验证了三处修正。受管绑定和无命令工作区改变了 D3 的适用条件，合并前须完成 D4 设计复审。W-04 仍未完成。
 
 [HOST11 协作保存](hosting/write-lock.md)的 D3 五份限定通过。W-01、非协作编辑保全与真实双会话仍待验证。
 
