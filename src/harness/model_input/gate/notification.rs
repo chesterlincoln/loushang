@@ -1,6 +1,6 @@
 //! A terminal notification can race a blocking preparation. Keep its one
 //! write independent of the gate, the authority and the permission lease.
-use super::super::valid_attempt;
+use super::super::valid_notice;
 use super::Site;
 use crate::ai;
 use std::sync::{
@@ -56,6 +56,12 @@ pub(super) fn pair(site: Site) -> (Sender, CallReport) {
 }
 
 impl CallReport {
+    pub(super) fn retain(&self) -> Self {
+        Self {
+            site: self.site,
+            state: self.state.clone(),
+        }
+    }
     /// The identity assigned by the original authority, scoped to its source.
     pub fn site(&self) -> Site {
         self.site
@@ -92,7 +98,7 @@ impl Sender {
         };
         // Only the first caller may initialize the cell. A second notification
         // never waits for that initialization or replaces its contents.
-        if state.claimed.swap(true, SeqCst) || !valid(&outcome, attempts) {
+        if state.claimed.swap(true, SeqCst) || !valid_notice(&outcome, attempts) {
             state.conflict.store(true, SeqCst);
             return;
         }
@@ -103,12 +109,4 @@ impl Sender {
             usage: outcome.usage.clone(),
         });
     }
-}
-
-fn valid(outcome: &ai::Outcome<'_>, attempts: &[ai::Transport]) -> bool {
-    valid_attempt(outcome.call_id, outcome.attempts)
-        && usize::from(outcome.attempts) == attempts.len()
-        && !attempts
-            .iter()
-            .any(|fact| matches!(fact, ai::Transport::HttpStatus(0..=99 | 1000..)))
 }

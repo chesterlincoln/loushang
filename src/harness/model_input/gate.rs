@@ -12,7 +12,10 @@
 //! and [Permission] together, keep the latter with the supervisor, and pass
 //! a single [Lease] to [Gate::new]. See the preparation_gate example.
 mod admission;
+mod closure;
 mod notification;
+#[cfg(test)]
+mod tests;
 mod worker;
 pub use admission::{Assembly, Evidence, Lease, Mount, Permission, Purpose, Site, Source};
 pub use notification::{CallReport, Observation};
@@ -28,6 +31,7 @@ use crate::{
     ai::{self, CallError, Recorder},
     harness::governance::{Recording, Sampling},
 };
+use closure::{Phase, Reports};
 use std::sync::{Arc, Weak};
 use tokio::sync::{Mutex, OwnedMutexGuard};
 
@@ -90,7 +94,8 @@ pub trait Authority: Send + 'static {
 }
 
 /// Returned once all in-flight preparation work has exited. Reconcile intents
-/// even when the journal itself is not fenced. No authority is renewed.
+/// even when the journal itself is not fenced. Check [Journal::closure_error]
+/// separately from admission and preparation failures. No authority is renewed.
 pub struct Retired<A> {
     pub journal: Journal,
     pub authority: A,
@@ -101,7 +106,7 @@ struct State<A> {
     worker: Worker,
     lease: Lease,
     owner: Retired<A>,
-    active: Option<Arc<()>>,
+    reports: Reports,
     last: Option<(String, u16)>,
 }
 type Slot<A> = Option<State<A>>;
@@ -109,16 +114,21 @@ type Slot<A> = Option<State<A>>;
 /// A single task's policy and writer. Needs a Tokio runtime with a blocking
 /// pool. Dropping this value cannot wait for work or retrieve diagnostics.
 pub struct Gate<A> {
+    phase: Phase,
     slot: Arc<Mutex<Slot<A>>>,
 }
 
 impl<A: Authority> Gate<A> {
     /// Keep the lease until handoff. Check its domain at every sampling
     /// boundary before consulting the independent host facts.
+    /// A [Journal::create_tracked] writer retains its own terminal reader.
+    /// Such a gate accepts at most 4096 distinct bindings including unused
+    /// ones, and rejects sites already prepared by this source before track.
     pub fn new(worker: &Worker, lease: Lease, journal: Journal, authority: A) -> Self {
         let failure = journal
             .fenced()
             .then_some(Fault::Journal(journal::Error::Fenced));
+        let phase = Phase::new(&journal);
         let owner = Retired {
             journal,
             authority,
@@ -128,22 +138,19 @@ impl<A: Authority> Gate<A> {
             worker: worker.clone(),
             lease,
             owner,
-            active: None,
+            reports: Reports::default(),
             last: None,
         };
         Self {
+            phase,
             slot: Arc::new(Mutex::new(Some(state))),
         }
-    }
-    /// Wait after the Run has returned. Cancellation before completion leaves
-    /// ownership in the gate. A second successful poll of a new call gets None.
-    pub async fn retire(&mut self) -> Option<Retired<A>> {
-        self.slot.lock().await.take().map(|state| state.owner)
     }
 }
 
 impl<A: Authority> Recording for Gate<A> {
     fn bind(&mut self, site: Sampling<'_>) -> Result<Arc<dyn Recorder>, Failure> {
+        let active = self.phase.active().ok_or(Failure::Storage)?;
         let mut slot = self.slot.try_lock().map_err(|_| Failure::Storage)?;
         let state = slot.as_mut().ok_or(Failure::Storage)?;
         if state.owner.failure.is_some() {
@@ -159,13 +166,12 @@ impl<A: Authority> Recording for Gate<A> {
                 Refusal::Storage => Failure::Storage,
             }
         })?;
-        let token = Arc::new(());
-        state.active = Some(token.clone());
+        *active = Arc::new(());
         state.last = None;
         state.owner.failure = None;
         Ok(Arc::new(Attempt {
             slot: Arc::downgrade(&self.slot),
-            token,
+            token: Arc::downgrade(active),
             model,
             site: key,
             notify,
@@ -177,7 +183,7 @@ impl<A: Authority> Recording for Gate<A> {
 // tokens reject delayed callbacks even if the host reused a sampling key.
 struct Attempt<A> {
     slot: Weak<Mutex<Slot<A>>>,
-    token: Arc<()>,
+    token: Weak<()>,
     notify: notification::Sender,
     model: ai::Model,
     site: Site,
@@ -191,12 +197,9 @@ impl<A> Attempt<A> {
             .try_lock_owned()
             .map_err(|_| CallError::Recording)?;
         let state = guard.as_mut().ok_or(CallError::Recording)?;
-        if state.owner.failure.is_some()
-            || !state
-                .active
-                .as_ref()
-                .is_some_and(|t| Arc::ptr_eq(t, &self.token))
-        {
+        // Check after locking. Binding a replacement and retiring the gate
+        // both drop the original token, even when the retire waiter is lost.
+        if state.owner.failure.is_some() || self.token.upgrade().is_none() {
             return Err(CallError::Recording);
         }
         state.owner.failure = Some(Fault::Invalid);
@@ -225,15 +228,27 @@ impl<A> Attempt<A> {
 }
 
 impl<A: Authority> State<A> {
-    fn authorize(&mut self, sample: Sampling<'_>) -> Result<(Site, notification::Sender), Refusal> {
-        self.worker.current().ok_or(Refusal::Policy)?;
-        let authority = &mut self.owner.authority;
+    fn verified_facts(&self, sample: &Sampling<'_>) -> Result<Evidence, Refusal> {
+        let authority = &self.owner.authority;
         let source = authority.source();
         source.verify_lease(&self.lease)?;
-        let facts = authority.observe(&sample)?;
+        let facts = authority.observe(sample)?;
         source.verify_facts(sample.round, &facts)?;
+        Ok(facts)
+    }
+
+    fn authorize(&mut self, sample: Sampling<'_>) -> Result<(Site, notification::Sender), Refusal> {
+        self.worker.current().ok_or(Refusal::Policy)?;
+        self.reports.check_capacity()?;
+        let facts = self.verified_facts(&sample)?;
+        let authority = &mut self.owner.authority;
+        let journal = &self.owner.journal;
+        let start = journal.confirmed();
         let site = authority.bind(sample, facts)?;
         let (notify, report) = notification::pair(site);
+        if journal.revision().is_some() {
+            self.reports.register(journal, start, &report)?;
+        }
         authority.track(report)?;
         Ok((site, notify))
     }
@@ -242,11 +257,14 @@ impl<A: Authority> State<A> {
         let Retired {
             authority, journal, ..
         } = &mut self.owner;
+        self.reports
+            .before_intent(journal)
+            .map_err(Fault::Journal)?;
         authority
             .intent(key, journal.confirmed(), &snapshot)
             .map_err(Fault::Intent)?;
         let at = journal
-            .append(key.id(), &snapshot)
+            .append_input(key.id(), &snapshot)
             .map_err(Fault::Journal)?;
         authority
             .confirm(key, at, &snapshot)
@@ -282,16 +300,17 @@ impl<A: Authority> Recorder for Attempt<A> {
         // Keep the guard through the handoff. The blocking worker cannot
         // clear Interrupted: only the future receiving the result can do so.
         // If that future disappears, retire still waits for guard release.
-        let (mut guard, decision) = pool
-            .spawn_blocking(move || {
-                let result = guard
-                    .as_mut()
-                    .ok_or(Fault::Interrupted)
-                    .and_then(|s| s.commit(site, snapshot));
-                (guard, result)
-            })
+        let mut job = worker::dispatch(pool, guard, move |mut guard| {
+            let result = guard
+                .as_mut()
+                .ok_or(Fault::Interrupted)
+                .and_then(|s| s.commit(site, snapshot));
+            (guard, result)
+        })
+        .ok_or(CallError::Recording)?;
+        let (mut guard, decision) = worker::receive(&mut job)
             .await
-            .map_err(|_| CallError::Recording)?;
+            .ok_or(CallError::Recording)?;
         let state = guard.as_mut().ok_or(CallError::Recording)?;
         state.owner.failure = decision.err();
         decision.map_err(|_| CallError::Recording)

@@ -143,6 +143,17 @@ impl Archive {
         Ok(&self.entry(at)?.bytes)
     }
 
+    // Inspect only authenticated identities. Looking up a terminal should
+    // never expand a potentially large logical request or transport body.
+    pub(super) fn identity(&self, at: Checkpoint) -> Result<(Id, &str, u16), Error> {
+        let header = &self.entry(at)?.header;
+        Ok((header.site, &header.call, header.attempt))
+    }
+
+    pub(super) fn has_site(&self, site: Id) -> bool {
+        self.sites.contains(&site)
+    }
+
     pub fn read(&self, at: Checkpoint) -> Result<Snapshot, Error> {
         let batch = self.entry(at)?;
         let input = self.expand(&batch.header, &[], &[])?;
@@ -173,20 +184,21 @@ impl Archive {
             if self.sites.contains(&site) || self.calls.contains(p.call_id()) {
                 return Err(Error::Sequence);
             }
-        } else {
-            let last = &self.batches.last().ok_or(Error::Sequence)?.header;
-            if last.site != site
-                || last.call != p.call_id()
-                || last.attempt + 1 != p.attempt()
-                || last.roots[0].digest != p.logical_digest()
-                || self
-                    .index
-                    .view(&self.batches, &[], &[])
-                    .expand(last.roots[0])?
-                    != p.logical()
-            {
-                return Err(Error::Sequence);
-            }
+            return Ok(());
+        }
+        self.check_retry(site, p)
+    }
+
+    fn check_retry(&self, site: Id, p: &Projection) -> Result<(), Error> {
+        let last = &self.batches.last().ok_or(Error::Sequence)?.header;
+        if last.site != site || last.call != p.call_id() || last.attempt + 1 != p.attempt() {
+            return Err(Error::Sequence);
+        }
+        let logical = last.roots[0];
+        if logical.digest != p.logical_digest()
+            || self.index.view(&self.batches, &[], &[]).expand(logical)? != p.logical()
+        {
+            return Err(Error::Sequence);
         }
         Ok(())
     }
@@ -203,12 +215,7 @@ impl Archive {
         let (batch, additions) = wire::encode(self, site, input)?;
         let budget = self.budget.extend(batch.bytes.len(), decoded)?;
         let at = batch.at;
-        // Every fallible check precedes publication, including verification
-        // that the new references recover the two exact input documents.
-        let restored = self.expand(&batch.header, &additions.spans, &batch.bytes)?;
-        if restored.logical() != input.logical() || restored.prepared() != input.prepared() {
-            return Err(Error::Corrupt);
-        }
+        self.verify_documents(input, &batch, &additions.spans)?;
         if input.attempt() == 1 {
             self.sites.insert(site);
             self.calls.insert(input.call_id().to_owned());
@@ -219,6 +226,21 @@ impl Archive {
         Ok(at)
     }
 
+    fn verify_documents(
+        &self,
+        input: &Projection,
+        batch: &Batch,
+        spans: &[Span],
+    ) -> Result<(), Error> {
+        // Every fallible check precedes publication, including verification
+        // that the new references recover the two exact input documents.
+        let restored = self.expand(&batch.header, spans, &batch.bytes)?;
+        if restored.logical() != input.logical() || restored.prepared() != input.prepared() {
+            return Err(Error::Corrupt);
+        }
+        Ok(())
+    }
+
     /// Restore exactly a known prefix, never an untrusted "latest" tip.
     /// Authenticate the ordered bytes before following any internal links.
     pub fn restore<'a>(
@@ -227,11 +249,40 @@ impl Archive {
         batches: impl IntoIterator<Item = &'a [u8]>,
     ) -> Result<Self, Error> {
         let mut archive = Self::new(source)?;
+        let history = archive.authenticate(expected, batches)?;
+        for raw in history {
+            archive.restore_batch(raw)?;
+        }
+        Ok(archive)
+    }
+
+    fn restore_batch(&mut self, raw: &[u8]) -> Result<(), Error> {
+        let (header, spans) = wire::parse(self, raw)?;
+        let input = self.expand(&header, &spans, raw)?;
+        // Rebuild canonical nodes. This also rejects orphans, redundant
+        // representations and attempts that violate sequence rules.
+        let at = self
+            .append(header.site, &input)
+            .map_err(|error| match error {
+                Error::Limit => Error::Limit,
+                _ => Error::Corrupt,
+            })?;
+        if self.batch(at)? != raw {
+            return Err(Error::Corrupt);
+        }
+        Ok(())
+    }
+
+    fn authenticate<'a>(
+        &self,
+        expected: Checkpoint,
+        batches: impl IntoIterator<Item = &'a [u8]>,
+    ) -> Result<Vec<&'a [u8]>, Error> {
         if expected.count as usize > MAX_BATCHES {
             return Err(Error::Limit);
         }
         let mut history = Vec::with_capacity(expected.count as usize);
-        let mut tip = archive.first;
+        let mut tip = self.first;
         let mut budget = Budget::default();
         for bytes in batches {
             if tip.count >= expected.count {
@@ -244,22 +295,7 @@ impl Archive {
         if tip != expected {
             return Err(Error::Corrupt);
         }
-        for raw in history {
-            let (header, spans) = wire::parse(&archive, raw)?;
-            let input = archive.expand(&header, &spans, raw)?;
-            // Rebuild canonical nodes. This also rejects orphans, redundant
-            // representations and attempts that violate sequence rules.
-            let at = archive
-                .append(header.site, &input)
-                .map_err(|error| match error {
-                    Error::Limit => Error::Limit,
-                    _ => Error::Corrupt,
-                })?;
-            if archive.batch(at)? != raw {
-                return Err(Error::Corrupt);
-            }
-        }
-        Ok(archive)
+        Ok(history)
     }
 }
 

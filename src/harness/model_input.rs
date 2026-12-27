@@ -113,6 +113,14 @@ fn valid_attempt(call: &str, attempt: u16) -> bool {
         && (1..=3).contains(&attempt)
 }
 
+fn valid_notice(outcome: &ai::Outcome<'_>, attempts: &[ai::Transport]) -> bool {
+    valid_attempt(outcome.call_id, outcome.attempts)
+        && usize::from(outcome.attempts) == attempts.len()
+        && !attempts
+            .iter()
+            .any(|fact| matches!(fact, ai::Transport::HttpStatus(0..=99 | 1000..)))
+}
+
 impl Projection {
     pub fn call_id(&self) -> &str {
         &self.id

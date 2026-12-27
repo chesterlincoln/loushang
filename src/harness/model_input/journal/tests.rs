@@ -6,14 +6,24 @@ use std::{
 };
 use tempfile::TempDir;
 
-const SOURCE: Id = [1; 32];
-struct Fixture {
-    dirs: [TempDir; 2],
-    data: File,
-    control: File,
+pub(super) const SOURCE: Id = [1; 32];
+pub(super) struct Fixture {
+    pub(super) dirs: [TempDir; 2],
+    pub(super) data: File,
+    pub(super) control: File,
 }
 impl Fixture {
     fn new() -> (Self, Journal) {
+        let r = Self::empty();
+        let w = Journal::create(SOURCE, &r.data, &r.control).unwrap();
+        (r, w)
+    }
+    pub(super) fn tracked() -> (Self, Journal) {
+        let r = Self::empty();
+        let w = Journal::create_tracked(SOURCE, &r.data, &r.control).unwrap();
+        (r, w)
+    }
+    fn empty() -> Self {
         let dirs = std::array::from_fn(|_| {
             tempfile::Builder::new()
                 .permissions(Permissions::from_mode(0o700))
@@ -21,17 +31,13 @@ impl Fixture {
                 .unwrap()
         });
         let [data, control] = dirs.each_ref().map(|d| File::open(d.path()).unwrap());
-        let w = Journal::create(SOURCE, &data, &control).unwrap();
-        (
-            Self {
-                dirs,
-                data,
-                control,
-            },
-            w,
-        )
+        Self {
+            dirs,
+            data,
+            control,
+        }
     }
-    fn path(&self, n: usize) -> std::path::PathBuf {
+    pub(super) fn path(&self, n: usize) -> std::path::PathBuf {
         fs::read_dir(self.dirs[n].path())
             .unwrap()
             .next()
@@ -50,7 +56,27 @@ impl Fixture {
         );
     }
 }
-fn attempt(id: &str) -> Projection {
+pub(super) fn finish(writer: &mut Journal, start: Checkpoint) -> R<()> {
+    writer.close_call(
+        [3; 32],
+        start,
+        Ok((
+            crate::ai::Outcome {
+                call_id: "first",
+                attempts: 1,
+                result: Ok(crate::ai::Stop::Complete),
+                usage: &crate::ai::Usage::default(),
+            },
+            &[crate::ai::Transport::Response],
+        )),
+    )
+}
+
+pub(super) fn attempt(id: &str) -> Projection {
+    numbered(id, 1)
+}
+
+pub(super) fn numbered(id: &str, number: u16) -> Projection {
     let c = Catalog::from_json(include_str!("../../../../data/lab.json")).unwrap();
     let m = c.resolve("lab/writer").unwrap();
     Projection::capture(
@@ -63,7 +89,7 @@ fn attempt(id: &str) -> Projection {
         },
         Prepared {
             call_id: id,
-            attempt: 1,
+            attempt: number,
             model: m.id(),
             body: &serde_json::json!({"code":"hello"}),
         },

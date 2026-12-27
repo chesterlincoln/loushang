@@ -8,12 +8,16 @@
 //! failures even if later inspection succeeds. Never infer permission to send.
 mod files;
 mod index;
+mod terminal;
+mod tracked;
 use super::{
     Projection,
     archive::{self, Archive, Checkpoint, Snapshot},
 };
 use files::{Access, Pair};
 use std::{fmt, fs::File};
+pub use terminal::Terminal;
+pub use tracked::{History, Revision, inspect_tracked};
 type R<T> = Result<T, Error>;
 type Id = [u8; 32];
 
@@ -32,6 +36,12 @@ pub enum Error {
     /// Stop and reconcile. Do not retry with a new source or new roots.
     Unconfirmed,
     Fenced,
+    /// Incompatible journal mode, or direct append to a gate-owned journal.
+    Mode,
+    /// A prepared call ended without the original notification.
+    MissingReport,
+    /// The original notification or its link to the preparations was invalid.
+    Conflict,
 }
 impl fmt::Display for Error {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -58,6 +68,7 @@ pub struct Journal {
     history: Archive,
     last: Checkpoint,
     fenced: bool,
+    tracking: Option<tracked::Tracking>,
 }
 impl fmt::Debug for Journal {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -95,6 +106,7 @@ impl Journal {
             last: history.checkpoint(),
             history,
             fenced: false,
+            tracking: None,
         })
     }
     /// Reestablish durability for the independently authorized exact tip.
@@ -110,6 +122,7 @@ impl Journal {
             history,
             last: expected,
             fenced: false,
+            tracking: None,
         })
     }
     /// Last successful position known to this writer, even after fencing.
@@ -121,8 +134,18 @@ impl Journal {
     }
     /// Record one distinct attempt. Success does not imply delivery.
     pub fn append(&mut self, site: Id, input: &Projection) -> R<Checkpoint> {
+        if self.tracking.is_some() {
+            return Err(Error::Mode);
+        }
+        self.append_input(site, input)
+    }
+
+    pub(super) fn append_input(&mut self, site: Id, input: &Projection) -> R<Checkpoint> {
         if self.fenced {
             return Err(Error::Fenced);
+        }
+        if let Some(tracking) = &self.tracking {
+            tracking.check_attempt(input.attempt())?;
         }
         self.fenced = true;
         self.files.check().map_err(|_| Error::Unconfirmed)?;
@@ -133,14 +156,19 @@ impl Journal {
                 return Err(Error::Archive(error));
             }
         };
-        let batch = self.history.batch(at).map_err(|_| Error::Unconfirmed)?;
-        let record = index::record(at, batch.len()).map_err(|_| Error::Unconfirmed)?;
-        self.files
-            .commit(batch, &record)
-            .map_err(|_| Error::Unconfirmed)?;
+        self.persist(at)?;
         self.last = at;
         self.fenced = false;
         Ok(at)
+    }
+
+    fn persist(&mut self, at: Checkpoint) -> R<()> {
+        let batch = self.history.batch(at).map_err(|_| Error::Unconfirmed)?;
+        match &mut self.tracking {
+            Some(track) => track.prepare(&mut self.files, at, batch),
+            None => index::commit(&mut self.files, at, batch),
+        }
+        .map_err(|_| Error::Unconfirmed)
     }
 }
 

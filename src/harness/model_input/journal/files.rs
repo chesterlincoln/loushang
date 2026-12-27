@@ -19,14 +19,19 @@ type Identity = [u64; 2];
 fn identity(m: &Metadata) -> Identity {
     [m.dev(), m.ino()]
 }
-fn private(file: &File, directory: bool) -> R<Metadata> {
-    let m = file.metadata()?;
-    let kind = if directory {
+fn valid_kind(m: &Metadata, directory: bool) -> bool {
+    if directory {
         m.is_dir() && m.nlink() > 0
     } else {
         m.is_file() && m.nlink() == 1
-    };
-    if !kind || m.uid() != rustix::process::getuid().as_raw() || m.mode() & 0o077 != 0 {
+    }
+}
+fn private(file: &File, directory: bool) -> R<Metadata> {
+    let m = file.metadata()?;
+    if !valid_kind(&m, directory)
+        || m.uid() != rustix::process::getuid().as_raw()
+        || m.mode() & 0o077 != 0
+    {
         return Err(Error::Denied);
     }
     Ok(m)
@@ -39,6 +44,14 @@ impl Drop for Root {
     }
 }
 impl Root {
+    fn lock_pair(data: &File, control: &File, writing: bool) -> R<(Self, Self)> {
+        if identity(&private(data, true)?) == identity(&private(control, true)?) {
+            return Err(Error::Invalid);
+        }
+        let data = Self::lock(data, writing)?;
+        let control = Self::lock(control, writing)?;
+        Ok((data, control))
+    }
     fn lock(dir: &File, writing: bool) -> R<Self> {
         let f = File::from(
             openat(
@@ -88,6 +101,27 @@ struct Stamp {
     times: [i64; 4],
 }
 impl Stamp {
+    fn initial(file: &File, mode: Access) -> R<Self> {
+        let stamp = Self::read(file)?;
+        if mode == Access::Create && stamp.size != 0 {
+            return Err(Error::Corrupt);
+        }
+        // A newly created descriptor can allow I/O even if umask removed
+        // the owner's read or write bit. Do not confirm an unusable pair.
+        if mode != Access::Inspect && stamp.mode & 0o600 != 0o600 {
+            return Err(Error::Denied);
+        }
+        Ok(stamp)
+    }
+    fn check_growth(&self, before: Self, added: usize) -> R<()> {
+        if self.id != before.id
+            || self.mode != before.mode
+            || self.size != before.size + added as u64
+        {
+            return Err(Error::Corrupt);
+        }
+        Ok(())
+    }
     fn read(file: &File) -> R<Self> {
         let m = private(file, false)?;
         Ok(Self {
@@ -102,6 +136,8 @@ struct Slot {
     root: Root,
     file: File,
     stamp: Stamp,
+    #[cfg(test)]
+    sync_override: Option<File>,
 }
 impl Slot {
     fn open(root: Root, mode: Access) -> R<Self> {
@@ -113,16 +149,14 @@ impl Slot {
         let file = File::from(
             openat(&root.0, NAME, SAFE | flags, Mode::RUSR | Mode::WUSR).map_err(open_error)?,
         );
-        let stamp = Stamp::read(&file)?;
-        if matches!(mode, Access::Create) && stamp.size != 0 {
-            return Err(Error::Corrupt);
-        }
-        // A newly created descriptor can allow I/O even if umask removed
-        // the owner's read or write bit. Do not confirm an unusable pair.
-        if mode != Access::Inspect && stamp.mode & 0o600 != 0o600 {
-            return Err(Error::Denied);
-        }
-        let slot = Self { root, file, stamp };
+        let stamp = Stamp::initial(&file, mode)?;
+        let slot = Self {
+            root,
+            file,
+            stamp,
+            #[cfg(test)]
+            sync_override: None,
+        };
         slot.check()?;
         Ok(slot)
     }
@@ -146,16 +180,17 @@ impl Slot {
         self.check()?;
         let before = self.stamp;
         self.file.write_all(bytes)?;
-        self.file.sync_all()?;
+        let target = &self.file;
+        #[cfg(test)]
+        let target = self.sync_override.as_ref().unwrap_or(target);
+        target.sync_all()?;
         self.stamp = Stamp::read(&self.file)?;
-        if self.stamp.id != before.id
-            || self.stamp.mode != before.mode
-            || self.stamp.size != before.size + bytes.len() as u64
-        {
-            return Err(Error::Corrupt);
-        }
+        self.stamp.check_growth(before, bytes.len())?;
+        self.verify_bytes(before.size, bytes)?;
+        self.check()
+    }
+    fn verify_bytes(&self, mut offset: u64, bytes: &[u8]) -> R<()> {
         let mut scratch = [0; 16 * 1024];
-        let mut offset = before.size;
         for chunk in bytes.chunks(scratch.len()) {
             let buf = &mut scratch[..chunk.len()];
             self.file.read_exact_at(buf, offset)?;
@@ -164,7 +199,7 @@ impl Slot {
             }
             offset += chunk.len() as u64;
         }
-        self.check()
+        Ok(())
     }
 }
 
@@ -174,36 +209,38 @@ pub(super) enum Access {
     Resume,
     Inspect,
 }
+impl Access {
+    fn check_entries(self, data: Option<Identity>, control: Option<Identity>) -> R<()> {
+        match (self, data, control) {
+            (Self::Create, None, None) => Ok(()),
+            (Self::Create, _, _) => Err(Error::Occupied),
+            (_, None, None) => Err(Error::Missing),
+            (_, Some(_), Some(_)) => Ok(()),
+            _ => Err(Error::Corrupt),
+        }
+    }
+    fn open_slot(self, root: Root) -> R<Slot> {
+        // Once creation starts even the first open can leave a file behind.
+        Slot::open(root, self).map_err(|e| {
+            if self == Self::Create {
+                Error::Unconfirmed
+            } else {
+                e
+            }
+        })
+    }
+}
 pub(super) struct Pair {
     data: Slot,
     control: Slot,
 }
 impl Pair {
     pub fn open(data: &File, control: &File, mode: Access) -> R<Self> {
-        if identity(&private(data, true)?) == identity(&private(control, true)?) {
-            return Err(Error::Invalid);
-        }
-        let data = Root::lock(data, mode != Access::Inspect)?;
-        let control = Root::lock(control, mode != Access::Inspect)?;
-        match (mode, data.entry()?, control.entry()?) {
-            (Access::Create, None, None) => (),
-            (Access::Create, _, _) => return Err(Error::Occupied),
-            (_, None, None) => return Err(Error::Missing),
-            (_, Some(_), Some(_)) => (),
-            _ => return Err(Error::Corrupt),
-        }
-        let open = |root| {
-            Slot::open(root, mode).map_err(|e| {
-                if mode == Access::Create {
-                    Error::Unconfirmed
-                } else {
-                    e
-                }
-            })
-        };
+        let (data, control) = Root::lock_pair(data, control, mode != Access::Inspect)?;
+        mode.check_entries(data.entry()?, control.entry()?)?;
         Ok(Self {
-            data: open(data)?,
-            control: open(control)?,
+            data: mode.open_slot(data)?,
+            control: mode.open_slot(control)?,
         })
     }
     pub fn objects(&self) -> R<[Identity; 4]> {
@@ -221,18 +258,24 @@ impl Pair {
     pub fn load_control(&self, limit: usize) -> R<Vec<u8>> {
         self.control.load(limit)
     }
-    pub fn load_data(&self, limit: usize) -> R<Vec<u8>> {
-        self.data.load(limit)
+    pub fn load_data(&self, expected: usize) -> R<Vec<u8>> {
+        if self.data.stamp.size != expected as u64 {
+            return Err(Error::Corrupt);
+        }
+        self.data.load(expected)
     }
     pub fn establish(&mut self, initial: Option<&[u8]>) -> R<()> {
-        self.data.file.sync_all()?;
-        match initial {
-            Some(header) => self.control.extend(header)?,
-            None => self.control.file.sync_all()?,
-        }
+        self.sync_files(initial)?;
         self.data.root.0.sync_all()?;
         self.control.root.0.sync_all()?;
         self.check()
+    }
+    fn sync_files(&mut self, initial: Option<&[u8]>) -> R<()> {
+        self.data.file.sync_all()?;
+        match initial {
+            Some(header) => self.control.extend(header),
+            None => self.control.file.sync_all().map_err(Error::from),
+        }
     }
     pub fn commit(&mut self, bytes: &[u8], frame: &[u8]) -> R<()> {
         self.data.extend(bytes)?;
@@ -240,3 +283,6 @@ impl Pair {
         self.check()
     }
 }
+
+#[cfg(test)]
+mod failures;
