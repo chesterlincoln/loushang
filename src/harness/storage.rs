@@ -113,7 +113,7 @@ fn options() -> OpenOptions {
         .custom_flags((OFlags::NOFOLLOW | OFlags::NONBLOCK).bits() as i32);
     o
 }
-fn validate(b: &Binding) -> Result<(), Error> {
+pub(super) fn validate(b: &Binding) -> Result<(), Error> {
     if !valid_id(&b.session)
         || [&b.product, &b.model, &b.workspace]
             .iter()

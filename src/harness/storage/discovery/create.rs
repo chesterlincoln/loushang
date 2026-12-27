@@ -10,9 +10,10 @@ use rustix::{
 };
 use std::{os::fd::AsRawFd, path::PathBuf};
 
-enum Budget {
+enum Budget<'a> {
     Directory,
     Discovery,
+    Queued(&'a [u8], Box<dyn FnOnce() -> Result<(), Error> + 'a>),
 }
 
 impl SessionDirectory {
@@ -38,12 +39,33 @@ impl SessionDirectory {
         op: &str,
         prompt: &str,
     ) -> Result<FirstAdmission, Error> {
+        self.first(binding, op, prompt, Budget::Discovery)
+            .map(FirstAdmission)
+    }
+
+    pub(in crate::harness) fn queued_root(
+        &self,
+        binding: &Binding,
+        op: &str,
+        prompt: &str,
+        inputs: &[u8],
+        save: impl FnOnce() -> Result<(), Error>,
+    ) -> Result<Session, Error> {
+        self.first(binding, op, prompt, Budget::Queued(inputs, Box::new(save)))
+    }
+
+    fn first(
+        &self,
+        binding: &Binding,
+        op: &str,
+        prompt: &str,
+        budget: Budget<'_>,
+    ) -> Result<Session, Error> {
         let first = first::begin(op, prompt)?;
         validate(binding)?;
         Session::initialize(binding.clone(), Some(first), |b, entries| {
-            self.install(b, entries, vec![], Budget::Discovery)
+            self.install(b, entries, vec![], budget)
         })
-        .map(FirstAdmission)
     }
 
     /// Fork an authorized selection. The source writer must be released first.
@@ -72,7 +94,7 @@ impl SessionDirectory {
         item: &super::SessionSummary,
         point: ForkPoint,
         id: &str,
-        budget: Budget,
+        budget: Budget<'_>,
     ) -> Result<Session, Error> {
         let (_parent, view) = self.prepare_resume(item)?.acquire()?;
         let (binding, ancestry) = view.split_branch(point, id)?;
@@ -86,18 +108,23 @@ impl SessionDirectory {
         binding: &Binding,
         entries: &[Entry],
         ancestry: Vec<Ancestor>,
-        budget: Budget,
+        budget: Budget<'_>,
     ) -> Result<Storage, Error> {
         let bytes = encode_log(binding, &ancestry, entries)?;
         self.verify()?;
         let id = &binding.session;
-        let _reservation = self.reserve_names(id)?;
-        if let Budget::Discovery = budget {
+        let names = if matches!(budget, Budget::Queued(..)) {
+            3
+        } else {
+            2
+        };
+        let _reservation = self.reserve_names(id, names)?;
+        if !matches!(budget, Budget::Directory) {
             self.check_room(bytes.len())?;
         }
         #[cfg(test)]
         admission::pause(admission::Stage::Before);
-        let storage = self.install_reserved(binding, &bytes, ancestry)?;
+        let storage = self.install_reserved(binding, &bytes, ancestry, budget)?;
         #[cfg(test)]
         admission::pause(admission::Stage::Verified);
         storage.verify()?;
@@ -110,11 +137,21 @@ impl SessionDirectory {
         binding: &Binding,
         bytes: &[u8],
         ancestry: Vec<Ancestor>,
+        budget: Budget<'_>,
     ) -> Result<Storage, Error> {
         self.verify()?;
         let mut storage = self.reserve(&binding.session)?;
         self.verify()?;
-        storage.publish_initial(binding, bytes)?;
+        // The journal and its independent proof precede the only publication
+        // of Begin. Any failure leaves the original names reserved.
+        let queue = if let Budget::Queued(inputs, save) = budget {
+            storage.replace_inputs(None, inputs)?;
+            save()?;
+            Some(inputs)
+        } else {
+            None
+        };
+        storage.publish_initial(binding, bytes, queue)?;
         storage.ancestry = ancestry;
         self.verify()?;
         Ok(storage)
@@ -138,8 +175,8 @@ impl SessionDirectory {
         Ok(())
     }
 
-    fn reserve_names(&self, id: &str) -> Result<super::super::HeldLock, Error> {
-        admission::reserve(&self.root, 2, |gate| {
+    fn reserve_names(&self, id: &str, names: usize) -> Result<super::super::HeldLock, Error> {
+        admission::reserve(&self.root, names, |gate| {
             for ext in ["lock", "json", "inputs"] {
                 vacant(gate, &format!("{id}.{ext}"))?;
             }
@@ -177,17 +214,32 @@ fn vacant(dir: &File, name: &str) -> Result<(), Error> {
 }
 
 impl Storage {
-    fn publish_initial(&mut self, b: &Binding, bytes: &[u8]) -> Result<(), Error> {
+    fn publish_initial(
+        &mut self,
+        b: &Binding,
+        bytes: &[u8],
+        inputs: Option<&[u8]>,
+    ) -> Result<(), Error> {
         let tmp = self.stage_log(bytes)?;
         if self.check_marker()? {
             return Err(Error::Conflict);
         }
-        vacant(&self.dir, &format!("{}.inputs", b.session))?;
+        self.check_initial_queue(b, inputs)?;
         let file = tmp
             .persist_noclobber(&self.path)
             .map_err(|e| occupied(e.error))?;
         self.confirm_initial_publication()?;
         self.confirm_log(file, bytes)
+    }
+    fn check_initial_queue(&self, b: &Binding, inputs: Option<&[u8]>) -> Result<(), Error> {
+        if let Some(expected) = inputs {
+            if self.read_inputs()?.as_deref() != Some(expected) {
+                return Err(Error::Stale);
+            }
+        } else {
+            vacant(&self.dir, &format!("{}.inputs", b.session))?;
+        }
+        Ok(())
     }
 }
 
@@ -252,7 +304,7 @@ mod tests {
             let target = root.path().join(name);
             fs::write(&target, b"occupied").unwrap();
             assert_eq!(
-                storage.publish_initial(&b, &encode_log(&b, &[], &[]).unwrap()),
+                storage.publish_initial(&b, &encode_log(&b, &[], &[]).unwrap(), None),
                 Err(Error::Conflict)
             );
             assert_eq!(fs::read(target).unwrap(), b"occupied");
@@ -265,7 +317,7 @@ mod tests {
         let mut storage = source.reserve(&b.session).unwrap();
         storage.fail_sync = true;
         assert_eq!(
-            storage.publish_initial(&b, &encode_log(&b, &[], &[]).unwrap()),
+            storage.publish_initial(&b, &encode_log(&b, &[], &[]).unwrap(), None),
             Err(Error::Io)
         );
         drop(storage);
@@ -277,11 +329,45 @@ mod tests {
     }
 
     #[test]
+    fn uncertain_queue_or_begin_never_grants_a_writer() {
+        use crate::harness::inputs::create_first_with_inputs;
+        let (original, source_dir, b) = source();
+        drop(
+            create_first_with_inputs(&source_dir, &b, "first", "question", |_| true, |_| Ok(()))
+                .unwrap(),
+        );
+        let inputs = fs::read(original.path().join("test.inputs")).unwrap();
+        let log = fs::read(original.path().join("test.json")).unwrap();
+        for queue_fault in [true, false] {
+            let (root, dir, b) = source();
+            let _guard = dir.reserve_names("test", 3).unwrap();
+            let mut writer = dir.reserve("test").unwrap();
+            writer.fail_sync = queue_fault;
+            let result = writer.replace_inputs(None, &inputs).and_then(|_| {
+                writer.fail_sync = true;
+                writer.publish_initial(&b, &log, Some(&inputs))
+            });
+            assert_eq!(result, Err(Error::Io));
+            drop(writer);
+            drop(_guard);
+            assert_eq!(fs::read(root.path().join("test.inputs")).unwrap(), inputs);
+            assert_eq!(root.path().join("test.json").exists(), !queue_fault);
+            assert_eq!(
+                Session::open(root.path(), b.clone()).err(),
+                Some(Error::Stale)
+            );
+            assert_eq!(
+                create_first_with_inputs(&dir, &b, "first", "question", |_| true, |_| Ok(())).err(),
+                Some(Error::Conflict)
+            );
+        }
+    }
+    #[test]
     fn all_remaining_bytes_are_usable_under_reservation() {
         let (root, source, b) = source();
         drop(source.create(b).unwrap());
         let size = fs::metadata(root.path().join("test.json")).unwrap().len() as usize;
-        let _gate = source.reserve_names("child").unwrap();
+        let _gate = source.reserve_names("child", 2).unwrap();
         let remaining = SessionDirectory::LOG_BUDGET - size;
         assert_eq!(source.check_room(remaining), Ok(()));
         assert_eq!(source.check_room(remaining + 1), Err(Error::Capacity));

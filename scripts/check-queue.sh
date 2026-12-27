@@ -2,12 +2,12 @@
 set -eu
 umask 077
 export CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0 CARGO_BUILD_JOBS=3
-rustfmt --edition 2024 --check prototypes/r25/desk.rs prototypes/r25/contract.rs prototypes/r25/example.rs
+rustfmt --edition 2024 --check scripts/queue-consumer/desk.rs scripts/queue-consumer/contract.rs scripts/queue-consumer/example.rs
 sdk=harness
 . ./scripts/check-sdk.sh
-d=$root/prototypes/r25
+d=$root/scripts/queue-consumer
 cp "$d/desk.rs" src/lib.rs
-cp "$d/queue.rs" "$d/offline.rs" src/
+cp "$d/offline.rs" src/
 cp "$d/contract.rs" tests/queue.rs
 cp "$d/example.rs" examples/queue.rs
 cargo clippy --frozen --test queue --example queue -- -D warnings

@@ -1,6 +1,6 @@
-//! 合成数据的受信下游。更换实现只替换 queue 的导入。
+//! 单用户离线盘点。宿主在受理和实际消费时核原单及当前资格。
 mod offline;
-mod queue;
+pub use loushang::harness::inputs::{Inbox, Queued, create_first_with_inputs};
 use loushang::{
     agent::{Failure, Report},
     ai::{self, Cancellation},
@@ -11,7 +11,6 @@ use loushang::{
     },
 };
 use offline::Sink;
-pub use queue::{Inbox, Queued, create_first_with_inputs};
 use std::{path::Path, sync::Arc, time::Duration};
 
 /// 仅用于合成数据故障注入，不向客户端披露。

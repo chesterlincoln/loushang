@@ -1412,3 +1412,17 @@ A1、D-01 的两处 Stale 兜底仅静态确认。当前合法新写者不能写
 - B.md · /root/audit_i50_b · `526647f26df8f50031e54f77b72d0ac5614c345e03d5ed7752899f6195c044e9`
 - C.md · /root/audit_i50_c · `f16d4493e711ed3bd8ec6f862e2f815cf458681b1e4fc076b0a3fc92b9f43848`
 - D.md · /root/audit_i50_d · `a0ffe06a35b8ece62d1b2b9aa640ee8239a0a0e463c1198f3786f71f3809d5b1`
+
+## I49 · R25 本机运行队列实施通过
+
+基线 965d4558a，/root/queue_r25 先自评，/root 核实联签。新建无继承 A–D，按空位并行。56 件 7871 行及 D1–5、I1–3 五席通过。收录复用同一 Agent 循环。6 件原型迁出。两个发布同步失败、两个真实只读工具、空锁与旧恢复、合法撤回与回执失联实测。独立契约 8 项，两份配置各核五次请求。质量限四件 70 个函数，最高 9.5，三处实测变异识别，七处测试或辅助未被分析器识别。异步行覆盖计数不充分，以行为断言交叉检查。
+
+A-L1、B1、C1、D-L1 保留同一限制。示例只核主体、配置和轮次，完整独立原单核对在接管测试。D5 需要允许合成错文来演示停机后发现差异。R26-B 接入时修明示例注释。U03、U05、U08、U12、U16 按真实登记核原文、目标撤回和双进度，头项错文而次项合格也不得越过、收录或外发。实机保管、断电与 J24 四端另验。
+
+[I49 原件与五份回执](launch-i49.zip) · 56 件 · 文件摘要 `4c2701e6bc1b3b48a052610772c11f61c46ec9611931120098faa3a7893cea3a` · manifest `e2ff00ecc68c7d18747152a98c248f8846ee319dfc90181ae60f2a84ee7934d8`。
+
+- author.md · /root · `23a624c43406e1edd6bfc1a5e19e3a3de568054ac976645539c5e87c9d97cfa4`
+- A.md · /root/queue_i49_a · `ea0e5e9224d195ff96884fed55e25721d04028c961bee09cc0f70f5d743435cf`
+- B.md · /root/queue_i49_b · `23cdd8b1971f9763761d32d22341ed6d96a7e7f46b1e8c4dae911ad13a8486c5`
+- C.md · /root/queue_i49_c · `0edb1d671f2b6219755ed00d0fec3e15b83998ab651b2942ba50e6cc56c092d2`
+- D.md · /root/queue_i49_d · `b3ef8f9a44ffc251f40d55f359a0356d863bd3228bd6935096fefef890ce4ad6`

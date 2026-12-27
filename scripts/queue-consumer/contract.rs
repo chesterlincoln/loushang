@@ -580,3 +580,66 @@ async fn storage_stops_without_report() {
         );
     }
 }
+
+#[tokio::test]
+async fn missing_external_receipts_preserve_the_last_local_write() {
+    for finish in [false, true] {
+        let root = home();
+        let mut desk = Desk::start(root.path(), "west", |_| Ok(())).unwrap();
+        let initial = desk.checkpoint().clone();
+        desk.save_progress(|entry| {
+            if matches!(entry.action, Action::Finish { .. }) {
+                Err(Error::Io)
+            } else {
+                Ok(())
+            }
+        });
+        let sends = Arc::new(AtomicUsize::new(0));
+        let count = sends.clone();
+        let expected = submit("late", Lane::Steering, "按件", "west");
+        let result = desk
+            .drive_with(
+                2,
+                Cancellation::new(),
+                move |event| {
+                    if let Event::Sent(_) = event {
+                        count.fetch_add(1, Ordering::Relaxed);
+                    }
+                },
+                |inbox| {
+                    if finish {
+                        return Ok(());
+                    }
+                    let receipt = inbox.change(expected.clone()).unwrap();
+                    assert!(receipt.fresh && receipt.position == 1);
+                    // 模拟宿主此时无法独立保存刚确认的队尾。
+                    Err(Failure::Storage)
+                },
+            )
+            .await;
+        assert!(matches!(result, Err(Failure::Storage)));
+        assert_eq!(sends.load(Ordering::Relaxed), 1);
+        let directory = SessionDirectory::scan(root.path()).unwrap();
+        let selected = directory
+            .prepare_resume(&directory.summary("stock").unwrap())
+            .unwrap();
+        let log = selected.snapshot().since(0).unwrap();
+        let view = selected.preview_inputs(&initial).unwrap();
+        if finish {
+            assert_eq!(log.len(), 3);
+            assert!(matches!(
+                log[2].action,
+                Action::Finish { success: true, .. }
+            ));
+            assert!(view.checkpoint() == initial);
+        } else {
+            check_history(log, false);
+            let [item] = view.records() else {
+                panic!("受理位置变化");
+            };
+            assert_eq!((item.position, item.leaf, item.turn), (1, 2, Some(1)));
+            assert!(item.request == expected);
+            assert_eq!(view.status("late"), Some(Status::Queued));
+        }
+    }
+}

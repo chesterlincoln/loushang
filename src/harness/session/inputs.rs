@@ -4,6 +4,9 @@ use super::{Binding, Error, Session};
 #[cfg(test)]
 mod allocation;
 mod commit;
+mod drive;
+pub(in crate::harness) use drive::Delivery;
+pub use drive::{Inbox, Queued, create_first_with_inputs};
 mod journal;
 use crate::agent::InputKind;
 pub use commit::InputCommit;

@@ -2,6 +2,7 @@
 use super::{
     Action, Entry, ReplyAnchor, State,
     governance::{Run, call_key, new_operation, valid_timeout},
+    inputs::Delivery,
 };
 use crate::{
     agent::{self, Failure},
@@ -105,7 +106,7 @@ impl Run<'_> {
         self.start_inner(op, prompt, turn, None).await
     }
 
-    fn admit(&mut self, op: &str, prompt: &str, turn: &Turn) -> Result<super::Receipt, Failure> {
+    pub(super) fn validate_turn(&self, turn: &Turn) -> Result<(), Failure> {
         if self.session.managed()
             || turn.options.pairing != ai::Pairing::Strict
             || self.session.binding().model != turn.model.id().to_string()
@@ -113,6 +114,11 @@ impl Run<'_> {
         {
             return Err(Failure::Policy);
         }
+        Ok(())
+    }
+
+    fn admit(&mut self, op: &str, prompt: &str, turn: &Turn) -> Result<super::Receipt, Failure> {
+        self.validate_turn(turn)?;
         let (key, action) = super::first::begin(op, prompt).map_err(|_| Failure::Policy)?;
         self.ui.verify()?;
         self.session.apply(&key, action).map_err(admission_failure)
@@ -131,6 +137,19 @@ impl Run<'_> {
             return Ok(Start::Replayed(receipt.sequence));
         }
         self.publish(receipt.sequence)?;
+        self.drive(receipt.sequence, prompt, turn, recording, None)
+            .await
+            .map(Start::Finished)
+    }
+
+    pub(super) async fn drive(
+        &mut self,
+        begin: u64,
+        prompt: &str,
+        turn: Turn,
+        recording: Option<&mut dyn Recording>,
+        delivery: Option<Delivery<'_>>,
+    ) -> Result<agent::Report, Failure> {
         let context = self.context(prompt, turn.include_history)?;
         let revision = self.product.revision();
         let limits = turn.limits;
@@ -140,7 +159,8 @@ impl Run<'_> {
                 policy,
                 pending: None,
             }),
-            begin: receipt.sequence,
+            begin,
+            delivery,
             run: self,
             turn,
             context,
@@ -148,13 +168,18 @@ impl Run<'_> {
             sampling: token.child_token(),
         };
         let report = agent::run(&mut host, limits, token).await;
+        // A queued host must reconcile uncertain writes before any further
+        // action, including termination. Preserve legacy report handling.
+        if host.delivery.is_some() && report.exit == agent::Exit::Failed(Failure::Storage) {
+            return Err(Failure::Storage);
+        }
         if matches!(self.session.state(), State::Running | State::Pending(_)) {
             self.append(Action::Finish {
                 success: report.exit == agent::Exit::Complete,
                 reason: format!("{:?}", report.exit),
             })?;
         }
-        Ok(Start::Finished(report))
+        Ok(report)
     }
 
     fn context(&self, prompt: &str, include_history: bool) -> Result<ai::Context, Failure> {
@@ -235,7 +260,8 @@ struct Recorded<'a> {
     pending: Option<String>,
 }
 
-struct Driver<'a, 's, 'r> {
+struct Driver<'a, 's, 'r, 'q> {
+    delivery: Option<Delivery<'q>>,
     begin: u64,
     recording: Option<Recorded<'r>>,
     run: &'a mut Run<'s>,
@@ -244,7 +270,7 @@ struct Driver<'a, 's, 'r> {
     revision: String,
     sampling: ai::Cancellation,
 }
-impl Driver<'_, '_, '_> {
+impl Driver<'_, '_, '_, '_> {
     fn bind_sample(
         &mut self,
         head: u64,
@@ -292,8 +318,31 @@ impl Driver<'_, '_, '_> {
     }
 }
 #[async_trait::async_trait]
-impl agent::Host for Driver<'_, '_, '_> {
+impl agent::Host for Driver<'_, '_, '_, '_> {
+    async fn accept_input(
+        &mut self,
+        kind: agent::InputKind,
+        cancel: &ai::Cancellation,
+    ) -> Result<bool, Failure> {
+        if self.delivery.is_none() || kind == agent::InputKind::Mailbox {
+            return Ok(false);
+        }
+        self.validate()?;
+        let Some(delivery) = &mut self.delivery else {
+            return Ok(false);
+        };
+        let Some((sequence, text)) = delivery.receive(self.run, kind, cancel)? else {
+            return Ok(false);
+        };
+        self.run.publish(sequence)?;
+        self.context.messages.push(Message::User(text));
+        Ok(true)
+    }
+
     fn admit_sample(&mut self) -> Result<(), Failure> {
+        if let Some(delivery) = &self.delivery {
+            delivery.verify(self.run.session)?;
+        }
         self.run.check_writer()
     }
 
