@@ -2,8 +2,8 @@
 mod catalog;
 
 pub use catalog::{
-    Authentication, Capabilities, Catalog, CatalogError, CatalogLayers, Defaults, Modality, Model,
-    ModelId, ModelSource, Pricing, Protocol,
+    Authentication, Capabilities, Catalog, CatalogError, CatalogLayers, Declaration, Defaults,
+    LayerError, LayeredCatalog, Modality, Model, ModelId, ModelSource, Pricing, Protocol,
 };
 
 mod invoke;

@@ -32,4 +32,51 @@ fn candidate(user: &[&str], project: &[&str]) -> Result<Catalog, CatalogError> {
 
 按来源逐文件校验，在独立的有序表中按三元组替换。每层只在本层校验同端点的一致性，允许下层兄弟模型保留自己的端点。无外部来源时直接共享内置快照。对共 N 条声明，忽略字符串长度时构建耗时 O(N log N)，额外空间 O(N)。追加通过排序后的完整 ID 和端点前缀做二分查询。分层快照初始无 Explicit，追加也禁止与非 Explicit 共享端点，所以检查该前缀下第一个兄弟就足够。修改入口时须保持这一约束。
 
+## R02 · 解释覆盖和整批发布
+
+[实测问题](../../baseline/ai/r02.md) · [外部契约](../../proposals/r02.md) · [完整示例](../../../examples/catalog_reload.rs) · [评审记录](../../reviews/system/launch.md)
+
+运行 `cargo run --frozen -p loushang --example catalog_reload`。示例先使用项目声明。更新时项目层第二份文件含未知字段，错误指出项目层下标 1、第 2 行、字节列 11，仍使用上次成功的项目配置。显式移除项目层后回到用户声明，再移除用户层后回到内置声明。示例只打印固定输入中的地址，不读取凭证或联网。写入失败时退出非零，输出可能不完整。
+
+### 独立 SDK
+
+只关心生效目录时继续用 `CatalogLayers::build()`。需要解释覆盖时改用 `build_with_origins()`，成功得到 `LayeredCatalog`。用 `snapshot.catalog().resolve(selector)?` 找到生效模型，再把它的完整 ID 传给 `snapshot.origins(model.id())`。返回的切片先列生效声明，再列按优先级排列的后备来源。未知 ID 返回空。每个 ID 最多列三项。
+
+`Declaration::Project(i)` 和 `User(i)` 在本次输入各自从 0 计数，`Builtin` 表示编入程序的目录。下标不是持久标识。即使当前 Model 相等，移除一份被覆盖的声明也会改变后备依据。每次刷新都须重建完整批次。移除最后一份声明时应提示该身份已消失，不可凭同名简写改选其他端点。
+
+`LayerError.at` 指向被拒的来源，同层跨文件冲突指向后一份。`error` 保留原 CatalogError，供程序匹配。LayerError 的 Display 与 Debug 只显示来源，原错误可能含外部模型标识，不能直接记录。独立 SDK 不替调用者限读或决定是否切换。
+
+### 宿主操作
+
+```rust
+use loushang::ai::{CatalogLayers, LayeredCatalog};
+use loushang::apphost::catalog::{BatchLimits, ReloadError, reload};
+use loushang::foundation::json::Limits;
+
+fn refresh(active: &mut LayeredCatalog, user: &[&str], project: &[&str])
+    -> Result<(), ReloadError>
+{
+    let limits = BatchLimits {
+        documents: 16,
+        bytes: 4 * 1024 * 1024,
+        document: Limits::default(),
+    };
+    reload(active, &CatalogLayers { user, project }, limits)
+}
+```
+
+宿主可用 `CatalogLayers::default().build_with_origins()?` 初始化当前快照。示例限额仅作演示。调用者先对来源去重、排序、限制实际读取量并排除截断。先核单份限额配置，空批也拒绝无效配置。再按用户层、项目层依次检查文档数、累计原始 UTF-8 字节、[单份预算](../foundation/02-catalog.md)。总量上限包含边界，0 合法，内置目录不计入。全部预检通过才进行业务解析，因此后文档超额可先于前文档的格式或内容错误报告。
+
+| ReloadError | 操作 |
+| --- | --- |
+| InvalidLimits | 检查单份文档的字节、深度和值数配置 |
+| Documents(at)、Bytes(at) | 核对首次超出总数量或总字节限制的来源 |
+| Document { at, reason } | 对照本次来源及原文。单份超额和格式错误提供行和字节位置。绑定冲突与内容错误只给类别 |
+
+[宿主](../../../src/apphost/catalog.rs)只读取公开的 `user`、`project` 切片，层内下标从零开始，两层共用剩余份数及字节数。严格追加和分层刷新共用单份计量与脱敏映射。
+
+预检通过后，由 AI 独立完成解析、绑定和优先级裁决。[分层构建](../../../src/ai/catalog/layers.rs)的两个入口共用同一条绑定路径，每份外部原文只做一次强类型解码。用户和项目各持一份端点表，按提供商及端点核对同层事实。只有请求来源说明时才按完整身份保存声明位置，不缓存低层模型，不把下标加入模型相等规则。
+
+刷新只在成功时用一次独占赋值替换目录和来源说明。失败可修正后整批重试。先前持有的只读目录或模型仍可读取，不因此延长授权。同步调用不负责磁盘事务、跨线程调度或重启恢复。U49 仍须把可信来源映射与对应快照同时切换，防止旧批次覆盖新批次。U12 负责外发前复核账号与地址。[契约测试](../../../tests/catalog_reload.rs)核对整项替换、同值不同后备、撤层、来源定位、混合错误优先级和旧快照保留。
+
 [需求依据](../../baseline/ai/README.md) · [评审记录](../../reviews/ai/04-layers.md)

@@ -1,7 +1,7 @@
 //! Immutable snapshots keep existing choices stable while new sources are loaded.
 mod layers;
 mod load;
-pub use layers::{CatalogLayers, ModelSource};
+pub use layers::{CatalogLayers, Declaration, LayerError, LayeredCatalog, ModelSource};
 
 use serde::Deserialize;
 use std::{fmt, str::FromStr, sync::OnceLock};

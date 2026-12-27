@@ -333,3 +333,17 @@ A1、B1、C1、D-1 要求实施复验错位后暂扣剩余事件，排除等到�
 - B.md · /root/batch_d11_b · `2774d9ccd966a27a5321dffae3fa08db6e7cc70ce84d6657e92c3053da8d959d`
 - C.md · /root/batch_d11_c · `1c1ecd2ddc08a945b6f564a7ca85110d3dff8e98c222bcefa8e2c2078d1a17e1`
 - D.md · /root/batch_d11_d · `98bc52b950fef7553bcd8bf95dc533beaf790dd060eb101198be8fc03183dd35`
+
+## I12 · R02 分层目录实施
+
+基线 37c924ea3，/root/foundation_design 实施。D9 的 D1.1–7 在分离工程取得五份明确通过。作者先签，A–D 为不继承对话的独立新席，因其他两项开发在途按空位依次派出。仅核冻结材料和终端记录。AI 查询覆盖与后备链，宿主整批预检和切换。与后续同树 G04-AI 的调用执行路径另验。
+
+合在一个 crate 曾掩盖私有方法依赖。实际拆出 AI、宿主与下游后先复现 E0624，再改由宿主读取公开输入，三层各自严格 Clippy 通过，15 项行为符合，示例写满退出 1。内容损坏与后件超限并存时先拒绝超限，失败保留原依据。G05 旧摘要拒绝，新版冷建成功。外层状态变量冲突按 recovery.txt 复核内部有序执行记录。A1、B1、C1、D-L1 合并为 I12-L1。选取 5/82 处变异均检出，两处先触发成功路径断言，不推定冲突分支全覆盖。旧 CatalogError 格式化未执行，宿主走独立脱敏映射，AI 负责人在 G07 汇合时复核其覆盖及剩余高风险变异。U49 仍需限读、来源同步与旧批次失效，U12 另验授权，窄屏交终端验收。
+
+[I12 原件与五份回执](launch-i12.zip) · 33 件 · 文件摘要 `45adb9a21bc511dfeaeea92cf5fbe6fd70018076710cd9e96144e0fbe8ffa59e` · manifest `ae7b0f76ea36b7d4ef25648a61d8183012fa7e9d0763ef2d4e2b699453d81b18`。
+
+- author.md · /root · `7052f5aedbae2943dcc13f80e8c8e4d5b782ffd8a544847bc2cb8cb6083623dc`
+- A.md · /root/origin_i12_a · `6e57b50d0a9c128c3807bbcbfe9a7e537d777d8589676920ee5fec55aa0a6d08`
+- B.md · /root/origin_i12_b · `4dbf5c9132b9f16e7d8757e7515076fd2c51ca2a62a4b37157aa6c8efdc39d6a`
+- C.md · /root/origin_i12_c · `453ad6c92d8c908f375cd168ad29f866889bcf8359a4f37f487de396d0b15c9b`
+- D.md · /root/origin_i12_d · `c57d304f0164b09fd9353db37a75306d487a20c63518e196b7b66f8844c6d017`
