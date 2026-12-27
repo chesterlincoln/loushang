@@ -1869,3 +1869,17 @@ A1、B1、C1、D-1 采纳。当前队列读回只证实可读，实际接管须�
 - B.md · /root/mode_i66_b · `e95a7b84802782cacb922a809a3adfcf1603a5423c5c5f8cb68286bec255f02f`
 - C.md · /root/mode_i66_c · `85cfcf3cf2fc66d72f933aeaa98f927cf1c6e9cfbf97d556be35db85b1d50ce6`
 - D.md · /root/mode_i66_d · `846bbcfbc1a5a18f0e23564268fc2faa15c9580e3bf482f7c4352dfadc1e3f43`
+
+### D65 · K04 静态组合预检设计
+
+以 6a50cc7e8 为起点，20 件 1114 行。与 D67 两卷同批设计，独立新 A–D 分别逐件逐行给出两套结论，不交叉授权。主线与设计作者联签。D65 五方均明确通过设计。消费 K01 的已核准包和宿主选定的贡献位置，按版本、依赖、配置层、来源、显式许可检查目标。对照排序、重复和互斥。受信输入和可定位失败不等于授予运行权。
+
+A、B1、C65-1、D65-D1 与 D65-L1 的实施要求采纳。实际消费须沿用原契约和示例、核多能力漏选、仅改变发布号、释放和容量边界、实测覆盖和关键变异。设计有六测、隔离运行和误引拒绝。临时目录配额、生命期错误与最终结果分开保留。D65-L2 仍由 K05–08、U14 核装载、撤销与来源取证。
+
+[D65 原件与五份回执](launch-d65.zip) · 20 件 · 文件摘要 `cb52f7aa22884232ccb8cea87a058688e54fb87f2dc91de112d021063d50d7ff` · manifest `25ed4f81e2688e7ad49c83793d0d7fde3c568a246d58f46e8d1ce42e9299fe4e`。
+
+- author.md · /root · `636dfbc9227806e6b907b3b654a4b213c5a6df934bb5b0007609c38f1a38e40f`
+- A.md · /root/plans_65_67_a · `555dcccaff8c0cf37641f3bfd2e496825c0038aba4d00b35c90f44beafd9d9df`
+- B.md · /root/plans_65_67_b · `3927e7f998307758cbc8652b343d9567e7ec7708ae43fb1263ea52688528fc3a`
+- C.md · /root/plans_65_67_c · `f85d6023b6762f72cf6186dd6353a39682887cb3bc47c6e276a19b671483acde`
+- D.md · /root/plans_65_67_d · `f4bca6d0f8fe2a370bb814d3448949efe40752e5c534a9a4af3b3f20889ae148`
