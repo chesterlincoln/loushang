@@ -9,4 +9,4 @@ loushang = { path = ".." }
 async-trait = "0.1"
 serde_json = "1"
 tempfile = "3"
-tokio = { version = "1", features = ["rt", "macros"] }
+tokio = { version = "1", features = ["rt", "macros", "sync"] }

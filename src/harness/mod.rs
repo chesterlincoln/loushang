@@ -142,6 +142,7 @@ pub mod managed;
 pub mod model_input;
 pub mod registry;
 pub mod review_window;
+pub mod run_view;
 mod session;
 mod storage;
 pub mod tools;

@@ -1,4 +1,5 @@
 use async_trait::async_trait;
+use loushang::harness::run_view::*;
 use loushang::{
     agent::{Control, EntryPoint, Failure, Host, Limits, Phase, Sample, observe},
     ai::{
@@ -13,7 +14,6 @@ use loushang::{
 use serde_json::Value;
 use std::{path::Path, sync::Arc};
 use tokio::sync::Notify;
-use tool_consumer::*;
 
 fn binding() -> Binding {
     Binding {
@@ -291,6 +291,8 @@ fn monitor_change_rejects_a_mixed_snapshot() {
     ));
     let after = watch.capture(Some(&f.cursor), read).unwrap();
     assert_eq!(after.driver.unwrap().phase, Phase::Abandoned);
+    assert_eq!(after.cursor.event(), Some(1));
+    assert!(!after.jumped);
     assert_eq!(after.ending, None);
     assert_eq!(after.cursor.through().revision(), 1);
 }
@@ -320,4 +322,59 @@ fn interruption_belongs_to_the_original_run() {
         .unwrap();
     assert_eq!(frame.ending, Some(Ending::Interrupted { at: 2 }));
     assert_eq!(frame.latest_reply, None);
+}
+
+#[test]
+fn tool_only_reply_and_failed_refresh_keep_the_same_source() {
+    let root = private_home();
+    let read = || history(root.path());
+    let (mut session, key) = start(root.path(), "lookup");
+    let watch = Watch::history(key);
+    let empty = watch.capture(None, read).unwrap();
+    session
+        .apply(
+            "ask",
+            Assistant {
+                text: String::new(),
+                calls: vec!["look".into()],
+            },
+        )
+        .unwrap();
+    let prior = Some(&empty.cursor);
+    assert!(matches!(
+        watch.capture(prior, || Err(Error::Io)),
+        Err(Error::Io)
+    ));
+    let view = watch.capture(prior, read).unwrap();
+    assert_eq!(view.latest_reply, Some(2));
+    assert_eq!(view.ending, None);
+    assert_eq!(view.cursor.through().revision(), 2);
+}
+
+#[tokio::test]
+async fn a_small_jump_can_still_be_in_the_reader_window() {
+    let root = private_home();
+    let read = || history(root.path());
+    let (s, key) = start(root.path(), "brief");
+    let mut desk = Desk(s, Arc::default(), 0);
+    let (drive, mut reader) = observe(
+        &mut desk,
+        Limits { turns: 0, tools: 0 },
+        Cancellation::new(),
+        EntryPoint::Run,
+    );
+    let watch = Watch::live(key.clone(), reader.clone());
+    let ready = watch.capture(None, read).unwrap();
+    assert_eq!(reader.next().await.unwrap().sequence, 0);
+    let _ = drive.await;
+    let final_view = watch.capture(Some(&ready.cursor), read).unwrap();
+    assert!(final_view.jumped);
+    assert_eq!(reader.next().await.unwrap().sequence, 1);
+    let offline = Watch::history(key)
+        .capture(Some(&final_view.cursor), read)
+        .unwrap();
+    let restored = watch.capture(Some(&offline.cursor), read).unwrap();
+    assert_eq!(restored.driver, final_view.driver);
+    assert!(!restored.jumped);
+    assert_eq!(restored.latest_reply, None);
 }

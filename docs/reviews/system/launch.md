@@ -1440,3 +1440,17 @@ B1、D-I51-1 的 16/17 个依赖、32/33 个能力与资源组合由 K01 正式�
 - B.md · /root/verify_i51_b · `99fb49690e8b89ea0cd11c9b26bd57aeec5c0a9180553ecccbb7bfc96db0c8ae`
 - C.md · /root/verify_i51_c · `3e267c28780fb8b998ad0d342215bfccbee608071cee79aa9af5164119302cda`
 - D.md · /root/verify_i51_d · `8a993fbad3a7869699cf4e4b8c499b4cae8f689c4487668a46faa1a61267dd27`
+
+## I52 · R30 单运行进度快照实施通过
+
+初验 ada798120，合入相邻节点后按 b660043f5 核双缺口与队列示例。/root 先签，隔离新建 A–D 按空位并行。36 件 2828 行及 D1–5 五席通过。正式导出与独立消费者保留原五例，补了小跳、连续事件、原驱动重新观察、纯工具回复和读失败后复用。七测与两进程示例通过。显式声明 sync。四件最高 CRAP 9.0，新实现 DA 97/99，三处变异识别。旧原型归档。
+
+A1、B1、D-L1 的既有 Agent 注释仅适合连续 next。当前正式指南和小跳用例已限定，Agent 下次调整观察接口时同步修改原注释。C1 提议给脚本三项预期失败加说明，脚本维护者下次调整时落实。现有退出检查和复验记录可辨三者。应用实际订阅、控制代与四端另验。
+
+[I52 原件与五份回执](launch-i52.zip) · 36 件 · 文件摘要 `1c02435193e75d5ffe4041ceeb5fb607e2bd150c48afe3baafb6bd64e9756dca` · manifest `80e8e4505ffb6db93c5a27267981b178e96748c5011ba0a6837da68caeae2f22`。
+
+- author.md · /root · `0cf683d49da3ea9519a1c32a7c5b6b0b25c8b6209fdee21eb8bdb5146eb8b2ee`
+- A.md · /root/view_i52_a · `a749b95e037c57ae23a9ef003706fd0f61c1f4dfb70c471e592c161659646d32`
+- B.md · /root/view_i52_b · `c3c0fa7f2dbdc7c8412e03b5cbcb8b6c02c384c6b8755c05740a71fb0361fb1d`
+- C.md · /root/view_i52_c · `0c76186b396b3d97bd71adaa0cfda676acb36364582699ba4cf571df16fa5a99`
+- D.md · /root/view_i52_d · `eb9509c8e9a71420270bf04f515839b5dce60e046f573492599b663c400dbd48`

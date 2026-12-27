@@ -4,17 +4,16 @@ umask 077
 export CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0 CARGO_BUILD_JOBS=3
 sdk=harness
 . ./scripts/check-sdk.sh
-cp "$root/prototypes/r30/watch.rs" src/lib.rs
-cp "$root/prototypes/r30/contract.rs" tests/view.rs
-cp "$root/prototypes/r30/desk.rs" examples/desk.rs
-rustfmt --edition 2024 --check src/lib.rs tests/view.rs examples/desk.rs
-cargo clippy --frozen --test view --example desk -- -D warnings
-timeout 60 cargo test --frozen --test view
-cargo build --frozen --example desk
+cp "$root/tests/run_view.rs" tests/
+cp "$root/examples/run_view.rs" examples/
+rustfmt --edition 2024 --check tests/run_view.rs examples/run_view.rs
+cargo clippy --frozen --test run_view --example run_view -- -D warnings
+timeout 60 cargo test --frozen --test run_view
+cargo build --frozen --example run_view
 demo=$(mktemp -d "$PWD/demo.XXXXXX")
 (
     cd "$demo"
-    exe="$CARGO_TARGET_DIR/debug/examples/desk"
+    exe="$CARGO_TARGET_DIR/debug/examples/run_view"
     env -i "$exe" save
     find desk-data -type f -exec sha256sum {} + | sort >before
     env -i "$exe" read >actual

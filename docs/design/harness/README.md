@@ -1,5 +1,7 @@
 # Harness
 
+- [只读运行进度](46-run-view.md) · [重开示例](../../../examples/run_view.rs) · [契约测试](../../../tests/run_view.rs)
+
 - [只读核对执行原件](45-execution-audit.md) · [归档示例](../../../examples/execution_audit.rs) · [契约测试](../../../tests/execution_audit.rs)
 
 - [原会话续接与原单核对](42-continuation.md) · [示例](../../../examples/continuation.rs) · [契约测试](../../../tests/continuation.rs)
