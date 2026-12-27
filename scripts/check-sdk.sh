@@ -3,8 +3,17 @@
 set -eu
 echo 'f5eebb35ebab4d8f3811124af0ca83cccbb7f5dea4efc26162b92160ef0d6247  data/models.json' | sha256sum --check
 
+responses=no
+if [ "$sdk" = ai ] && [ "$#" -eq 1 ] && [ "$1" = --responses ]; then
+    responses=yes
+    tests=
+    examples=
+    set -- --isolated
+fi
 if [ "$#" -gt 1 ] || { [ "$#" -eq 1 ] && [ "$1" != "--isolated" ]; }; then
-    echo "用法  sh scripts/check-$sdk.sh [--isolated]" >&2
+    options=--isolated
+    if [ "$sdk" = ai ]; then options="--isolated|--responses"; fi
+    echo "用法  sh scripts/check-$sdk.sh [$options]" >&2
     exit 2
 fi
 
@@ -12,6 +21,7 @@ if [ "$#" -eq 1 ]; then
     root=$(pwd -P)
     # 实验在新目录中运行。Cargo 的目标目录也须与主工程隔离。
     work=$(mktemp -d "${TMPDIR:-/tmp}/loushang-$sdk.XXXXXXXXXX")
+    work=$(cd "$work" && pwd -P)
     trap 'cd "$root" && rm -rf -- "$work"' EXIT
     mkdir "$work/src" "$work/tests" "$work/examples" "$work/data"
     cp -R src/ai "$work/src/"
@@ -53,7 +63,14 @@ print("已核对独立工程的直接依赖和 tokio features")
 PY
     for name in $tests; do cp "tests/$name.rs" "$work/tests/"; done
     for name in $examples; do cp "examples/$name.rs" "$work/examples/"; done
-    if [ "$sdk" = ai ]; then
+    if [ "$responses" = yes ]; then
+        mkdir "$work/client"
+        cp Cargo.lock "$work/client/"
+        for file in Cargo.toml run.py wire.py src/lib.rs tests/matrix.rs examples/read.rs; do
+            mkdir -p "$work/client/$(dirname "$file")"
+            cp "scripts/response-matrix/$file" "$work/client/$file"
+        done
+    elif [ "$sdk" = ai ]; then
         mkdir "$work/examples/attempt_guard"
         cp examples/attempt_guard/permit.rs examples/attempt_guard/shutdown.rs "$work/examples/attempt_guard/"
         mkdir "$work/examples/session_switch"
@@ -63,11 +80,12 @@ PY
         cp examples/agent_late_outcome/host.rs examples/agent_late_outcome/offline.rs "$work/examples/agent_late_outcome/"
     fi
     cd "$work"
+    if [ "$responses" = yes ]; then cd client; fi
     export CARGO_TARGET_DIR="$PWD/target"
     platform=$(rustc -vV | sed -n "s/^host: //p")
     cargo metadata --offline --format-version 1 --filter-platform "$platform" > /dev/null
     # 裁剪依赖后 Cargo 会重写临时锁。允许减包，不允许悄悄改版或换源。
-    python3 - "$root/Cargo.lock" Cargo.lock <<'PY'
+    python3 - "$root/Cargo.lock" Cargo.lock "$responses" <<'PY'
 import sys
 import tomllib
 
@@ -76,11 +94,17 @@ def packages(path):
         return {(p["name"], p["version"], p.get("source"), p.get("checksum"))
                 for p in tomllib.load(file)["package"]}
 
-original, isolated = map(packages, sys.argv[1:])
+original, isolated = map(packages, sys.argv[1:3])
+if sys.argv[3] == "yes":
+    isolated.remove(("receive-lab", "0.1.0", None, None))
 if not isolated or not isolated <= original:
     sys.exit("独立工程中的依赖与主锁文件不一致")
 print(f"已核对独立工程 {len(isolated)} 个包，主工程 {len(original)} 个包")
 PY
+    if [ "$responses" = yes ]; then
+        python3 -IBu run.py
+        exit
+    fi
     cargo check --frozen --all-targets
 fi
 

@@ -43,4 +43,6 @@
 
 - [撤回下一次读取正文的许可](34-attempt-guard.md) · [撤回与取消示例](../../../examples/attempt_guard.rs)
 
+- [三协议断流后的提案确认](35-response-matrix.md) · [流式下游示例](../../../scripts/response-matrix/examples/read.rs)
+
 - [排队与在途请求的目录、账号切换](40-session-switch.md) · [离线切换示例](../../../examples/session_switch.rs)

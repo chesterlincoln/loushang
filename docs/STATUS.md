@@ -12,7 +12,7 @@
 
 [AI30 账号与传输](reviews/ai/wire-matrix.md)设计及实施均取得五份限定通过。当前清单 44 条路由，核对 88 次普通请求、34 次结构化请求和 10 条结构化拒绝路径。[AI32 回环期限](reviews/ai/loopback.md)已在该版基础上完成设计与实施评审。两项均不涵盖真实授权、线上模型或产品请求期限。
 
-[AI35 响应恢复](reviews/ai/response-matrix.md)与 [AI36 Messages 交错](reviews/ai/message-frames.md)已补齐 D2 五份限定设计结论，正式下游、协议实现与汇合待验。
+[AI35 响应恢复](reviews/ai/response-matrix.md)已完成两轮限定评审与独立下游验证。三协议均核对新旧提案参数，真实传输另验。[AI36 Messages 交错](reviews/ai/message-frames.md)已补齐 D2 五份限定设计结论，协议实现与汇合待验。
 
 [AI31 事件解码](reviews/ai/event-decoding.md) D3、[AI37 分片确认](reviews/ai/response-events.md) D2 和 [AI38 控制事件](reviews/ai/control-frames.md) D1 补齐五方限定设计评审。与 AI36 一起核对实际解码器、独立下游、身份、交错及扩展字段兼容。
 
