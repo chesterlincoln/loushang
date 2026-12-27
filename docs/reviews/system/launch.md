@@ -40,3 +40,36 @@
 - B.md · /root/launch_b2 · `be8374316eb2369eff54d158b4c4e2ce10055f0ce8e043ba94b27d552fa2c117`
 - C.md · /root/launch_c2 · `be49316c00cd61c70904de97e24b1c8e00537c935561390a4b530028be3d3828`
 - D.md · /root/launch_d2 · `b7b0e05611b2c7476dac1e45db3cd7fff562178c9d0fe4665981a07fa89482d7`
+
+## I1 · G02 局部消费
+
+本轮四席按并发名额先 A、B，后 C、D。两项均为作者、A、B、C、D 分别通过。基线 b48bc0924。各独立 SDK 的源文件分别与提交树 46 件、28 件逐字节核对，依赖锁逐项比对，未启用桌面。误引 production 均得 E0432。两次调用和替换证据见卷内 boundary.log、replacement.log、binding.log 与 provenance.txt。
+
+- G02-AI 查询 SDK 允许 R01 实施。旧示例不支持非法字节且输出中断可异常退出，已实测非法字节退出 101，按 B、D-L1 由 R01 修复。
+- G02-Hosting 独立文件 SDK 允许 R17.1 实施。两配置均证明原入口撤权、释放、重试。按 A、B、C1 补充 Busy 在活实例占用时的含义，D-L1 的文件示例输出错误随 R17.1 修复。
+
+本轮仅对声明的入口、依赖和隔离消费放行。R01 与 R17.1 均须单独核实实施结果，其余 G02、G06、真实集成和产品验收保持开放。
+
+[I1 原件与五份回执](launch-i1.zip) · 26 件 · 文件摘要 `96178ad21b0c252ba3c5f72bafc3a15828761da73826d473f0d19b4b68da0247` · manifest `42af2084c38ced459b063ca513acea0a6f87a3217fd845aa3114071d98c5832b`。
+
+- author.md · /root · `97ffb5eedba581ee012c3442d72b3f824a697d1c122efa27ab41eba047ebdeec`
+- A.md · /root/boundary_a · `80afbaaf0d4eb375d4e79f78433670b72af203d512cac3532f6f41e88757f5bf`
+- B.md · /root/boundary_b · `feb5c30272cb7d25c59d7e218339b8e438eb77e0ae67953e4a52f2376895416a`
+- C.md · /root/boundary_c · `9ca792b4ec5793026525e53c70d2204dea8fb75fcfbae42ba96b03561f8029ee`
+- D.md · /root/boundary_d · `e47e3bd8c64fb870006d764856ac9053ea8594571bf1d939d270a94ebc189e3b`
+
+## I2 · R01 与 R17.1 实施
+
+本轮按并发名额先 A、B，随后 C、D。基线 b48bc0924。作者与 A、B、C、D 各自通过 R01，限[目录示例](../../../examples/select_model.rs)、[清单测试](../../../tests/catalog_choices.rs)与[使用说明](../../design/ai/01-catalog.md)。记录 44 个全名、两种简写各 28 个唯一与 8 组歧义、132 行展示与能力源一致，非法字节退出由 101 变为 1。只用独立 AI 包。空环境下 strace 拒绝 socket，所测无网络调用，独立网络命名空间不可用。上层选型、真实授权和端侧查询另验。
+
+R17.1 作者自评通过，A、B、C、D 均未通过。核实 A-1、B17-1、C-17、D-01，HOST09 第 14 行与第 11、41 行和受管文件入口矛盾。收窄为仅带检查入口需要有效命令，删去重复用法，按同版程序和结果复审整套说明，未通过前不提交该实现。
+
+两项按 ub-mode 拆分参数解析、错误展示、文件查找与释放检查。复用 R2/HR25-I1/tools.sha256 核验过的离线工具，G01-launch/final-quality 保留原始度量。7 件 Rust 由 Dryer 阈值 0.8 未报相似候选，Crapper 配合 LLVM 23.1.5 定向行覆盖，两入口 CRAP 各 2，所列改动函数均低于 10。Mutator 枚举 95 处，挑两处改动，跳过参数个数变更使列举错误失败，编辑角色变更使预览误成只读，均可识别。最初直接链接遗漏动态依赖，补齐后核对业务输出。未判所有变异或历史代码通过。旧代码六件静态检查另见 prior-quality，Model::validated 复杂度 29，未取完整覆盖，不换算 CRAP，G07 回查。
+
+[I2 原件与五份回执](launch-i2.zip) · 34 件 · 文件摘要 `1f8f803b79d4e74afbe2a90a186ddbb5447f681ab80528f1c87512599989497b` · manifest `eea98a525d6bb10c2e43b8993d1b4eff4a493a81fd13655a0bfe5f54c181bae3`。
+
+- author.md · /root · `15511af5596b9be324ab197fdc2f48f7228cb25dd0bbf4392a6fdd60dc544772`
+- A.md · /root/runtime_a · `3503c8cbc9350d35b468014ce678b3873108897efb2280a836b7b1bfdcac2c58`
+- B.md · /root/runtime_b · `827d87dde97d0aed1a6b975e3f4b05de2113ff5b3739dc6baf328a6af7a54e6f`
+- C.md · /root/runtime_c · `38bd815291788ca916a12736ba5ee6bfde9a422290803bbb66a7d845683167fb`
+- D.md · /root/runtime_d · `3091eea9b5b97fa38f95276faccf6e06be348bf56a5ff497ec414deeaf1eca8a`

@@ -1,12 +1,12 @@
 # AI 01 · 目录与稳定模型身份
 
-[能力依据](../../baseline/ai/README.md) · [验收 V02](../../V1.md)
+[能力依据](../../baseline/ai/README.md) · [验收 V02](../../V1.md) · [R01 离线查询](../../baseline/ai/r01-offline.md) · [评审记录](../../reviews/system/launch.md)
 
 目标是让独立调用方无需网络或凭证即可选择具体模型，持久化选择并在下次加载时准确恢复。此节点不直接发起推理，不读取密钥，暂不处理网络刷新。上游能力按三个独立可验收部分推进：目录与身份、协议无关的调用与结果、三种协议映射和传输。每部分都接受真实调用方的约束。
 
 ## 用户任务
 
-- 遍历内置目录，用能力过滤适合流式工具调用的模型，显示服务商、端点、模型 ID、名称、上下文和协议。不从名称猜能力。
+- 遍历内置目录，比较服务商、端点、模型 ID、名称、上下文、协议及声明能力。调用方可按 `capabilities().stream` 和 `capabilities().tool_use` 筛选，示例默认列出全部绑定。
 - 人可以输入 provider:model 或 provider/model，也可输入 provider:endpoint:model。简写多解时列出稳定排序的完整候选；不存在与格式错误分别返回。机器保存完整绑定，恢复时不能因为删掉一个端点而自动改用另一端点。
 - 只在调用方明确提供时加载自定义目录。发布后的目录只读，可构造新快照并独立校验，失败保留旧快照。严格追加时同一三元组拒绝覆盖。显式选择[分层构建](04-layers.md)才可跨层整项替换。外部目录不得凭声明读取环境凭证或改变已有绑定。仅内置的受信路由可以使用内置默认环境凭证引用，外部来源凭证须由调用方显式绑定。
 - 查询返回已绑定的不可变 Model，调用阶段无需重新查目录。显示字段不参与身份。费用按币种展示，缺失价格不表示免费。外部消费者仅依赖公开值与方法，不能依赖磁盘布局、JSON 或来源顺序。
@@ -27,14 +27,24 @@
 
 ## 使用和验证
 
-在项目根目录执行以下命令。列举和查询不需要凭证或网络。下列命令中的第二条刻意演示歧义，预期失败并列出两个可重试的候选。
+[select_model 示例](../../../examples/select_model.rs)只查询编译时的内置目录，无需网络和凭证。它不保存选择、不创建会话、不发送请求。准备好 [SDK 构建环境和依赖](26-package.md)后，在项目根目录执行以下命令。
 
 ```sh
-cargo run --example select_model
-cargo run --example select_model -- kimi-code/kimi-for-coding
-cargo run --example select_model -- kimi-code:kimi-code-anthropic:kimi-for-coding
-cargo run --example extend_catalog
-cargo test --test catalog --test identity_r2
+set -eu
+cargo run --frozen --example select_model
+cargo run --frozen --example select_model -- deepseek/deepseek-v4-pro
+status=0
+cargo run --frozen --example select_model -- kimi-code/kimi-for-coding || status=$?
+test "$status" -eq 1
+cargo run --frozen --example select_model -- kimi-code:kimi-code-anthropic:kimi-for-coding
+cargo run --frozen --example extend_catalog
+cargo test --frozen --test catalog --test identity_r2 --test catalog_choices
 ```
+
+无参数时列举全部模型，提供一个完整标识或唯一简写时只显示对应模型。每项包含完整标识、名称、协议、上下文窗口和流式、工具、结构化输出三项声明。声明仅供筛选，实际请求仍需预检和授权。
+
+`kimi-code/kimi-for-coding` 同时匹配两个端点。示例向标准错误列出两条完整标识及能力，标准输出为空，退出 1。比较后用上面命令中的完整标识重试，预期退出 0。参数过多、格式错误、无匹配、加载或输出失败也退出 1。**须检查退出状态**，输出中断时可能只写出部分内容。应用应直接使用 `Catalog::resolve` 与 `CatalogError`，示例文本仅供人阅读。
+
+[清单测试](../../../tests/catalog_choices.rs)按[冻结清单](../../../scripts/readiness/tests/matrix.txt)逐条核对列举和全名解析得到的完整身份，并核对协议。同名同协议的端点也不能互换。两种简写独立核对唯一结果和歧义候选的完整顺序。更新内置目录时需要同时复核清单和简写歧义的变化。
 
 内置数据按版本编译进库，首次查询时校验并生成只读快照。在同一来源内，相同身份会冲突，地址或协议不一致的同一端点也会冲突。调用者以 Catalog::get 恢复已保存的 ModelId，向终端用户展示结果时用 Model::display_name。调用发生前，宿主仍需核对已选来源、实际地址和授权。认识一个身份不代表同意向该地址发送凭证或工作区内容。
