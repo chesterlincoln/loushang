@@ -22,6 +22,8 @@
 
 [AP05 单项交付查询](reviews/apphost/result-status.md)已合入。材料换版时不再沿用旧确认，限受信本机的同一查询截点。
 
+[AP07 本地访问资格](reviews/apphost/local-binding.md) D2 已通过设计。旧资格不能跨期复用，提交回执和通知分开判断。
+
 [HOST09 私有状态](reviews/hosting/private-state.md)已合入受信本机 SDK。绑定、关联撤权与回收完成两轮限定评审，主库定向汇合 37 项。真实清单、会话写权、四端退出与收尾仍在接入。
 
 [HOST10 命令启动](reviews/hosting/command-start.md)实施第二版未通过。已在隔离工程修复持续观察故障阻塞清理、启动器异常退出误判和放行前许可过期。部署证明、三类异常示例及合版复审尚缺。

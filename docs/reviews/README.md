@@ -35,6 +35,8 @@
 
 ## 设计已通过，等待实施汇合
 
+[AP07 本地访问资格](apphost/local-binding.md) D2 通过受信同步设计。与 AP06、HOST09 联调真实会话和目录。
+
 [HOST08 已写现场](hosting/write-proof.md)的 D5 已完成五份限定评审。正式合入前核实 W-01、W-02，另审 Coding 的签收路径。F08 仍为交付阻断。
 
 [HOST10 检查结局](hosting/command-start.md)的 D3 已完成五份限定评审。I1 实测监督失败后仍会把零退出当作通过。I2 须验证首次决定、监督连续性和逐项释放，W-04 仍未完成。
