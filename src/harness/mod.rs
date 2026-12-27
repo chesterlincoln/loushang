@@ -130,6 +130,8 @@ pub mod context;
 mod inspection;
 mod progress;
 pub use progress::HistoryCheckpoint;
+mod reply;
+pub use reply::ReplyAnchor;
 pub mod model_input;
 pub mod registry;
 pub mod review_window;

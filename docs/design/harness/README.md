@@ -1,5 +1,7 @@
 # Harness
 
+- [接管时核对本地回复](32-local-reply.md) · [示例](../../../examples/reply_anchor.rs) · [时序测试](../../../tests/reply_loss.rs) · [评审](../../reviews/harness/model-outcome.md)
+
 - [恢复前确认主历史](31-history-progress.md) · [示例](../../../examples/history_progress.rs) · [契约测试](../../../tests/history_progress.rs) · [评审](../../reviews/harness/history-progress.md)
 
 - [会话动作与发布顺序](30-transition.md) · [示例](../../../examples/transition.rs) · [批次与重试](../../../tests/transition_edges.rs) · [写者失效](../../../tests/save_denied.rs)

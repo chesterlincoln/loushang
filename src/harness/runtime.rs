@@ -1,7 +1,7 @@
 //! Adapt a trusted session to the sole Agent loop. No model or tool retries here.
 use super::{
-    Action, Entry, State,
-    governance::{Run, call_key, valid_timeout},
+    Action, Entry, ReplyAnchor, State,
+    governance::{Run, call_key, new_operation, valid_timeout},
 };
 use crate::{
     agent::{self, Failure},
@@ -42,6 +42,9 @@ impl Turn {
 /// session source. The host must bind its own authority and storage identity.
 #[non_exhaustive]
 pub struct Sampling<'a> {
+    /// Retain with the trusted attempt intent. This does not imply a send.
+    /// The same key covers every provider retry in this logical call.
+    pub reply_anchor: ReplyAnchor,
     pub binding: &'a super::Binding,
     /// Sequence of this task's committed Begin.
     pub begin: u64,
@@ -140,7 +143,10 @@ impl Run<'_> {
         let limits = turn.limits;
         let token = turn.options.cancellation.clone();
         let mut host = Driver {
-            recording,
+            recording: recording.map(|policy| Recorded {
+                policy,
+                pending: None,
+            }),
             begin: receipt.sequence,
             run: self,
             turn,
@@ -234,9 +240,15 @@ fn excerpts(log: &[Entry]) -> impl Iterator<Item = (&str, &str)> {
     })
 }
 
+// Only the recorded path reserves a reply before the model call.
+struct Recorded<'a> {
+    policy: &'a mut dyn Recording,
+    pending: Option<String>,
+}
+
 struct Driver<'a, 's, 'r> {
     begin: u64,
-    recording: Option<&'r mut dyn Recording>,
+    recording: Option<Recorded<'r>>,
     run: &'a mut Run<'s>,
     turn: Turn,
     context: ai::Context,
@@ -244,6 +256,41 @@ struct Driver<'a, 's, 'r> {
     sampling: ai::Cancellation,
 }
 impl Driver<'_, '_, '_> {
+    fn bind_sample(
+        &mut self,
+        head: u64,
+        round: u16,
+    ) -> Result<Option<Arc<dyn ai::Recorder>>, Failure> {
+        let Some(recorded) = &mut self.recording else {
+            return Ok(self.turn.options.recorder.clone());
+        };
+        let cancel = &self.turn.options.cancellation;
+        if cancel.is_cancelled() {
+            return Err(Failure::Cancelled);
+        }
+        let operation = new_operation()?;
+        let reply_anchor = ReplyAnchor::reserve(self.run.session, operation.clone())
+            .map_err(|_| Failure::Storage)?;
+        // A long prefix can take time. Recheck before handing the binding to
+        // the recorder, then check again on return.
+        self.run.check_writer()?;
+        if cancel.is_cancelled() {
+            return Err(Failure::Cancelled);
+        }
+        let bound = recorded.policy.bind(Sampling {
+            reply_anchor,
+            binding: self.run.session.binding(),
+            begin: self.begin,
+            head,
+            round,
+            product_revision: &self.revision,
+            model: &self.turn.model,
+        })?;
+        self.run.check_writer()?;
+        recorded.pending = Some(operation);
+        Ok(Some(bound))
+    }
+
     fn validate(&self) -> Result<(), Failure> {
         self.run.ui.verify()?;
         if self.revision.is_empty()
@@ -269,23 +316,7 @@ impl agent::Host for Driver<'_, '_, '_> {
             .sampling_head()
             .map_err(|_| Failure::Storage)?;
         self.run.ui.verify()?;
-        let recorder = if let Some(r) = self.recording.as_deref_mut() {
-            if self.turn.options.cancellation.is_cancelled() {
-                return Err(Failure::Cancelled);
-            }
-            let bound = r.bind(Sampling {
-                binding: self.run.session.binding(),
-                begin: self.begin,
-                head,
-                round,
-                product_revision: &self.revision,
-                model: &self.turn.model,
-            })?;
-            self.run.check_writer()?;
-            Some(bound)
-        } else {
-            self.turn.options.recorder.clone()
-        };
+        let recorder = self.bind_sample(head, round)?;
         let o = &self.turn.options;
         let options = ai::CallOptions {
             // AI must see cancellation before send even if the Agent task
@@ -328,10 +359,16 @@ impl agent::Host for Driver<'_, '_, '_> {
         if self.run.session.reuses_driver_id(&calls) {
             return Err(Failure::Duplicate);
         }
-        self.run.append(Action::Assistant {
+        let action = Action::Assistant {
             text: reply.text.clone(),
             calls,
-        })?;
+        };
+        if let Some(recorded) = &mut self.recording {
+            let op = recorded.pending.take().ok_or(Failure::Storage)?;
+            self.run.append_at(&op, action)?;
+        } else {
+            self.run.append(action)?;
+        }
         self.context.messages.push(reply.clone().into());
         Ok(())
     }

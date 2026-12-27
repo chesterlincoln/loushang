@@ -7,6 +7,16 @@ use crate::{
 use sha2::{Digest, Sha256};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
+// Entropy failure must stop the operation, including attempts to close a
+// failed turn. Never substitute another ID or panic while settling a write.
+pub(super) fn new_operation() -> Result<String, Failure> {
+    let mut bytes = [0; 16];
+    getrandom::fill(&mut bytes).map_err(|_| Failure::Storage)?;
+    Ok(uuid::Builder::from_random_bytes(bytes)
+        .into_uuid()
+        .to_string())
+}
+
 #[derive(Debug, Clone)]
 pub struct Outcome {
     pub content: String,
@@ -148,8 +158,12 @@ impl Run<'_> {
     }
 
     pub(super) fn append(&mut self, action: Action) -> Result<u64, Failure> {
+        self.append_at(&new_operation()?, action)
+    }
+
+    pub(super) fn append_at(&mut self, op: &str, action: Action) -> Result<u64, Failure> {
         self.ui.verify()?;
-        self.commit(action)
+        self.commit(op, action)
     }
 
     // A revoked task may still settle earlier effects. It cannot start
@@ -159,22 +173,26 @@ impl Run<'_> {
         if cancel.is_cancelled() {
             return Err(Failure::Cancelled);
         }
-        self.commit(action)
+        self.commit(&new_operation()?, action)
     }
 
-    fn commit(&mut self, action: Action) -> Result<u64, Failure> {
-        let sequence = self.store(action)?;
+    fn commit(&mut self, op: &str, action: Action) -> Result<u64, Failure> {
+        let sequence = self.store_at(op, action)?;
         self.publish(sequence)?;
         Ok(sequence)
     }
 
+    fn store(&mut self, action: Action) -> Result<u64, Failure> {
+        self.store_at(&new_operation()?, action)
+    }
+
     // Called immediately after binding verification. The session alone
     // decides whether a write is fresh and grants execution.
-    fn store(&mut self, action: Action) -> Result<u64, Failure> {
+    fn store_at(&mut self, op: &str, action: Action) -> Result<u64, Failure> {
         let approval = matches!(action, Action::Decide { approve: true, .. });
         let receipt = self
             .session
-            .apply(&uuid::Uuid::new_v4().to_string(), action)
+            .apply(op, action)
             .map_err(|_| Failure::Storage)?;
         if !receipt.fresh || approval && !receipt.permits_execution() {
             return Err(Failure::Storage);

@@ -20,6 +20,7 @@ async-trait = "0.1"
 jsonschema = { version = "0.49", default-features = false }
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "sync", "time", "process", "io-util", "net", "signal"] }
 tokio-util = { version = "0.7", features = ["rt"] }
+getrandom = "0.4"
 uuid = { version = "1", features = ["v4"] }
 base64 = "0.22"
 reqwest = { version = "0.13", default-features = false, features = ["native-tls"] }

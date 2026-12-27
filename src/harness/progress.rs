@@ -1,5 +1,5 @@
 //! Check logical history on a trusted host without retaining another transcript.
-use super::{Entry, Error, SessionSnapshot};
+use super::{Ancestor, Binding, Entry, Error, SessionSnapshot};
 use serde::de::{self, value::MapAccessDeserializer};
 use serde::{Deserialize, Deserializer, Serialize};
 use sha2::{Digest, Sha256};
@@ -35,26 +35,50 @@ impl HistoryCheckpoint {
     pub fn revision(&self) -> u64 {
         self.0.through
     }
+
+    pub(super) fn capture(
+        binding: &Binding,
+        ancestry: &[Ancestor],
+        entries: &[Entry],
+    ) -> Result<Self, Error> {
+        // The v1 tuple and compact JSON representation are fixed. Stream the
+        // borrowed prefix for both readers and writers without a second log.
+        let prefix = ("loushang.history.v1", binding, ancestry, entries);
+        let mut digest = Sha256::new();
+        serde_json::to_writer(&mut digest, &prefix).map_err(|_| Error::Io)?;
+        Ok(Self(Record {
+            format: FORMAT,
+            through: entries.len() as u64,
+            digest: digest.finalize().into(),
+        }))
+    }
+}
+
+// A derived struct alone also accepts positional arrays. Require a map and
+// pass its members straight through so serde can still detect duplicates.
+pub(super) fn object<'de, D: Deserializer<'de>, T: Deserialize<'de>>(
+    decoder: D,
+) -> Result<T, D::Error> {
+    struct Object<T>(std::marker::PhantomData<T>);
+    impl<'de, T: Deserialize<'de>> de::Visitor<'de> for Object<T> {
+        type Value = T;
+        fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+            f.write_str("a versioned history object")
+        }
+        fn visit_map<A: de::MapAccess<'de>>(self, map: A) -> Result<T, A::Error> {
+            T::deserialize(MapAccessDeserializer::new(map))
+        }
+    }
+    decoder.deserialize_map(Object(std::marker::PhantomData))
 }
 
 impl<'de> Deserialize<'de> for HistoryCheckpoint {
     fn deserialize<D: Deserializer<'de>>(decoder: D) -> Result<Self, D::Error> {
-        // A derived struct alone also accepts positional arrays.
-        struct Object;
-        impl<'de> de::Visitor<'de> for Object {
-            type Value = HistoryCheckpoint;
-            fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-                f.write_str("a versioned history checkpoint object")
-            }
-            fn visit_map<A: de::MapAccess<'de>>(self, map: A) -> Result<Self::Value, A::Error> {
-                let record = Record::deserialize(MapAccessDeserializer::new(map))?;
-                if record.format != FORMAT {
-                    return Err(de::Error::custom("unsupported history checkpoint"));
-                }
-                Ok(HistoryCheckpoint(record))
-            }
+        let record: Record = object(decoder)?;
+        if record.format != FORMAT {
+            return Err(de::Error::custom("unsupported history checkpoint"));
         }
-        decoder.deserialize_map(Object)
+        Ok(Self(record))
     }
 }
 
@@ -68,21 +92,7 @@ impl SessionSnapshot {
     pub fn history_checkpoint(&self, through: u64) -> Result<HistoryCheckpoint, Error> {
         let count = usize::try_from(through).map_err(|_| Error::Invalid)?;
         let entries = self.entries.get(..count).ok_or(Error::Invalid)?;
-        // v1 fixes the tuple, fields and compact JSON representation. Stream
-        // borrowed values directly so even a full session needs no second buffer.
-        let prefix = (
-            "loushang.history.v1",
-            self.binding(),
-            self.ancestry(),
-            entries,
-        );
-        let mut digest = Sha256::new();
-        serde_json::to_writer(&mut digest, &prefix).map_err(|_| Error::Io)?;
-        Ok(HistoryCheckpoint(Record {
-            format: FORMAT,
-            through,
-            digest: digest.finalize().into(),
-        }))
+        HistoryCheckpoint::capture(self.binding(), self.ancestry(), entries)
     }
 
     /// Return unverified local entries after the trusted prefix on this snapshot.
