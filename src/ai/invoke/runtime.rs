@@ -1,4 +1,4 @@
-use super::monitor::Delivery;
+use super::monitor::{Delivery, Update};
 use super::*;
 use super::{
     assemble::Assembly,
@@ -30,9 +30,16 @@ struct Receipt {
 }
 
 impl Receipt {
-    fn log(&self, stage: Stage) {
+    fn progress(&self, stage: Stage) {
+        self.log(Update {
+            stage,
+            worker_joined: false,
+        });
+    }
+
+    fn log(&self, update: Update) {
         self.delivery
-            .publish(&self.monitor, self.trace.as_ref(), stage);
+            .publish(&self.monitor, self.trace.as_ref(), update);
     }
 }
 impl ReplyStream {
@@ -58,13 +65,21 @@ impl ReplyStream {
         } else {
             result
         };
-        self.notify(result.as_ref().map(|a| a.reply.stop).map_err(Clone::clone));
+        self.notify(Some(
+            result.as_ref().map(|a| a.reply.stop).map_err(Clone::clone),
+        ));
         result
     }
-    fn notify(&mut self, result: Result<Stop, CallError>) {
+    // Only a completed join supplies a result. Drop never infers one.
+    fn notify(&mut self, joined: Option<Result<Stop, CallError>>) {
         if let Some(receipt) = self.observer.take() {
             let mut attempts = receipt.observations.seal();
-            receipt.log(Stage::Finished(result.clone()));
+            let worker_joined = joined.is_some();
+            let result = joined.unwrap_or(Err(CallError::Cancelled));
+            receipt.log(Update {
+                stage: Stage::Finished(result.clone()),
+                worker_joined,
+            });
             if let Some(recorder) = &receipt.recorder {
                 let snapshot = receipt.monitor.snapshot();
                 attempts.truncate(usize::from(snapshot.attempt));
@@ -86,7 +101,7 @@ impl Drop for ReplyStream {
         if self.observer.is_some() {
             self.signal.cancel();
             self.worker.abort();
-            self.notify(Err(CallError::Cancelled));
+            self.notify(None);
         }
     }
 }
@@ -282,12 +297,12 @@ impl Invocation {
         previous: u16,
         cancel: &Cancellation,
     ) -> Result<(Arc<Value>, Instant), CallError> {
-        receipt.log(Stage::Retry);
+        receipt.progress(Stage::Retry);
         time::sleep(monitor::retry_delay(previous)).await;
         if cancel.is_cancelled() {
             return Err(CallError::Cancelled);
         }
-        receipt.log(Stage::Preparing);
+        receipt.progress(Stage::Preparing);
         let deadline = Instant::now() + self.opts.timeout;
         let next = self.prepare();
         check_attempt(cancel, deadline)?;
@@ -296,7 +311,7 @@ impl Invocation {
 
     // None permits only the next in-call retry, before any output.
     async fn transmit(&self, output: Output) -> Result<Option<Assembly>, CallError> {
-        output.receipt.log(Stage::Sending);
+        output.receipt.progress(Stage::Sending);
         output.check()?;
         let sent = tokio::select! {biased;
             _=time::sleep_until(output.deadline)=>return Err(CallError::Timeout),
@@ -407,7 +422,7 @@ fn start(
     };
     let body = Arc::new(call.prepare()?);
     let (tx, events) = mpsc::channel(16);
-    receipt.log(Stage::Preparing);
+    receipt.progress(Stage::Preparing);
     let observer = Some(receipt.clone());
     let cancel = signal.clone();
     let worker = runtime.spawn(async move {

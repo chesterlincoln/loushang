@@ -110,6 +110,7 @@ async fn a_full_trace_queue_does_not_hide_confirmation_or_expose_the_request() {
     copy.call_id.clear();
     assert_eq!(r.finish().await.unwrap().text, "secret-answer");
     terminal(&p, &m, Ok(Stop::Complete), 1, 2);
+    assert!(m.snapshot().worker_joined);
     assert_eq!(rx.recv().await.unwrap().call_id, m.snapshot().call_id);
     assert_eq!(rx.recv().await, None);
     drop(p);
@@ -187,6 +188,7 @@ async fn observation_is_per_call_and_abandonment_keeps_only_known_usage() {
     while first.next().await.is_some() {}
     drop(first);
     let before = view.snapshot();
+    assert!(!before.worker_joined);
     assert_eq!(before.usage.input, Some(12));
     second.finish().await.unwrap();
     assert_eq!(before, view.snapshot());
@@ -206,6 +208,7 @@ async fn dropping_a_viewer_does_not_change_a_lost_receipt() {
     while r.next().await.is_some() {}
     assert_eq!(r.finish().await, Err(CallError::OutcomeUnknown));
     terminal(&p, &view, Err(CallError::OutcomeUnknown), 1, 0);
+    assert!(view.snapshot().worker_joined);
     assert_eq!(view.snapshot().usage.input, Some(12));
 }
 

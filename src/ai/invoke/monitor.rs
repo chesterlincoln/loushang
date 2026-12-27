@@ -20,6 +20,10 @@ pub struct CallSnapshot {
     pub attempt: u16,
     pub max_attempts: u16,
     pub stage: Stage,
+    /// The SDK observed the end of its worker before confirming this call.
+    /// False before confirmation and after abandonment, even if the worker
+    /// later exits. Neither value proves remote execution or full cleanup.
+    pub worker_joined: bool,
     pub usage: Usage,
     /// Rejected trace publications, including a closed or full subscriber.
     pub dropped_traces: u32,
@@ -58,6 +62,7 @@ impl CallMonitor {
             attempt: 1,
             max_attempts,
             stage: Stage::Preparing,
+            worker_joined: false,
             usage: Usage::default(),
             dropped_traces: 0,
         })))
@@ -74,6 +79,12 @@ impl CallMonitor {
             s.usage.clone_from(usage);
         }
     }
+}
+
+// A terminal update carries the evidence for both fields in the snapshot.
+pub(super) struct Update {
+    pub stage: Stage,
+    pub worker_joined: bool,
 }
 
 // One publisher drains all reserved slots in transition order. Drop can race
@@ -93,9 +104,9 @@ impl Delivery {
         &self,
         monitor: &CallMonitor,
         tx: Option<&mpsc::Sender<Trace>>,
-        stage: Stage,
+        update: Update,
     ) {
-        if self.enqueue(monitor, tx, stage) {
+        if self.enqueue(monitor, tx, update) {
             self.flush();
         }
     }
@@ -104,12 +115,14 @@ impl Delivery {
         &self,
         monitor: &CallMonitor,
         tx: Option<&mpsc::Sender<Trace>>,
-        stage: Stage,
+        update: Update,
     ) -> bool {
         let mut state = monitor.0.lock().unwrap_or_else(|e| e.into_inner());
         if matches!(state.stage, Stage::Finished(_)) {
             return false;
         }
+        let stage = update.stage;
+        state.worker_joined = update.worker_joined;
         if stage == Stage::Preparing && state.stage == Stage::Retry {
             state.attempt += 1;
         }
@@ -153,14 +166,38 @@ mod tests {
         let monitor = CallMonitor::new("id", 2);
         let delivery = Delivery::default();
         let (tx, mut rx) = mpsc::channel(3);
-        assert!(delivery.enqueue(&monitor, Some(&tx), Stage::Sending));
+        assert!(delivery.enqueue(
+            &monitor,
+            Some(&tx),
+            Update {
+                stage: Stage::Sending,
+                worker_joined: false
+            }
+        ));
         let stop = Stage::Finished(Err(CallError::Cancelled));
         std::thread::scope(|s| {
-            s.spawn(|| delivery.publish(&monitor, Some(&tx), stop.clone()));
+            s.spawn(|| {
+                delivery.publish(
+                    &monitor,
+                    Some(&tx),
+                    Update {
+                        stage: Stage::Finished(Err(CallError::Cancelled)),
+                        worker_joined: false,
+                    },
+                )
+            });
         });
         assert_eq!(monitor.snapshot().stage, stop);
         assert!(rx.try_recv().is_err());
-        delivery.publish(&monitor, Some(&tx), Stage::Retry);
+        delivery.publish(
+            &monitor,
+            Some(&tx),
+            Update {
+                stage: Stage::Retry,
+                worker_joined: false,
+            },
+        );
+        assert!(!monitor.snapshot().worker_joined);
         monitor.usage(&Usage {
             input: Some(99),
             ..Default::default()

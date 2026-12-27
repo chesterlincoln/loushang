@@ -347,3 +347,17 @@ A1、B1、C1、D-1 要求实施复验错位后暂扣剩余事件，排除等到�
 - B.md · /root/origin_i12_b · `4dbf5c9132b9f16e7d8757e7515076fd2c51ca2a62a4b37157aa6c8efdc39d6a`
 - C.md · /root/origin_i12_c · `453ad6c92d8c908f375cd168ad29f866889bcf8359a4f37f487de396d0b15c9b`
 - D.md · /root/origin_i12_d · `c57d304f0164b09fd9353db37a75306d487a20c63518e196b7b66f8844c6d017`
+
+## I13 · G04-AI 本地任务退出确认实施
+
+基线 6b94fea77，作者先签，受并发上限约束分批委派四名无继承新席。D10 的 D1–3 同版五方通过。只核 SDK 本地事实。等待句柄返回与直接放弃均可能得到取消，快照只在前者确认退出。记录器能读到同一终态，队满不影响快照。示例从模拟请求与状态展示两处解释差异，写满退出 1。评审者见终端文本和日志。
+
+独立 SDK 与下游 10 项、内部发布次序 1 项和严格 Clippy 通过。进度位取位首次用错锚点，纠正后选 1/102 个工具候选和两种手工终态变异，三处均触发断言。Dryer 0.80 的两份慢服务分别服务独立示例和资源时刻断言，保留。A1、B1、C-1、D-L1 并为 I13-L1。旧 reserve、complete_structured 局部 CRAP 19.1、12，AI 负责人在 R07 验慢读与真实连接释放，G07 汇合补脚本和整包复测。I12 同树、R06 及上层诊断、四端未合验，不能据本结论认定远程任务已停止。
+
+[I13 原件与五份回执](launch-i13.zip) · 25 件 · 文件摘要 `9eb7917d15af4dac8ccf4d72aac9908f93611f720845c374ded5e2f25a8ef006` · manifest `d71dd508d5bed8014f19d7cf996a7a235c6c6517d3fbc60cab77bd2c9e0af5a8`。
+
+- author.md · /root · `a74114303fed3a4856eba8c7d7b5f01e48ebe06aa60fd0e4a2858c5b10b352d4`
+- A.md · /root/join_i13_a · `769a852641013fdf13d145e151dbba26dd3c5f4bdcd8c63cd0a7d968c091b847`
+- B.md · /root/join_i13_b · `94a40175934b49c62c35a33eb3072a639307bbde2213e9bb723467a3350605a5`
+- C.md · /root/join_i13_c · `b8a01090eba3a9655e00d40916b0fc528dae3bb3de2abb6c9b9b38f7edd86405`
+- D.md · /root/join_i13_d · `4ece60e9c5c6423a462a7a8a137bdc08558a8a3f3b034b0e74af449c6e45467e`
