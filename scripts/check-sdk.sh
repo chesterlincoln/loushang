@@ -56,6 +56,9 @@ PY
     if [ "$sdk" = ai ]; then
         mkdir "$work/examples/session_switch"
         cp examples/session_switch/host.rs examples/session_switch/local.rs "$work/examples/session_switch/"
+    else
+        mkdir "$work/examples/agent_late_outcome"
+        cp examples/agent_late_outcome/host.rs examples/agent_late_outcome/offline.rs "$work/examples/agent_late_outcome/"
     fi
     cd "$work"
     export CARGO_TARGET_DIR="$PWD/target"

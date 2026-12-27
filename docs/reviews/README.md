@@ -31,9 +31,9 @@
 
 [AP05 单项交付查询](apphost/result-status.md)两轮限定通过。产品签收、并发读取和展示另验。
 
-## 设计已通过，等待实施汇合
+[AG10 撤回后核实](agent/late-outcome.md)两轮限定通过。独立下游保留原回执，实际设备和跨端恢复待验。
 
-[AG10 撤回后核实](agent/late-outcome.md) D2 五份限定通过。待实施轮与实际设备联验。
+## 设计已通过，等待实施汇合
 
 [HOST08 已写现场](hosting/write-proof.md)的 D5 已完成五份限定评审。正式合入前核实 W-01、W-02，另审 Coding 的签收路径。F08 仍为交付阻断。
 

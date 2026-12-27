@@ -7,3 +7,4 @@
 5. [只读观察](04-observation.md) · [运行回归](../../../tests/agent_monitor.rs) · [评审](../../reviews/agent/observation.md)
 6. [串行 SDK 与角色交接](05-package.md) · [示例](../../../examples/agent_roles.rs) · [评审](../../reviews/agent/package.md)
 7. [长命令等待与退出](06-wait.md) · [示例](../../../examples/agent_wait.rs) · [评审](../../reviews/agent/wait.md)
+8. [停止后核实设备读数](07-late-outcome.md) · [示例](../../../examples/agent_late_outcome.rs) · [契约测试](../../../tests/agent_late_outcome.rs) · [评审](../../reviews/agent/late-outcome.md)
