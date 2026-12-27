@@ -364,7 +364,7 @@ async fn total_limits_and_temporary_service_error() {
 
 async fn read_wire(api: Protocol, frames: Vec<Value>, end: bool) -> Result<Reply, CallError> {
     let m = model(api);
-    let mut wire: String = frames.iter().map(|p| format!("data: {p}\n\n")).collect();
+    let mut wire = sse_data(&frames);
     if end && api == Chat {
         wire.push_str("data: [DONE]\n\n");
     }
@@ -541,8 +541,42 @@ async fn excerpts_reach_the_wire_in_order_without_assistant_metadata() {
         }
     }
 }
+fn sse_data(frames: &[Value]) -> String {
+    frames.iter().map(|v| format!("data: {v}\n\n")).collect()
+}
+
+async fn previews(api: Protocol, data: String) -> (Vec<Event>, ReplyStream, Cancellation) {
+    let m = model(api);
+    let (adapter, peer) = server(&m, "200 OK", data);
+    let mut ctx = Context::user("read");
+    ctx.tools.push(Tool {
+        name: "read".into(),
+        description: "read".into(),
+        parameters: json!({"type":"object"}),
+    });
+    let mut options = CallOptions::with_adapter(adapter);
+    options.max_attempts = 3;
+    let token = options.cancellation.clone();
+    let mut reply = stream(&m, ctx, options).await.unwrap();
+    let monitor = reply.monitor();
+    let mut published = Vec::new();
+    while let Some(event) = reply.next().await {
+        published.push(event);
+    }
+    peer.join().unwrap();
+    assert_eq!(monitor.snapshot().attempt, 1);
+    (published, reply, token)
+}
+
+async fn observe(api: Protocol, data: String) -> (Vec<Event>, Result<Reply, CallError>) {
+    let (published, reply, _) = previews(api, data).await;
+    (published, reply.finish().await)
+}
+
 mod chat_messages;
 mod frames;
+mod interleaved;
+mod metadata;
 mod outbound;
 mod request_headers;
 mod response_json;

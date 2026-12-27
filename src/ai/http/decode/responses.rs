@@ -1,4 +1,6 @@
 //! Reconcile the redundant tool and text receipts of a single Responses call.
+mod events;
+mod metadata;
 use super::*;
 
 // Validate only the protocol objects we interpret. In particular, a
@@ -520,113 +522,5 @@ impl Decoder<'_> {
             Stop::ToolUse
         });
         self.usage(&v["usage"]).await
-    }
-
-    pub(super) async fn response_event(&mut self, v: &Value) -> Result<bool> {
-        bind(&mut self.responses.response_id, &v["response_id"])?;
-        let event = string(&v["type"])?;
-        // The response and item have statuses. The event only names a transition.
-        if !v["status"].is_null() {
-            return Err(Invalid);
-        }
-        shape(
-            v,
-            match event {
-                "response.created"
-                | "response.in_progress"
-                | "response.queued"
-                | "response.completed"
-                | "response.incomplete" => &["response"],
-                "response.output_item.added" | "response.output_item.done" => &["item"],
-                "response.content_part.added"
-                | "response.content_part.done"
-                | "response.reasoning_summary_part.added"
-                | "response.reasoning_summary_part.done" => &["part"],
-                "response.function_call_arguments.done" => &["arguments"],
-                _ => &[],
-            },
-        )?;
-        match event {
-            "response.created" | "response.in_progress" | "response.queued" => {
-                shape(&v["response"], &["output"])?;
-                if v["response"]
-                    .get("output")
-                    .is_some_and(|out| !out.as_array().is_some_and(Vec::is_empty))
-                    || (!v["response"]["status"].is_null()
-                        && !matches!(
-                            v["response"]["status"].as_str(),
-                            Some("queued" | "in_progress")
-                        ))
-                {
-                    return Err(Invalid);
-                }
-                bind(&mut self.responses.response_id, &v["response"]["id"])?;
-            }
-            "response.output_item.added" | "response.output_item.done" => {
-                let phase = if event.ends_with(".done") {
-                    Phase::Done
-                } else {
-                    Phase::Start
-                };
-                let i = index(&v["output_index"])?;
-                let item = &v["item"];
-                let id = if v["item_id"].is_null() {
-                    &item["id"]
-                } else {
-                    if !item["id"].is_null() && item["id"] != v["item_id"] {
-                        return Err(Invalid);
-                    }
-                    &v["item_id"]
-                };
-                self.response_item(i, item, id, phase).await?;
-            }
-            "response.function_call_arguments.delta" | "response.function_call_arguments.done" => {
-                self.response_args(v, event.ends_with(".done")).await?;
-            }
-            "response.content_part.added"
-            | "response.content_part.done"
-            | "response.reasoning_summary_part.added"
-            | "response.reasoning_summary_part.done" => {
-                let channel = match string(&v["part"]["type"])? {
-                    "output_text" => Channel::Text,
-                    "summary_text" => Channel::Summary,
-                    "reasoning_text" => Channel::Reasoning,
-                    _ => return Err(Invalid),
-                };
-                if event.starts_with("response.reasoning_summary_part.")
-                    != (channel == Channel::Summary)
-                {
-                    return Err(Invalid);
-                }
-                self.text_event(v, channel, event.ends_with(".done"))
-                    .await?;
-            }
-            "response.output_text.delta" | "response.output_text.done" => {
-                self.text_event(v, Channel::Text, event.ends_with(".done"))
-                    .await?
-            }
-            "response.reasoning_summary_text.delta" | "response.reasoning_summary_text.done" => {
-                self.text_event(v, Channel::Summary, event.ends_with(".done"))
-                    .await?
-            }
-            "response.reasoning_text.delta" | "response.reasoning_text.done" => {
-                self.text_event(v, Channel::Reasoning, event.ends_with(".done"))
-                    .await?
-            }
-            "response.completed" | "response.incomplete" => {
-                let status = if event == "response.completed" {
-                    "completed"
-                } else {
-                    "incomplete"
-                };
-                self.response_snapshot(&v["response"], Some(status)).await?;
-                self.end().await?;
-                return Ok(true);
-            }
-            "response.output_text.annotation.added" | "ping" => {}
-            // A new output/refusal kind cannot be assumed to be metadata.
-            _ => return Err(Invalid),
-        }
-        Ok(false)
     }
 }

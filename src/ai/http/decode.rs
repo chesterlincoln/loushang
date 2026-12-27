@@ -1,4 +1,6 @@
+mod control;
 mod responses;
+mod stream;
 use super::*;
 use Protocol::{
     AnthropicMessages as Anthropic, OpenAiCompletions as Chat, OpenAiResponses as Responses,
@@ -442,112 +444,5 @@ impl<'a> Decoder<'a> {
         self.out
             .emit(Part::End(self.stop.take().ok_or(Invalid)?))
             .await
-    }
-
-    pub async fn event(&mut self, frame: &sse::Frame) -> Result<bool> {
-        if self.api == Chat && frame.name.is_some() {
-            return Err(Invalid);
-        }
-        let data = &frame.data;
-        if self.api == Chat && data.trim() == "[DONE]" {
-            self.end().await?;
-            return Ok(true);
-        }
-        let v: Value = crate::ai::response_json::envelope(data.as_bytes())?;
-        if let Some(name) = frame.name.as_deref()
-            && v["type"] != name
-        {
-            return Err(Invalid);
-        }
-        if !v["error"].is_null() || !v["refusal"].is_null() {
-            return Err(Invalid);
-        }
-        match self.api {
-            Chat => self.chat(&v, true).await?,
-            Responses => return self.response_event(&v).await,
-            Anthropic => {
-                let event = string(&v["type"])?;
-                fields(
-                    &v,
-                    match event {
-                        "message_start" => &["type", "message"],
-                        "content_block_start" => &["type", "index", "content_block"],
-                        "content_block_delta" => &["type", "index", "delta"],
-                        "content_block_stop" => &["type", "index"],
-                        "message_delta" => &["type", "delta", "usage"],
-                        _ => &["type"],
-                    },
-                )?;
-                match event {
-                    "ping" => {}
-                    "message_start" if !self.started => {
-                        messages_header(&v["message"], true)?;
-                        self.started = true;
-                        self.usage(&v["message"]["usage"]).await?;
-                    }
-                    "content_block_start" if self.started && self.stop.is_none() => {
-                        let i = index(&v["index"])?;
-                        if !self.seen_blocks.insert(i) {
-                            return Err(Invalid);
-                        }
-                        self.blocks
-                            .insert(i, string(&v["content_block"]["type"])?.into());
-                        self.anthropic_block(i, &v["content_block"], true).await?;
-                    }
-                    "content_block_delta" => {
-                        let i = index(&v["index"])?;
-                        let kind = self.blocks.get(&i).ok_or(Invalid)?.as_str();
-                        let d = &v["delta"];
-                        let variant = string(&d["type"])?;
-                        fields(
-                            d,
-                            match variant {
-                                "text_delta" => &["type", "text"],
-                                "thinking_delta" => &["type", "thinking"],
-                                "signature_delta" => &["type", "signature"],
-                                "input_json_delta" => &["type", "partial_json"],
-                                _ => return Err(Invalid),
-                            },
-                        )?;
-                        match (kind, variant) {
-                            ("thinking", "thinking_delta") if d["thinking"].is_string() => {
-                                self.text(&d["thinking"], true).await?
-                            }
-                            ("text", "text_delta") if d["text"].is_string() => {
-                                self.text(&d["text"], false).await?
-                            }
-                            ("tool_use", "input_json_delta") => {
-                                self.arguments(i, string(&d["partial_json"])?).await?
-                            }
-                            ("thinking", "signature_delta") if d["signature"].is_string() => {}
-                            _ => return Err(Invalid),
-                        }
-                    }
-                    "content_block_stop" => {
-                        let i = index(&v["index"])?;
-                        if self.blocks.remove(&i).is_none() {
-                            return Err(Invalid);
-                        }
-                        if self.tools.contains(&i) && !self.fragments.contains_key(&i) {
-                            self.arguments(i, "{}").await?;
-                        }
-                    }
-                    "message_delta"
-                        if self.started && self.blocks.is_empty() && self.stop.is_none() =>
-                    {
-                        fields(&v["delta"], &["stop_reason", "stop_sequence"])?;
-                        check_sequence(&v["delta"])?;
-                        self.stop = Some(stop(Anthropic, &v["delta"]["stop_reason"])?);
-                        self.usage(&v["usage"]).await?;
-                    }
-                    "message_stop" if self.started && self.blocks.is_empty() => {
-                        self.end().await?;
-                        return Ok(true);
-                    }
-                    _ => return Err(Invalid),
-                }
-            }
-        }
-        Ok(false)
     }
 }

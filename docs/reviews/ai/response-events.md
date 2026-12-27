@@ -62,3 +62,35 @@ f617216532841ae2e375f9ff0e46f7b2249473ff3ef7c42fbcab4b8b07036c99  AI38-I1/mcp/fu
 f4214e39c0e3c2ef84634a3e6e278db483295ec935cfe186386cdb0aae4fe9ab  AI38-I1/mcp/full-01-kimi.md
 669d9c4b408d6d3395d3a86a797805b684cfbed6be53a2620c92bfab6c22c6cb  AI38-I1/mcp/full-02-deepseek.md
 ```
+
+## AI37-I2 · 受控范围通过
+
+2026-12-27，AI38-I2 归档 001–126，起点 Quartz62 至 End Slate52。作者 /root，内测 frames_impl128，独立消费者由 client_r5 编写。复审由新建、不继承讨论的 frames_a132、frames_b132 分别进行，两人未参与设计、编码或验证。两位外部模型分别通过对应 MCP 收到相同内容。四份均逐项明确通过。审查基于冻结文字，复验由开发侧实际运行。文件全文、摘要、行区间和重复件均按 ranges.txt。以 103 整件替换 021，104 列出 15 件实交文件摘要，105 标出补充关系，原 021 仅为比较依据。
+
+| 节点与检查 | 依据与实现 | 作者 | A | B | DeepSeek | Kimi |
+| --- | --- | --- | --- | --- | --- | --- |
+| AI31 E1、E1a/b、E2–3 | 004–005、012–018、022–024、026 的共用入口与协议分派 | 通过 | 通过 | 通过 | 通过 | 通过 |
+| AI36 M1–5 | 006–007、017–020、023、025 交错顺序、关闭与重复 | 通过 | 通过 | 通过 | 通过 | 通过 |
+| AI37 R1–5 | 008–009、014–016、024、103–124 逐段确认及错层反例 | 通过 | 通过 | 通过 | 通过 | 通过 |
+| AI38 C1–3 | 010–011、013、015–018、022、024–026 控制帧及标注 | 通过 | 通过 | 通过 | 通过 | 通过 |
+
+以上定位用于查找重点。五份均覆盖整个候选及跨项。027–071 为周边契约、执行及质量，072–101 为独立消费，102、125 为封卷脚本，126 为底本与重放输入。七个生产文件与 I1 相同。没有新公开接口、产品授权或 UI。事件预览仅供观察，最终回复通过协议、身份和完整快照检查后才能进入审批。来路扩展须遵循 024–026 的迁移约定。
+
+- R5a、R5b 关闭。两种不同的预览时序和错误终态均获五份明确确认。原五套独立下游、质量与变异结果按原输入沿用。外部矩阵和内部测试的覆盖分别计算，不宣称全分支覆盖。
+- A-01–03、B1–3 及外部建议并入 Q1–3。新增五件生产文件的 34 个函数最高 CRAP 9，内部命中 282/282，外部矩阵 281/282。已有超标项仍在 AI 汇合清单。已另存 inner/dry.log、inner/mut.log、inner/cov.log 与原重放输入。SDK、工具链或传输变更后由 AI 维护者重新核对，生产场景之前必须复核真实网关和异常回收。
+- 汇合复验以 97610e51e 加 104 完整 15 件在干净目录运行，见 merge/check.sh 和 merge/verified.log。格式、严格 Clippy 通过，库内 AI 164 项、十个相关集成目标 97 项通过。复用上述逐件未变的下游原件，未重复运行五套矩阵或做工作区全量回归。该次补验与卷内历史测试分开计数。
+
+```text
+7c169888bcbaa367f6e4deb371335d11f9747b8d8fcdeebc7f7ccfe3aedcc6f3  AI38-I2/request.txt
+93ee61ee23f15cd88d9ba7343e66e50e495681fa18548824d9539938aac737d7  AI38-I2/self.md
+ee625ba3b3d7d273da2a093eebdaddda037c13cb8194425dbe33e22c2c719ceb  AI38-I2/implementation-a.md
+06315e7ccfc942f81d49c676790ea425db43c7f1c12f3f67b9d3a9a0f4cbc703  AI38-I2/implementation-b.md
+939d9547a309f9cf547eda95f326f81cce277a265a4c2d9a624a91b8e6857f9f  AI38-I2/mcp/full-01-deepseek.md
+c59bec32df07e7660f10d62fa00b30bbfb78781ecc64e906bb6dcb65f3c6d624  AI38-I2/mcp/full-01-kimi.md
+```
+
+合并检查单独归档。
+
+    5b57416df621b0bd36e457c24007fb96b17eb9bcac90cf77752436fe148ff1ce  AI38-I2/merge/check.sh
+    ba20f4c55d68ff8bd6a90441d8b57162e42b019785ce44a1a1fef03c60ebbb39  AI38-I2/merge/verified.log
+    4ba9f8140a6a9ca37a3d0c4606b9462cbfad86d9ba16e0d65bdfb5430799ad71  AI38-I2/delivery.sha256

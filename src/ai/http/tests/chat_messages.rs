@@ -507,3 +507,91 @@ async fn response_argument_receipts_cannot_switch_identity_or_replay() {
         }
     }
 }
+
+#[tokio::test]
+async fn messages_keepalive_cannot_carry_an_unchecked_payload() {
+    let mut legal = messages("end_turn");
+    legal.insert(0, json!({"type":"ping","metadata":{"index":1}}));
+    legal.insert(3, json!({"type":"ping"}));
+    assert_eq!(read_wire(Anthropic, legal, false).await.unwrap().text, "hi");
+
+    for misplaced in [
+        json!({"type":"ping","message":{"usage":{"input_tokens":1}}}),
+        json!({"type":"ping","index":0}),
+        json!({"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"more","signature":"bad"}}),
+        json!({"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":"hidden"}}),
+        json!({"type":"unknown"}),
+    ] {
+        let mut frames = messages("end_turn");
+        frames.insert(2, misplaced);
+        assert_eq!(read_wire(Anthropic, frames, false).await, Err(Invalid));
+    }
+}
+
+#[tokio::test]
+async fn closed_message_index_is_reserved_until_the_stream_ends() {
+    for index in [1, 0] {
+        let mut frames = messages("end_turn");
+        frames.insert(3, json!({"type":"content_block_start","index":index,"content_block":{"type":"text","text":" again"}}));
+        frames.insert(4, json!({"type":"content_block_stop","index":index}));
+        let reply = read_wire(Anthropic, frames, false).await;
+        if index == 1 {
+            assert_eq!(reply.unwrap().text, "hi again");
+        } else {
+            assert_eq!(reply, Err(Invalid));
+        }
+    }
+}
+
+#[tokio::test]
+async fn unclosed_message_blocks_cannot_publish_stop_or_final_usage() {
+    let mut frames = messages("end_turn");
+    frames[3]["usage"] = json!({"output_tokens":5});
+    assert_eq!(
+        read_wire(Anthropic, frames.clone(), false)
+            .await
+            .unwrap()
+            .usage
+            .output,
+        Some(5)
+    );
+    frames.remove(2);
+    // Check message_delta and a direct message_stop separately.
+    for _ in 0..2 {
+        assert_eq!(
+            observe(Anthropic, sse_data(&frames)).await,
+            (vec![Event::Text("hi".into())], Err(Invalid))
+        );
+        frames.remove(2);
+    }
+}
+
+#[tokio::test]
+async fn messages_require_one_start_and_one_stop_reason_in_order() {
+    let [begin, open, close, reason, end]: [Value; 5] = messages("end_turn").try_into().unwrap();
+    for illegal in [
+        vec![begin.clone(), begin.clone(), reason.clone(), end.clone()],
+        vec![reason.clone(), end.clone()],
+        vec![
+            open.clone(),
+            close.clone(),
+            begin.clone(),
+            reason.clone(),
+            end.clone(),
+        ],
+    ] {
+        assert_eq!(
+            observe(Anthropic, sse_data(&illegal)).await,
+            (vec![], Err(Invalid))
+        );
+    }
+    for late in [vec![reason.clone()], vec![open, close]] {
+        let mut frames = vec![begin.clone(), reason.clone()];
+        frames.extend(late);
+        frames.push(end.clone());
+        assert_eq!(
+            observe(Anthropic, sse_data(&frames)).await,
+            (vec![], Err(Invalid))
+        );
+    }
+}

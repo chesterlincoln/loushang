@@ -23,3 +23,19 @@
 ## 内部结构
 
 src/ai/http/decode/responses.rs 每次传输独立持有状态。用索引表检查种类、身份和单项终态，分开保存正文、摘要和推理块，并将按索引还原的内容与已发出的文字顺序核对。参数借用协议层已有的分片缓存。终态校验在发布结束之前完成。内存和处理时间受既有的帧、整次响应字节数和分块数限制。对完整回复与流的验证使用本地隔离 HTTP 服务，未证明任一路线的线上兼容性。
+
+## 交错事件与整批确认
+
+[事件分派](../../../src/ai/http/decode/responses/events.rs)按完整标签识别操作及阶段。条目和内容块接受 added 或 done，文字和参数接受 delta 或 done。摘要块只接收 summary_text，一般内容块只接收 output_text 或 reasoning_text。条目可只用内部 id 登记身份。若同时给出外层 item_id，两者必须相同。已登记的身份若在增量或完成回执中发生冲突，当帧即报 Protocol，之后的正文和参数不得继续发布。
+
+例如先打开第 1、0 项，再按 1、0、1、0 的顺序观察四段参数，finish 确认后按 0、1 的顺序交付。即使第 0 项已结束，只要第 1 项的参数回执多一个空格，或终帧换了它的值，两项都要丢弃。参见[交错回归](../../../src/ai/http/tests/interleaved.rs)和[设计依据](../../proposals/response-events.md)。
+
+## 保活、进度与正文标注
+
+按[控制帧规则](24-sse.md)检查外层。这三类事件还允许 response_id，首次给出的有效身份绑定整次响应，此后须与其他事件和内部响应的 id 一致。它们不产生公开事件，不交付标注内容。
+
+- 进度事件允许 response 对象。内部 status 可省略、为 null、queued 或 in_progress。output 只能省略或为空数组，显式 null 无效。text 和 reasoning 非空时只接受配置对象。支持 input、usage 和其他不与已知结果字段冲突的请求设置，不据此累计用量。禁止夹带 delta、output_text、reasoning_text、summary_text、call_id 等结果字段。
+- response.output_text.annotation.added 允许 annotation、annotation_index、output_index、content_index 和 item_id。省略 content_index 时引用第 0 块。三个索引一旦提供就必须是无符号 32 位整数，显式 null 无效。annotation_index 不要求连续或唯一。
+- 标注只能引用本次已建立的正文，允许引用已关闭的块，不能引用推理、工具或未来的正文。若给出 item_id，须提供 output_index，且该字符串 ID 必须已经登记在同一位置。标注不分配 ID。简版正文尚未绑定时可省略输出索引，条目完成回执将它绑定后须使用确认的索引。
+
+旧网关若依赖跳过无效标注，请先发送可核对的正文和相应身份，或停发无法匹配的标注。详见[标注和进度校验](../../../src/ai/http/decode/responses/metadata.rs)及[归属用例](../../../src/ai/http/tests/responses.rs)。

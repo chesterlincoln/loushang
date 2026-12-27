@@ -620,3 +620,317 @@ async fn closed_empty_text_cannot_be_extended_or_replaced() {
         );
     }
 }
+
+#[tokio::test]
+async fn progress_and_annotations_cannot_commit_output() {
+    let progress =
+        json!({"type":"response.queued","response":{"id":"r","status":"queued","output":[]}});
+    let note = json!({"type":"response.output_text.annotation.added","response_id":"r"});
+    let text = json!({"type":"response.output_text.delta","response_id":"r","delta":"hi"});
+    let legal = vec![progress.clone(), text.clone(), note.clone(), end()];
+    assert_eq!(wire(legal).await.unwrap().text, "hi");
+    for misplaced in [
+        json!({"type":"response.queued","response":{"output":[{}]}}),
+        json!({"type":"response.output_text.annotation.added","item":call("{}")}),
+        json!({"type":"response.output_text.delta","delta":"more","status":"completed"}),
+        json!({"type":"response.in_progress","response":{"id":"other"}}),
+        json!({"type":"response.other"}),
+    ] {
+        let frames = vec![progress.clone(), text.clone(), misplaced, end()];
+        assert_eq!(wire(frames).await, Err(Invalid));
+    }
+}
+
+#[tokio::test]
+async fn repeated_outer_item_id_must_agree_with_nested_id() {
+    for id in ["item", "other"] {
+        let mut added = add();
+        added["item_id"] = json!(id);
+        // Later frames independently agree with the outer id. Only the
+        // contradictory identity in the original frame should fail the call.
+        let mut args = delta();
+        args["item_id"] = json!(id);
+        let reply = wire(vec![added, args, end()]).await;
+        if id == "item" {
+            let ok = reply.unwrap();
+            assert_eq!(ok.stop, Stop::ToolUse);
+            assert_eq!(ok.calls.len(), 1);
+            assert_eq!(ok.calls[0].arguments, json!({"n":1}));
+        } else {
+            assert_eq!(reply, Err(Invalid));
+        }
+    }
+}
+
+fn annotation() -> Value {
+    json!({"type":"response.output_text.annotation.added","item_id":"m","output_index":0,
+       "content_index":0,"annotation_index":2,"annotation":{"type":"file_citation","index":0}})
+}
+
+#[tokio::test]
+async fn annotation_cannot_redirect_or_create_a_text_slot() {
+    let text = json!({"type":"response.output_text.delta","output_index":0,"content_index":0,"item_id":"m","delta":"yes"});
+    let note = annotation();
+    let expected = wire(vec![text.clone(), end()]).await.unwrap();
+    assert_eq!(
+        wire(vec![text.clone(), note.clone(), end()]).await,
+        Ok(expected)
+    );
+    for (key, value) in [
+        ("item_id", json!("other")),
+        ("item_id", json!({})),
+        ("item_id", json!("")),
+        ("output_index", json!(1)),
+        ("output_index", json!(-1)),
+        ("annotation_index", json!(4294967296u64)),
+        ("content_index", json!(1)),
+        ("content_index", json!("0")),
+        ("text", json!("extra")),
+        ("delta", json!("extra")),
+    ] {
+        let mut conflict = note.clone();
+        conflict[key] = value;
+        assert_eq!(
+            wire(vec![text.clone(), conflict, end()]).await,
+            Err(Invalid),
+            "{key}"
+        );
+    }
+    assert_eq!(wire(vec![note, text, end()]).await, Err(Invalid));
+}
+
+#[tokio::test]
+async fn annotation_cannot_identify_a_tool_as_text() {
+    for id in ["item", "other"] {
+        let mut note = annotation();
+        note["item_id"] = json!(id);
+        assert_eq!(wire(vec![add(), note, delta(), end()]).await, Err(Invalid));
+    }
+}
+
+#[tokio::test]
+async fn annotation_indices_are_optional_but_never_null() {
+    let text =
+        json!({"type":"response.output_text.done","output_index":0,"item_id":"m","text":"ok"});
+    let note = json!({"type":"response.output_text.annotation.added","output_index":0,
+        "item_id":"m","annotation":{"delta":"opaque"},"sequence_number":"opaque"});
+    let expected = wire(vec![text.clone(), end()]).await.unwrap();
+    for number in [None, Some(0), Some(u32::MAX)] {
+        let mut valid = note.clone();
+        if let Some(n) = number {
+            valid["annotation_index"] = json!(n);
+        }
+        let reply = wire(vec![text.clone(), valid.clone(), valid, end()])
+            .await
+            .unwrap();
+        assert_eq!(reply, expected);
+    }
+    for key in [
+        "item_id",
+        "content_index",
+        "output_index",
+        "annotation_index",
+    ] {
+        let mut bad = note.clone();
+        bad[key] = Value::Null;
+        assert_eq!(
+            wire(vec![text.clone(), bad, end()]).await,
+            Err(Invalid),
+            "{key}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn an_existing_id_at_another_output_cannot_annotate_this_text() {
+    let first =
+        json!({"type":"response.output_text.delta","output_index":0,"item_id":"m","delta":"A"});
+    let second =
+        json!({"type":"response.output_text.delta","output_index":1,"item_id":"n","delta":"B"});
+    let mut frames = vec![first, second, annotation(), end()];
+    assert_eq!(wire(frames.clone()).await.unwrap().text, "AB");
+    frames[2]["item_id"] = json!("n");
+    assert_eq!(wire(frames).await, Err(Invalid));
+}
+
+#[tokio::test]
+async fn annotations_follow_compact_text_to_its_confirmed_slot() {
+    let compact = json!({"type":"response.output_text.delta","delta":"A"});
+    let plain = json!({"type":"response.output_text.annotation.added"});
+    let confirm = done(msg("A"));
+    let mut frames = vec![compact, plain.clone(), confirm, annotation(), end()];
+    assert_eq!(wire(frames.clone()).await.unwrap().text, "A");
+    frames[3] = plain;
+    assert_eq!(wire(frames.clone()).await, Err(Invalid));
+    frames[3] = annotation();
+    frames[1] = annotation();
+    assert_eq!(wire(frames).await, Err(Invalid));
+}
+
+#[tokio::test]
+async fn annotations_require_prior_text_and_cannot_supply_an_item_id() {
+    let text = json!({"type":"response.output_text.delta","output_index":0,"delta":"A"});
+    let reasoning =
+        json!({"type":"response.reasoning_text.delta","output_index":0,"item_id":"m","delta":"A"});
+    let plain = json!({"type":"response.output_text.annotation.added","output_index":0});
+    assert_eq!(
+        wire(vec![text.clone(), plain, end()]).await.unwrap().text,
+        "A"
+    );
+    for prior in [text, reasoning] {
+        let mut frames = vec![prior, end()];
+        assert!(wire(frames.clone()).await.is_ok());
+        frames.insert(1, annotation());
+        assert_eq!(wire(frames).await, Err(Invalid));
+    }
+}
+
+#[tokio::test]
+async fn control_frames_may_bind_the_response_but_cannot_change_it() {
+    let text = json!({"type":"response.output_text.delta","delta":"A"});
+    for tag in ["ping", "response.output_text.annotation.added"] {
+        let control = json!({"type":tag,"response_id":"r"});
+        let mut frames = vec![text.clone(), control, end()];
+        frames[2]["response"]["id"] = json!("r");
+        assert_eq!(wire(frames.clone()).await.unwrap().text, "A");
+        frames[2]["response"]["id"] = json!("other");
+        assert_eq!(wire(frames).await, Err(Invalid));
+    }
+}
+
+#[tokio::test]
+async fn first_identity_conflict_stops_before_the_next_preview() {
+    // Only the embedded ID identifies the item on entry. Following frames never
+    // restate that identity, so a late check cannot make this test pass.
+    let suffix = json!({"type":"response.output_text.delta","delta":"later"});
+    let started = Event::ToolStarted {
+        index: 0,
+        id: "c".into(),
+        name: "read".into(),
+    };
+    let fragment = Event::ToolFragment {
+        index: 0,
+        arguments: r#"{"n":1}"#.into(),
+    };
+    let mut no_id_delta = delta();
+    no_id_delta.as_object_mut().unwrap().remove("item_id");
+    for (before, receipt, prior) in [
+        (vec![add()], delta(), vec![started.clone()]),
+        (
+            vec![add(), no_id_delta.clone()],
+            arguments_done(),
+            vec![started.clone(), fragment.clone()],
+        ),
+        (
+            vec![add(), no_id_delta],
+            done(call(r#"{"n":1}"#)),
+            vec![started.clone(), fragment.clone()],
+        ),
+    ] {
+        let mut frames = before;
+        let error_at = frames.len();
+        frames.extend([receipt, suffix.clone(), end()]);
+        let (events, ok) = observe(Responses, sse_data(&frames)).await;
+        assert_eq!(
+            events,
+            [
+                started.clone(),
+                fragment.clone(),
+                Event::Text("later".into())
+            ]
+        );
+        assert_eq!(ok.unwrap().stop, Stop::ToolUse);
+        let bad = &mut frames[error_at];
+        if bad.get("item").is_some() {
+            bad["item"]["id"] = json!("other");
+        } else {
+            bad["item_id"] = json!("other");
+        }
+        assert_eq!(
+            observe(Responses, sse_data(&frames)).await,
+            (prior, Err(Invalid))
+        );
+    }
+}
+
+#[tokio::test]
+async fn only_supported_part_families_and_phases_may_publish_reasoning() {
+    for (family, kind) in [
+        ("content_part", "reasoning_text"),
+        ("reasoning_summary_part", "summary_text"),
+    ] {
+        let mut part = json!({"type":format!("response.{family}.added"),"output_index":0,"part":{"type":kind,"text":"A"}});
+        let mut close = part.clone();
+        close["type"] = json!(format!("response.{family}.done"));
+        let reply = wire(vec![part.clone(), close, end()]).await.unwrap();
+        assert_eq!(reply.reasoning, "A");
+        let mut wrong = part.clone();
+        wrong["part"]["type"] = json!(if kind == "summary_text" {
+            "reasoning_text"
+        } else {
+            "summary_text"
+        });
+        part["type"] = json!(format!("response.{family}.delta"));
+        for first in [part, wrong] {
+            assert_eq!(
+                observe(Responses, sse_data(&[first, end()])).await,
+                (vec![], Err(Invalid))
+            );
+        }
+    }
+    let mut unknown = add();
+    unknown["type"] = json!("response.output_item.delta");
+    assert_eq!(
+        observe(Responses, sse_data(&[unknown, delta(), end()])).await,
+        (vec![], Err(Invalid))
+    );
+}
+
+#[tokio::test]
+async fn an_outer_id_can_identify_an_item_without_an_embedded_id() {
+    let mut outer = add();
+    outer["item_id"] = json!("item");
+    outer["item"].as_object_mut().unwrap().remove("id");
+    let reply = wire(vec![outer.clone(), delta(), end()]).await.unwrap();
+    assert_eq!(reply.stop, Stop::ToolUse);
+    outer["item_id"] = json!("wrong");
+    assert_eq!(wire(vec![outer, delta(), end()]).await, Err(Invalid));
+}
+
+#[tokio::test]
+async fn arguments_done_rejects_an_embedded_item_after_tool_start() {
+    let mut frames = [add(), arguments_done(), end()];
+    let started = Event::ToolStarted {
+        index: 0,
+        id: "c".into(),
+        name: "read".into(),
+    };
+    let (events, result) = observe(Responses, sse_data(&frames)).await;
+    assert_eq!(
+        events,
+        [
+            started.clone(),
+            Event::ToolFragment {
+                index: 0,
+                arguments: r#"{"n":1}"#.into(),
+            },
+        ]
+    );
+    let reply = result.unwrap();
+    assert_eq!(reply.stop, Stop::ToolUse);
+    assert_eq!(
+        reply.calls,
+        [ToolCall {
+            id: "c".into(),
+            name: "read".into(),
+            arguments: json!({"n":1}),
+        }]
+    );
+
+    // The same tool is already open. Only the receipt's shape changes.
+    frames[1]["item"] = frames[0]["item"].clone();
+    assert_eq!(
+        observe(Responses, sse_data(&frames)).await,
+        (vec![started], Err(Invalid))
+    );
+}
