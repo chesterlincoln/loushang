@@ -12,6 +12,8 @@
 
 [HR09 追加与接管](reviews/harness/input-commit.md) D4 已补齐五份隔离设计结论。仅证明受信单写者可将一条补充记入本地会话。[HR12 持久取件](reviews/harness/staging.md) D1 的五份结论只确认取件可查询，不能据此再发模型。[HR13 文字上下文](reviews/harness/steering-context.md) D3 的队列纳入方式已完成隔离评审，与 HR09 的主会话追加互为备选。正式宿主还须持久核对独立进度，验证恢复、迁移、模型取件和实际呈现。
 
+[HR14 输入交付](reviews/harness/input-delivery.md) D1 用现有 Agent 和 HR09 隔离原型核对了实际离线请求。首次回复丢失后再次调用可重复发送，已复现并在原型内限制为一次运行。正式 Driver 尚未接入。接入前需保护发送意图、完整队列和重开前的原历史，并将运行结束与尚未处理的排队项分开呈现。
+
 [HA02 会话配对](reviews/harness/pairing-policy.md)、[AP01 装配准入](reviews/apphost/option-admission.md)及 [HA05 执行恢复](reviews/harness/execution-recovery.md) 已核对变更前的五份设计回执。HA02-I1 与 AP01-I1 已合入，普通及受管入口在发布前复验工具配对。HA05-I1 与 AP07-I3 汇合，仅覆盖同一进程内原执行者凭据。托管记录及跨进程恢复仍待核对。
 
 [AI41 解码器质量](reviews/ai/decoder-quality.md)的设计与本机等价整理实施已通过。按协议拆分解码，纠正 Responses 的用量说明，保留进度和终态对照测试。真实服务与上层集成仍需独立验收。
