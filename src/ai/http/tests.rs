@@ -573,6 +573,28 @@ async fn observe(api: Protocol, data: String) -> (Vec<Event>, Result<Reply, Call
     (published, reply.finish().await)
 }
 
+// Local to one adapter. Count submissions even when no socket could be opened.
+#[derive(Default)]
+pub(super) struct SubmissionProbe {
+    alter: Option<fn(&mut reqwest::Request)>,
+    executions: std::sync::Arc<std::sync::atomic::AtomicUsize>,
+}
+
+impl SubmissionProbe {
+    pub(super) fn executing(&self) {
+        self.executions
+            .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+    }
+
+    pub(super) fn after_build(&self, mut request: reqwest::Request) -> reqwest::Request {
+        if let Some(alter) = self.alter {
+            alter(&mut request);
+        }
+        request
+    }
+}
+
+mod authorization;
 mod chat_messages;
 mod frames;
 mod interleaved;

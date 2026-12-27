@@ -147,3 +147,17 @@ R17-R 作者原自评通过，四名评审均未通过。核实 A1、B1、C-R1�
 - B.md · /root/roots_i5_b · `14262422c4f41af258635bf39ace12a90fb2f958eaa8ac2e28c8656fc97bfa5d`
 - C.md · /root/roots_i5_c · `9ac46f5931d2fad3d65d5585e021a1f8cd1c51ce8664ea08f942d6407a9dab6b`
 - D.md · /root/roots_i5_d · `bf562bd46deb0d1664a662fb0269a37a9529c4e7821da49a861fcb2e98813f64`
+
+## I6 · R03 和 R04 实施
+
+基线 8cb6e8975，作者先自评，A 先行，空位释放后 B、C、D 并行。五席分别通过 [R03](../../design/ai/43-authorization.md) 与 [R04](../../design/ai/44-http-options.md)。授权从仅委托前检查改为核对实际请求再放行，受管与静态发送和预检共用编码结果。合流的 30 项定向检查、两示例和严格 Clippy 通过。R05 可据此进入设计。仅放行本地 SDK，真实账号、宿主和各端尚待回验。
+
+合并 A1、B1、C1、D03-1 和 D04-1。受管摘录是直接转发，账号头值按全序列比较，已验证构造后新增和地址偏移。SDK 维护者在下一次改动该入口或 G07 汇合时补受管摘录与原头删除、替换及重复，复核未执行历史路径及消息和工具分支。两处变异仅证明对应断言有效，定向覆盖不代表整包。预检也会分配实际编码缓冲，短输入可用于试选，提交仍核完整输入。早先误在仓库运行的一次库构建未用于验收，实跑均按隔离工程重新取证。
+
+[I6 原件与五份回执](launch-i6.zip) · 32 件 · 文件摘要 `3369cce761bceb2a01ed45708e9868ce3e24a9c743c0bd3ab14adfe00b0690de` · manifest `b2a30e88333de22eefe5adde982973aae258946c20dc7a4ee126dc2b9809f1ef`。
+
+- author.md · /root · `ab6895957dfeff0f64690466b2ecfebff94f870a04d1734fb4ac9d81b84e5324`
+- A.md · /root/ai_i6_a · `c29bd26cde11b4f7e6d4e872414b04bb1b924ca0eca1ecda66a05d19090d6014`
+- B.md · /root/ai_i6_b · `5428aebbe3b82322afe7a3da5c3eed6d90daed3a43a87fe03cc2652677855038`
+- C.md · /root/ai_i6_c · `008745dd680eb68d5877be1c478c9909abef6fc8f19476fd1848805e2e9724d0`
+- D.md · /root/ai_i6_d · `384c23d287e184d25938cc1103a9e4be7ed102634af30ef1e8ef930c3cf213af`

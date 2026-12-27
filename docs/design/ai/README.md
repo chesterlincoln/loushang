@@ -51,3 +51,7 @@
 - [三协议解码与提案确认](41-decoder.md) · [契约与验收清单](../../proposals/decoder-quality.md) · [用量与身份测试](../../../src/ai/http/tests/usage.rs)
 
 - [逐次传输观察与迁移](42-transport.md) · [离线排查示例](../../../examples/transport.rs)
+
+- [发送前复核账号授权](43-authorization.md) · [受管宿主示例](../../../examples/reauthorize.rs) · [本地回环](../../../src/ai/http/tests/authorization.rs)
+
+- [核对 HTTP 请求的有效选项](44-http-options.md) · [跨模型比较](../../../examples/http_options.rs) · [下游契约](../../../tests/http_options.rs)

@@ -6,6 +6,7 @@ use reqwest::{
     header::{CONTENT_TYPE, HeaderName, HeaderValue},
 };
 use serde_json::{Value, json};
+mod authorization;
 mod decode;
 mod prepare;
 mod sse;
@@ -17,6 +18,8 @@ pub struct HttpAdapter {
     auth: (HeaderName, HeaderValue),
     account: Option<HeaderValue>,
     request_id: Option<HeaderValue>,
+    #[cfg(test)]
+    probe: tests::SubmissionProbe,
 }
 
 fn opaque_id(value: &str) -> Option<HeaderValue> {
@@ -137,6 +140,8 @@ impl HttpAdapter {
             auth,
             account: None,
             request_id: None,
+            #[cfg(test)]
+            probe: tests::SubmissionProbe::default(),
         })
     }
 
@@ -217,28 +222,33 @@ impl HttpAdapter {
         }
         Ok(request)
     }
-}
 
-#[async_trait::async_trait]
-impl Adapter for HttpAdapter {
-    fn supports_assistant_text(&self) -> bool {
-        true
-    }
-    fn prepare(&self, r: Request<'_>) -> Result<Value, CallError> {
+    fn prepare_if(&self, r: Request<'_>, allow: impl FnOnce() -> bool) -> Result<Value, CallError> {
         let m = &self.model;
-        if r.model != m {
+        if r.model != m || !allow() {
             return Err(Auth);
         }
-        r.preflight()?;
-        let body = prepare::body(m, r)?;
-        encode_body(&body)?;
+        let (body, _) = prepare::checked_body(r)?;
         Ok(json!({"body":body,"headers":self.headers(&body)}))
     }
 
-    async fn send(&self, prepared: &Value, out: &Output) -> Result<(), CallError> {
+    async fn send_if(
+        &self,
+        prepared: &Value,
+        out: &Output,
+        allow: impl FnOnce(&reqwest::Request) -> bool,
+    ) -> Result<(), CallError> {
         let (client, request, streaming) = self
             .build_request(prepared, out)
             .inspect_err(|_| out.report_transport(Transport::LocalFailure))?;
+        #[cfg(test)]
+        let request = self.probe.after_build(request);
+        if !allow(&request) {
+            out.report_transport(Transport::LocalFailure);
+            return Err(Auth);
+        }
+        #[cfg(test)]
+        self.probe.executing();
         let response = client
             .execute(request)
             .await
@@ -252,6 +262,21 @@ impl Adapter for HttpAdapter {
         } else {
             decoder.full(read_json(response).await?).await
         }
+    }
+}
+
+#[async_trait::async_trait]
+impl Adapter for HttpAdapter {
+    fn supports_assistant_text(&self) -> bool {
+        true
+    }
+
+    fn prepare(&self, r: Request<'_>) -> Result<Value, CallError> {
+        self.prepare_if(r, || true)
+    }
+
+    async fn send(&self, prepared: &Value, out: &Output) -> Result<(), CallError> {
+        self.send_if(prepared, out, |_| true).await
     }
 }
 
