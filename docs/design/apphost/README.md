@@ -17,3 +17,5 @@
 - [换模时转交指定历史正文](08-history.md) · [示例](../../../scripts/history-consumer/examples/relay.rs) · [公开测试](../../../scripts/history-consumer/tests/relay.rs)
 
 - [本机打开项目与重新进入](09-registration.md) · [只读定位示例](../../../examples/enter.rs) · [关闭与复权测试](../../../tests/visits.rs)
+
+- [命令行查找项目文件](10-browse.md) · [终端实操契约](../../../scripts/check-browse.py)

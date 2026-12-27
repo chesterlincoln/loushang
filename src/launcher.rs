@@ -1,3 +1,5 @@
+mod browse;
+
 use clap::{Parser, ValueEnum};
 use loushang::{
     ai::{Authentication, CallOptions, Catalog},
@@ -18,6 +20,8 @@ use std::{
 pub type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 #[derive(ValueEnum, Clone, Copy, PartialEq, Eq)]
 pub enum Mode {
+    /// 在本机查找项目文件，无需模型和检查命令
+    Browse,
     Models,
     Sample,
     Cli,
@@ -28,8 +32,8 @@ pub enum Mode {
 #[derive(Parser)]
 #[command(
     version,
-    about = "Loushang · 选择已授权的文件，逐次批准修改和验证",
-    after_help = "示例  loushang sample --root /tmp/my-repair\n      loushang cli --root /tmp/my-repair --exercise\n真实模型  loushang cli --model 完整标识 --edit addition.py --read test_addition.py --check /usr/bin/python3 -B test_addition.py"
+    about = "Loushang · 在本机查找文件，或逐次批准模型提出的修改和验证",
+    after_help = "本机只读  loushang browse --root . --tree src --ext rs\n  受信启动环境须用 LOUSHANG_PRIVATE_ROOTS 列齐现有私有目录（绝对路径，冒号分隔）。\n示例  loushang sample --root /tmp/my-repair\n      loushang cli --root /tmp/my-repair --exercise\n真实模型  loushang cli --model 完整标识 --edit addition.py --read test_addition.py --check /usr/bin/python3 -B test_addition.py"
 )]
 pub struct Args {
     #[arg(value_enum)]
@@ -37,6 +41,12 @@ pub struct Args {
     /// 工作区目录。sample 模式要求它尚不存在
     #[arg(long, default_value = ".")]
     pub root: PathBuf,
+    /// browse 查找范围，相对项目根的目录，点表示整个项目
+    #[arg(long, conflicts_with_all=["model","exercise","read","edit","session","state","history","plugin","enable","check"])]
+    tree: Option<String>,
+    /// browse 文件后缀，不带点，可重复
+    #[arg(long)]
+    ext: Vec<String>,
     /// 模型选择器。用 models 列出
     #[arg(long)]
     model: Option<String>,
@@ -68,6 +78,24 @@ pub struct Args {
     #[arg(long,num_args=1..,allow_hyphen_values=true)]
     check: Vec<String>,
 }
+impl Args {
+    pub fn validate_mode(&self) -> Result<()> {
+        if self.mode == Mode::Browse {
+            if self.tree.is_none() || self.ext.is_empty() {
+                return Err("请指定查找范围，例如 browse --tree src --ext rs。".into());
+            }
+        } else if self.tree.is_some() || !self.ext.is_empty() {
+            return Err("--tree 和 --ext 只用于 browse。".into());
+        }
+        Ok(())
+    }
+
+    pub fn browse(&self) -> Result<()> {
+        let tree = self.tree.as_deref().ok_or("请指定 --tree。")?;
+        browse::run(&self.root, tree, &self.ext)
+    }
+}
+
 pub struct Info {
     pub session: String,
     pub model: String,

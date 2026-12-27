@@ -1,5 +1,5 @@
 //! 受信本机启动器保管登记、授权和原报告。一次只服务一个前台终端。
-use crate::view::{self, Result, show};
+mod view;
 use loushang::{
     hosting::{
         Cancellation, Error, WorkspaceRoots,
@@ -13,6 +13,7 @@ use std::{
     io::{self, IsTerminal},
     path::Path,
 };
+use view::{Result, show};
 
 const PAGE: usize = 8;
 const SETUP: &str = "请在受信环境设置 LOUSHANG_PRIVATE_ROOTS，列齐私有目录。";
@@ -38,23 +39,97 @@ fn register(root: &Path) -> Result<Registration> {
     Registration::open(&project, state, &protected).map_err(explain)
 }
 
-pub fn run(root: &Path, tree: &str, ext: &[String]) -> Result<()> {
+fn require_terminal() -> Result<()> {
+    use rustix::fs::{OFlags, fcntl_getfl};
     if !io::stdin().is_terminal() || !io::stdout().is_terminal() {
         return Err("请在本机交互终端打开，不支持重定向。");
     }
-    let mut entry = register(root)?;
+    // 标准流可能把无效方向解释为空输入或静默丢弃输出。
+    let mode = fcntl_getfl(io::stdin()).map_err(|_| "无法核实输入终端。")?;
+    if !matches!(mode & OFlags::RWMODE, OFlags::RDONLY | OFlags::RDWR) {
+        return Err("输入失败，请检查终端。");
+    }
+    let mode = fcntl_getfl(io::stdout()).map_err(|_| "无法核实显示终端。")?;
+    if !matches!(mode & OFlags::RWMODE, OFlags::WRONLY | OFlags::RDWR) {
+        return Err("显示失败，请检查终端。");
+    }
+    same_terminal()
+}
+
+fn same_terminal() -> Result<()> {
+    use rustix::fs::{fstat, makedev};
+
+    const MISMATCH: &str = "请在同一终端输入并查看内容。";
+    let input = fstat(io::stdin()).map_err(|_| MISMATCH)?;
+    let output = fstat(io::stdout()).map_err(|_| MISMATCH)?;
+    // Linux 的 ptmx 复用设备可以给不同主端返回相同的节点标识。
+    if input.st_rdev == makedev(5, 2)
+        || (input.st_dev, input.st_ino, input.st_rdev)
+            != (output.st_dev, output.st_ino, output.st_rdev)
+    {
+        return Err(MISMATCH);
+    }
+    Ok(())
+}
+
+pub(super) fn run(root: &Path, tree: &str, ext: &[String]) -> super::Result<()> {
+    require_terminal()?;
+    if tree.len() > 512 || ext.len() > 16 || ext.iter().any(|s| s.len() > 16) {
+        return Err(explain(Error::Limit).into());
+    }
+    browse(register(root)?, tree, ext)
+}
+
+fn browse(mut entry: Registration, tree: &str, ext: &[String]) -> super::Result<()> {
     loop {
         let visit = entry.visit();
         let outcome = enter(&mut entry, visit, tree, ext);
-        entry
-            .close(visit)
-            .map_err(|_| "关闭未确认，请核实原登记。")?;
+        entry = retire(entry, visit)?;
         if !outcome? {
-            return show("已关闭。未删除历史。");
+            show("已关闭。未删除历史。")?;
+            return Ok(());
         }
         entry.reopen(visit).map_err(explain)?;
     }
 }
+
+// 仅前台读取，正常路径的全部读取者都在 enter 返回前释放。
+// 如果这条不变量失效，保留所有者至主程序报告失败。不得重开或改报成功。
+fn retire(
+    mut entry: Registration,
+    visit: Visit,
+) -> std::result::Result<Registration, Box<Unclosed>> {
+    match entry.close(visit) {
+        Ok(()) => Ok(entry),
+        Err(reason) => Err(Box::new(Unclosed { entry, reason })),
+    }
+}
+
+struct Unclosed {
+    entry: Registration,
+    reason: Error,
+}
+
+impl std::fmt::Display for Unclosed {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let message = match self.reason {
+            Error::Busy => "仍有读取者，关闭未确认。请核实原任务。",
+            _ => "关闭结果未知。请核实原登记，不要重新进入。",
+        };
+        f.write_str(message)
+    }
+}
+
+impl std::fmt::Debug for Unclosed {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Unclosed")
+            .field("project", &self.entry.visit().project())
+            .field("reason", &self.reason)
+            .finish()
+    }
+}
+
+impl std::error::Error for Unclosed {}
 
 // 本机受信用户选择目录允许核实和显示项目位置，不包括枚举。
 fn location(roots: &WorkspaceRoots) -> std::result::Result<String, Error> {
@@ -192,8 +267,48 @@ impl Page {
             let suffix = first_line(file)
                 .map(|n| format!(" · 首次命中第 {n} 行"))
                 .unwrap_or_default();
-            show(&format!("[{}] {}{suffix}", i + 1, file.path()))?;
+            show(&format!(
+                "[{}] {}{suffix}",
+                i + 1,
+                file.path().escape_debug()
+            ))?;
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::os::unix::fs::DirBuilderExt;
+
+    #[test]
+    fn outstanding_reader_prevents_success_and_reentry() {
+        let home = tempfile::tempdir().unwrap();
+        let project = home.path().join("repo");
+        let private = home.path().join("state");
+        for dir in [&project, &private] {
+            std::fs::DirBuilder::new().mode(0o700).create(dir).unwrap();
+        }
+        let mut owner = Registration::open(&project, &private, &[]).unwrap();
+        let visit = owner.visit();
+        let held = owner
+            .with_roots(visit, || true, |r| r.discovery(".", &["rs"]))
+            .unwrap();
+        let Err(mut pending) = retire(owner, visit) else {
+            panic!("a reader still holds the scope");
+        };
+        assert_eq!(pending.reason, Error::Busy);
+        assert!(pending.to_string().contains("关闭未确认"));
+        assert_eq!(pending.entry.reopen(visit), Err(Error::Busy));
+        assert!(held.inspect(Query::List, &Cancellation::new()).is_err());
+        drop(held);
+        pending.entry.close(visit).unwrap();
+        let uncertain = Unclosed {
+            entry: pending.entry,
+            reason: Error::Unknown,
+        };
+        assert!(uncertain.to_string().contains("不要重新进入"));
+        assert!(!format!("{uncertain:?}").contains("repo"));
     }
 }

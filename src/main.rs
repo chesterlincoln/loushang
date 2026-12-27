@@ -68,7 +68,12 @@ fn combine<T>(interaction: Result<T>, cleanup: Result<()>) -> Result<T> {
 }
 
 async fn launch(args: Args) -> Result<bool> {
+    args.validate_mode()?;
     match args.mode {
+        Mode::Browse => {
+            tokio::task::block_in_place(|| args.browse())?;
+            return Ok(true);
+        }
         Mode::Models => {
             launcher::models()?;
             return Ok(true);
@@ -79,28 +84,32 @@ async fn launch(args: Args) -> Result<bool> {
         }
         _ => {}
     }
+    run_session(args).await
+}
+
+async fn run_session(args: Args) -> Result<bool> {
     let (host, info) = launcher::open(&args)?;
     let result = interact(&host, info, args.mode).await;
     let closed = shutdown(host.shutdown(), Duration::from_secs(2), std::io::stderr()).await;
-    combine(result, closed)
-}
-
-async fn interact(host: &App, info: Info, mode: Mode) -> Result<bool> {
-    let owner = host.take_control()?;
-    let cursor = match mode {
-        Mode::Cli => terminal::cli(&owner, &info).await?,
-        Mode::Tui => terminal::tui(&owner, &info).await?,
-        Mode::Web | Mode::Gui => {
-            surface::run(owner.clone(), info, mode == Mode::Gui).await?;
-            // No browser-supplied cursor is authoritative for the trusted host.
-            0
-        }
-        Mode::Sample | Mode::Models => unreachable!(),
-    };
+    let end = combine(result, closed)?;
     Ok(matches!(
-        owner.interaction_end(cursor)?,
+        end,
         InteractionEnd::Ready | InteractionEnd::Finished
     ))
+}
+
+async fn interact(host: &App, info: Info, mode: Mode) -> Result<InteractionEnd> {
+    let owner = host.take_control()?;
+    let cursor = match mode {
+        Mode::Cli => terminal::cli(&owner, &info).await,
+        Mode::Tui => terminal::tui(&owner, &info).await,
+        // No browser-supplied cursor is authoritative for the trusted host.
+        Mode::Web | Mode::Gui => surface::run(owner.clone(), info, mode == Mode::Gui)
+            .await
+            .map(|_| 0),
+        Mode::Browse | Mode::Sample | Mode::Models => unreachable!(),
+    }?;
+    owner.interaction_end(cursor).map_err(Into::into)
 }
 
 async fn shutdown(

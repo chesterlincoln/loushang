@@ -1,12 +1,10 @@
 //! 仅处理当前终端的文本。输入不能转成路径。
-use std::io::{self, BufRead, Read, Write};
+use std::io::{self, BufRead, Read};
 
 pub type Result<T> = std::result::Result<T, &'static str>;
 
 pub fn show(text: &str) -> Result<()> {
-    let mut out = io::stdout().lock();
-    writeln!(out, "{text}")
-        .and_then(|()| out.flush())
+    crate::output(io::stdout().lock(), format_args!("{text}\n"))
         .map_err(|_| "显示失败，请检查终端。")
 }
 
@@ -39,7 +37,7 @@ pub fn confirm(project: &str, tree: &str, ext: &[String]) -> Result<bool> {
 }
 
 pub fn preview(path: &str, start: usize, text: &str, total: usize) -> Result<()> {
-    show(&format!("文件  {path} · 共 {total} 行"))?;
+    show(&format!("文件  {} · 共 {total} 行", path.escape_debug()))?;
     if total == 0 {
         return show("空文件。");
     }
@@ -47,7 +45,7 @@ pub fn preview(path: &str, start: usize, text: &str, total: usize) -> Result<()>
         let mut chars = line.chars();
         let part: String = chars.by_ref().take(160).collect();
         let marker = if chars.next().is_some() {
-            " …（截断）"
+            " …（截断，请在本地编辑器查看）"
         } else {
             ""
         };

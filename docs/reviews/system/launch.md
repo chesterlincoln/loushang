@@ -1252,3 +1252,43 @@ I45-L1 合并 B-L1、C-L1、D-L2。核示例 58、66、87 行，提示为交接�
 - B.md · /root/bind_i44_b · `cba97fece9a32c295448e493ef710729ec75673dda0e5bfdb04f17064784db99`
 - C.md · /root/bind_i44_c · `256acd68d98ad97888975601b669e7056e757bba39e369add4224c98f8454d3f`
 - D.md · /root/bind_i44_d · `718184818580182bb053e938fb0e50d8bf743956c27cea845c4a699b235ea756`
+
+## I46 · U03-B 同端查找复审未通过
+
+基线 0891387cb。/root 先签，独立 A–D 按空位分派，不继承对话。核清单全件全行、B1–5 及旧入口。A、C、D 通过。B 指出同端输入若以只写方式打开可能把故障误报正常关闭。实测确实退出 0。双终端及只读输出已拒绝，路径受限并转义，但本轮仍不放行。I47 另核读写方向、真实 EOF 及 C1、D1 提示的授权后断开，不以读失败代替写失败。
+
+[I46 原件与五份回执](launch-i46.zip) · 52 件 · 文件摘要 `0f86345dfd178ce0ae92f68b9773965b4d8174b0c965c54a313db1ba4c3371eb` · manifest `918e4684ecc11df25e4c9da336e4853b47460ea3d865ffdc99b40286b65113f8`。
+
+- author.md · /root · `31e8256fb2ce061ae792fa9bcfcd026b2abea3a890c1e31826875510775b0500`
+- A.md · /root/browse_i46_a · `d9fb22a2b7424a7dd1b681ed4e47ddbb471ab6ac515c86bd2189692c34c3e455`
+- B.md · /root/browse_i46_b · `201039b4204fe7e5efd52b32bce3924ad0cfe89509ffd45d031a45b4010cca62`
+- C.md · /root/browse_i46_c · `9303f184b15945fe92d7ec455965afd91f0ee340f3ad4de380c5f9ac2ed500a9`
+- D.md · /root/browse_i46_d · `6de14e3f1231b1ef449231592285d054972b7a2f9b02944a5d42153fa8f67f0f`
+
+## D44 · HOST10 受管检查设计未通过
+
+基线 0891387cb。/root、/root/r40_blackbox 合著先签，后按名额新建不继承对话的 A–D，单独审设计全卷。B、C、D 通过，A1 否决成立。放行核实时，若取消已知且同轮发生机制故障，原型先返回故障，会漏报首次停止。须保留该停止又让故障压过结果。另采纳 C、D 的同配置实例反证，B 的迟清发布竞争和 D 的失联无人领取转本节点实施实测。旧版本与当前原型均不证明真实隔离与启动。
+
+[D44 原件与五份回执](launch-d44.zip) · 22 件 · 文件摘要 `3ffa5b849de0f57d8a36a6a38123ee70a7e4f37dbe5cb041f386e5f170a0be8a` · manifest `6177d4e1f68f367c93956539a8e420e9dd875546f9bb19b0e8e04dee14f2fbb9`。
+
+- author.md · /root · `fa6d2160e0db77a40ac46e737156e116f82d3939edde53983bbec01b0be81905`
+- A.md · /root/receipt_d44_a · `135441d4029b1c1e931fe45c27470c9aac505f83fc69b3942d198f59b848cfbe`
+- B.md · /root/receipt_d44_b · `3803c6de456875e7561fa1818cfb399cca2319a9b3e3c5952af4df9f4d01b907`
+- C.md · /root/receipt_d44_c · `4e69bf8e617f656fc1fb0b5420b12824ee920837c11501f92bd86c50308d14af`
+- D.md · /root/receipt_d44_d · `258f8b6b53883e256f800fa4eba209affade98a9459d41f3b73a1bac78fdd07a`
+
+## I47 · U03-B 本机只读浏览实施复审通过
+
+基线 0891387cb。/root 先签，四席均为无继承独立新任务，按名额分派。五方按 B1–5、实际清单 54 件及跨件关系通过。归档 I46、D44 否决卷，不含两份候选实现。撤下 D43 原型。使用 [loushang browse](../../design/apphost/10-browse.md) 在受信终端知情确认，查相对目录、找词、选原报告、读行，重开须重新同意。此次不含持久会话、模型及跨端 J18。
+
+I43 分离终端与 I46 读写方向均有红绿证据。普通输入结束可关闭，授权后断开分别实测读取和输出失败，均未误报成功。审批前不枚举。实操为无色 PTY，评审查字符实录，未以文字认定画面或读屏。受管组合的 11 项直接消费见 I46 的 join.log。旧 open、line_body 和 TUI 折行由 U01、U02、U41 接续。
+
+I47-L1 合并 A1、C1、D1。核定第九私有项、过长范围和重复后缀均保守拒绝，但错误提示不能总是定位具体输入。断线的 UTF-8 建议亦可能误导，退出码和未完成事实正确。由 CLI 维护者在下一次参数或帮助修订时补实测、分别说明格式与断流并改进提示，不影响本轮单用户查找。
+
+[I47 原件与五份回执](launch-i47.zip) · 54 件 · 文件摘要 `dd1ee365a6e39850df4bb9a73348c64eed1ff388e9aff473ebd9d33821493003` · manifest `48c1d7f2c2f989b628da67aaeb0feb55c409b41fe3b25d1f67e1724d0fae2d00`。
+
+- author.md · /root · `4b2c0aec01d1a233aa7d270894dbc657d8f4fe4796679d507edeabb7883dfc80`
+- A.md · /root/browse_i47_a · `05ff4d8b44bcc11994e7fad6667154b5ecb002cec7fb83e3b5f998a6d2a70057`
+- B.md · /root/browse_i47_b · `5593649721c32a8bac0c280918a44d1c2fee67e343af583d03d86a21fb278818`
+- C.md · /root/browse_i47_c · `61adcd54f953c09bbcaeb9c96fa931fd5241b50720c3de45b3d78583590f19c6`
+- D.md · /root/browse_i47_d · `6726c35f331d08cd3bfee2a4ba3a090211b6baaabfcf057359e0fd486a6903da`
