@@ -1098,3 +1098,17 @@ A1、C、D-1 成立。重新对相同 profiles 用 LLVM 23.1.5 的 show 不展�
 - B.md · /root/entry_d39_b · `f3812ff2717f8a853c560a07fcec9ae531d6b39f3c340de1053c3d1fd0a24139`
 - C.md · /root/entry_d39_c · `dcc4fc22e64f45ce482cb01a76bfb8b18c3c4e090483a1c2f84738c75f8c0f22`
 - D.md · /root/entry_d39_d · `b6f5e3df2f282704c4c519486a0474ac9bef0bb2cd4f0a0277e8f3864cccc971`
+
+## D40 · R21 原会话续接设计通过
+
+39b640f3a 上 /root/first_r19 自评、/root 联签后，四个新席按空位派发，均无继承。D1–5 五份通过。原始 Binding 和续接运行选择分开，双进度准入与只读回查分开。十二项契约、两种配置、五项变异和禁网跟踪。I38 B1、C1 直接 open 对空标记含首条返回 Stale，字节与文件身份未变。
+
+A1、C1 现无队列后多出文件一律停，R21、R25 后续若准许首次启用，须有独立创建证明与旧单回查。B1、D-R1 与 D-L1–3 采纳。实施须验证正式存储升版、旧写者与旧驱动不能接管、无队列锁内重核和同步故障。持久批准、执行、交权、丢回执后重启与四端归 U03、U05、U08、U12、U29。
+
+[D40 原件与五份回执](launch-d40.zip) · 19 件 · 文件摘要 `884ffd4c56379d8dc4df991ee699a15808a803ac9a1f3bb92a344de46a876458` · manifest `99903224ce355c2864fc41f8995fbf3b7204986f06d2970f17b520f8c9c0d470`。
+
+- author.md · /root · `adb01e2cf4ab8b833a892e3a90a70de9c8a2e366aec0773996b1e48a106d742d`
+- A.md · /root/resume_d40_a · `9ade847860d5f72623aa3358abd274c0600d4b43e46181e2a88f4518769ace29`
+- B.md · /root/resume_d40_b · `3cc889c6e255531a98f47eb7e020f80ff0e764f8dd0aa31e053a8c166b17008e`
+- C.md · /root/resume_d40_c · `40d8b959baa146afb926c22c2db009cca08e87925f62c738b38edd366355bf6b`
+- D.md · /root/resume_d40_d · `be1b2187c62b282686325d642220950474912331b448a320f90943bd5b5153e9`
