@@ -1706,3 +1706,27 @@ I62-L1，STATUS 下部旧“恢复入口”中的推送约定仅限该历史批�
 - B.md · /root/local_i60_b · `f8715e876eab23df495bae9fac176c47e6651bd37004ffcb5912daf44fdbbe3a`
 - C.md · /root/local_i60_c · `21536116e98929600a66df296042a5b5c8f44f1ebddac548cfee0ab9989c1fa7`
 - D.md · /root/local_i60_d · `64afc4a8a4b8ece9f8d871caf6e31b79672247e910fd39a50c5297dded0e6632`
+
+### D62 · R28-A 带队列采样修订设计
+
+351684902 经 ae4502bfd 核对，受影响接口未变，未采用工作树 HR25。作者先自评，四席按可用名额依次独立覆盖全卷，D1–4 五份通过。D57 提前丢失写者的旧例失败，六项契约及六条下游演练已通过。持有独立授权与原写者直至核对和固定凭据，重开按主历史、队尾和收录原单比对，保留外层故障和记录故障。漏报不再计为已核。两次准备实收工具内容及追问仅收录不发送均有据。
+
+A1、C1、D 的同一限制交正式示例负责人，当前六例均没有 IntentOnly，扩展追加失败场景时先判意图，再取原件，验证仍能提示停止。B1 采纳，实施补新入口 Rustdoc、取消和预算及旧接口回归。只放行本次局部实施，真实保管、控制和模型发送仍开放。
+
+[D62 原件与五份回执](launch-d62.zip) · 40 件 · 文件摘要 `0a1b987108ba1121af2aafcc2c36788fda41f59665a3c14d8a88efa14a59b917` · manifest `9aeb0988ce6489faf941754b472f58c984ccd7ec38113f8cf76c7fc42435fc25`。
+
+- author.md · /root · `97743bab551fa355fac3bf83b1262b92435a21ae2daa86bde22511f34c4674c6`
+- A.md · /root/record_d62_a · `d21698647cc2099cbe3019ec19839c60999406e523d7ee38a7dbb3296cf29fff`
+- B.md · /root/record_d62_b · `4a6e5216870c23f9b2c111e7af50ced99a7f4cc9ff2c05da5cbd095abb41e3d0`
+- C.md · /root/record_d62_c · `3d694c67a4108ad34ec51ffa888404df9ee687eb6a949ab241c2972e0a582cb2`
+- D.md · /root/record_d62_d · `ddf81683c1b1caddee29c9b16ee8a60976346b0b42cdc8116c0051cf2ef33faa`
+
+D62 同轮附卷。git diff --check 报 attach.py 末行多余空行，仅去掉空行。重新注入后两个展开件均与 D62 逐字节相同，原四席各自补核同一附卷，五份通过，范围与限制不变。最终 attach.py 摘要见 D62x，其他六件沿用 D62。
+
+[D62x 原件与五份回执](launch-d62x.zip) · 3 件 · 文件摘要 `a2892be140d68cc279059e1e35164b2ffb945d06801f77bb100e3224c3771906` · manifest `029eae62439d61d5263762c523832f071ab0cde9b6442846e2bebd31d7207213`。
+
+- author.md · /root · `fb8fa6a28fc760b071c9827bad9ba137e3ae1b407d3f0c6df5e84d066be77a60`
+- A.md · /root/record_d62_a · `1470fde4a8070c575903fad1e807db4e78b369c3f3620b7f1113e49f311a8237`
+- B.md · /root/record_d62_b · `b111729e59adb738d19c0d701f2b0cf62d80702c0f195700be329d3df5e9101a`
+- C.md · /root/record_d62_c · `e06251ca514c2e55aba7861014e601c73c04cf104e74899d24735cf7b8af1ccf`
+- D.md · /root/record_d62_d · `e64ef2ed700d931a175bfa2516aa1fb528a271896fa7f2ca049bf6ca53243f1e`
