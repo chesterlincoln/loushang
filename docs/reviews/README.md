@@ -85,6 +85,7 @@
 | [AP07 本地访问资格](apphost/local-binding.md) | D2、I3 和 X1 通过，G3 在受管 App 上验证原执行者恢复 | 真实租约与多端授权 |
 | [AP08 受管模型调用](apphost/guarded-turn.md) | D1、I3 和 X1 通过，T3 与 G3 共同验证 | 真实授权和服务端结局 |
 | [HA05 原执行方凭据](harness/execution-recovery.md) | D1、I1 和受管 I3 核实 K1–5 | 跨进程证明与持久记录 |
+| [HA06 Agent 注册簿](harness/agent-registry.md) | D1、I1 通过树内寻址、预留、并发争用和凭原票释放 | 载体托管、物理收尾、授权及恢复 |
 | [HOST12 单文件撤销](hosting/undo.md) | D2 反向替换与结果不明时的现场保护 | 补齐独立评审、竞争、权限、多文件与真实恢复 |
 | [HOST13 文件工作区](hosting/file-access.md) | D2 与 I1 限定通过，无命令实例可读写且拒绝检查 | 私有根汇合、真实授权和 W-05 |
 | [PL06 Skill 扫描](plugins/skill-scan.md) | D1 独立原型范围、资源上限与复杂度 | 补齐独立评审、其余高分函数和正式复验 |
