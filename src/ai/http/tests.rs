@@ -11,13 +11,7 @@ fn bound_credential_is_private() {
 use Protocol::{
     AnthropicMessages as Anthropic, OpenAiCompletions as Chat, OpenAiResponses as Responses,
 };
-use std::{
-    io::{Read, Write},
-    net::TcpListener,
-    sync::Mutex,
-    thread,
-    time::Duration,
-};
+use std::{net::TcpListener, sync::Mutex, thread, time::Duration};
 
 fn model(api: Protocol) -> Model {
     Catalog::builtin()
@@ -72,60 +66,12 @@ fn server(
     let path = url::Url::parse(&a.endpoint).unwrap();
     a.endpoint = format!("http://{}{}", listener.local_addr().unwrap(), path.path());
     let status = status.to_string();
-    let handle = thread::spawn(move || serve_once(&listener, &status, &data));
+    let handle = thread::spawn(move || serve_once(listener, &status, &data));
     (a, handle)
 }
 
-fn serve_once(listener: &TcpListener, status: &str, data: &str) -> (String, Vec<u8>) {
-    let (conn, _) = listener.accept().unwrap();
-    serve_connection(conn, status, data)
-}
-
-fn serve_connection(mut conn: std::net::TcpStream, status: &str, data: &str) -> (String, Vec<u8>) {
-    conn.set_write_timeout(Some(Duration::from_secs(3)))
-        .unwrap();
-    conn.set_read_timeout(Some(Duration::from_secs(3))).unwrap();
-    let mut request = Vec::new();
-    let mut ch = [0u8; 1];
-    while !request.ends_with(b"\r\n\r\n") {
-        conn.read_exact(&mut ch).unwrap();
-        request.push(ch[0]);
-        assert!(request.len() < 32768);
-    }
-    let raw = String::from_utf8(request).unwrap();
-    let headers = raw
-        .lines()
-        .map(|line| match line.split_once(": ") {
-            Some((key, value)) => format!("{}: {value}", key.to_ascii_lowercase()),
-            None => line.to_owned(),
-        })
-        .collect::<Vec<_>>()
-        .join("\n");
-    let n: usize = headers
-        .lines()
-        .find_map(|s| s.strip_prefix("content-length: "))
-        .unwrap()
-        .parse()
-        .unwrap();
-    // The test peer accepts only the same maximum body as the HTTP adapter.
-    assert!(n <= 16 * 1024 * 1024, "request exceeds the transport limit");
-    let mut body = vec![0; n];
-    conn.read_exact(&mut body).unwrap();
-    let head = format!(
-        "HTTP/1.1 {status}\r\nConnection: close\r\nContent-Length: {}\r\n\r\n",
-        data.len()
-    );
-    conn.write_all(head.as_bytes()).unwrap();
-    for chunk in data
-        .as_bytes()
-        .chunks(if data.len() > 65536 { 65536 } else { 7 })
-    {
-        if conn.write_all(chunk).is_err() {
-            break;
-        }
-    }
-    (headers, body)
-}
+mod peer;
+use peer::serve_once;
 
 fn tool_result(api: Protocol, stream: bool) -> String {
     let args = json!({"path":"说明.txt"});
@@ -167,6 +113,18 @@ fn tool_result(api: Protocol, stream: bool) -> String {
     result
 }
 
+fn check_request_line_and_auth(api: Protocol, m: &Model, headers: &str) {
+    let (path, auth) = match api {
+        Chat => ("/chat/completions", "authorization: Bearer fAkE-TokEN"),
+        Responses => ("/responses", "authorization: Bearer fAkE-TokEN"),
+        Anthropic => ("/v1/messages", "x-api-key: fAkE-TokEN"),
+    };
+    let base = url::Url::parse(m.base_url()).unwrap();
+    let prefix = base.path().trim_end_matches('/');
+    assert!(headers.starts_with(&format!("POST {prefix}{path} ")));
+    assert!(headers.contains(auth));
+}
+
 #[tokio::test]
 async fn three_protocols_send_frozen_bytes_and_pair_tool_results() {
     for api in [Chat, Responses, Anthropic] {
@@ -206,15 +164,7 @@ async fn three_protocols_send_frozen_bytes_and_pair_tool_results() {
             assert_eq!(preview, recorded);
             assert_eq!(body, serde_json::to_vec(&recorded["body"]).unwrap());
             assert!(!recorded.to_string().contains("fAkE-TokEN"));
-            let (path, auth) = match api {
-                Chat => ("/chat/completions", "authorization: Bearer fAkE-TokEN"),
-                Responses => ("/responses", "authorization: Bearer fAkE-TokEN"),
-                Anthropic => ("/v1/messages", "x-api-key: fAkE-TokEN"),
-            };
-            let base = url::Url::parse(m.base_url()).unwrap();
-            let prefix = base.path().trim_end_matches('/');
-            assert!(headers.starts_with(&format!("POST {prefix}{path} ")));
-            assert!(headers.contains(auth));
+            check_request_line_and_auth(api, &m, &headers);
             assert_eq!(reply.stop, Stop::ToolUse);
             assert_eq!(reply.calls[0].arguments["path"], "说明.txt");
             assert_eq!(reply.usage.output, Some(7));
@@ -273,47 +223,22 @@ async fn interrupted_responses_http_errors_and_redirects_cannot_succeed() {
 async fn cancelling_live_response_releases_socket() {
     for api in [Chat, Responses, Anthropic] {
         let m = model(api);
-        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let mut a = HttpAdapter::api_key(&m, "dummy").unwrap();
         a.endpoint = format!("http://{}/", listener.local_addr().unwrap());
-        let peer = thread::spawn(move || {
-            let (mut conn, _) = listener.accept().unwrap();
-            conn.set_read_timeout(Some(Duration::from_secs(3))).unwrap();
-            let mut buffer = [0; 8192];
-            assert!(conn.read(&mut buffer).unwrap() > 0);
-            let start = match api {
-                Chat => json!({"choices":[{"delta":{"content":"a"}}]}),
-                Responses => json!({"type":"response.output_text.delta","delta":"a"}),
-                Anthropic => {
-                    json!({"type":"content_block_start","index":0,"content_block":{"type":"text","text":"a"}})
-                }
-            };
-            let mut wire =
-                "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nConnection: close\r\n\r\n"
-                    .to_owned();
-            if api == Anthropic {
-                wire.push_str("data: {\"type\":\"message_start\",\"message\":{}}\n\n");
-            }
-            conn.write_all(format!("{wire}data: {start}\n\n").as_bytes())
-                .unwrap();
-            loop {
-                match conn.read(&mut buffer) {
-                    Ok(0) => return,
-                    Ok(_) => continue,
-                    Err(e) if e.kind() == std::io::ErrorKind::ConnectionReset => return,
-                    Err(e) => panic!("connection still open: {e}"),
-                }
-            }
-        });
-        let options = CallOptions::with_adapter(a);
-        let token = options.cancellation.clone();
-        let mut events = stream(&m, Context::user("test"), options).await.unwrap();
-        assert_eq!(events.next().await, Some(Event::Text("a".into())));
-        token.cancel();
-        assert_eq!(events.finish().await, Err(CallError::Cancelled));
-        tokio::task::spawn_blocking(move || peer.join().unwrap())
-            .await
-            .unwrap();
+        let client = async {
+            let options = CallOptions::with_adapter(a);
+            let token = options.cancellation.clone();
+            let mut events = stream(&m, Context::user("test"), options).await.unwrap();
+            assert_eq!(events.next().await, Some(Event::Text("a".into())));
+            token.cancel();
+            assert_eq!(events.finish().await, Err(CallError::Cancelled));
+        };
+        tokio::time::timeout(Duration::from_secs(10), async {
+            tokio::join!(client, peer::wait_for_disconnect(listener, api))
+        })
+        .await
+        .expect("cancellation scenario timed out");
     }
 }
 

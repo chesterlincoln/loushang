@@ -1,13 +1,10 @@
-use super::{Anthropic, Chat, Responses, model};
+use super::{Anthropic, Chat, Responses, model, peer};
 use crate::ai::*;
 use std::{
     sync::{Arc, Mutex},
     time::Duration,
 };
-use tokio::{
-    io::{AsyncReadExt, AsyncWriteExt},
-    net::TcpListener,
-};
+use tokio::{io::AsyncWriteExt, net::TcpListener, time::timeout};
 
 #[derive(Default)]
 struct Witness {
@@ -36,6 +33,19 @@ async fn interrupted(
     streaming: bool,
     response: &[u8],
 ) -> (usize, Vec<u16>, CallError) {
+    timeout(
+        Duration::from_secs(10),
+        interrupt_and_count(api, streaming, response),
+    )
+    .await
+    .expect("interruption scenario timed out")
+}
+
+async fn interrupt_and_count(
+    api: Protocol,
+    streaming: bool,
+    response: &[u8],
+) -> (usize, Vec<u16>, CallError) {
     let m = model(api);
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let mut a = HttpAdapter::api_key(&m, "offline").unwrap();
@@ -46,51 +56,31 @@ async fn interrupted(
     opts.max_attempts = 2;
     opts.timeout = Duration::from_secs(3);
     let (finish, mut end) = tokio::sync::oneshot::channel::<()>();
-    let reply = response.to_vec();
-    let server = tokio::spawn(async move {
+    let server = async {
         let mut n = 0;
-        loop {
-            let (mut c, _) = tokio::select! {
-                r=listener.accept()=>r.unwrap(),
-                _=&mut end=>return n,
-            };
-            let mut bytes = Vec::new();
-            while !bytes.ends_with(b"\r\n\r\n") {
-                bytes.push(c.read_u8().await.unwrap());
-                assert!(bytes.len() < 32768);
-            }
-            let len = std::str::from_utf8(&bytes)
-                .unwrap()
-                .to_lowercase()
-                .lines()
-                .find_map(|l| {
-                    l.strip_prefix("content-length: ")
-                        .map(|v| v.parse::<usize>().unwrap())
-                })
-                .unwrap();
-            let mut body = vec![0; len];
-            c.read_exact(&mut body).await.unwrap();
-            assert_eq!(
-                serde_json::from_slice::<serde_json::Value>(&body).unwrap()["stream"],
-                streaming
-            );
-            n += 1;
-            c.write_all(&reply).await.unwrap();
-            c.shutdown().await.unwrap();
-        }
-    });
-    let ctx = Context::user("hello");
-    let result = if streaming {
-        stream(&m, ctx, opts).await.unwrap().finish().await
-    } else {
-        complete(&m, ctx, opts).await
-    };
-    let error = result.unwrap_err();
-    finish.send(()).unwrap();
-    let n = tokio::time::timeout(Duration::from_secs(2), server)
+        while timeout(
+            peer::WAIT,
+            raw_reply(&listener, streaming, response, &mut end),
+        )
         .await
-        .unwrap()
-        .unwrap();
+        .expect("retry exchange timed out")
+        {
+            n += 1;
+        }
+        n
+    };
+    let send = async {
+        let ctx = Context::user("hello");
+        let result = if streaming {
+            stream(&m, ctx, opts).await.unwrap().finish().await
+        } else {
+            complete(&m, ctx, opts).await
+        };
+        let error = result.unwrap_err();
+        finish.send(()).unwrap();
+        error
+    };
+    let (n, error) = tokio::join!(server, send);
     let attempts = witness.attempts.lock().unwrap().clone();
     assert_eq!(
         *witness.confirmations.lock().unwrap(),
@@ -153,5 +143,48 @@ async fn refused_connection_is_distinct_from_a_lost_reply() {
     assert_eq!(
         *witness.confirmations.lock().unwrap(),
         vec![(2, Err(CallError::Unavailable))]
+    );
+}
+
+// End can stop waiting for another client, but cannot hide a started exchange.
+async fn raw_reply(
+    listener: &TcpListener,
+    streaming: bool,
+    reply: &[u8],
+    end: &mut tokio::sync::oneshot::Receiver<()>,
+) -> bool {
+    let (mut c, _) = tokio::select! {
+        r=listener.accept()=>r.unwrap(),
+        _=end=>return false,
+    };
+    let (_, body) = peer::capture(&mut c).await.unwrap();
+    assert_eq!(
+        serde_json::from_slice::<serde_json::Value>(&body).unwrap()["stream"],
+        streaming
+    );
+    c.write_all(reply).await.unwrap();
+    c.shutdown().await.unwrap();
+    true
+}
+
+#[tokio::test]
+async fn oversized_request_requires_immediate_rejection() {
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let mut client = tokio::net::TcpStream::connect(listener.local_addr().unwrap())
+        .await
+        .unwrap();
+    client
+        .write_all(b"POST / HTTP/1.1\r\nContent-Length: 16777217\r\n\r\n")
+        .await
+        .unwrap();
+    let (_finish, mut end) = tokio::sync::oneshot::channel();
+    let server = tokio::spawn(async move { raw_reply(&listener, false, b"", &mut end).await });
+    let result = timeout(Duration::from_secs(1), server)
+        .await
+        .expect("still waiting for oversized body");
+    let panic = result.unwrap_err().into_panic();
+    assert_eq!(
+        panic.downcast_ref::<&str>(),
+        Some(&"request exceeds the transport limit")
     );
 }

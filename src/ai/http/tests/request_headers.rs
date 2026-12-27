@@ -79,6 +79,12 @@ async fn api_key_call_can_be_correlated_without_an_account() {
 
 #[tokio::test]
 async fn retry_keeps_identity_but_does_not_publish_it() {
+    tokio::time::timeout(Duration::from_secs(10), retry_and_drain_trace())
+        .await
+        .expect("retry scenario timed out");
+}
+
+async fn retry_and_drain_trace() {
     let c = Catalog::builtin().unwrap();
     let m = c
         .models()
@@ -88,25 +94,19 @@ async fn retry_keeps_identity_but_does_not_publish_it() {
         .unwrap()
         .with_request_id("Call-Private")
         .unwrap();
-    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     adapter.endpoint = format!("http://{}/responses", listener.local_addr().unwrap());
-    let (tx, rx) = tokio::sync::oneshot::channel();
-    thread::spawn(move || {
-        let first = serve_once(&listener, "503 Unavailable", "Token-Private");
-        let reply = json!({"status":"completed","output":[{"type":"message","content":[{"type":"output_text","text":"ok"}]}]});
-        let second = serve_once(&listener, "200 OK", &reply.to_string());
-        let _ = tx.send([first, second]);
-    });
+    let accept = async {
+        let first = peer::serve(&listener, "503 Unavailable", "Token-Private").await;
+        let second = receive(&listener).await;
+        [first, second]
+    };
     let (trace, mut events) = tokio::sync::mpsc::channel(20);
     let mut opts = CallOptions::with_adapter(adapter);
     opts.max_attempts = 2;
     opts.trace = Some(trace);
-    let reply = complete(m, Context::user("check"), opts).await.unwrap();
-    assert_eq!(reply.text, "ok");
-    let requests = tokio::time::timeout(Duration::from_secs(3), rx)
-        .await
-        .unwrap()
-        .unwrap();
+    let (reply, requests) = tokio::join!(complete(m, Context::user("check"), opts), accept);
+    assert_eq!(reply.unwrap().text, "ok");
     assert_eq!(requests[0].1, requests[1].1);
     for (headers, _) in requests {
         assert_eq!(
@@ -158,13 +158,8 @@ fn account(model: &Model, endpoint: &str, owner: &str) -> HttpAdapter {
 }
 
 async fn receive(listener: &tokio::net::TcpListener) -> (String, Vec<u8>) {
-    let (socket, _) = listener.accept().await.unwrap();
-    let socket = socket.into_std().unwrap();
-    socket.set_nonblocking(false).unwrap();
-    tokio::task::spawn_blocking(move || {
-        let reply = json!({"status":"completed","output":[{"type":"message","content":[{"type":"output_text","text":"ok"}]}]});
-        serve_connection(socket,"200 OK",&reply.to_string())
-    }).await.unwrap()
+    let reply = json!({"status":"completed","output":[{"type":"message","content":[{"type":"output_text","text":"ok"}]}]});
+    peer::serve(listener, "200 OK", &reply.to_string()).await
 }
 
 fn check_owner((headers, body): (String, Vec<u8>), owner: &str, other: &str, input: &Captured) {
