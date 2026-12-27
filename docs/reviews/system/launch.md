@@ -415,3 +415,17 @@ A1、B1、C1、D-1 要求实施复验错位后暂扣剩余事件，排除等到�
 - B.md · /root/retry_d14_b · `c8dbb92dfee659cf1ccd950308e3c5ac9d7dbbcec14337a639ebd32edc76f830`
 - C.md · /root/retry_d14_c · `a8a271a7fb335aca3d1ebb8b4901b10e6ce4a93aaeb116cd0c2d2dbe96047304`
 - D.md · /root/retry_d14_d · `5d15b319a4192b15fd1c7b0e2abe98ef83fea4f2729b78823907b768f8333515`
+
+## D15 · R18 会话发现与输入回看设计
+
+基线 b707ab453。/root/session_index 设计，集成作者先签，A–D 随空位派四名独立新席，全员通过 D1–5 设计与内存原型。只查日志与文本，未实操客户端。重复身份要计入隐藏项，扫描有缺口时不能确认唯一性。东区存在损坏记录不妨碍独立查看西区，修复后重选，原行不会自动升级。损坏项反例先复现再由变异重现，6 项契约、独立使用、两层 Clippy、误引与写满对照符合。
+
+合并 A1、B01、C1、D-L1。夹具的三个独立宿主固定代次，展示本地原位置，仅供受信诊断。U03–05、U23、U26、U28 在连续切换时须观察东、西、再东时第一份响应失效，按次核权，隐藏原序号和间隔，核对草稿恢复及四端实操。R18 实施须验证真实文件、同序异文、队列进度、预算、换根、取消和退出。G07 质量未签。
+
+[D15 原件与五份回执](launch-d15.zip) · 19 件 · 文件摘要 `f1c1bfc059dbb4c46a0917ed6948001070dce208d7cab7c41860b3b23567bb4a` · manifest `a7d0d11914d075263467289478be4c2736cafd0f489f8aa76ce963dc203d2bd7`。
+
+- author.md · /root · `6019ca30cf009763d2e54906675f5e235166cfeb32877e868059758509018606`
+- A.md · /root/index_d15_a · `e14ec885be8426049df0703324edfc4fa098fdc6225a1e1060d8cf637987cc87`
+- B.md · /root/index_d15_b · `e501295687063bd59decded4bca7a98d1a8fd0a2205f733c270f7ea458380044`
+- C.md · /root/index_d15_c · `28491ad06a4187a19f0eaad6ab2c4278566911b2b4bb0c570694b099c1551ca0`
+- D.md · /root/index_d15_d · `d168fb6c534f6c211f021c898c22c2c10b184b9a3af0f47c1198499f78fa9844`
