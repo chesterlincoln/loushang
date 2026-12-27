@@ -1042,3 +1042,17 @@ A1、D-L1 独占夹具的 FIFO 只作注入。查询名不承诺跨断电。U03�
 - B.md · /root/intent_i38_b · `578e59bdb100de61fc63a72583b2e119eb7a51e24bed2c15b939268f36ab26df`
 - C.md · /root/intent_i38_c · `c234349dd4ef199493470056dec0336c01a48655d61d5135a5372962be5308f4`
 - D.md · /root/intent_i38_d · `78a8588eb24af179171cf57bd436874f8c6cac07f1d646ea0fb4da0681e864d9`
+
+## D38 · K35 在获准的仓库范围定位错误设计通过
+
+071529d71 上 /root/profile_k34 自评、/root 联签，四名独立无继承新席按空位分两批评审。五份明确通过 D1–5。十项独立下游、受管授权收窄、实际读两文件、在途取消后未触及下一文件、四个定向变异、32 列伪终端记录齐备。最高 CRAP 8.2，异步 send 仅按映射行解读。
+
+四席与 K35-L1–3 采纳。实施补严格页长、最长路径、超限请求、撤权与主动调用已关闭检索，展示原报告 ID 交接。大仓库与物理目录语义变化时由 Hosting 与 Coding 复核。和 K36 汇合须核同一来源与累计读量。真实模型和四端待验。
+
+[D38 原件与五份回执](launch-d38.zip) · 32 件 · 文件摘要 `e46b30e4da27d0ba5d4f379117a2beb8781b80a9f74f56179ff268ff65338bd7` · manifest `7aeb319bfa4246e16f5e51743e956e4d97a3224b5e93ba13e9d936fbe5d07d69`。
+
+- author.md · /root · `51f7e6054b9b7c96cc75f6806a5289d45ee557381d5ba0781ce8a649bc050172`
+- A.md · /root/search_d38_a · `89aed5259d59b4012150903987a813ebe0e60ce8da5eccaefdfd4e9578812558`
+- B.md · /root/search_d38_b · `e77f71cb54c20fc908a411032ea150a22f313ea7ae068e0615eda03da8fd897f`
+- C.md · /root/search_d38_c · `6e1616fdffcfb5b863bbe184069766edfcade7809da23bd2615009d35549caa4`
+- D.md · /root/search_d38_d · `508951509bf332e7c7bf2756393315f1c4991c562c304902743e08c4a32a3a21`
