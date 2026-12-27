@@ -1426,3 +1426,17 @@ A-L1、B1、C1、D-L1 保留同一限制。示例只核主体、配置和轮次�
 - B.md · /root/queue_i49_b · `23cdd8b1971f9763761d32d22341ed6d96a7e7f46b1e8c4dae911ad13a8486c5`
 - C.md · /root/queue_i49_c · `0edb1d671f2b6219755ed00d0fec3e15b83998ab651b2942ba50e6cc56c092d2`
 - D.md · /root/queue_i49_d · `b3ef8f9a44ffc251f40d55f359a0356d863bd3228bd6935096fefef890ce4ad6`
+
+## I51 · G03 新插件包消费片实施通过
+
+基线 57f2453cd，/root/k01_packs 先自评，/root 核实联签。新建隔离 A–D 按空位并行。全卷 54 件 4258 行，D49 D1–2 和 D3–5 消费约束五席通过。verify 只收原件和独立预期，拒绝同号错件、未声明正文与额外权限。旧入口精确 Depth 复验。排除共享目标缓存与错误导入，用独立目标重跑，正式下游两种配置各六测、混合供料各五测，22 项消费与回归，六个选定变异全检出。新库三个文件 21 函数最高 CRAP 8，未据此解除旧扫描和适配的质量待办。
+
+B1、D-I51-1 的 16/17 个依赖、32/33 个能力与资源组合由 K01 正式制包时补边界对照。A、C-01 仅按输出判断示例文案，真实 CLI 接入时补窄屏与恢复。K01 仍为供料原型，安装、选用、撤销与运行均未放行。
+
+[I51 原件与五份回执](launch-i51.zip) · 54 件 · 文件摘要 `17bfcedf391f0472b4fed997ce57a253f79715ccbc978f30cd867985d4faa4b1` · manifest `996a493c4101b048139935b74f8d40792514bc41c06cd662930bc20911dff10e`。
+
+- author.md · /root · `1f8503eb0409a09c1bd607974632a3ca359e2d6ab937df9ef8f88a99f65d2dbc`
+- A.md · /root/verify_i51_a · `bdca0db9261683528ee5d23fb05a83103b6be3fc265293bb3286723f3c1d318d`
+- B.md · /root/verify_i51_b · `99fb49690e8b89ea0cd11c9b26bd57aeec5c0a9180553ecccbb7bfc96db0c8ae`
+- C.md · /root/verify_i51_c · `3e267c28780fb8b998ad0d342215bfccbee608071cee79aa9af5164119302cda`
+- D.md · /root/verify_i51_d · `8a993fbad3a7869699cf4e4b8c499b4cae8f689c4487668a46faa1a61267dd27`

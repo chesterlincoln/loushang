@@ -1,15 +1,12 @@
 use super::super::{
-    Contribution, MAX_BYTES, Manifest, forbidden,
+    Contribution, MAX_BYTES, Manifest,
     manifest::{Candidate, Directory, Error, Source},
-    valid,
+    valid, valid_body,
 };
 use super::{Info, Item, Kind};
 use crate::foundation::json::{Json, Kind as Node, Limits};
 use serde::Deserialize;
-use sha2::{Digest, Sha256};
 use std::sync::Arc;
-
-const MAX_TEXT_BYTES: usize = 32_768;
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -37,15 +34,7 @@ pub(super) struct Body {
 }
 
 pub(super) fn digest(text: &str) -> String {
-    format!("{:x}", Sha256::digest(text.as_bytes()))
-}
-
-pub(super) fn valid_body(text: &str) -> bool {
-    text.len() <= MAX_TEXT_BYTES
-        && !text.trim().is_empty()
-        && !text
-            .chars()
-            .any(|ch| !matches!(ch, '\n' | '\t') && forbidden(ch))
+    super::super::digest(text.as_bytes())
 }
 
 // 先拒绝重复键和位置数组，保留整数版本的词法要求。具名字段完备性由 Document 核对。

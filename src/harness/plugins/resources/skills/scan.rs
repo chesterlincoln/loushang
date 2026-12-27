@@ -1,7 +1,7 @@
 //! 目录句柄只在单根扫描期间存活。超额时放弃整个根，停止后续根 I/O。
-use super::super::package::{digest, valid_body};
+use super::super::package::digest;
 use super::*;
-use plugins::{MAX_BYTES, forbidden, valid_description};
+use plugins::{MAX_BYTES, forbidden, valid_body, valid_description};
 use rustix::fs::{CWD, Dir, Mode, OFlags, ResolveFlags, openat2};
 use sha2::{Digest, Sha256};
 use std::{

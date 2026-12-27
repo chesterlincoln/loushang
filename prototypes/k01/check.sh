@@ -6,7 +6,9 @@ d=$root/prototypes/k01
 work=$(mktemp -d "${TMPDIR:-/tmp}/k01.XXXXXXXX")
 echo "$work"
 export CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_DEBUG=0 CARGO_BUILD_JOBS=2
-export CARGO_TARGET_DIR=${CARGO_TARGET_DIR:-"$root/target/loushang-k01"}
+# 原型与正式库的包名和版本相同，不能共用旧的构建缓存。
+export CARGO_TARGET_DIR=${CARGO_TARGET_DIR:-"$root/target/loushang-k01"}/prototype
+export CARGO_BUILD_BUILD_DIR=$CARGO_TARGET_DIR
 mkdir -p "$work/sdk/src/harness" "$work/tests" "$work/examples"
 cp -R src/foundation "$work/sdk/src/"
 cp -R src/harness/plugins src/harness/plugins.rs "$work/sdk/src/harness/"
@@ -25,10 +27,10 @@ edition = "2024"
 loushang = { path = "sdk" }
 TOML
 cp Cargo.lock "$work/"
-mkdir "$work/sdk/src/harness/plugins/author"
+mkdir -p "$work/sdk/src/harness/plugins/author"
 cp "$d/author.rs" "$work/sdk/src/harness/plugins/"
 cp "$d/check.rs" "$work/sdk/src/harness/plugins/author/"
-echo 'pub mod author;' >> "$work/sdk/src/harness/plugins.rs"
+grep -Fxq 'pub mod author;' "$work/sdk/src/harness/plugins.rs" || echo 'pub mod author;' >> "$work/sdk/src/harness/plugins.rs"
 cp "$d/contract.rs" "$work/tests/"
 cp "$d/example.rs" "$work/examples/build.rs"
 rustfmt --edition 2024 --check "$work/sdk/src/harness/plugins/author.rs" "$work/tests/contract.rs" "$work/examples/build.rs"

@@ -1,6 +1,7 @@
 //! 会话声明、授权和路由。新装配使用 [Registry::prepare] 和 [Registry::publish]。
 //! 成功整组发布后关闭旧单项写入口。执行权限仍由调用方逐次核验。
 pub mod assembly;
+pub mod author;
 pub mod instances;
 pub mod manifest;
 pub mod resources;
@@ -86,6 +87,7 @@ fn valid(id: &str) -> bool {
 }
 
 const MAX_BYTES: usize = 65_536;
+const MAX_TEXT_BYTES: usize = 32_768;
 const MAX_PACKAGES: usize = 64;
 
 fn forbidden(ch: char) -> bool {
@@ -97,6 +99,18 @@ fn valid_description(description: &str) -> bool {
     description.len() <= 512
         && !description.trim().is_empty()
         && !description.chars().any(forbidden)
+}
+
+fn valid_body(text: &str) -> bool {
+    text.len() <= MAX_TEXT_BYTES
+        && !text.trim().is_empty()
+        && !text
+            .chars()
+            .any(|ch| !matches!(ch, '\n' | '\t') && forbidden(ch))
+}
+
+fn digest(bytes: &[u8]) -> String {
+    format!("{:x}", Sha256::digest(bytes))
 }
 
 impl Manifest {
@@ -131,7 +145,7 @@ impl Manifest {
     fn revision(&self, bytes: &[u8]) -> Revision {
         Revision {
             id: self.id.clone(),
-            digest: format!("{:x}", Sha256::digest(bytes)),
+            digest: digest(bytes),
         }
     }
 }

@@ -13,3 +13,5 @@ P04 尚需在宿主和产品接入真实授权、消费和撤销，另验异步�
 - [从指定根发现原生 Skill](06-skills.md) · [评审](../../reviews/plugins/skills.md) · [示例](../../../examples/plugin_skills.rs) · [测试](../../../tests/plugin_skills.rs)
 
 - [逐根核准 Skill 来源](07-skill-roots.md) · [评审](../../reviews/plugins/skill-roots.md) · [示例](../../../examples/plugin_skill_roots.rs) · [测试](../../../tests/plugin_skill_roots.rs)
+
+- [离线核对插件包与独立保管的预期](08-verify.md) · [收件示例](../../../examples/plugin_verify.rs) · [契约测试](../../../tests/plugin_verify.rs)
