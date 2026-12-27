@@ -33,13 +33,13 @@
 
 [AG10 撤回后核实](agent/late-outcome.md)两轮限定通过。独立下游保留原回执，实际设备和跨端恢复待验。
 
+[AG11 采样准入](agent/sample-admission.md) D1 与 I2 五方通过独立 Agent SDK。已消除首次轮询前的调度间隔，受管宿主、重试和原写权仍待联调。
+
 ## 设计已通过，等待实施汇合
 
 [AP07 本地访问资格](apphost/local-binding.md) D2 通过受信同步设计。与 AP06、HOST09 联调真实会话和目录。
 
 [AP08 受管模型调用](apphost/guarded-turn.md) D1 仅通过黑盒设计与离线原型，需复验正式 SDK 的每次准备、记录和发送。
-
-[AG11 采样准入](agent/sample-admission.md) D1 通过隔离设计。I1 未通过，预算耗尽可在复核后、进入 SDK 前让出执行权，等待修复与联调。
 
 [HOST08 已写现场](hosting/write-proof.md)的 D5 已完成五份限定评审。正式合入前核实 W-01、W-02，另审 Coding 的签收路径。F08 仍为交付阻断。
 

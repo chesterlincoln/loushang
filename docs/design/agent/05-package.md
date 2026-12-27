@@ -42,4 +42,4 @@ sh scripts/check-agent.sh --isolated
 
 [Agent 入口](../../../scripts/check-agent.sh)和 [AI 入口](../../../scripts/check-ai.sh)分别维护测试及示例清单，共用[构建脚本](../../../scripts/check-sdk.sh)。常规模式使用工作区依赖。隔离模式从空目录创建临时库和独立构建目录，Agent 模式只导出 agent 与 ai，AI 模式只导出 ai。脚本从主清单选取依赖，解析实际生成的清单，检查直接依赖和 tokio 的直接 feature，离线解析后核对临时锁是主锁的子集。它不保证所有传递依赖都禁用了同名 feature。
 
-两个 Agent 入口按同一清单运行十个集成目标和十种示例调用，含 agent --observe、[停止后核实设备读数](07-late-outcome.md)、[核对串行工具批次](08-tool-batch.md)和[准备时停止与正常交付](09-prepare-cancellation.md)。新增目标时同步更新清单。当前只验证仓库内的公开路径与可独立使用性，未独立发布 crate，也未据此确认真实模型、跨端操作或工作交付。
+两个 Agent 入口按同一清单运行十一个集成目标和十二种示例调用，含 agent --observe、[停止后核实设备读数](07-late-outcome.md)、[核对串行工具批次](08-tool-batch.md)、[准备时停止与正常交付](09-prepare-cancellation.md)和[采样准入的两种来源](10-sample-admission.md)。新增目标时同步更新清单。当前只验证仓库内的公开路径与可独立使用性，未独立发布 crate，也未据此确认真实模型、跨端操作或工作交付。

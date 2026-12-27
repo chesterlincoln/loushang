@@ -34,3 +34,23 @@ b40309f660b13f981bc341d1f01f054a1061ec2e11caa0e7fc9f0f902bd44533  AG11-D1/self.m
 835a03d03cfef7fcc2db6e2bfdbcdb7d29ec2ec8a6a1c86bc47031097071bab5  AG11-I1/mcp/full-01-deepseek.md
 8662fb3c531e23de3f9f8d87fcb188f4ddf2eb6a0f3efb50ab73503849290d16  AG11-I1/mcp/full-01-kimi.md
 ```
+
+## I2 独立 SDK 实施通过
+
+2026-12-27 UTC。作者 agent_sample_gate 和新独立评审 ag11_a125、ag11_b125 及 DeepSeek、Kimi 均明确通过独立 SDK。两次 full-01 超时分别耗时 15、19 秒，使用同配置的新 MCP 进程重试同一正文和指令，full-02 分别在 91、128 秒取得完整回执。两次尝试的输入摘要一致。AG11-I2/ranges.txt 标出 Signal348 至 Ledger529 共 102 件的完整行区间，13–22 十件与合入内容逐字节一致。01–12、23–102 用于核对 S1–5、I1–4 的契约、反例及验证。
+
+- **关闭 A1。** 14 L176–245、319–356 在同一次驱动轮询中复核后检查两个信号，计轮并首次轮询 SDK。显式注册取消唤醒，已取消时只通知私有子令牌，继续等待同一任务清理。省去首次进入选择器时与 SDK 无关的让出点。复现用例现已通过，包括完整和流式入口、无效上限预检与复核内取消。运行时预算耗尽仍可使底层 I/O 等待，准入不保证外部已经收到请求。
+- **独立消费。** 常规及独立工程各 115 项测试、12 次示例调用。验证默认、显式转发和替换资格、两个终端宽度、错误退出和禁止误引上层。86–102 中三件库文件 377/377 行，测得最高 CRAP 9。32 个可编译变异均检出，31 号需连同 agent_cancel 检查传输即时回收。测试、监视器和示例未做全量变异。SDK 维护者在 Tokio 升级或启动、取消路径变动时复跑五项预算反例、单独唤醒与在途回收。
+- **示例提示。** 采纳 B、Kimi 对解释边界的提醒。16 L68–99 先撤销旧资格，配置错误也可在准备时返回 Policy。旧资格失效和零次采样均为事实，末行提示核对配置和回执且退出失败。保留示例文字，不能据首行断定复核发生。复核顺序由 15 的调用记录验证。若用作诊断入口，由示例维护者另分准备和复核失败。
+- **AG11-L2 持续开放。** 受管宿主负责有界回调、每次准备与重试的核权、锁失效处置、原写权与关停恢复，须与 [AP08](../apphost/guarded-turn.md) 对照实测。外部撤权与准入不能原子化。独立 SDK 的通过不含受管服务、真实外发和端侧验收。
+
+```text
+fc22280ca98981e7f94082331ec4f07140fbf9c23df44440d9a574755b076497  AG11-I2/request.txt
+f2ee488778d3260231ccf2ec19c34ed25e667bf42f4b63584d694cb498498ae3  AG11-I2/self.md
+a1a814040c980ec09cdc3e21e6c45690db956d1018e6c28ef3a193abc8c50798  AG11-I2/implementation-a.md
+ee3a5b8c3b52264c65a5eeceb06c098c4f37706043440a202ff5f74a2d9aa65c  AG11-I2/implementation-b.md
+7f6341ab357f6e63abfb3a0bc647a3a0671453e05f155a116b91cf6d217518ef  AG11-I2/mcp/full-01-deepseek.md
+ecad8e2a3cb8cb98c8cb408453235ae45566a6f07c2ab82de0016d53e91ba87f  AG11-I2/mcp/full-01-kimi.md
+5a3bc9fd270d651da025e00c09ea75899f23d94f7f5a2d38d5865013360b7129  AG11-I2/mcp/full-02-deepseek.md
+1bfc8ac074ff12bb07d024cb502ad6b2f90823ce7c809d2ceb5425c24e5ad658  AG11-I2/mcp/full-02-kimi.md
+```

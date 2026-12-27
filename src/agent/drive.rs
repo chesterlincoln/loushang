@@ -1,7 +1,7 @@
 use super::monitor::Publisher;
 use super::*;
 
-use std::collections::HashSet;
+use std::{collections::HashSet, ops::ControlFlow};
 
 /// Prepare a run and a read-only progress handle. Poll the future to completion,
 /// even after signalling cancellation. Dropping a monitor has no control effect.
@@ -119,18 +119,7 @@ impl Boundary {
         cancel: &Cancellation,
         events: &Publisher,
     ) -> Result<bool, Failure> {
-        // Only a proposed end waits here. A complete batch of receipts can
-        // be sampled while the underlying commands are still running.
-        let awakened = if matches!(self, Self::AfterReply)
-            && let Some(work) = host.pending_work()
-        {
-            check(cancel)?;
-            events.emit(Phase::Waiting);
-            work.wait(cancel).await?;
-            true
-        } else {
-            false
-        };
+        let awakened = self.wait_if_pending(host, cancel, events).await?;
         let notice = deliver(host, InputKind::Mailbox, cancel, events).await?;
         if matches!(self, Self::Initial) {
             return Ok(true);
@@ -146,6 +135,26 @@ impl Boundary {
             return Err(Failure::Unresolved);
         }
         deliver(host, InputKind::FollowUp, cancel, events).await
+    }
+
+    async fn wait_if_pending(
+        self,
+        host: &mut dyn Host,
+        cancel: &Cancellation,
+        events: &Publisher,
+    ) -> Result<bool, Failure> {
+        // Only a proposed end waits here. A complete batch of receipts can
+        // be sampled while the underlying commands are still running.
+        if matches!(self, Self::AfterReply)
+            && let Some(work) = host.pending_work()
+        {
+            check(cancel)?;
+            events.emit(Phase::Waiting);
+            work.wait(cancel).await?;
+            Ok(true)
+        } else {
+            Ok(false)
+        }
     }
 }
 
@@ -177,67 +186,134 @@ async fn drive(
         if !boundary.ready(host, cancel, events).await? {
             return Ok(Exit::Complete);
         }
-        events.emit(Phase::Preparing);
-        let mut sample = host.prepare(turn).await?;
-        check(cancel)?;
-        for message in &sample.context.messages {
-            if let ai::Message::Assistant(reply) = message {
-                seen.extend(reply.calls.iter().map(|c| c.id.clone()));
-            }
-        }
-        check(cancel)?;
-        let local = sample.options.cancellation.child_token();
-        check(&local)?;
-        sample.options.cancellation = local.clone();
-        report.turns = turn;
-        events.counted(Phase::Sampling, report);
-        let response = sample_until_cancelled(host, sample, cancel, &local, events).await;
-        // Preserve confirmed errors even if a receipt observer signals cancellation.
-        let reply = match response {
-            Ok(reply) => reply,
-            Err(ai::CallError::Truncated) => return Ok(Exit::Truncated),
-            Err(ai::CallError::Cancelled) => return Err(Failure::Cancelled),
-            Err(other) => return Err(Failure::Model(other)),
-        };
-        check(cancel)?;
-        check(&local)?;
-        if reply.calls.len() > usize::from(limits.tools - report.tools) {
-            return Ok(Exit::Budget);
-        }
-        if reply.calls.iter().any(|c| !seen.insert(c.id.clone())) {
-            return Err(Failure::Duplicate);
-        }
-        check(cancel)?;
-        check(&local)?;
-        host.commit(&reply).await?;
-        events.emit(Phase::ReplyCommitted(reply.stop));
-        match reply.stop {
-            ai::Stop::Complete => {
-                if turn == limits.turns || cancel.is_cancelled() {
-                    return Ok(Exit::Complete);
-                }
-                boundary = Boundary::AfterReply;
-            }
-            ai::Stop::Length => return Ok(Exit::Truncated),
-            ai::Stop::ToolUse => {
-                boundary = Boundary::AfterTools;
-                for call in &reply.calls {
-                    check(cancel)?;
-                    report.tools += 1;
-                    // Do not race cancellation against an uncommitted external effect.
-                    events.counted(Phase::ToolDispatched, report);
-                    let result = host.execute(call, cancel).await;
-                    events.emit(Phase::ToolReturned(result.clone()));
-                    let result = result?;
-                    check(cancel)?;
-                    if result == Control::Stop {
-                        return Ok(Exit::Stopped);
-                    }
-                }
-            }
+        let reply =
+            match sample_and_commit(host, turn, limits, report, cancel, events, &mut seen).await {
+                Ok(reply) => reply,
+                Err(exit) => return Ok(exit),
+            };
+        match advance(host, reply, limits, report, cancel, events).await? {
+            ControlFlow::Break(exit) => return Ok(exit),
+            ControlFlow::Continue(next) => boundary = next,
         }
     }
     Ok(Exit::Budget)
+}
+
+async fn sample_and_commit(
+    host: &mut dyn Host,
+    turn: u16,
+    limits: Limits,
+    report: &mut Report,
+    cancel: &Cancellation,
+    events: &Publisher,
+    seen: &mut HashSet<String>,
+) -> Result<ai::Reply, Exit> {
+    events.emit(Phase::Preparing);
+    let sample = host.prepare(turn).await.map_err(Exit::Failed)?;
+    let (sample, local) = admit(host, sample, cancel, seen).map_err(Exit::Failed)?;
+    report.turns = turn;
+    events.counted(Phase::Sampling, report);
+    let reply = sample_until_cancelled(host, sample, cancel, &local, events)
+        .await
+        .map_err(model_exit)?;
+    validate(&reply, limits.tools - report.tools, seen, cancel, &local)?;
+    host.commit(&reply).await.map_err(Exit::Failed)?;
+    events.emit(Phase::ReplyCommitted(reply.stop));
+    Ok(reply)
+}
+
+fn admit(
+    host: &mut dyn Host,
+    mut sample: Sample,
+    cancel: &Cancellation,
+    seen: &mut HashSet<String>,
+) -> Result<(Sample, Cancellation), Failure> {
+    check(cancel)?;
+    for message in &sample.context.messages {
+        if let ai::Message::Assistant(reply) = message {
+            seen.extend(reply.calls.iter().map(|c| c.id.clone()));
+        }
+    }
+    check(cancel)?;
+    let local = sample.options.cancellation.child_token();
+    check(&local)?;
+    sample.options.cancellation = local.clone();
+    host.admit_sample()?;
+    check(cancel)?;
+    check(&local)?;
+    Ok((sample, local))
+}
+
+// Preserve confirmed errors even if a receipt observer signals cancellation.
+fn model_exit(error: ai::CallError) -> Exit {
+    match error {
+        ai::CallError::Truncated => Exit::Truncated,
+        ai::CallError::Cancelled => Exit::Failed(Failure::Cancelled),
+        other => Exit::Failed(Failure::Model(other)),
+    }
+}
+
+fn validate(
+    reply: &ai::Reply,
+    remaining: u16,
+    seen: &mut HashSet<String>,
+    cancel: &Cancellation,
+    local: &Cancellation,
+) -> Result<(), Exit> {
+    check(cancel).map_err(Exit::Failed)?;
+    check(local).map_err(Exit::Failed)?;
+    if reply.calls.len() > usize::from(remaining) {
+        return Err(Exit::Budget);
+    }
+    if reply.calls.iter().any(|c| !seen.insert(c.id.clone())) {
+        return Err(Exit::Failed(Failure::Duplicate));
+    }
+    check(cancel).map_err(Exit::Failed)?;
+    check(local).map_err(Exit::Failed)
+}
+
+async fn advance(
+    host: &mut dyn Host,
+    reply: ai::Reply,
+    limits: Limits,
+    report: &mut Report,
+    cancel: &Cancellation,
+    events: &Publisher,
+) -> Result<ControlFlow<Exit, Boundary>, Failure> {
+    use std::ops::ControlFlow::{Break, Continue};
+    match reply.stop {
+        ai::Stop::Complete if report.turns == limits.turns || cancel.is_cancelled() => {
+            Ok(Break(Exit::Complete))
+        }
+        ai::Stop::Complete => Ok(Continue(Boundary::AfterReply)),
+        ai::Stop::Length => Ok(Break(Exit::Truncated)),
+        ai::Stop::ToolUse => {
+            for call in &reply.calls {
+                if dispatch(host, call, report, cancel, events).await? == Control::Stop {
+                    return Ok(Break(Exit::Stopped));
+                }
+            }
+            Ok(Continue(Boundary::AfterTools))
+        }
+    }
+}
+
+async fn dispatch(
+    host: &mut dyn Host,
+    call: &ai::ToolCall,
+    report: &mut Report,
+    cancel: &Cancellation,
+    events: &Publisher,
+) -> Result<Control, Failure> {
+    check(cancel)?;
+    report.tools += 1;
+    // Do not race cancellation against an uncommitted external effect.
+    events.counted(Phase::ToolDispatched, report);
+    let result = host.execute(call, cancel).await;
+    events.emit(Phase::ToolReturned(result.clone()));
+    let result = result?;
+    check(cancel)?;
+    Ok(result)
 }
 
 // Cancel only our private child. Await the same call through AI cleanup.
@@ -248,16 +324,19 @@ async fn sample_until_cancelled(
     local: &Cancellation,
     progress: &Publisher,
 ) -> Result<ai::Reply, ai::CallError> {
-    let task = sample_once(host, sample, progress);
-    tokio::pin!(task);
-    tokio::select! {
-        biased;
-        _ = run.cancelled() => {
+    use std::{future::poll_fn, pin::pin};
+
+    let mut cancelled = pin!(run.cancelled());
+    let mut task = pin!(sample_once(host, sample, progress));
+    // A budget-aware selector could yield before the SDK's first poll.
+    // Poll each future at most once per driver poll. Once stopped, only reap the call.
+    poll_fn(|cx| {
+        if !local.is_cancelled() && cancelled.as_mut().poll(cx).is_ready() {
             local.cancel();
-            task.await
-        },
-        result = &mut task => result,
-    }
+        }
+        task.as_mut().poll(cx)
+    })
+    .await
 }
 
 async fn sample_once(

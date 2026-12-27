@@ -116,6 +116,16 @@ pub trait Host: Send {
     }
     /// Return a snapshot containing only previously committed messages.
     async fn prepare(&mut self, turn: u16) -> Result<Sample, Failure>;
+    /// Recheck the original task's authority immediately before sampling.
+    /// Called once after preparation, history scanning and initial cancellation
+    /// checks. A cancelled sample may skip this hook. Errors take precedence
+    /// over concurrent cancellation and stop before counting or calling AI.
+    /// Keep this check bounded, synchronous, local and free of business effects.
+    /// Hosts requiring fresh authority must override this method. Wrappers
+    /// must forward it explicitly. Never rely on this check for AI retries.
+    fn admit_sample(&mut self) -> Result<(), Failure> {
+        Ok(())
+    }
     /// Display only. This callback may not pause the stream or execute tools.
     fn display(&mut self, _event: ai::Event) {}
     /// Atomically reject IDs already used in this session before any execution.

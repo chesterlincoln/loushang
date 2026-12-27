@@ -10,3 +10,4 @@
 8. [停止后核实设备读数](07-late-outcome.md) · [示例](../../../examples/agent_late_outcome.rs) · [契约测试](../../../tests/agent_late_outcome.rs) · [评审](../../reviews/agent/late-outcome.md)
 9. [逐项核对同一批工具的结果](08-tool-batch.md) · [库存示例](../../../examples/agent_batch.rs) · [契约测试](../../../tests/agent_batch.rs) · [评审](../../reviews/agent/tool-batch.md)
 10. [停止仍在准备的任务](09-prepare-cancellation.md) · [等待文档示例](../../../examples/agent_preparation.rs) · [契约测试](../../../tests/agent_preparation.rs) · [评审](../../reviews/agent/prepare-cancellation.md)
+11. [交付快照前的准入](10-sample-admission.md) · [馆藏示例](../../../examples/agent_admission.rs) · [契约测试](../../../tests/agent_admission.rs) · [评审](../../reviews/agent/sample-admission.md)
