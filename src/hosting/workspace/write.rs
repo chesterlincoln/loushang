@@ -4,8 +4,8 @@ use tempfile::NamedTempFile;
 
 struct LockedInputs {
     locks: Vec<FileLock>,
-    mode: u32,
-    before: String,
+    approved: Metadata,
+    original: String,
 }
 
 struct Replacement {
@@ -63,27 +63,47 @@ impl Workspace {
         // Each fresh open owns its lock. Non-blocking acquisition lets
         // overlapping read sets proceed and unwinds partial sets on failure.
         let mut held = Vec::with_capacity(self.grants.len());
-        let mut mode = None;
-        let snapshot = self.capture(|name, file| {
+        let mut approved = None;
+        let mut snapshot = self.capture(|name, file| {
             // Never attempt a lock on a hard link or a special file.
             Self::input_meta(&file)?;
             let lock = FileLock::acquire(file, name == path)?;
             let input = Self::read_input(&lock.0)?;
             if name == path {
-                mode = Some(input.1.mode() & 0o777);
+                approved = Some(input.1.clone());
             }
             held.push(lock);
             Ok(input)
         })?;
         self.check_version(plan, &snapshot)?;
-        let mode = mode.ok_or(Error::Denied)?;
-        let original = snapshot.inputs.get(path).ok_or(Error::Denied)?;
-        let before = format!("{:x}", Sha256::digest(original));
         Ok(LockedInputs {
             locks: held,
-            mode,
-            before,
+            approved: approved.ok_or(Error::Denied)?,
+            original: snapshot.inputs.remove(path).ok_or(Error::Denied)?,
         })
+    }
+
+    // The last full scan may have read many dependencies since this target.
+    // Reopen by grant again after reading: the file descriptor pins an object,
+    // not its name. Cooperative locking still matters after this check.
+    fn recheck_target(
+        &self,
+        inputs: &LockedInputs,
+        path: &str,
+        dir: &File,
+        cancel: &Cancellation,
+    ) -> Result<(), Error> {
+        let expected = input_stamp(&inputs.approved);
+        let (text, meta) = Self::read_input(&self.open_input(path)?)?;
+        if text != inputs.original || input_stamp(&meta) != expected {
+            return Err(Error::Conflict);
+        }
+        self.verify_parent(path, dir)?;
+        let named = Self::input_meta(&self.open_input(path)?)?;
+        if input_stamp(&named) != expected {
+            return Err(Error::Conflict);
+        }
+        running(cancel)
     }
 
     fn check_version(&self, plan: &Plan, snapshot: &Snapshot) -> Result<(), Error> {
@@ -129,9 +149,10 @@ impl Workspace {
         running(cancel)?;
         let (dir, name) = self.parent(path)?;
         let replacement = Replacement::stage(&dir, text)?;
-        replacement.prepare(inputs.mode, || {
+        replacement.prepare(inputs.approved.mode() & 0o777, || {
             self.validate_replacement(plan, path, &dir, cancel)
         })?;
+        self.recheck_target(inputs, path, &dir, cancel)?;
         let publishing = replacement.publish(self, name)?;
         sync_parent(&dir).map_err(|_| Error::Unknown)?;
         let after = format!("{:x}", Sha256::digest(text));
@@ -163,7 +184,7 @@ impl Workspace {
         let after = self.install(&plan, &inputs, path, text, cancel, sync_parent)?;
         drop(inputs.locks);
         Ok(Effect::Written {
-            before: inputs.before,
+            before: format!("{:x}", Sha256::digest(&inputs.original)),
             after,
             diff: plan.preview,
         })

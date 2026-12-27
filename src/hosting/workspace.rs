@@ -158,6 +158,17 @@ fn lock_error(error: TryLockError) -> Error {
     }
 }
 
+// Keep approval fingerprints and the last target comparison in lockstep.
+fn input_stamp(m: &Metadata) -> [u64; 5] {
+    [
+        m.dev(),
+        m.ino(),
+        m.mode() as u64,
+        m.ctime() as u64,
+        m.ctime_nsec() as u64,
+    ]
+}
+
 fn attributes(file: &File) -> Result<Metadata, Error> {
     let attributes = file.metadata().map_err(|_| Error::Io)?;
     #[cfg(test)]
@@ -407,13 +418,7 @@ impl Workspace {
             if size > TOTAL {
                 return Err(Error::Limit);
             }
-            for n in [
-                m.dev(),
-                m.ino(),
-                m.mode() as u64,
-                m.ctime() as u64,
-                m.ctime_nsec() as u64,
-            ] {
+            for n in input_stamp(&m) {
                 version.update(n.to_be_bytes());
             }
             hash(&mut version, text.as_bytes());

@@ -1,5 +1,6 @@
 //! Linux advisory locks owned by independent opens and processes.
 use super::*;
+use crate::hosting::trials::{self, Event};
 use std::{fs, process};
 
 fn open(root: &Path, names: &[&str]) -> Workspace {
@@ -41,7 +42,14 @@ fn locked(file: &File) {
     assert!(matches!(file.try_lock(), Err(TryLockError::WouldBlock)));
 }
 
-fn available(file: &File) {
+fn exclusive(file: &File) {
+    assert!(matches!(
+        file.try_lock_shared(),
+        Err(TryLockError::WouldBlock)
+    ));
+}
+
+pub(super) fn available(file: &File) {
     file.try_lock().unwrap();
     file.unlock().unwrap();
 }
@@ -87,6 +95,14 @@ fn probe(root: &Path, phase: &str) {
     assert_eq!(result.status.code(), Some(42), "{result:?}");
 }
 
+fn receipt(plan: &Plan, before: &str) -> Effect {
+    Effect::Written {
+        before: format!("{:x}", Sha256::digest(before)),
+        after: format!("{:x}", Sha256::digest("edited")),
+        diff: plan.preview().to_owned(),
+    }
+}
+
 async fn child(phase: &str) -> ! {
     let root = Path::new(".");
     let token = Cancellation::new();
@@ -114,8 +130,26 @@ async fn child(phase: &str) -> ! {
             if phase == "before" {
                 let mut independent = open(root, &["other", "z"]);
                 let plan = write(&independent, "other");
-                independent.execute(plan, &token).await.unwrap();
+                let expected = receipt(&plan, &independent.read("other").unwrap());
+                assert_eq!(independent.execute(plan, &token).await, Ok(expected));
+                assert_eq!(fs::read_to_string("other").unwrap(), "edited");
+                available(&File::open("other").unwrap());
             }
+        }
+        "staged" | "lost" => {
+            let mut w = open(root, &["src/a", "z"]);
+            let staged = phase == "staged";
+            trials::install(Some(Box::new(move |event| {
+                if matches!(
+                    (staged, event),
+                    (true, Event::BeforeReplace) | (false, Event::Replaced)
+                ) {
+                    process::exit(42);
+                }
+                false
+            })));
+            let result = w.execute(write(&w, "src/a"), &token).await;
+            panic!("missed exit point {result:?}");
         }
         "exit" => {
             let mut w = open(root, &["src/a", "z"]);
@@ -147,11 +181,13 @@ async fn process_boundaries() {
         let w = open(r, &["src/a", "z"]);
         let old = File::open(r.join("src/a")).unwrap();
         let token = Cancellation::new();
-        let pending = w.write(write(&w, "src/a"), &token, |parent| {
+        let approved = write(&w, "src/a");
+        let expected = receipt(&approved, "initial");
+        let pending = w.write(approved, &token, |parent| {
             let current = File::open(r.join("src/a")).unwrap();
             assert_ne!(identity(&current).unwrap(), identity(&old).unwrap());
-            locked(&old);
-            locked(&current);
+            exclusive(&old);
+            exclusive(&current);
             probe(r, "published");
             // Cancellation after publication cannot undo a committed edit.
             token.cancel();
@@ -168,11 +204,25 @@ async fn process_boundaries() {
         }
         probe(r, "before");
         assert_eq!(fs::read_to_string(r.join("other")).unwrap(), "edited");
+        // Pause again after the last target check, with the replacement staged.
+        let parent = r.to_owned();
+        let (seen, checkpoints) = std::sync::mpsc::channel();
+        trials::install(Some(Box::new(move |event| {
+            if matches!(event, Event::BeforeReplace) {
+                let staged = staging_file(&parent);
+                exclusive(&File::open(&staged).unwrap());
+                probe(&parent, "before");
+                seen.send(staged).unwrap();
+            }
+            false
+        })));
         let result = pending.await;
+        trials::take();
+        assert!(!checkpoints.try_recv().unwrap().exists());
         if fail_sync {
             assert_eq!(result, Err(Error::Unknown));
         } else {
-            assert!(matches!(result, Ok(Effect::Written { .. })));
+            assert_eq!(result, Ok(expected));
         }
         assert!(token.is_cancelled());
         assert_eq!(w.read("src/a").unwrap(), "edited");
@@ -190,6 +240,42 @@ async fn process_boundaries() {
     w.execute(plan, &Cancellation::new()).await.unwrap();
     assert_eq!(w.read("src/a").unwrap(), "edited");
     available(&File::open(root.path().join("z")).unwrap());
+}
+
+fn staging_file(root: &Path) -> PathBuf {
+    let mut others = fs::read_dir(root.join("src"))
+        .unwrap()
+        .map(|entry| entry.unwrap().path())
+        .filter(|path| path != &root.join("src/a"));
+    let path = others.next().unwrap();
+    assert!(others.next().is_none());
+    path
+}
+
+#[test]
+fn process_exit_can_leave_a_stage_or_an_unacknowledged_replacement() {
+    for phase in ["staged", "lost"] {
+        let root = fixture();
+        let r = root.path();
+        let old = File::open(r.join("src/a")).unwrap();
+        probe(r, phase);
+        available(&old);
+        for name in ["src/a", "z"] {
+            available(&File::open(r.join(name)).unwrap());
+        }
+        let observed = open(r, &["src/a", "z"]);
+        assert_eq!(observed.read("z").unwrap(), "initial");
+        if phase == "staged" {
+            assert_eq!(observed.read("src/a").unwrap(), "initial");
+            let left = staging_file(r);
+            available(&File::open(&left).unwrap());
+            assert_eq!(fs::read_to_string(left).unwrap(), "edited");
+        } else {
+            assert_eq!(observed.read("src/a").unwrap(), "edited");
+            assert_eq!(fs::read_dir(r.join("src")).unwrap().count(), 1);
+        }
+        assert!(observed.latest.get().is_none());
+    }
 }
 
 #[tokio::test]

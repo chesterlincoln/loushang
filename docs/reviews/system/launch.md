@@ -1833,3 +1833,24 @@ A1、B1、C1、D-1 采纳。当前队列读回只证实可读，实际接管须�
 - B.md · /root/cust_i68_b · `4363f60808ceb4d738521cf88462726c324eb405ec467e6745d44bdf8a0edc44`
 - C.md · /root/cust_i68_c · `01812d6178c9004a7e8e7a1f4aa9e00e6acb091be5bf38a37d09f0238121f420`
 - D.md · /root/cust_i68_d · `c5aa4c15fd5767d3a6d17e93dfbed79eb0f4cc8de35b7e11c49d300b313ca7a4`
+
+## I67 · R36-A 受信项目已有文件保存实施通过
+
+作者、A、B、C、D 对 53 件 3813 行分别明确通过。基线 9efbb1c3c，交付 13 件。原快照保留目标元数据与正文，所有输入扫描后复读原目标，按受信授权路径复核名字与父目录，在发布前再检查取消。拒绝和未确认不等同于成功。17 项内部、4 项下游及 4 项旧契约，8 处选定变异均检出，32×8 无色 PTY 只验文本、输入与退出。探针曾发生 WouldBlock，显式解锁后重验见原卷。
+
+- I67-A1/B1/C/D-L1 保留。未遵守协作锁的写入在最后一次检查后依旧可能被覆盖，已有实测。**普通共享项目不得直接替换**。R36-B 先验隔离保全、R37 验归属，宿主再评。I67-D-L2 由 Hosting 下次修改输入采样时补固定元数据、只改等长内容的反例，本次未证明删除比较也会失败。新建路径的 root_attributes 未在本轮重测，另随新建验证。
+- I67-A2/B/C 采纳。主树实际移出的原型与 9efbb1c3c、卷内 evidence 逐字节核对，以下为原路径、完整行区间和 SHA-256。
+
+- `prototypes/r36/attach.py` · 1–47 · `30237eadc03b0266f4521db783dc2e0e4fa25c90969f31f6678de688a5abeeb5`
+- `prototypes/r36/check.sh` · 1–68 · `83104545817202764916c139f1dea14af71e1bfa1f85a548ba6ae42aede6591f`
+- `prototypes/r36/contract.rs` · 1–77 · `e8f75ed15e529a979f7d7c81b2de8b50aa45183b24c80ba75c5cd77ad5ba6f32`
+- `prototypes/r36/race.rs` · 1–108 · `aa5557266394045fa2876ac89c9027e87024680f6a8c754cea521f8cc9ccb1aa`
+- `prototypes/r36/save.rs` · 1–54 · `96b714155fc1fcbf679cdddc5bcebfc8fb9d59ac1caa1ba8050f6188da7e762d`
+
+[I67 原件与五份回执](launch-i67.zip) · 53 件 · 文件摘要 `ddfd3a9751b893912ced360709414cd3e21d975b5cc2f10a6c1f97a6dec0a3cf` · manifest `a8bfd23cf5527f15cfc47e95cd2ed95e5cbb6d65e896f16ca28d320d3736bc73`。
+
+- author.md · /root · `4888113305548881fc3cd95231bec61f969cfa121ff5291150598eab5e80f675`
+- A.md · /root/save_i67_a · `6a7a291f898dd9928910f3e3676d42a69efc9c1ced273d3767513c96a6ae6429`
+- B.md · /root/save_i67_b · `07ff2f732f1663650e0b48d68d05c139e28f0bf033b37d34b08343b456a6cf6b`
+- C.md · /root/save_i67_c · `4155a2de9054ad9ce6cf9efc41d9a31b73ec00a7dd3d1554d6d3581599b0d67b`
+- D.md · /root/save_i67_d · `954a8bec147bfc2f40de392a86be18add65195f9597b866045c0ccf1b73c7ce8`
