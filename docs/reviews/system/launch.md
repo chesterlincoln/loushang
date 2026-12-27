@@ -1613,3 +1613,29 @@ D58-L1（A、C1、D-01）由 I58 核混合批准和拒绝、边界、零提交�
 - B.md · /root/compact_d58_b · `3213f0e8e28317f6110415f49fcbf9e8ce9f12c8d2e050454cf9d559a73ba01e`
 - C.md · /root/compact_d58_c · `be1127a3a94690a85c75d5eea011684b5e2dde4261cfe0128fa0016544d72285`
 - D.md · /root/compact_d58_d · `214f0a0eb274cf4322fb520204ab14700c8950b0d94ce96e8bc317d638826527`
+
+## I61 · G01/G06 交接复查未通过
+
+作者通过，A、B、C、D 均退回。799 个路径的分组数量可复算，原表只列同版卷号，无法据此复核 9 条异版均属于当时未放行的命令检查候选。补齐候选清单、原件摘要和截点摘要的逐个对照后整轮复审。
+
+[I61 原件与五份回执](launch-i61.zip) · 12 件 · 文件摘要 `e891119a6371adf08227bff01b993a477a2f8ee0a3d8741101e82dfba4d4a29d` · manifest `c65f430bdcf179facf7415511dfb944c906bb05373232ffc8f7214eff93614de`。
+
+- author.md · /root · `36eb28b5b4406d373837c0710051de26132c4c7898fef36bc490826dce686cad`
+- A.md · /root/status_i61_a · `5ccfde74147b3b6f6cbacc4ba0884d71425cb337dd880fe58b6e79a84bddf614`
+- B.md · /root/status_i61_b · `88fb9ffa2fe5961237ce964c7515abd3cea419dc68498573c363fb1552cf7504`
+- C.md · /root/status_i61_c · `ab8e3e5c961baf4c69674b52591eaccc453ebd02bf609822b62b0f66996ee629`
+- D.md · /root/status_i61_d · `b88de48bf59f3dbed84c7f844589f627f90216a36dc19b0267de26af7ed5e2df`
+
+## D59 · K03 安装、更新、修复设计复审通过
+
+作者及新四席独立通过，32 件 2177 行。D55 原号冲突回执丢失的两种反例实证。宿主持有原意图、作用域、独立 Pin 与原来件，重开 confirm 比较全部条件并且只读。历史 lookup 不再用于认领当前请求。输入缺失保持未知。进程在提交前和提交后分别退出，复读按新条件判断。初始化误触试验断点已修，十一测、六项变异及 32×8 终端记录仅覆盖原型。
+
+D59-L1（A–D）正式实施必须隔离持久格式，核实链与修订、重命名后目录同步失败停写、容量恢复及升级拒绝。快照独立保管和作用域唯一性仍是宿主责任。启用、热更和 UI 另验。
+
+[D59 原件与五份回执](launch-d59.zip) · 32 件 · 文件摘要 `eb4523234d55c5d2ec5ed960a861d653283e701defe466fe2776efa57556e940` · manifest `5c6a0d912ce79a035365e46436a81073fd2adbbc5724f9ac28fcce4216aae1fc`。
+
+- author.md · /root · `eb768469b67b24c2ebe0b21268be8e220957eaf130966c01bb8fceb0cf55dde4`
+- A.md · /root/design_5960_a · `da417a0d301ee69a27cc739a180854fc4cc3ff4bb076aec7eadf49b397f0f949`
+- B.md · /root/design_5960_b · `55ea5d4c42934faf5a0d5210b68adf02742bab1697c480a1c2d80d28f1eced24`
+- C.md · /root/design_5960_c · `b155b50542bb140788f4210d9cddd53887aa6c17eea4470b984d687b30240198`
+- D.md · /root/design_5960_d · `aabcd69025d71b8e558bbce282faa956cfc42bdeadac488f2768025eecdd0527`
