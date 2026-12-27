@@ -611,3 +611,19 @@ A1、B1、C1、D-L1 和 R10-L1 采纳。固定样本收件器只给完整回复�
 - B.md · /root/relay_d22_b · `3947f0f99410ad8aef995abad2b6dd707aeaf7ca07e382751174e627d90c4ca3`
 - C.md · /root/relay_d22_c · `ffaedf5c9f5e178a7124cf984140e7d54696f0c77d78e66b40714df38580573d`
 - D.md · /root/relay_d22_d · `bc14bf8725acd0248690371571b9d40162f5c68dab4cdd54d283c3f9525334be`
+
+## I21 · K34-A 登记后的项目入口
+
+基线 57f3bcac3，/root 制作先签，按空位顺序 A、B、C、D 独立新建，不继承上下文。五方通过 D1–4 与 I1–3 的本地实施。过去必须预列文件和检查命令。现在受信宿主可通过 Project::open 接收需求，按获准范围分别读指令、查找与选择，未给文件和命令也能进入。仅放行本地调用。六测、固定下游和示例、完整库目标编译、变异见原件。撤下原型四件，逐件保留原文。四席核冻结文本与日志，未看实际界面。
+
+- A1、C1 由 K34-B 在 Coding 工具选择及旧提示接入前核实读写别名、检查能力和撤回。示例为固定输入。U03 实装普通仓库启动时再检真实内容转义和窄屏，当前仍不能直接从四端使用。
+- B1 隔离脚本只对下游执行 Clippy。会后另在同版临时 sdk 执行 cargo clippy --offline --lib -- -D warnings，退出 0。模块汇合仍须检查完整库。
+- D1 重开用例同时改写文件。核对 Discovery::read 先以 Arc::ptr_eq 比对来源，再在同版临时下游复制 coding_project.rs，删除写入 after 的语句、把末次期望改为 before，单跑 reopened_project_requires_a_new_selection，1 项通过。正文和文件未变也拒绝旧命中。该两项为会后核实，未修改交付内容，不代替后续接入测试。
+
+[I21 原件与五份回执](launch-i21.zip) · 24 件 · 文件摘要 `b800b0b5e8ab687e7778a04167e90eb4ae3f419b111fce75273785406e80f0c8` · manifest `47ee34f7052596c05cdbc3f3155a50b4b65e72561187a032f172273b2e65197a`。
+
+- author.md · /root · `ab1f0fc988e522b62d1e233483105c2bb096f98653e625a78a03c1fed7ba1b88`
+- A.md · /root/project_i21_a · `98a99d175eb521fb6ef5006991898c24b07fb0c96145bfca5b45f60e5bae30cb`
+- B.md · /root/project_i21_b · `d08f5ad42736de5b0d2d56b1c678da77662a383c8243d3a25c1c8a4638fb94ba`
+- C.md · /root/project_i21_c · `7ba9b745924d0ce0aed66a9e42c763b3ceab6cdb6e5176911ba152dadc7f68f5`
+- D.md · /root/project_i21_d · `e8249f338202cda8b63f7b00a9fa43c223dca2113abad558709602a910a2036c`

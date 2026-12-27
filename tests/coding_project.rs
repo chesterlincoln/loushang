@@ -138,9 +138,87 @@ fn editing_is_a_subset_and_never_authorizes_a_check() {
 }
 
 #[test]
-fn reject_invalid_request_before_starting() {
+fn profile_limits_use_utf8_bytes_and_distinguish_denial() {
     let (_tmp, r) = project();
-    for request in ["  ", "\0", "x".repeat(16 * 1024 + 1).as_str()] {
-        assert!(Project::open(&r, request).is_err());
+    let text = "界".repeat(5461);
+    let exact = format!("{text}!");
+    let task = Project::open(&r, &exact).unwrap();
+    assert_eq!(task.request(), exact);
+    assert!(matches!(
+        Project::open(&r, &format!("{exact}!")),
+        Err(Error::Limit)
+    ));
+    for request in ["  ", "task\0"] {
+        assert!(matches!(Project::open(&r, request), Err(Error::Denied)));
     }
+
+    let grants: Vec<_> = (0..64).map(|n| grant(&format!("{n}.rs"), false)).collect();
+    for g in &grants {
+        fs::write(r.project_path().unwrap().join(&g.path), "ok").unwrap();
+    }
+    let select = |allowed: &[Grant], selected| task.files(Profile::ReadOnly, allowed, selected);
+    assert_eq!(select(&grants, grants.clone()).unwrap().files().count(), 64);
+    let mut excess = grants.clone();
+    excess.push(grant("more.rs", false));
+    assert!(matches!(select(&excess, grants.clone()), Err(Error::Limit)));
+    assert!(matches!(select(&grants, excess), Err(Error::Limit)));
+    assert!(matches!(select(&grants, vec![]), Err(Error::Denied)));
+    assert!(matches!(
+        select(&grants, vec![grants[0].clone(); 2]),
+        Err(Error::Denied)
+    ));
+}
+
+#[test]
+fn accept_a_512_byte_file_name_and_reject_any_longer_path() {
+    let (_tmp, r) = project();
+    let job = Project::open(&r, "分析").unwrap();
+    let dir = format!("{}/", "d".repeat(127)).repeat(3);
+    fs::create_dir_all(r.project_path().unwrap().join(&dir)).unwrap();
+    let name = dir + &"a".repeat(128);
+    assert_eq!(name.len(), 512);
+    fs::write(r.project_path().unwrap().join(&name), "ok").unwrap();
+    let exact = grant(&name, false);
+    let allowed = [exact.clone()];
+    let longer = grant(&(name + "b"), false);
+    let w = job
+        .files(Profile::ReadOnly, &allowed, vec![exact.clone()])
+        .unwrap();
+    assert_eq!(w.read(&exact.path).unwrap(), "ok");
+    assert!(matches!(
+        job.files(Profile::Development, &allowed, vec![longer.clone()]),
+        Err(Error::Limit)
+    ));
+    assert!(matches!(
+        job.files(Profile::Development, &[longer], vec![exact]),
+        Err(Error::Limit)
+    ));
+}
+
+#[test]
+fn reopened_project_requires_a_new_selection() {
+    let (home, r) = project();
+    let dir = r.project_path().unwrap().to_owned();
+    fs::write(dir.join("lib.rs"), "before").unwrap();
+    let stamp = r.registration_stamp().unwrap();
+    let job = Project::open(&r, "检查").unwrap();
+    let search = job.analysis(".", &["rs"]).unwrap();
+    let cancel = Cancellation::new();
+    let old = search.inspect(Query::List, &cancel).unwrap();
+    r.revoke();
+    assert!(search.read(&old.files()[0], &cancel).is_err());
+    drop(job);
+    drop(search);
+    r.try_release().map_err(|(reason, _)| reason).unwrap();
+    fs::write(dir.join("lib.rs"), "after").unwrap();
+    let fresh = WorkspaceRoots::reopen(&dir, home.path().join("private"), &[], &stamp).unwrap();
+    let job = Project::open(&fresh, "复查").unwrap();
+    let search = job.analysis(".", &["rs"]).unwrap();
+    assert!(search.read(&old.files()[0], &cancel).is_err());
+    let current = search.inspect(Query::List, &cancel).unwrap();
+    assert_eq!(search.read(&current.files()[0], &cancel).unwrap(), "after");
+    drop(search);
+    drop(job);
+    fresh.try_release().map_err(|(reason, _)| reason).unwrap();
+    home.close().unwrap();
 }

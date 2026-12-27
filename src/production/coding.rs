@@ -14,6 +14,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::json;
 use uuid::Uuid;
 pub mod extensions;
+pub mod project;
 mod projection;
 
 const BUILTINS: [&str; 3] = ["read", "write", "verify"];
