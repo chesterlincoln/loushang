@@ -976,3 +976,17 @@ R26A-L1、L2 与四席建议均接受。严格预算由宿主取得准确计量�
 - B.md · /root/limit_i32_b · `e13c89ce2d55bcb75cca1ea985c4a47a133d5b86643a329db9cdef69add2feb0`
 - C.md · /root/limit_i32_c · `a35ac91462db5d998a399fb4ee9cfeb5af378fcd698a84da41266db7b273d0d2`
 - D.md · /root/limit_i32_d · `a2c694b47924181946e6a7b0fe144bbdcbbbf9467cbd405b92ea7957141c8038`
+
+## D36 · R16 同一任务内实施和核对角色交接设计通过
+
+74269e7ed 上 /root/consumer_r11 作者签名、/root 联签后，D35 与 D36 同批分卷。A、B 和 C、D 两批新席独立。五份通过 D1–4。七项消费、四变异与三注入，最高 CRAP 9。只核进程内串行，复用唯一循环，明确待复核，不授予发布权。
+
+A16-1、B1、C16-1、D-L1 采纳。R16 实施补修订调用号、受控等待点、限制输入并隔离历史探针。R40–44 负责真实子会话、回收、授权与持久恢复，四端及真实模型另验。
+
+[D36 原件与五份回执](launch-d36.zip) · 20 件 · 文件摘要 `0d5202b4b7da9b2ac96d29a85f7f5366870adfd5d35fc251c9750cdaa464f2be` · manifest `f8c9eb71f961d20d53138fe5d96f8b23adec0208315f1ae066aaa20162e06e8d`。
+
+- author.md · /root · `829b2ca998573c726bc4fa365751b1e2e32dd3df181258cd392f32ebf7934144`
+- A.md · /root/retain_d35_a · `fc95f17ed9914dcda10d040722837eeb6474d4ac51d2a94fd3ec2ad6cd059ee7`
+- B.md · /root/retain_d35_b · `dd2e73c49a9e95446f75b073c8f46cf39cb50dd0eadaa7c16fe04408595925e6`
+- C.md · /root/retain_d35_c · `200ab1ae5824bb739d675f73917dcc38725ec6a131c1ae5b858d7bd2bff1d48b`
+- D.md · /root/retain_d35_d · `68c9436f3efba78b0572c68c2e25eb8cb0e1499c33ea72a2fd7219702e387c26`
