@@ -1,4 +1,4 @@
-use super::{Error, File, Manifest, Reason, Resource, fail};
+use super::{Error, Manifest, Reason, Resource, fail};
 use crate::harness::plugins::{MAX_TEXT_BYTES, digest, valid, valid_body, valid_description};
 use std::collections::BTreeSet;
 
@@ -127,16 +127,20 @@ fn resources(entries: &[Resource]) -> Result<(), Error> {
     Ok(())
 }
 
-pub(super) fn contents(resources: &[Resource], files: &[File]) -> Result<(), Error> {
+// 出站只检查原文。入站逐项核对原件中的摘要，错误顺序与原始声明下标保持一致。
+pub(super) fn contents<'a>(
+    resources: &[Resource],
+    files: impl ExactSizeIterator<Item = (&'a str, &'a str, Option<&'a str>)>,
+) -> Result<(), Error> {
     bounded(files.len(), 32, "files")?;
     let mut seen = BTreeSet::new();
-    for (i, file) in files.iter().enumerate() {
+    for (i, (name, text, expected)) in files.enumerate() {
         let at = format!("files[{i}]");
-        unique(&mut seen, &file.name, &format!("{at}.name"))?;
-        if !resources.iter().any(|r| r.name == file.name) {
+        unique(&mut seen, name, &format!("{at}.name"))?;
+        if !resources.iter().any(|r| r.name == name) {
             return fail(format!("{at}.name"), Reason::Undeclared);
         }
-        body(file, &at)?;
+        body(text, expected, &at)?;
     }
     for (i, r) in resources.iter().enumerate() {
         if !seen.contains(r.name.as_str()) {
@@ -146,13 +150,12 @@ pub(super) fn contents(resources: &[Resource], files: &[File]) -> Result<(), Err
     Ok(())
 }
 
-fn body(file: &File, at: &str) -> Result<(), Error> {
-    let text = &file.text;
+fn body(text: &str, expected: Option<&str>, at: &str) -> Result<(), Error> {
     bounded(text.len(), MAX_TEXT_BYTES, &format!("{at}.text"))?;
     if !valid_body(text) {
         return fail(format!("{at}.text"), Reason::Shape);
     }
-    if file.sha256 != digest(text.as_bytes()) {
+    if expected.is_some_and(|hash| hash != digest(text.as_bytes())) {
         return fail(format!("{at}.sha256"), Reason::Digest);
     }
     Ok(())

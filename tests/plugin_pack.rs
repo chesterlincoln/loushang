@@ -268,3 +268,117 @@ fn single_family_and_size_edges() -> Result {
     );
     Ok(())
 }
+
+fn collection(dependencies: usize, capabilities: usize) -> Manifest {
+    let mut spec = desk();
+    spec.dependencies = (0..dependencies)
+        .map(|i| Requirement {
+            id: format!("books.index{i}"),
+            abi: 1,
+        })
+        .collect();
+    spec.capabilities = (0..capabilities)
+        .map(|i| Capability {
+            id: format!("notes.lookup{i}"),
+            abi: 1,
+            implementation: "view".into(),
+        })
+        .collect();
+    spec
+}
+
+#[test]
+fn dependency_and_mixed_item_limits_on_both_paths() -> Result {
+    let files = &[("policy", "abc")];
+    let exact = pack(collection(16, 31), files)?;
+    let received = verify(exact.bytes(), Some(exact.pin()))?;
+    assert_eq!(received.manifest().dependencies.len(), 16);
+    assert_eq!(received.manifest().capabilities.len(), 31);
+    assert_eq!(received.manifest().resources.len(), 1);
+    reject(
+        pack(collection(17, 31), files),
+        "manifest.dependencies",
+        Reason::Limit,
+    );
+    reject(pack(collection(16, 32), files), "manifest", Reason::Limit);
+
+    // 在已封装的合法包里直接增加独立条目。不能借用 pack 的失败代替验证收件方。
+    let raw = std::str::from_utf8(exact.bytes())?;
+    let extra_dependency = raw.replacen(
+        r#""dependencies":["#,
+        r#""dependencies":[{"id":"books.extra","abi":1},"#,
+        1,
+    );
+    reject(
+        verify(extra_dependency.as_bytes(), None),
+        "manifest.dependencies",
+        Reason::Limit,
+    );
+    let extra_capability = raw.replacen(
+        r#""capabilities":["#,
+        r#""capabilities":[{"id":"notes.extra","abi":1,"implementation":"view"},"#,
+        1,
+    );
+    reject(
+        verify(extra_capability.as_bytes(), None),
+        "manifest",
+        Reason::Limit,
+    );
+    Ok(())
+}
+
+#[test]
+fn encoded_limit_counts_escapes_and_recovers() -> Result {
+    let first = pack(desk(), &[("policy", "a")])?;
+    let room = 65_536 - (first.bytes().len() - 1);
+    let mut text = "\"".repeat(room / 2);
+    if room % 2 != 0 {
+        text.push('x')
+    }
+    let exact = pack(desk(), &[("policy", &text)])?;
+    assert_eq!(exact.bytes().len(), 65_536);
+    text.push('z');
+    reject(pack(desk(), &[("policy", &text)]), "$", Reason::Limit);
+    assert_eq!(
+        verify(exact.bytes(), Some(exact.pin()))?.bytes(),
+        exact.bytes()
+    );
+    assert_eq!(first.bytes(), pack(desk(), &[("policy", "a")])?.bytes());
+    Ok(())
+}
+
+#[test]
+fn file_order_and_combined_size() -> Result {
+    fn three() -> Manifest {
+        let mut spec = desk();
+        for name in ["intro", "notes"] {
+            spec.resources.push(Resource {
+                name: name.into(),
+                kind: "prompt".into(),
+                description: "brief".into(),
+            });
+        }
+        spec
+    }
+    let full = "a".repeat(32_768);
+    reject(
+        pack(
+            three(),
+            &[("notes", &full), ("intro", &full), ("policy", "a")],
+        ),
+        "$",
+        Reason::Limit,
+    );
+    let ordered = pack(
+        three(),
+        &[("notes", "three"), ("intro", "two"), ("policy", "one")],
+    )?;
+    let raw = std::str::from_utf8(ordered.bytes())?;
+    assert!(raw.find("three").ok_or("no notes")? < raw.find("two").ok_or("no intro")?);
+    assert!(raw.find("two").ok_or("no intro")? < raw.find("one").ok_or("no policy")?);
+    assert_eq!(
+        verify(ordered.bytes(), None)?.manifest().resources[0].name,
+        "policy"
+    );
+    Ok(())
+}

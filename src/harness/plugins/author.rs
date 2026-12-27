@@ -1,4 +1,4 @@
-//! 在离线环境核对一个插件包。校验不加载实现，也不产生安装、授权或选用凭据。
+//! 用 [pack] 在内存制包，用 [verify] 离线核对独立来件。校验不加载实现，也不产生安装、授权或选用凭据。
 //! 先获准读完整原件，限读后交给 [verify]；复核须提供独立保管的 [Pin]。
 use super::digest;
 use crate::foundation::json;
@@ -54,7 +54,7 @@ pub struct Resource {
     pub description: String,
 }
 
-#[derive(Deserialize)]
+#[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Bundle {
     bundle_version: u32,
@@ -63,7 +63,7 @@ struct Bundle {
     files: Vec<File>,
 }
 
-#[derive(Deserialize)]
+#[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct File {
     name: String,
@@ -131,18 +131,49 @@ fn fail<T>(at: impl Into<String>, reason: Reason) -> Result<T, Error> {
     })
 }
 
+/// 按声明和输入顺序生成单一自含包。每个文件是逻辑资源名与完整 UTF-8 正文。
+/// 不读取路径、不安装。将原件与预期 [Pin] 分开交付，失败不返回半成品。
+pub fn pack(manifest: Manifest, files: &[(&str, &str)]) -> Result<Artifact, Error> {
+    check::declarations(&manifest)?;
+    check::contents(
+        &manifest.resources,
+        files.iter().map(|&(name, text)| (name, text, None)),
+    )?;
+    let bundle = wire::build(manifest, files)?;
+    let bytes = wire::encode(&bundle)?;
+    let pin = Pin::new(&bundle.manifest, &bytes);
+    Ok(Artifact {
+        bytes,
+        manifest: bundle.manifest,
+        pin,
+    })
+}
+
+impl Pin {
+    fn new(manifest: &Manifest, bytes: &[u8]) -> Self {
+        Self {
+            id: manifest.id.clone(),
+            release: manifest.release,
+            sha256: digest(bytes),
+        }
+    }
+}
+
 /// None 仅作初检。先将完整原件限在 65,536 字节以内，禁止传入截断前缀。
 /// 复核已选原件必须给出独立保存的 Pin，整包摘要包含空白和原始转义。
 pub fn verify(bytes: &[u8], expected: Option<&Pin>) -> Result<Artifact, Error> {
     let bundle = wire::decode(bytes)?;
     check::declarations(&bundle.manifest)?;
-    check::contents(&bundle.manifest.resources, &bundle.files)?;
+    let entries = bundle.files.iter().map(|file| {
+        (
+            file.name.as_str(),
+            file.text.as_str(),
+            Some(file.sha256.as_str()),
+        )
+    });
+    check::contents(&bundle.manifest.resources, entries)?;
     let manifest = bundle.manifest;
-    let pin = Pin {
-        id: manifest.id.clone(),
-        release: manifest.release,
-        sha256: digest(bytes),
-    };
+    let pin = Pin::new(&manifest, bytes);
     if let Some(want) = expected {
         if want.id != pin.id {
             return fail("manifest.id", Reason::Conflict);

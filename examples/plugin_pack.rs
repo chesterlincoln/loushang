@@ -1,6 +1,6 @@
 //! 将 stdout 单独保存为包，确认退出码后再使用。stderr 只显示静态检查及修订。
 use loushang::harness::plugins::author::{
-    Capability, Implementation, Manifest, Requirement, Resource, pack, verify,
+    Capability, Implementation, Manifest, Requirement, Resource, pack,
 };
 use std::io::{self, Write};
 
@@ -29,17 +29,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }],
     };
     let bundle = pack(desk, &[("citation", "按页码列出原文出处。")])?;
-    let checked = verify(bundle.bytes(), Some(bundle.pin()))?;
-    let pin = checked.pin();
+    let pin = bundle.pin();
     let mut output = io::stdout().lock();
-    output.write_all(checked.bytes())?;
+    output.write_all(bundle.bytes())?;
     output.flush()?;
+    let mut receipt = io::stderr().lock();
     writeln!(
-        io::stderr().lock(),
+        receipt,
         "静态检查通过，未装载、未授权。{} v{} {}",
-        pin.id,
-        pin.release,
-        pin.sha256
+        pin.id, pin.release, pin.sha256
     )?;
+    receipt.flush()?;
     Ok(())
 }
