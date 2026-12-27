@@ -98,6 +98,113 @@ def browse(repo, roots):
         assert "已关闭" in send("q", "")
 
 
+def adjacent(repo, roots):
+    with terminal(repo, roots, width=32) as (send, start):
+        start()
+        assert "+ 后六行" in send("y")
+        assert "先输入本页编号" in send("+")
+        assert "本页编号" in send("src/1.rs")
+        assert "首次命中第 9 行" in send("/row_09")
+        assert "先输入本页编号" in send("-")
+        for key, first, last in [
+            ("1", 9, 14), ("+", 15, 16), ("+", None, "末段"),
+            ("0", None, "本页编号"), ("p", None, "本页编号"),
+            ("-", 9, 14), ("-", 3, 8), ("-", 1, 6),
+            ("-", None, "开头"), ("+", 7, 12),
+        ]:
+            result = send(key)
+            if first is None:
+                assert last in result and " │ " not in result
+                continue
+            rows = [line for line in result.splitlines() if " │ " in line]
+            assert rows == [f'{i} │ "row_{i:02}"' for i in range(first, last + 1)]
+            assert "src/1.rs · 共 16 行" in result
+        assert "未找到" in send("/absent")
+        assert "先输入本页编号" in send("+")
+        send("l")
+        assert "空文件" in send("2")
+        assert "空文件" in send("-") and "空文件" in send("+")
+        assert "仍有后续" not in send("3")
+        assert "末段" in send("+")
+        assert "仍有后续" in send("4")
+        assert '7 │ "end"' in send("+")
+        send("n")
+        assert "先输入本页编号" in send("-")
+        send("9")
+        send("p")
+        assert "先输入本页编号" in send("+")
+        send("1")
+        assert confirm in send("r", confirm)
+        send("y")
+        assert "先输入本页编号" in send("+")
+        assert "已关闭" in send("q", "")
+
+
+def version_changes(repo, roots, file, original):
+    # Change an unselected line in place, keeping the same size.
+    changed = original.replace("row_16", "new_16")
+    for path in [("+",), ("2", "1"), ("n", "p", "1")]:
+        file.write_text(original)
+        with terminal(repo, roots, code=2) as (send, start):
+            start()
+            send("y")
+            assert "row_01" in send("1")
+            file.write_text(changed)
+            for key in path[:-1]:
+                send(key)
+            conflict = send(path[-1], "")
+            assert "已变化" in conflict and "重新打开" in conflict
+            assert " │ " not in conflict and "已关闭" not in conflict
+
+    for key in ("l", "/row_09"):
+        file.write_text(original)
+        with terminal(repo, roots) as (send, start):
+            start()
+            send("y")
+            send("1")
+            file.write_text(changed)
+            send(key)
+            assert "先输入本页编号" in send("+")
+            send("1")
+            if key == "l":
+                send("+")
+            assert '16 │ "new_16"' in send("+")
+            send("q", "")
+
+    with terminal(repo, roots, code=2) as (send, start):
+        start()
+        send("y")
+        send("1")
+        saved = file.rename(file.with_suffix(".old"))
+        file.write_bytes(saved.read_bytes())
+        message = send("+", "")
+        assert "已变化" in message and " │ " not in message
+    with terminal(repo, roots, code=2) as (send, start):
+        start()
+        send("y")
+        send("1")
+        repo.rename(repo.parent / "original")
+        repo.mkdir()
+        message = send("+", "")
+        assert "已变化" in message and " │ " not in message
+
+
+def sections(base, roots):
+    repo = base / "lines"
+    src = repo / "src"
+    src.mkdir(parents=True)
+    original = "".join(f"row_{i:02}\n" for i in range(1, 17))
+    file = src / "1.rs"
+    file.write_text(original)
+    (src / "2.rs").touch()
+    (src / "3.rs").write_text("a\n" * 6)
+    (src / "4.rs").write_text("b\n" * 6 + "end")
+    for i in range(5, 10):
+        (src / f"{i}.rs").touch()
+    adjacent(repo, roots)
+    version_changes(repo, roots, file, original)
+
+
 def failures(repo, roots):
     with terminal(repo, roots) as (send, start):
         start()
@@ -226,3 +333,4 @@ with tempfile.TemporaryDirectory() as d:
     browse(repo, [state])
     pages(repo, [state])
     failures(repo, [state])
+    sections(base, [state])

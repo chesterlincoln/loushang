@@ -16,6 +16,7 @@ use std::{
 use view::{Result, show};
 
 const PAGE: usize = 8;
+const ROWS: usize = 6;
 const SETUP: &str = "请在受信环境设置 LOUSHANG_PRIVATE_ROOTS，列齐私有目录。";
 
 fn explain(error: Error) -> &'static str {
@@ -173,7 +174,7 @@ impl Approved<'_> {
 
     fn search(&mut self, source: &Discovery, query: Query<'_>) -> Result<Page> {
         let report = self.read(|_| source.inspect(query, &Cancellation::new()))?;
-        Ok(Page { report, offset: 0 })
+        Ok(Page::new(report))
     }
 
     fn interact(&mut self, source: &Discovery) -> Result<bool> {
@@ -206,18 +207,35 @@ impl Approved<'_> {
         match input {
             "n" if page.offset + PAGE < page.len() => page.offset += PAGE,
             "p" if page.offset > 0 => page.offset -= PAGE,
-            _ => {
-                let Some(file) = page.pick(input) else {
-                    return show("请用本页编号或可用操作。");
-                };
-                let start = first_line(file).unwrap_or(1);
-                let lines = self
-                    .read(|_| source.read_lines(file, start..=start + 5, &Cancellation::new()))?;
-                return view::preview(file.path(), start, lines.text(), lines.total_lines());
-            }
+            _ => return self.preview(source, page, input),
         }
+        page.showing = None;
         self.read(WorkspaceRoots::verify)?;
         page.display()
+    }
+
+    fn preview(&mut self, source: &Discovery, page: &mut Page, input: &str) -> Result<()> {
+        let (index, start) = match page.selection(input) {
+            Ok(position) => position,
+            Err(message) => return show(message),
+        };
+        let lines = self.read(|_| {
+            source.read_lines(
+                &page.report.files()[index],
+                start..=start + ROWS - 1,
+                &Cancellation::new(),
+            )
+        })?;
+        page.pin(index, lines.digest())?;
+        let file = &page.report.files()[index];
+        let total = lines.total_lines();
+        view::preview(file.path(), start, lines.text(), total)?;
+        page.showing = Some(Section {
+            index,
+            start,
+            total,
+        });
+        Ok(())
     }
 }
 
@@ -225,22 +243,76 @@ fn first_line(file: &Found) -> Option<usize> {
     file.locations().first().map(|hit| hit.line)
 }
 
+struct Section {
+    index: usize,
+    start: usize,
+    total: usize,
+}
+
+impl Section {
+    fn adjacent(&self, forward: bool) -> Result<usize> {
+        if self.total == 0 {
+            return Err("空文件，没有更多内容。");
+        }
+        if forward {
+            if self.total.saturating_sub(self.start) < ROWS {
+                return Err("已到末段。");
+            }
+            return Ok(self.start + ROWS);
+        }
+        if self.start == 1 {
+            return Err("已到开头。");
+        }
+        Ok(self.start.saturating_sub(ROWS).max(1))
+    }
+}
+
 struct Page {
     report: Report,
     offset: usize,
+    showing: Option<Section>,
+    versions: Vec<Option<[u8; 32]>>,
 }
 
 impl Page {
+    fn new(report: Report) -> Self {
+        Self {
+            versions: vec![None; report.files().len()],
+            report,
+            offset: 0,
+            showing: None,
+        }
+    }
+
+    // The initial listing only knows metadata. Pin the full content
+    // independently of the currently displayed page and line range.
+    fn pin(&mut self, index: usize, digest: [u8; 32]) -> Result<()> {
+        let pinned = self.versions[index].get_or_insert(digest);
+        if *pinned != digest {
+            return Err(explain(Error::Conflict));
+        }
+        Ok(())
+    }
+
     fn len(&self) -> usize {
         self.report.files().len()
     }
 
-    fn pick(&self, input: &str) -> Option<&Found> {
+    fn selection(&self, input: &str) -> Result<(usize, usize)> {
+        if matches!(input, "+" | "-") {
+            let shown = self.showing.as_ref().ok_or("请先输入本页编号。")?;
+            return Ok((shown.index, shown.adjacent(input == "+")?));
+        }
+        self.pick(input).ok_or("请用本页编号或可用操作。")
+    }
+
+    fn pick(&self, input: &str) -> Option<(usize, usize)> {
         let index = input.parse::<usize>().ok()?.checked_sub(1)?;
         if !(self.offset..self.offset + PAGE).contains(&index) {
             return None;
         }
-        self.report.files().get(index)
+        let file = self.report.files().get(index)?;
+        Some((index, first_line(file).unwrap_or(1)))
     }
 
     fn display(&self) -> Result<()> {
@@ -281,6 +353,22 @@ impl Page {
 mod tests {
     use super::*;
     use std::os::unix::fs::DirBuilderExt;
+
+    #[test]
+    fn matching_metadata_still_requires_the_original_contents() {
+        let home = tempfile::tempdir().unwrap();
+        for name in ["first.rs", "second.rs"] {
+            std::fs::write(home.path().join(name), b"sample").unwrap();
+        }
+        let source = Discovery::open(home.path(), ".", &["rs"]).unwrap();
+        let mut page = Page::new(source.inspect(Query::List, &Cancellation::new()).unwrap());
+        // Inject the digest after metadata validation. An actual rewrite
+        // typically changes ctime and stops earlier inside Discovery.
+        page.pin(0, [1; 32]).unwrap();
+        page.pin(1, [2; 32]).unwrap();
+        assert_eq!(page.pin(0, [2; 32]), Err(explain(Error::Conflict)));
+        page.pin(0, [1; 32]).unwrap();
+    }
 
     #[test]
     fn outstanding_reader_prevents_success_and_reentry() {

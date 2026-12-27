@@ -51,13 +51,15 @@ pub fn preview(path: &str, start: usize, text: &str, total: usize) -> Result<()>
         };
         show(&format!("{} │ {part:?}{marker}", start + offset))?;
     }
-    if total > start + 5 {
-        show("仍有后续内容。")?;
+    if total.saturating_sub(start) >= super::ROWS {
+        show("仍有后续，按 + 查看。")?;
     }
     Ok(())
 }
 
 pub fn prompt() -> Result<String> {
-    show("编号 查看 · /片段 搜索 · l 列文件\nn 下页 · p 上页 · r 重开 · q 退出")?;
+    show(
+        "编号 查看 · /片段 搜索\n+ 后六行 · - 前六行\nl 列文件 · n 下页 · p 上页\nr 重开 · q 退出",
+    )?;
     answer()
 }

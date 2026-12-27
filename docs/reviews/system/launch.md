@@ -1946,3 +1946,22 @@ I70-L1 仅适用普通账户和受信本地目录，宿主须独立确认新目�
 - B.md · /root/copy_d66_b · `1ed601d049d2bff656c98d2b29016671468aee1b945526bca4c1b45184af7af1`
 - C.md · /root/copy_d66_c · `371562951374c04d6387bb97cad76c106651bdee7f4fe97acf4b046d75e57aba`
 - D.md · /root/copy_d66_d · `ad24a504cf4e1bccfc877ad0d472355291a218fa5a45e936e8a1b1236396bcb0`
+
+## I71 · U03-C 本机 CLI 连续浏览实施通过
+
+本轮与 I72 同阶段独立判定。作者及新建 A–D 分别通过 44 件 3279 行，交付六件同卷逐一比对，9391757df 以来启动器和 Hosting 依赖无变化。报告内按原编号保留首次整文摘要，跨页不能混读。取件依旧逐次检查许可和对象，不新增执行权或插件依赖。
+
+21 次 PTY 会话覆盖 32、40 和 80 列的实际输入输出，含命中后向下和向上、边界、空文件、拒绝、撤销与重新进入、跨页改文、换件换根及终端失败。两项定点变异检出。另因元数据挡住变更，补单测单独证明漏核摘要可被识别。Dryer 无阈值内候选，CRAP 最高 9。I71-L1 仅核字节与文字，客户端负责人在实操终验查折行、读屏和各端呈现。原型归档移出如下。
+
+- `prototypes/sections/check.sh` · 1–10 · `e21b3d4d8d3a4348291fbe2ba11b2dd8d0206b2198423ff64f211e2b6ac118dd`
+- `prototypes/sections/contract.rs` · 1–72 · `42f480a018ba67251fad7a3c8de2aa57e427697ac7f838d9eafed2ffb4823ac0`
+- `prototypes/sections/example.rs` · 1–18 · `b4ba0def8ef464e1833e50ddcba92218ee0f91d786c0de6d20fffcffd203f048`
+- `prototypes/sections/model.rs` · 1–94 · `9c855765c4a6449885a4f92c2935c705ddce6a58e14867d98c5cc90848c96ea6`
+
+[I71 原件与五份回执](launch-i71.zip) · 44 件 · 文件摘要 `2837086b52cd3638dff6ac5ecb12600e2e8e7534159e3243bd440f543ecf03c2` · manifest `d87d669f53130b0d45f26350efb47d22356d290737015862f898243d6a1a2777`。
+
+- author.md · /root · `023bbda6b7c310871615f094d31568ea2aae117666044e1ee01a2778e06e5f00`
+- A.md · /root/ui_plugins_a · `3eb0d00a28666c0cfc821b7ca0ddd1de60ad50314e581df5f4b4fbffd048b853`
+- B.md · /root/ui_plugins_b · `2c9e0d9ef1d08c75e9901f4bcd3df8e410285f83f716d94a211f172d4b29ac27`
+- C.md · /root/ui_plugins_c · `82b4d09fda859dfbf627faf0b0d5d132c25ce60a12591b78fc7a43509723fcb5`
+- D.md · /root/ui_plugins_d · `9b48cc3af6d6fc57ca2ebe7a665560ae98298c91edb05d0f426c676147e4fdf4`
