@@ -4,9 +4,9 @@
 
 ## R2 恢复位置
 
-上一次工作按用户要求暂停后，用户于 2026 年 12 月 27 日重新启动 Goal，并明确授权将去除真实凭据、隐私和无关内容的 R2 评审材料经各自 MCP 送 DeepSeek 和 Kimi。
+2026 年 12 月 27 日，用户恢复 Goal 后更新了评审要求。按 [Goal R2](GOAL.md) 继续完整产品研发，停止通过 MCP 调用 DeepSeek 和 Kimi 评审。产品真实模型验收与四端实操要求不变。
 
-[评审制度修订](reviews/system/quality-rules.md)已按 RULES-R8 收齐五份独立结论。每轮保留作者、两名独立 Codex 评审员及分别经 MCP 调用的 DeepSeek 与 Kimi 的证据，设计与实施分别委派。下列历史记录仅描述当时的验证与参与方，逐项补审前不代表当前产品通过。
+依照[现行规范](../AGENTS.md#4-两轮独立评审)，作者自评后并行委派四名独立 Codex 评审者，设计、实现和终审分别取证。此前 [RULES-R8](reviews/system/quality-rules.md) 及下列外部回执保留实际身份，未闭合轮次按现行规则补审。
 
 当前[待补评设计](reviews/README.md#等待补审的设计)均保留原件与独立回执。2026 年 12 月 26 日，HOST09-D4 两次经 MCP 发送项目材料被自动审批拒绝，相关原件未沿其他渠道外送。恢复后，[单文件写入证明](reviews/hosting/write-proof.md) D5 已收齐五份设计结论。[写后归属](reviews/production/repair-binding.md) D2 有 Kimi 的限定通过，DeepSeek 送审被自动审批拒绝。未送达或调用失败的批次仍未通过。
 
@@ -50,7 +50,7 @@
 
 **交付阻断 F08。** 在 1ea8fcbee 隔离工程的公开 Coding 和 Session 路径，外部只改变目标、对照文件或检查脚本，均可能让未修好的批准版本显示 Verified，重开后仍然如此。[复现与复验条件](reviews/coverage.md#f08-修复结果的归属)。当前不得据此签收。
 
-[构建隔离盘点](reviews/system/build-isolation.md#历史证据重开与复验)的七项历史疑点已分别在新目录定向核对。HM05-D6 曾因背景与实跑源码不同被否决，D7 补入原件。七项均待两份外评，历史通过结论不能用于相关放行。
+[构建隔离盘点](reviews/system/build-isolation.md#历史证据重开与复验)的七项历史疑点已分别在新目录定向核对。HM05-D6 曾因背景与实跑源码不同被否决，D7 补入原件。七项均待补齐独立评审，历史通过结论不能用于相关放行。
 
 [静态复查](reviews/system/static-quality.md)覆盖 31cac9ac4 的 155 个 Rust 源文件。三方未放行。首批优先消除草稿前缀失真、输入截断和误提交，另核对六包审计的目录隔离、写入归因、输入身份与目录加载反例。
 

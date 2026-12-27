@@ -2,7 +2,39 @@
 
 [研发规范](../../../AGENTS.md) · [Goal](../../GOAL.md) · [逐包台账](../README.md)
 
-## 适用范围与处理
+## 现行制度 · RULES-R10
+
+2026 年 12 月 27 日，用户要求停止通过 MCP 调用两个外部模型，改由内部独立角色评审。以 rust/main 的 0fbd9d146 为变更基线。七份文件的路径、完整行区间与摘要见各卷 request.txt 的逐件索引，补丁见 update.diff。全卷覆盖角色分工、阶段放行与历史衔接、完整产品与验收。此次没有产品代码、界面或产品验收。
+
+| 轮次 | 作者 | A 架构 | B 工程 | C 产品 | D 可靠性 | 处理 |
+| --- | --- | --- | --- | --- | --- | --- |
+| RULES-R9 | 通过 | 否决 | 否决 | 否决 | 否决 | 撤回作者判断。两处误改“第三方”，且旧制沿用与现行身份条件冲突 |
+| RULES-R10 | 通过 | 通过 | 通过 | 通过 | 通过 | 恢复两处原文，按文件比对术语数量、复核链接及差异。明确旧制五份全部通过并逐人核对后可沿用的条件、缺席补审与实质否决重审。终审一律由新制五席执行 |
+
+作者为 /root。两轮各新建四个不继承对话的独立 agent，按名额分批，七件全文和差异相同。R9 第一批为 rules_a134、rules_b134、rules_c134，随后为 rules_d134。R10 第一批为 rules_a135、rules_b135，第二批为 rules_c135、rules_d135。各人均审全部角色与范围。设计以外的节点继续单独评审。本轮无外部调用。保留同一模型可能存在的共同盲点，依靠独立取证、反例和实际使用核实，特别是后续 UI 与故障恢复，由各节点负责人复查。
+
+在 R2/reviews.zip 中按下列路径追溯。已核对文件清单、压缩包可读性并逐件回读对照。归档整体摘要另存相邻的 reviews.zip.sha256，后续追加以对应清单为准。
+
+```text
+69e9022a04f18722f786fe6c38c920f623c497b74e3586366316530617a8f066  RULES-R9/request.txt
+9ff702eac37574484367fc193fa20afdd9091de0e4eb509b6f13504a002e2241  RULES-R9/update.diff
+72dc81a2912130a66c1b18251fbb5923b08e0ffd42bb86cac439e482519d9c88  RULES-R9/files.sha256
+c42eea210dfb2690882ff4272ffc45ae20ed2c28e66fc68df5b836c043736b71  RULES-R9/self.md
+8e86332b425f8e6a4cd4e34030aa59664a9b1c5ce5f75041889293c4cdee668f  RULES-R9/design-a.md
+08e4501eecb7a6aae07f45fdbc18a0d7a790e5cb510961604bcee7f0d8f63cf7  RULES-R9/design-b.md
+c9533fdf4f5feee20b211373d2c04961dedbade6d3f43c65325de09439cf833f  RULES-R9/design-c.md
+b94964517c9a80d42571520f1c0a39ad96ffc5d73ed09820b32b7ed9b4bb7492  RULES-R9/design-d.md
+fb9583678d6ebc4f4153aa6934d53718460f7347294a8fc56d1e2024e71a050e  RULES-R10/request.txt
+6d3c63c911a7e0f151fb81c41e16dffabfe4b62a3998edc19e52313ab5a96943  RULES-R10/update.diff
+efcd02f8358c4be3060ebbe192682996b97e2484c57d68f57ab0407cb9963adf  RULES-R10/files.sha256
+608d6f6b68649e1d5c9b5d563d50db0ecccf689d0ac67cdc33e350744fa957eb  RULES-R10/self.md
+774689c720f51e3efc511c99cb3706840796d2a723ee3df15a23395956cd4fe7  RULES-R10/design-a.md
+cd149a9a24bf9808684d7ee6821878fcc4a2558acafcbd1c0278fcfa057225da  RULES-R10/design-b.md
+cdcdaf541479cacb989680e2575d481a7313df67e7231542e8e176c9b1ede230  RULES-R10/design-c.md
+4a3d8681262b1b2e77de6c1eac3d3f54a23c4ed5c830781597e27a06aab0eaed  RULES-R10/design-d.md
+```
+
+## 历史制度与评审
 
 基准 rust/main 31cac9ac4。此次仅评审工作规范。Codex 先自评，随后将同版材料分别经 MCP 送 DeepSeek 和 Kimi。三轮均收到两方回执，无产品代码或 UI 变动。评审制度通过不改变旧节点的实际覆盖。不得把索引中历史的本地独评等同于指定模型通过。
 
