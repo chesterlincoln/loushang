@@ -1,6 +1,6 @@
+use loushang::harness::execution_audit::*;
 use loushang::harness::{Action::*, Binding, Disposition, Error, Session, State};
 use std::path::Path;
-use tool_consumer::*;
 
 const KEY: &str = "box.7";
 fn binding() -> Binding {
@@ -12,12 +12,16 @@ fn binding() -> Binding {
     }
 }
 fn approve(dir: &Path) -> Session {
+    request(dir, "归档", true)
+}
+
+fn request(dir: &Path, prompt: &str, approve: bool) -> Session {
     let mut writer = Session::open(dir, binding()).unwrap();
     for (op, a) in [
         (
             "a",
             Begin {
-                prompt: "归档".into(),
+                prompt: prompt.into(),
             },
         ),
         (
@@ -40,7 +44,7 @@ fn approve(dir: &Path) -> Session {
             "d",
             Decide {
                 proposal: 3,
-                approve: true,
+                approve,
                 version: "v1".into(),
                 now: 2,
             },
@@ -389,4 +393,20 @@ fn failed_online_report_must_match_the_executor_before_cleanup() {
         assert_eq!(seen.executor, Status::AwaitingCleanup(d));
         assert_eq!(seen.session, SessionRecord::Online { failed: true });
     }
+}
+
+#[test]
+fn an_equally_long_history_does_not_authorize_a_different_task() {
+    let original = home();
+    let _first = approve(original.path());
+    let job = order(&snapshot(original.path()));
+    let second = home();
+    let _changed = request(second.path(), "整理", true);
+    let different = snapshot(second.path());
+    assert_eq!(different.revision(), job.approval.revision());
+    assert_eq!(inspect(&different, &job, None), Err(Error::Stale));
+    let third = home();
+    let _denied = request(third.path(), "归档", false);
+    let denied = snapshot(third.path());
+    assert_eq!(inspect(&denied, &order(&denied), None), Err(Error::Stale));
 }

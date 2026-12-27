@@ -1398,3 +1398,17 @@ R25-L1 至 L3 继续。采纳 A、B、D 建议，由 Harness 实施时核目录�
 - B.md · /root/view_d51_b · `5377a558d04b84758e2528db5e8b173d2ee305fe7ddd12b516e820d27ed879fa`
 - C.md · /root/view_d51_c · `e4e6a8a35d3f903ded846cb3de4ba28e398d69b2ddab64e8e0954a0e646a6a2a`
 - D.md · /root/view_d51_d · `d928c6cffe0a0a571fc1400a50d7256fb53f5b4c341e3153d2e3a4a6ee508149`
+
+## I50 · R34-A 只读核对实施通过
+
+基线 57f2453cd，/root 自评后新建隔离 A–D，按空位并行。35 件 3032 行完整审查，D1–5 五席通过。移除原型，原件归档。独立 SDK 的原七项和新增等长异文与拒绝均通过，示例两次输出符合预期，写满和误引失败。拆开过长示例和历史检查，四件最高 CRAP 8.0，三处实测变异均识别。新实现 DA 命中 71/73 行，既有 mod.rs 第 10 行在 show 少计一次，测量差异保留。
+
+A1、D-01 的两处 Stale 兜底仅静态确认。当前合法新写者不能写旧 Resolve，Harness 在历史格式或旧档支持变化时补测旧档。B1、C1 的清理语义由 D3、AwaitingCleanup 和示例共同限定。R34-B 接入前由 Harness 补清理与签认条件说明并实测缺清理禁止结清。只读入口没有签认资格，未验证持久保管与四端。
+
+[I50 原件与五份回执](launch-i50.zip) · 35 件 · 文件摘要 `9e1a0fb841dea39dbde614c42fcb3d6aab4ff5dfd57e34c536a0c2a6015e0445` · manifest `5202cd89a023e7afe1dd32f75f0994771e20292dd1a2750dd0ae1058954e2d79`。
+
+- author.md · /root · `9ecd89f011b84dec4b7da894cb8176f2c761dd5f1f056dd79bf372bb2f3acdcf`
+- A.md · /root/audit_i50_a · `e1df1d4b756522e6d7dbf1f5c281fd258adec3ca03e0535d7e648c1d300baaf4`
+- B.md · /root/audit_i50_b · `526647f26df8f50031e54f77b72d0ac5614c345e03d5ed7752899f6195c044e9`
+- C.md · /root/audit_i50_c · `f16d4493e711ed3bd8ec6f862e2f815cf458681b1e4fc076b0a3fc92b9f43848`
+- D.md · /root/audit_i50_d · `a0ffe06a35b8ece62d1b2b9aa640ee8239a0a0e463c1198f3786f71f3809d5b1`

@@ -129,6 +129,7 @@ pub mod children;
 pub mod context;
 pub mod continuation;
 pub mod discovery;
+pub mod execution_audit;
 mod first;
 pub use first::FirstAdmission;
 mod identity;
