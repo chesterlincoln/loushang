@@ -9,6 +9,7 @@ mod naming;
 mod recovery;
 pub use recovery::ExecutionRecovery;
 mod settlement;
+mod transition;
 pub use settlement::{Confirmation, Execution};
 
 // An old format may contain distinct full keys with the same protocol ID.
@@ -172,17 +173,41 @@ impl Session {
         source: Source,
     ) -> std::result::Result<Receipt, Error> {
         self.verify_owner()?;
+        if let Some(receipt) = self.prior_receipt(op, &a)? {
+            return Ok(receipt);
+        }
+        let sequence = self.log.len() as u64 + 1;
+        let change = self.plan_change(&a, sequence, source)?;
+        let authorized = matches!(&a, Decide { approve: true, .. });
+        self.persist(Entry {
+            sequence,
+            op: op.into(),
+            action: a,
+        })?;
+        self.operations.insert(op.into(), self.log.len() - 1);
+        self.publish(change);
+        if authorized {
+            self.claimed = false;
+        }
+        Ok(Receipt {
+            sequence,
+            fresh: true,
+            authorized,
+        })
+    }
+
+    fn prior_receipt(&self, op: &str, a: &Action) -> std::result::Result<Option<Receipt>, Error> {
         if op.is_empty() || op.len() > 256 {
             return Err(Error::Invalid);
         }
         if let Some(&index) = self.operations.get(op) {
             let e = &self.log[index];
-            return if e.action == a {
-                Ok(Receipt {
+            return if &e.action == a {
+                Ok(Some(Receipt {
                     sequence: e.sequence,
                     fresh: false,
                     authorized: false,
-                })
+                }))
             } else {
                 Err(Error::Conflict)
             };
@@ -200,124 +225,11 @@ impl Session {
         {
             return Err(Error::Capacity);
         }
-        let sequence = self.log.len() as u64 + 1;
-        let authorized = matches!(&a, Decide { approve: true, .. });
-        let mut batch = vec![];
-        let mut pop = false;
-        let next = match (&self.state, &a) {
-            (State::Idle, Rename { expected, name }) => {
-                if *expected != sequence - 1 {
-                    return Err(Error::Stale);
-                }
-                if !naming::valid(name) {
-                    return Err(Error::Invalid);
-                }
-                State::Idle
-            }
-            (State::Idle, Begin { prompt }) if !prompt.trim().is_empty() => State::Running,
-            (State::Running, Assistant { calls, .. }) if self.queue.is_empty() => {
-                self.validate_calls(calls, source)?;
-                batch = calls.clone();
-                State::Running
-            }
-            (State::Running, Observe { call, .. }) if self.queue.front() == Some(call) => {
-                pop = true;
-                State::Running
-            }
-            (
-                State::Running,
-                Propose {
-                    call,
-                    summary,
-                    version,
-                    expires,
-                },
-            ) if self.queue.front() == Some(call)
-                && !version.is_empty()
-                && !summary.trim().is_empty()
-                && *expires > 0 =>
-            {
-                State::Pending(sequence)
-            }
-            (
-                State::Pending(n),
-                Decide {
-                    proposal,
-                    approve,
-                    version,
-                    now,
-                },
-            ) if proposal == n => {
-                let Propose {
-                    call,
-                    version: expected,
-                    expires,
-                    ..
-                } = &self.log[(*n - 1) as usize].action
-                else {
-                    return Err(Error::State);
-                };
-                if !approve {
-                    pop = true;
-                    State::Running
-                } else if now >= expires {
-                    self.expired = Some(*n);
-                    return Err(Error::Expired);
-                } else if version != expected {
-                    return Err(Error::Stale);
-                } else if self.expired == Some(*n) {
-                    return Err(Error::Expired);
-                } else {
-                    State::Executing(call.clone())
-                }
-            }
-            (State::Executing(id), Result { call, .. }) if call == id => {
-                pop = true;
-                State::Running
-            }
-            (State::Executing(id), Interrupt) => State::Unresolved(id.clone()),
-            (State::Unresolved(_), Resolve { note })
-                if source == Source::Replay && !note.trim().is_empty() =>
-            {
-                State::Idle
-            }
-            (State::Unresolved(id), Note { note }) => {
-                if note.trim().is_empty() || note.len() > 512 {
-                    return Err(Error::Invalid);
-                }
-                if !matches!(self.log.last().map(|e| &e.action), Some(Interrupt)) {
-                    return Err(Error::State);
-                }
-                State::Unresolved(id.clone())
-            }
-            (State::Unresolved(id), Settled { call, decision, .. }) if id == call => {
-                // The only legal suffix is approval, interruption and at most one note.
-                let original = self
-                    .log
-                    .iter()
-                    .rev()
-                    .find(|e| !matches!(e.action, Note { .. } | Interrupt));
-                if !original.is_some_and(|entry| {
-                    entry.sequence == *decision
-                        && matches!(entry.action, Decide { approve: true, .. })
-                }) {
-                    return Err(Error::State);
-                }
-                State::Idle
-            }
-            (State::Running | State::Pending(_), Finish { success, .. })
-                if !success || self.queue.is_empty() =>
-            {
-                State::Idle
-            }
-            (State::Running | State::Pending(_), Interrupt) => State::Idle,
-            _ => return Err(Error::State),
-        };
-        self.log.push(Entry {
-            sequence,
-            op: op.into(),
-            action: a,
-        });
+        Ok(None)
+    }
+
+    fn persist(&mut self, entry: Entry) -> std::result::Result<(), Error> {
+        self.log.push(entry);
         if let Some(disk) = &mut self.disk
             && let Err(e) = disk.save(&self.binding, &self.log, self.log.last().map(|e| &e.action))
         {
@@ -326,24 +238,7 @@ impl Session {
             self.poisoned = e != Error::Capacity;
             return Err(e);
         }
-        self.operations.insert(op.into(), self.log.len() - 1);
-        self.ids.extend(batch.iter().cloned());
-        self.queue.extend(batch);
-        if pop {
-            self.queue.pop_front();
-        }
-        if next == State::Idle {
-            self.queue.clear()
-        }
-        if authorized {
-            self.claimed = false;
-        }
-        self.state = next;
-        Ok(Receipt {
-            sequence,
-            fresh: true,
-            authorized,
-        })
+        Ok(())
     }
 }
 
@@ -513,3 +408,42 @@ fn retry_confirmation_after_failed_commit_checks_the_authoritative_log() {
 
 #[cfg(test)]
 mod identity_checks;
+
+#[cfg(test)]
+#[test]
+fn loss_of_directory_access_after_planning_permanently_closes_the_writer() {
+    use std::fs::{Permissions, set_permissions};
+    use std::os::unix::fs::PermissionsExt;
+
+    let (dir, binding, mut session) = pending_save();
+    let action = Decide {
+        proposal: 3,
+        approve: true,
+        version: "one".into(),
+        now: 9,
+    };
+    session.verify_owner().unwrap();
+    session.plan_change(&action, 4, Source::Live).unwrap();
+    // Force failure inside persist, after the entry check but before publication.
+    set_permissions(dir.path(), Permissions::from_mode(0o500)).unwrap();
+    let result = session.persist(Entry {
+        sequence: 4,
+        op: "approve".into(),
+        action: action.clone(),
+    });
+    set_permissions(dir.path(), Permissions::from_mode(0o700)).unwrap();
+    assert_eq!(result, Err(Error::Io));
+    assert_eq!(session.state(), &State::Pending(3));
+    assert!(session.since(3).unwrap().is_empty());
+    assert_eq!(session.apply("approve", action), Err(Error::Io));
+    drop(session);
+    let reopened = Session::open(dir.path(), binding).unwrap();
+    assert_eq!(reopened.state(), &State::Idle);
+    assert!(matches!(
+        reopened.since(3).unwrap(),
+        [Entry {
+            action: Interrupt,
+            ..
+        }]
+    ));
+}

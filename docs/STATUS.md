@@ -8,6 +8,8 @@
 
 依照[现行规范](../AGENTS.md#4-两轮独立评审)，作者自评后并行委派四名独立 Codex 评审者，设计、实现和终审分别取证。此前 [RULES-R8](reviews/system/quality-rules.md) 及下列外部回执保留实际身份，未闭合轮次按现行规则补审。
 
+[HR06 会话动作](reviews/harness/transition-quality.md) D3 与 I1 已完成同版独立评审。单写者分开判断、保存和发布。85 项同选对照另加 1 项保存失败回归，通过三例和独立消费验证。没有改变公开入口或格式，未签收并行执行、跨进程恢复或完整产品。
+
 [HR09 追加与接管](reviews/harness/input-commit.md) D4 已补齐五份隔离设计结论。仅证明受信单写者可将一条补充记入本地会话。[HR12 持久取件](reviews/harness/staging.md) D1 的五份结论只确认取件可查询，不能据此再发模型。正式宿主还须持久核对独立进度，验证恢复、迁移、模型取件和实际呈现。
 
 [HA02 会话配对](reviews/harness/pairing-policy.md)、[AP01 装配准入](reviews/apphost/option-admission.md)及 [HA05 执行恢复](reviews/harness/execution-recovery.md) 已核对变更前的五份设计回执。HA02-I1 与 AP01-I1 已合入，普通及受管入口在发布前复验工具配对。HA05-I1 与 AP07-I3 汇合，仅覆盖同一进程内原执行者凭据。托管记录及跨进程恢复仍待核对。

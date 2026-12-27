@@ -68,7 +68,7 @@
 | [HR03 运行准入](harness/run-admission.md) | D2 重复提交、策略变化与首条通知后失联 | 补齐独立评审、HR02、真实控制者与发送授权 |
 | [HR04 中断核实](harness/settlement-recheck.md) | D1 核对旧意图、迟到备注和重查权限 | 补齐独立评审、执行凭据、H-01 和 AppHost 汇合 |
 | [HR05 超限恢复](harness/limit-recovery.md) | D2 工具计数、重开核对、严格重名拒绝和本地预检 | 补齐独立评审、真实续调与跨文件恢复 |
-| [HR06 会话状态机](harness/transition-quality.md) | D2 复核审批、发布顺序、独立构建及覆盖文件归属 | 对照执行恢复版重验并正式汇合 |
+| [HR06 会话状态机](harness/transition-quality.md) | D3、I1 五份通过，等价拆分、恢复、同选对照和保存故障 | 大会话成本、跨进程恢复和整体集成 |
 | [HR07 会话增长](harness/session-growth.md) | D1 对照 8、32、128 轮的写入与恢复 | 补齐独立评审、写入超限、回退保护和替换验证 |
 | [HR08 持久记录](harness/receipt-storage.md) | D3 同步、可信位置、构建隔离与写入和活动体积 | 补齐独立评审、真实存储故障和会话替换 |
 | [HR09 追加与接管](harness/input-commit.md) | D4 隔离设计五份通过，持锁核对已知前缀、拒绝补写标记及写锁释放 | 主工程实现、可信进度、迁移、真实投影与发送 |

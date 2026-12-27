@@ -1,5 +1,7 @@
 # Harness
 
+- [会话动作与发布顺序](30-transition.md) · [示例](../../../examples/transition.rs) · [批次与重试](../../../tests/transition_edges.rs) · [写者失效](../../../tests/save_denied.rs)
+
 - [子任务收尾与交接](29-child-control.md) · [示例](../../../examples/children.rs) · [契约测试](../../../tests/children.rs)
 
 - [Agent 注册与释放](28-agent-registry.md) · [示例](../../../examples/agent_registry.rs) · [契约测试](../../../tests/agent_registry.rs)
