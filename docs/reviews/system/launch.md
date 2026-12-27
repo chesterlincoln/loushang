@@ -794,3 +794,17 @@ A1、C1、D-L2 及 B 建议交 U07、U28 与 J06 验收，原来源、全历史�
 - B.md · /root/rename_i25_b · `610be4f68a31f64ae836275732bc25dfae7a06a3c659e2b5222967979aa99033`
 - C.md · /root/rename_i25_c · `3ecf8e265ca1d795ed88091f82429f5ef9ee5debff3b7c6ece28026e428ded29`
 - D.md · /root/rename_i25_d · `abef04680a45659d63b9d7617d6d22c5479a892c7b55e87dcf3599d977c14e48`
+
+## D30 · R19 受理和按号查询设计通过
+
+848ef8c06，/root/first_r19 修订，/root 复核联签，按空位为 A、B、C、D 逐席新建无继承独立评审。本轮 D1–5 五方通过。D29 的 B19-1 实证为空目录与已占目录在撤权后返回不同错误，取消路径也能越过出口。现统一交付前复核，探测占用前再核。七项中途失权反例均以相同错误退出，标准输出为空，文件不变。获准而意图缺失时提示保留原号。保留原号跨账号查询、异参拒绝和互换回执对照。
+
+A1、C1、D-L1 采纳。trace 第 16 行实际为 submit bad，与行为脚本的 invalid cancel 不同，仅采信其对应拒绝路径。后者仅用行为记录核实，不据此认定文件访问及成功路径禁网。实施另留成功及对应取消的跟踪。B1 与前轮 A19-1 由 Harness 核一次发布、并发与同步失败。U05/U12/U28 补持久授权代次、唯一驱动、断线和四端。
+
+[D30 原件与五份回执](launch-d30.zip) · 29 件 · 文件摘要 `3b3436888a2e493350a529cdb55235629a811cf9693114c2df81625ec4425be6` · manifest `95203a310d999ac0e279d021849b7ec629dc35223f81e7409d4afb54c8d3890c`。
+
+- author.md · /root · `44f8fb13302f9c229081e69ef4b5788389c91844e49ab4106ab123954b66d760`
+- A.md · /root/first_d30_a · `3851391178dd94c96c9c62724129d5d6fde1541d3dbf04d3ee58d32a3a62f463`
+- B.md · /root/first_d30_b · `0272f6aedd8b45f6382ae2081453d0a61fb3b35db2cfdafd8e67e807328377fd`
+- C.md · /root/first_d30_c · `292b518e207f9c76689ffa5a6826af3a04ee0914da631fd26bfea781b28766cb`
+- D.md · /root/first_d30_d · `c8804b4dcfaa5957c84e0aeb9c0b247cb8508a1456864d31e87e0ade70846043`
