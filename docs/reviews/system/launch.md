@@ -1330,3 +1330,17 @@ D46-L1 合并 B、C、D 对发布时清理超期和无人领取异常退出的�
 - B.md · /root/xref_d46_b · `98f854ca077e7d9ce6b1b6c47737309d3281160887c1acd63651736b462f41c4`
 - C.md · /root/xref_d46_c · `65bdcdb451c61cf960bea8e73522d20d5bb75f79fd82f7441f4aa0fd10882a56`
 - D.md · /root/xref_d46_d · `e05d16941c0c61a93e1e64412aed4080407d9cafe708ba4a6a68bc07b1590451`
+
+## D47 · R25 运行中受理和按主序消费设计复审通过
+
+基线 b5b991185。/root/queue_r25 先签，/root 联签，独立无继承 A–D 按空位派，D47、D48 同阶段分卷逐件核。D47 只在 D1–5 本地设计和原型范围五方通过。D45 错误原单、越过在途收件权限与取消后主序三项均有旧样机复现。Inbox 收窄借用，统一准入。恢复时按独立预期逐笔校验，三个错文反例均不写中断。正常取消和进程死亡分验，存储故障不发第二次请求。七项、五个子进程、三项手工变异和两项编译反证见卷。
+
+R25-L1 至 L3 继续。采纳 A、B、D 建议，由 Harness 实施时核目录余量临界点、首次发布、同步与 save 失败、Finish 进度落空、收件后队尾未能保管及真实工具批。C1 交 U16 和 J24 窄屏无色实操，区分待受理、已收录及送达待核。原型不证明原子性和跨服务持久交接。
+
+[D47 原件与五份回执](launch-d47.zip) · 24 件 · 文件摘要 `032c20253c97b08e49d3fe41ea047a9e542994722b9433a0a7bd6cef6e11092b` · manifest `e8e27586e4dc517b3576956edd029214f540c54ec9e4310c86b813745748c91e`。
+
+- author.md · /root · `a2314ddd35260b37102c9dc821d75f5352c45208ce29c8372b72765ea1b9e066`
+- A.md · /root/observe_d47_a · `ca884543f268f87487e0e3e9d297e13286470f703d62d6f02b931aaf7cd85be5`
+- B.md · /root/observe_d47_b · `d4bc26a726463c4ee52f2e3800d8200c06c77774d8f6d2a00bc15bc3c58ae469`
+- C.md · /root/observe_d47_c · `2373ff9e8be826ec76eb8ddddf5bafd35e85e0ac007093fe7503e58a7f378d89`
+- D.md · /root/observe_d47_d · `1e30aeb03b6afdd000ffebaae5716627c1448863634d00947c82cd0879af81fa`
