@@ -710,3 +710,17 @@ b72cb8905。按 D24 同批独立派发，作者、B 通过，A、C、D 否决。
 - B.md · /root/sessions_d24_b · `eadd386fadb474bfd77111ea93eabfdcea8bb4e35b0100cc0b45f87f997b14d1`
 - C.md · /root/sessions_d24_c · `84533c2f859e44947a45ea1a0e7ae190e37f93d8f87547e35e20357361aba95b`
 - D.md · /root/sessions_d24_d · `5670ea9357d48fac633451fa67aa0e37f67f38dfb0c38b2b2abd093a7dda521f`
+
+## I24 · R12 续接输入未通过，R13、R14 本版单项通过
+
+b72cb8905，/root/consumer_r11 编制，/root 联签。无继承新席依次按空位派 A、B，再 C、D，三个实施节点同批逐一评价。R12 的先纠正单位、答完再收复核通知会命中 InvalidInput，作者与 A、C、D 对原验收范围通过，B 否决。采纳 B12-1 并合并 A12-1、C1、D-01。Q1 允许显式续接，不能以离线模型只支持固定次序来回避。要求验证无重复查库且答复复核结果。R12 保持未通过。
+
+R13 M1–3、R14 D1–5 同版各五份本地通过。刷新进度不替代报告，未结和丢失报告不再授予余额。21 项、关闭流式另 8 项、六处变异与四例在卷。原宿主保持单写，持久输入、连续缺口、跨进程和真实动作交 R25、R30、R15–16、R26、R29 回验。三项共享下游与工程脚本，整体不入树，修订后一并重审。
+
+[I24 原件与五份回执](launch-i24.zip) · 64 件 · 文件摘要 `2378ee05b489abcd0a5404ade74281064b3eb3da3aad06c3b23f69a1c53fa9f9` · manifest `bce74bc3b13b2c1eb2af8aed4730985c6b81347e16d73f44f156e1575debf387`。
+
+- author.md · /root · `f9c4dc8efe49b79e04642fba172bb00b896f3eb58117a5ad4a2c9de26190a572`
+- A.md · /root/agent_i24_a · `26d59b61a43d07f3faab990526c5453f4ac2a32247733c069081e10cf51602b2`
+- B.md · /root/agent_i24_b · `1d0a250dc48008eb20865e121d1a477ab96741fe7c0622a00e6eada906be1e15`
+- C.md · /root/agent_i24_c · `139fef118c8660d8fac4b40f3f152a1cc2869b6c50ee6cd1159b670344e92168`
+- D.md · /root/agent_i24_d · `921787113d9f079559021d85541bc440bebac6c4654db4d7a37846c9483e8028`
