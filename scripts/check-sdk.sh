@@ -1,8 +1,12 @@
 #!/bin/sh
-# 由 check-ai.sh 或 check-agent.sh 载入。调用者指定 sdk、tests 和 examples。
+# 由 check-ai.sh、check-agent.sh 或 check-harness.sh 载入。
 set -eu
 client=
-if [ "$sdk" = ai ] && [ "$#" -eq 1 ]; then
+if [ "$sdk" = harness ]; then
+    client=tool-consumer
+    files="tests/tools.rs examples/tools.rs"
+    source_dir=scripts/tool-consumer
+elif [ "$sdk" = ai ] && [ "$#" -eq 1 ]; then
     case "$1" in
         --responses)
             client=receive-lab
@@ -43,26 +47,38 @@ if [ "$#" -eq 1 ]; then
     mkdir "$work/src" "$work/tests" "$work/examples" "$work/data"
     cp -R src/ai "$work/src/"
     echo '#![forbid(unsafe_code)]' > "$work/src/lib.rs"
-    if [ "$sdk" = agent ]; then
+    if [ "$sdk" = agent ] || [ "$sdk" = harness ]; then
         cp -R src/agent "$work/src/"
         echo 'pub mod agent;' >> "$work/src/lib.rs"
+    fi
+    if [ "$sdk" = harness ]; then
+        cp -R src/foundation src/harness "$work/src/"
+        printf 'pub mod foundation;\npub mod harness;\n' >> "$work/src/lib.rs"
     fi
     echo 'pub mod ai;' >> "$work/src/lib.rs"
     cp data/models.json data/lab.json data/route.json "$work/data/"
     cp Cargo.lock "$work/"
     # 白名单取用仓库依赖版本。独立包不启用进程和信号处理。
-    awk '
+    awk -v sdk="$sdk" '
         /^\[package\]$/ { package_section = 1 }
         /^\[dependencies\]$/ { package_section = 0; deps = 1; print; next }
         /^\[/ && deps { exit }
         package_section { print; next }
+        sdk == "harness" && deps && /^(getrandom|rustix|sha2|tempfile) =/ {
+            if ($1 == "rustix") { sub(/,"event"/, "") }
+            print
+        }
         deps && /^(serde|serde_json|url|async-trait|jsonschema|tokio|tokio-util|uuid|base64|reqwest) =/ {
             if ($1 == "tokio") { gsub(/, "(process|signal)"/, "") }
+            if (sdk == "harness" && $1 == "tokio") {
+                sub(/rt-multi-thread/, "rt")
+                gsub(/, "(io-util|net)"/, "")
+            }
             print
         }
     ' Cargo.toml > "$work/Cargo.toml"
     # 从实际生成的清单核实白名单，原文件的排版变化不得偷偷扩大 feature。
-    python3 - "$work/Cargo.toml" <<'PY'
+    python3 - "$work/Cargo.toml" "$sdk" <<'PY'
 import sys
 import tomllib
 
@@ -71,9 +87,14 @@ with open(sys.argv[1], "rb") as source:
 deps = manifest["dependencies"]
 allowed = {"serde", "serde_json", "url", "async-trait", "jsonschema", "tokio",
            "tokio-util", "uuid", "base64", "reqwest"}
+expected = {"macros", "rt-multi-thread", "sync", "time", "io-util", "net"}
+if sys.argv[2] == "harness":
+    allowed.update({"getrandom", "rustix", "sha2", "tempfile"})
+    expected = {"macros", "rt", "sync", "time"}
+    if set(deps["rustix"]["features"]) != {"fs", "process"}:
+        sys.exit("独立工程的 rustix features 与预期不符")
 if set(manifest) != {"package", "dependencies"} or set(deps) != allowed:
     sys.exit("独立工程的直接依赖清单与预期不符")
-expected = {"macros", "rt-multi-thread", "sync", "time", "io-util", "net"}
 if set(deps["tokio"]["features"]) != expected:
     sys.exit("独立工程的 tokio features 与预期不符")
 print("已核对独立工程的直接依赖和 tokio features")
@@ -130,6 +151,10 @@ if not isolated or not isolated <= original:
 print(f"已核对独立工程 {len(isolated)} 个包，主工程 {len(original)} 个包")
 PY
     case "$client" in
+        tool-consumer)
+            # 由调用者继续在同一隔离目录内验收。
+            return 0
+            ;;
         receive-lab)
             python3 -IBu run.py
             exit

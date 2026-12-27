@@ -193,3 +193,17 @@ G03 合并 B2、C2、D-G1。第一次组合实现虽有七项通过，但独立�
 - B.md · /root/reports_d6_b · `bfcfe1f454e365e5e837f7ac9b29f39931299ee39228920232b01f04caaca950`
 - C.md · /root/reports_d6_c · `b63ef8ec9184d7241001b7f075e949189abf12311aeeaff9f69262bd6f38d904`
 - D.md · /root/reports_d6_d · `7d64247946621a8077db8399b795ef413c610a39584ab7d80e4142cf8da19d18`
+
+## I7 · G02 工具独立下游实施
+
+基准 ab819496a，D5 原型取 27d5b0e76。作者先自评，A、B、C 并发，补 D。五席通过[独立消费](../../design/harness/35-tool-consumer.md)。复现实测纠正 D5 中关于拒绝结果的建议。拒绝记录 Decide(false) 消费队首，零执行、零执行结果。成功执行才有一条绑定原调用的 Result。两条路径均逐项核对重开后的完整历史、重复提交及释放。未改变会话协议。
+
+四项定向测试、两种配置、两处误引和写满通过。共享脚本的旧四种生成输入未变。下游 LLVM 344/346 行，定向两处变异能被检出。合并 A1、B1、C1、D-1。仅限受信宿主显式换代，R31 仍须复验真实开关后的原子失效和跨会话隔离。控制端、插件与 HR25 未签收。
+
+[I7 原件与五份回执](launch-i7.zip) · 31 件 · 文件摘要 `85bf814bdeae163fbefa5afc7c5238f9eff7aac80ac1237a28dc7f3367b242e1` · manifest `cb0364c968a6db7d1ca06aa7899f6e282f9bca313e538a4115cd371c062a7cfc`。
+
+- author.md · /root · `7cd8580e8b52851e03d9efe8bb2c3c047be1b57a41bd20983a899471c5170375`
+- A.md · /root/tools_i7_a · `0ad8bb5918944787ee2d4e01daa1e6f9b400aa8bcc237a6c3ba091f41098e533`
+- B.md · /root/tools_i7_b · `e5a731af2892dfcf3dda0a135078d49d02ef65c86096129b06b57939b617e570`
+- C.md · /root/tools_i7_c · `ec06d621cab5931d66ddd70281542d6c9fcf89b7712d4484adfd661951203393`
+- D.md · /root/tools_i7_d · `3d5599f81131cc247fb69cfb8f662c5997b36d3b762c1c90cadbdb08e5abc672`
