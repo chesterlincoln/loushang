@@ -88,3 +88,18 @@ R17.1 作者自评通过，A、B、C、D 均未通过。核实 A-1、B17-1、C-1
 - B.md · /root/host_b · `ee0df02bf8659c43f64afbf2aac9c844f105944154d31ef47269c0f9fcd8e3c1`
 - C.md · /root/host_c · `2fe139eebc9cce2d3c5af3d66fff7f2db9f836e3969843464fb38dfda37a28ae`
 - D.md · /root/host_d · `978f276066e44afade9ae80e7f548fea9f01003ef4c6e4d639cfd5db4f778a11`
+
+## D3 · R17-R 和 G02-Foundation 设计
+
+基线 1103c1abe。按空位先后派 A、B、C、D，结论均为两项设计通过。首轮的并发顺序仅适用于当轮，此后均按本节或分批说明。原件含两个节点的完整原型和反例。
+
+- [R17-R](../../proposals/r17-reopen.md) 在恢复前复核项目和全部私有目录。独立进程实测旧路径会错接，新契约拒绝。采纳 A-R1、B1、C1、D-R1，实施时补原位置提示、输出刷新、失败和字节路径。限制在受信同机稳定挂载，注销与旧登记代次仍由 U03–05 管理。
+- [G02-Foundation](../../proposals/g02-foundation.md) 合 G07-F01。隔离后必须同时声明 serde 与 serde_json，核对宿主精度特性变化及反向导入失败。A-F1、B2、C2、D-G1 纳入实施，复核旧示例满盘退出码，再修示例并核对五行内容、异常退出与清理。未放行历史解析器或 G03 业务约束。
+
+[D3 原件与五份回执](launch-d3.zip) · 20 件 · 文件摘要 `9d68869854b721b2f2a0deca53b8330e87454903f886fa4107b23253468746e5` · manifest `d311f41b3bc86eb57970048185c993ed961086a92b9a5053de5e62d6fb382e13`。
+
+- author.md · /root · `cd0db28a3a7c3ac3c9fbd93435fad3151ecfc8284943ce98de341bbf010e86e2`
+- A.md · /root/roots_d3_a · `650b928bf82c8de425fdb9da03d4f8da5ab8eb698fcc6073769a9f1e087b81b4`
+- B.md · /root/roots_d3_b · `1cec962ae0deab444aa23fa641611643a9e594a135d8e43d7e48b63c3ecf41c5`
+- C.md · /root/roots_d3_c · `c431ffab61f0ea8a26a547434eb6e3ca8445d9c6e8ad33056e9bee02a7b9d0e7`
+- D.md · /root/roots_d3_d · `22df488fff7473d42014d9b8c57bf2c116684c39bf38e7b7f609380088c23b1b`
