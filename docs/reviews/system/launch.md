@@ -443,3 +443,17 @@ A1、B1、C1、D-1 要求实施复验错位后暂扣剩余事件，排除等到�
 - B.md · /root/recipient_d16_b · `e80b8d432915b404dc1b1dffe04ca4bb15b0a85fc54965f7d20c4e5b822f8eb2`
 - C.md · /root/recipient_d16_c · `2cf2fd2b05909cfefcddedec4cb26a1093f0d5ec6cf560c211d115f25a7f00ea`
 - D.md · /root/recipient_d16_d · `19531d8f1554a3f5c8c3a59ae25aaf7447577d7d0256b30eace566c1f703c976`
+
+## D17 · R09 首发归属与账号选择设计
+
+D16 后重审 b707ab453 基线修订九件。/root/recipient_design 修订，/root 复核并先签。四个新隔离上下文按空位先 A，再 B、C、D，逐人覆盖全卷。五方同版设计通过，仅限 D1–6。原拒绝保留。旧宿主配新断言两项失败，新宿主先核票再看流程，旧票与外票均 Stale，当前有效后续票 Started 明确本次未提交，唯一收件与正文无变化。八项通过，分行示例 48×24 无色 23 行、最长 44 列，拒写与未指定档位可辨。
+
+D17-L1 合并 A1、B1、C1。按 D4–6 保留单写者内存原型范围，真实授权、写者交接、持久受理前禁止写偏好、结果未知按号回查归 R19 与 U49/U12/U27 对应宿主和客户端验收，未由此放行。D17-L2 采纳 D-L1，归档的窄屏采集器阻塞读无全程超时，本次有完整退出记录。仅作历史取证，禁止直接纳入自动化，实施复测由宿主开发者在外层约束总时长并回收子进程。
+
+[D17 原件与五份回执](launch-d17.zip) · 25 件 · 文件摘要 `7389fe676d40fcbc55cb77f02163ba2f6c7793487f0a3499c3be7060fcf6945a` · manifest `d55f75905669d472bd676e41416e52264ad3daeec49e6f3e99c9403dae50df04`。
+
+- author.md · /root · `9fd302b1a6c760427905d812290681a309a6c62b36a8f93c3863572fe3c1df1c`
+- A.md · /root/recipient_d17_a · `51004e5821c2820c69454b0af613e40d1550ab15cd313dc0b92317542ae84beb`
+- B.md · /root/recipient_d17_b · `74b0daf2e21e3a2c8eb5e4138a5d32ab825ad217d065d25f484bf5bef734aead`
+- C.md · /root/recipient_d17_c · `39de0982ea22fb36b05c83e1500ea9f9276d0e06447ea69ce5380e1a9d9d19f6`
+- D.md · /root/recipient_d17_d · `566d584623878b675d8cd04279035578ce5925a49e2e92b71221c7cb504de9f7`
