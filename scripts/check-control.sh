@@ -22,7 +22,7 @@ pub mod foundation;
 pub mod harness;
 pub mod hosting;
 RS
-sed -En '1,/^\[dependencies\]/p; /^\[features\]/q; /^(serde|serde_json|async-trait|jsonschema|url|reqwest|sha1|sha2|getrandom|uuid|similar|flate2|rustix|tempfile|base64|tokio-util) =/p' sdk/Cargo.toml > manifest
+sed -En '1,/^\[dependencies\]/p; /^\[features\]/q; /^(serde|serde_json|async-trait|jsonschema|url|reqwest|sha1|sha2|getrandom|uuid|similar|flate2|nix|rustix|tempfile|base64|tokio-util) =/p' sdk/Cargo.toml > manifest
 echo 'tokio = { version = "1", features = ["rt","macros","sync","time"] }' >> manifest
 mv manifest sdk/Cargo.toml
 export CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0

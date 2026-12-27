@@ -3,6 +3,22 @@
 use super::*;
 use std::{cell::RefCell, fs, path::PathBuf, sync::mpsc, thread, time::Instant};
 pub(super) enum Event {
+    Publishing,
+    Birth(usize),
+    MemberHandle(usize, u32, u32),
+    Terminal(usize, Termination),
+    AfterExec,
+    MemberWaitLost(usize),
+    LauncherZero,
+    FinalPermit(Instant),
+    WaitFault,
+    WaitLost,
+    DelayExit,
+    FirstHandle,
+    Subscribe,
+    HoldLauncher,
+    LauncherExit,
+    Drained,
     FailPin(PathBuf),
     BeforeCopy,
     PinnedInit(u32, u32),
@@ -63,7 +79,7 @@ fn child(pid: u32) -> u32 {
         .parse()
         .unwrap()
 }
-fn no_live_process(pids: [u32; 3]) {
+fn no_live_process(pids: &[u32]) {
     for pid in pids {
         match fs::read_to_string(format!("/proc/{pid}/status")) {
             Ok(s) => assert!(s.contains("State:\tZ")),
@@ -72,7 +88,7 @@ fn no_live_process(pids: [u32; 3]) {
     }
 }
 #[tokio::test]
-async fn failed_second_pin_never_opens_gate_or_releases_live_setup() {
+async fn failed_gate_recheck_never_opens_gate_or_releases_live_setup() {
     let (tx, rx) = mpsc::channel();
     let (_root, mut w, c) = start(
         &["/usr/bin/sleep", "12"],
@@ -88,7 +104,7 @@ async fn failed_second_pin_never_opens_gate_or_releases_live_setup() {
     let tree = rx.recv_timeout(LIMIT).unwrap();
     assert_eq!(w.finish_check(&c).await, Err(Error::Isolation));
     assert!(w.pending_check().is_none());
-    no_live_process(tree);
+    no_live_process(&tree);
 }
 #[tokio::test]
 async fn real_gate_activation_competes_with_cancellation() {
@@ -110,7 +126,7 @@ async fn real_gate_activation_competes_with_cancellation() {
     release.send(()).unwrap();
     assert_eq!(w.finish_check(&c).await, Err(Error::Cancelled));
     assert!(w.pending_check().is_none());
-    no_live_process(tree);
+    no_live_process(&tree);
 }
 #[tokio::test]
 async fn real_simultaneous_stop_and_timeout_and_late_stop_keep_first_reason() {
@@ -135,7 +151,9 @@ async fn real_simultaneous_stop_and_timeout_and_late_stop_keep_first_reason() {
                     seen = true;
                 }
                 let pause = matches!(stage, Event::Executing(..) | Event::TimeoutLocked);
-                tx.send(stage).unwrap();
+                if pause || matches!(stage, Event::PinnedInit(..)) {
+                    tx.send(stage).unwrap();
+                }
                 if pause {
                     blocked.recv_timeout(LIMIT).unwrap();
                 }
@@ -196,7 +214,7 @@ async fn real_simultaneous_stop_and_timeout_and_late_stop_keep_first_reason() {
             }
         );
         assert!(!copy.exists());
-        no_live_process([launcher, init, task]);
+        no_live_process(&[launcher, init, task]);
         assert_eq!(w.finish_check(&c).await, Err(Error::Conflict));
     }
 }
@@ -274,4 +292,322 @@ pub(super) fn fail_directory_stat(object: (u64, u64)) -> bool {
     }
     STAT.set(remaining.checked_sub(1).map(|n| (wanted, n)));
     remaining == 0
+}
+
+#[tokio::test]
+async fn broken_supervision_before_or_after_eof_survives_graceful_zero_exit() {
+    for after_eof in [false, true] {
+        let mut once = false;
+        let (_root, mut w, c) = start(
+            &[
+                "/usr/bin/python3",
+                "-I",
+                "-B",
+                "-c",
+                "import os,signal,time; signal.signal(signal.SIGTERM,lambda *_:exit(0)); os.close(1); os.close(2); time.sleep(0.5)",
+            ],
+            LIMIT,
+            Box::new(move |event| {
+                if !after_eof && matches!(event, Event::Executing(..)) && !once {
+                    thread::sleep(Duration::from_millis(200));
+                }
+                if after_eof && matches!(event, Event::DelayExit) {
+                    return !once;
+                }
+                let trigger = matches!(
+                    (after_eof, event),
+                    (true, Event::Drained) | (false, Event::WaitFault)
+                );
+                trigger && !std::mem::replace(&mut once, true)
+            }),
+        );
+        let receipt = w.finish_check_receipt(&c).await.unwrap();
+        assert_eq!(
+            receipt.program(),
+            Program::Started(Some(Termination::Exit(0)))
+        );
+        assert_eq!(receipt.outcome(), CheckOutcome::Unknown);
+        assert!(receipt.stdout_drained() && receipt.stderr_drained());
+        assert_eq!(receipt.stop_reason(), None);
+        assert_eq!(receipt.cleanup(), Cleanup::OnTime);
+    }
+}
+
+#[tokio::test]
+async fn original_owner_reaps_after_deadline_without_a_second_stop() {
+    let (tx, rx) = mpsc::channel();
+    let (_root, mut w, c) = start(
+        &["/usr/bin/sleep", "10"],
+        Duration::from_millis(600),
+        Box::new(move |event| {
+            match event {
+                Event::TimeoutLocked => thread::sleep(Duration::from_millis(2100)),
+                Event::Remove(path) => tx.send(path).unwrap(),
+                _ => (),
+            }
+            false
+        }),
+    );
+    assert!(matches!(
+        w.finish_check_receipt(&c).await,
+        Err(Error::Unknown)
+    ));
+    assert!(w.pending_check().is_some());
+    let copy = rx.recv_timeout(LIMIT).unwrap();
+    let receipt = late(&mut w, &c).await;
+    assert!(!copy.exists());
+    assert_eq!(receipt.outcome(), CheckOutcome::Unknown);
+    assert_eq!(receipt.cleanup(), Cleanup::Late);
+    assert_eq!(receipt.stop_reason(), Some(CheckStop::Timeout));
+    assert!(matches!(
+        receipt.program(),
+        Program::Started(Some(Termination::Signal(_)))
+    ));
+}
+
+#[tokio::test]
+async fn stop_does_not_hide_a_subsequent_wait_fault() {
+    let mut stopped = false;
+    let (_root, mut w, c) = start(
+        &["/usr/bin/sleep", "8"],
+        Duration::from_millis(600),
+        Box::new(move |event| match event {
+            Event::TimeoutLocked => {
+                stopped = true;
+                false
+            }
+            Event::WaitFault => std::mem::take(&mut stopped),
+            _ => false,
+        }),
+    );
+    let receipt = w.finish_check_receipt(&c).await.unwrap();
+    assert_eq!(receipt.outcome(), CheckOutcome::Unknown);
+    assert_eq!(receipt.stop_reason(), Some(CheckStop::Timeout));
+    assert_eq!(receipt.cleanup(), Cleanup::OnTime);
+    assert_eq!(
+        receipt.program(),
+        Program::Started(Some(Termination::Signal(15)))
+    );
+}
+
+#[tokio::test]
+async fn observed_setup_failure_wins_over_simultaneous_cancellation() {
+    let (tx, rx) = mpsc::channel();
+    let (release, gate) = mpsc::channel();
+    let (_root, mut w, c) = start(
+        &["/usr/bin/true"],
+        LIMIT,
+        Box::new(move |event| {
+            if matches!(event, Event::PinnedInit(..)) {
+                tx.send(()).unwrap();
+                gate.recv_timeout(LIMIT).unwrap();
+                return true;
+            }
+            false
+        }),
+    );
+    rx.recv_timeout(LIMIT).unwrap();
+    c.cancel();
+    release.send(()).unwrap();
+    let receipt = w.finish_check_receipt(&c).await.unwrap();
+    assert_eq!(
+        receipt.outcome(),
+        CheckOutcome::Unavailable(Setup::Isolation)
+    );
+    assert_eq!(receipt.stop_reason(), None);
+    assert_eq!(receipt.program(), Program::NotAttempted);
+}
+
+async fn late(w: &mut Workspace, c: &Check) -> CheckReceipt {
+    let until = Instant::now() + LIMIT;
+    loop {
+        assert!(Instant::now() < until);
+        match w.finish_check_receipt(c).await {
+            Err(Error::Unknown) if w.pending_check().is_some() => {
+                thread::sleep(Duration::from_millis(10))
+            }
+            r => return r.unwrap(),
+        }
+    }
+}
+
+#[tokio::test]
+async fn initial_refusal_starts_deadline_and_releases_copy_before_wait() {
+    let (tx, rx) = mpsc::channel();
+    let (release, gate) = mpsc::channel();
+    let (_root, mut w, c) = start(
+        &["/usr/bin/true"],
+        LIMIT,
+        Box::new(move |event| match event {
+            Event::FirstHandle => true,
+            Event::HoldLauncher => matches!(gate.try_recv(), Err(mpsc::TryRecvError::Empty)),
+            Event::Remove(path) => {
+                tx.send(path).unwrap();
+                false
+            }
+            _ => false,
+        }),
+    );
+    assert!(matches!(
+        tokio::time::timeout(Duration::from_secs(3), w.finish_check_receipt(&c)).await,
+        Ok(Err(Error::Unknown))
+    ));
+    assert!(w.pending_check().is_some());
+    let path = rx.recv_timeout(LIMIT).unwrap();
+    let until = Instant::now() + LIMIT;
+    while path.exists() {
+        assert!(Instant::now() < until);
+        thread::sleep(Duration::from_millis(5));
+    }
+    release.send(()).unwrap();
+    let r = late(&mut w, &c).await;
+    assert_eq!(r.program(), Program::NotAttempted);
+    assert!(r.stdout_drained() && r.stderr_drained());
+    assert_eq!(r.cleanup(), Cleanup::Late);
+    assert_eq!(r.outcome(), CheckOutcome::Unknown);
+}
+
+#[tokio::test]
+async fn delayed_tree_reaps_while_standalone_removal_keeps_failing() {
+    let (tx, rx) = mpsc::channel();
+    let (release, gate) = mpsc::channel();
+    let mut pid = None;
+    let (_root, mut w, c) = start(
+        &["/usr/bin/sleep", "8"],
+        Duration::from_millis(600),
+        Box::new(move |event| {
+            match event {
+                Event::Executing(id, _) => pid = Some(id),
+                Event::TimeoutLocked => thread::sleep(Duration::from_millis(2100)),
+                Event::Remove(path)
+                    if matches!(gate.try_recv(), Err(mpsc::TryRecvError::Empty)) =>
+                {
+                    tx.send((pid.unwrap(), path)).unwrap();
+                    return true;
+                }
+                _ => (),
+            }
+            false
+        }),
+    );
+    let (launcher, copy) = rx.recv_timeout(LIMIT).unwrap();
+    for _ in 0..8 {
+        rx.recv_timeout(LIMIT).unwrap();
+    }
+    let result = fs::metadata(format!("/proc/{launcher}"))
+        .err()
+        .map(|e| e.kind());
+    assert!(copy.join("task").is_file());
+    assert!(w.pending_check().is_some());
+    release.send(()).unwrap();
+    let r = late(&mut w, &c).await;
+    assert_eq!(result, Some(std::io::ErrorKind::NotFound));
+    assert!(!copy.exists());
+    assert_eq!(r.stop_reason(), Some(CheckStop::Timeout));
+    assert_eq!(r.outcome(), CheckOutcome::Unknown);
+    assert_eq!(r.cleanup(), Cleanup::Late);
+}
+
+#[tokio::test]
+async fn consumed_wait_status_without_proof_keeps_the_slot() {
+    let (_root, mut w, c) = start(
+        &["/usr/bin/true"],
+        LIMIT,
+        Box::new(|event| matches!(event, Event::WaitLost)),
+    );
+    assert!(matches!(
+        w.finish_check_receipt(&c).await,
+        Err(Error::Unknown)
+    ));
+    assert!(w.pending_check().is_some());
+    assert_eq!(w.finish_check(&c).await, Err(Error::Unknown));
+    assert!(w.pending_check().is_some());
+}
+
+#[tokio::test]
+async fn completed_initial_refusal_is_not_a_command_failure() {
+    for subscribe in [false, true] {
+        let (_root, mut w, c) = start(
+            &["/usr/bin/true"],
+            LIMIT,
+            Box::new(move |event| {
+                matches!(
+                    (subscribe, event),
+                    (true, Event::Subscribe) | (false, Event::FirstHandle)
+                )
+            }),
+        );
+        let r = w.finish_check_receipt(&c).await.unwrap();
+        assert_eq!(r.outcome(), CheckOutcome::Unavailable(Setup::Isolation));
+        assert_eq!(r.program(), Program::NotAttempted);
+        assert_eq!(r.stop_reason(), None);
+        assert!(r.stdout_drained() && r.stderr_drained());
+        assert_eq!(r.cleanup(), Cleanup::OnTime);
+        assert!(w.pending_check().is_none());
+    }
+}
+
+#[tokio::test]
+async fn missing_member_handle_requires_release_proof_before_collection() {
+    for index in [1, 2] {
+        for lose_wait in [false, true] {
+            let (tx, rx) = mpsc::channel();
+            let (_root, mut w, c) = start(
+                &["/usr/bin/true"],
+                LIMIT,
+                Box::new(move |event| {
+                    let missing = matches!(event, Event::MemberHandle(i, ..) if i == index);
+                    if let Event::MemberWaitLost(i) = event {
+                        return lose_wait && i == index;
+                    }
+                    tx.send(event).unwrap();
+                    missing
+                }),
+            );
+            let result = w.finish_check_receipt(&c).await;
+            assert_member_cleanup(rx, index, lose_wait);
+            if lose_wait {
+                assert!(matches!(result, Err(Error::Unknown)));
+                assert!(w.pending_check().is_some());
+                assert_eq!(w.finish_check(&c).await, Err(Error::Unknown));
+            } else {
+                let r = result.unwrap();
+                assert_eq!(r.program(), Program::NotAttempted);
+                assert_eq!(r.outcome(), CheckOutcome::Unavailable(Setup::Isolation));
+                assert!(r.stdout_drained() && r.stderr_drained());
+                assert_eq!(r.cleanup(), Cleanup::OnTime);
+                assert!(w.pending_check().is_none());
+            }
+        }
+    }
+}
+
+fn assert_member_cleanup(events: mpsc::Receiver<Event>, index: usize, lose_wait: bool) {
+    let mut pids = Vec::new();
+    let mut terminals = Vec::new();
+    let mut removed = None;
+    for event in events.try_iter() {
+        match event {
+            Event::MemberHandle(i, parent, child) => {
+                if i == 1 {
+                    pids.push(parent);
+                }
+                pids.push(child);
+            }
+            Event::Terminal(i, _) => terminals.push(i),
+            Event::Remove(path) => removed = Some(path),
+            Event::PinnedInit(..) | Event::Executing(..) | Event::FinalPermit(_) => {
+                panic!("unverified member was admitted")
+            }
+            _ => (),
+        }
+    }
+    assert!(pids.len() > index);
+    let expected: Vec<_> = (0..pids.len())
+        .filter(|i| !lose_wait || *i != index)
+        .collect();
+    terminals.sort_unstable();
+    assert_eq!(terminals, expected);
+    assert!(!removed.unwrap().exists());
+    no_live_process(&pids);
 }

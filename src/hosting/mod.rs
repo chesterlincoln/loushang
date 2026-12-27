@@ -82,6 +82,8 @@ impl Plan {
     }
 }
 mod check;
+mod receipt;
+pub use receipt::*;
 mod isolation;
 #[cfg(test)]
 mod trials;

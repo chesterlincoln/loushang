@@ -80,9 +80,12 @@ struct Observation {
     copy: PathBuf,
 }
 fn observe(marker: &str) -> Observation {
+    observe_under(std::process::id(), marker)
+}
+fn observe_under(host: u32, marker: &str) -> Observation {
     let start = Instant::now();
     loop {
-        for launcher in children(std::process::id()) {
+        for launcher in children(host) {
             let Ok(args) = fs::read(format!("/proc/{launcher}/cmdline")) else {
                 continue;
             };
@@ -249,7 +252,7 @@ fn workspace_drop_requests_cleanup_even_without_a_runtime() {
 async fn non_launch_and_genuine_exit_127_are_distinct() {
     for (args, expected) in [
         (vec!["/usr/bin/ls-host01-missing"], Some(Error::Isolation)),
-        (vec!["/usr/bin/sh", "-c", "exit 127"], Some(Error::Unknown)),
+        (vec!["/usr/bin/sh", "-c", "exit 127"], None),
         (
             vec![
                 "/usr/bin/python3",
@@ -294,4 +297,82 @@ async fn non_launch_and_genuine_exit_127_are_distinct() {
         assert!(w.pending_check().is_none());
         assert_eq!(w.finish_check(&c).await, Err(Error::Conflict));
     }
+}
+
+// A fresh test process is the sole executor. The parent owns only the
+// fixture and an external witness to each original process and scratch copy.
+#[test]
+fn host_crash_leaves_a_copy_but_no_transferable_command_or_live_tree() {
+    use rustix::process::{Pid, PidfdFlags, pidfd_open};
+    use std::{os::unix::fs::MetadataExt, process::Command as Child};
+    const MARK: &str = "LOUSHANG_TEST_CHILD_MARK";
+    if let Ok(marker) = std::env::var(MARK) {
+        let mut worker = open(Path::new("."), &marker, "ignore", Duration::from_secs(15));
+        let plan = worker.plan(Operation::Check).unwrap();
+        let _check = worker.start_check(plan, &Cancellation::new()).unwrap();
+        thread::sleep(Duration::from_secs(10));
+        panic!("fixture host was not stopped");
+    }
+    let (root, marker, _) = fixture("ignore", WATCH);
+    let mut host = Child::new(std::env::current_exe().unwrap())
+        .args([
+            "--exact",
+            "host_crash_leaves_a_copy_but_no_transferable_command_or_live_tree",
+        ])
+        .current_dir(root.path())
+        .env_clear()
+        .env(MARK, &marker)
+        .spawn()
+        .unwrap();
+    let active = observe_under(host.id(), &marker);
+    let witnesses = active
+        .processes
+        .map(|id| pidfd_open(Pid::from_raw(id as i32).unwrap(), PidfdFlags::empty()).unwrap());
+    let original = fs::File::open(&active.copy).unwrap();
+    let original_source = fs::read(root.path().join("check.py")).unwrap();
+    let mount = |pid| fs::read_link(format!("/proc/{pid}/ns/mnt")).unwrap();
+    let private = mount(active.processes[2]);
+    assert_ne!(private, mount(host.id()));
+    assert_eq!(private, mount(active.processes[3]));
+    let info = fs::read_to_string(format!("/proc/{}/mountinfo", active.processes[2])).unwrap();
+    assert!(info.lines().any(|line| line.contains(" /work ro,")));
+    host.kill().unwrap();
+    assert!(!host.wait().unwrap().success());
+    let end = Instant::now() + WATCH;
+    while !witnesses.iter().all(dead) {
+        assert!(Instant::now() < end, "own isolated tree still live");
+        thread::sleep(Duration::from_millis(5));
+    }
+    for pid in active.processes {
+        assert_eq!(
+            fs::read_link(format!("/proc/{pid}/ns/mnt"))
+                .unwrap_err()
+                .kind(),
+            std::io::ErrorKind::NotFound
+        );
+        match fs::read_to_string(format!("/proc/{pid}/status")) {
+            Ok(status) => assert!(status.contains("State:\tZ")),
+            Err(e) => assert_eq!(e.kind(), std::io::ErrorKind::NotFound),
+        }
+    }
+    let reopened = open(root.path(), &marker, "ignore", WATCH);
+    assert!(reopened.pending_check().is_none());
+    let before = original.metadata().unwrap();
+    let after = fs::symlink_metadata(&active.copy).unwrap();
+    assert_eq!((before.dev(), before.ino()), (after.dev(), after.ino()));
+    let file = active.copy.join("check.py");
+    assert_eq!(fs::read(&file).unwrap(), original_source);
+    // Only the fixture owner cleans this exact confirmed remainder.
+    fs::remove_file(file).unwrap();
+    fs::remove_dir(active.copy).unwrap();
+    println!(
+        "Host crash: four pinned processes exited, private mount scope {private:?}, original copy verified and removed"
+    );
+}
+
+fn dead(witness: &std::os::fd::OwnedFd) -> bool {
+    use rustix::event::{PollFd, PollFlags, Timespec, poll};
+    let mut fds = [PollFd::new(witness, PollFlags::IN)];
+    let count = poll(&mut fds, Some(&Timespec::default())).unwrap();
+    count == 1 && fds[0].revents().contains(PollFlags::IN)
 }

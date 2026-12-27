@@ -154,7 +154,7 @@ async fn stop_at_final_permission_does_not_release_the_shell() {
     let check = w
         .start_check(w.plan(Operation::Check).unwrap(), &Cancellation::new())
         .unwrap();
-    assert_eq!(w.finish_check(&check).await, Err(Error::Conflict));
+    assert_eq!(w.finish_check(&check).await, Err(Error::Cancelled));
     assert_eq!(rx.recv_timeout(Duration::from_secs(2)).unwrap(), "stopped");
     assert!(rx.try_recv().is_err());
     drop(w);

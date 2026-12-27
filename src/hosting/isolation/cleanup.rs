@@ -33,14 +33,16 @@ pub(super) struct Cleanup<'a> {
     pub(super) pin: Option<fs::File>,
     pub debt: &'a Cancellation,
     pub roots: Option<&'a WorkspaceRoots>,
+    pub(super) reaping: Option<process::Tree>,
     until: Option<Instant>,
-    release: Option<mpsc::Sender<()>>,
+    release: Option<(mpsc::Sender<()>, thread::JoinHandle<()>)>,
 }
 impl<'a> Cleanup<'a> {
     pub fn new(debt: &'a Cancellation) -> Self {
         Self {
             debt,
             pin: None,
+            reaping: None,
             until: None,
             roots: None,
             release: None,
@@ -57,6 +59,7 @@ impl<'a> Cleanup<'a> {
         // existing waiter even when the OS is blocking that owner in cleanup.
         let (tx, rx) = mpsc::channel();
         let debt = self.debt.clone();
+        let roots = self.roots.cloned();
         let timer = thread::Builder::new()
             .name("ls-check-time".into())
             .spawn(move || {
@@ -65,17 +68,25 @@ impl<'a> Cleanup<'a> {
                     Err(mpsc::RecvTimeoutError::Timeout)
                 ) {
                     debt.cancel();
+                    if let Some(owner) = roots {
+                        owner.lost();
+                    }
                 }
             });
-        if timer.is_err() {
-            self.debt.cancel()
+        match timer {
+            Ok(worker) => self.release = Some((tx, worker)),
+            Err(_) => {
+                self.debt.cancel();
+                if let Some(owner) = self.roots {
+                    owner.lost();
+                }
+            }
         }
-        self.release = Some(tx);
     }
 
     // No data, no child and no pinned handle. A successful nonrecursive rmdir
     // is sufficient only under the trusted no-replacement condition.
-    pub fn unpinned(mut self, copy: tempfile::TempDir) -> Result<Effect, Error> {
+    pub fn unpinned(&mut self, copy: tempfile::TempDir) -> Result<Observation, Error> {
         self.begin(Instant::now());
         let path = copy.keep();
         #[cfg(test)]
@@ -83,7 +94,7 @@ impl<'a> Cleanup<'a> {
         #[cfg(not(test))]
         let skip = false;
         if !skip && fs::remove_dir(&path).is_ok() && gone(&path) {
-            return self.finish(Err(Error::Io));
+            return Ok(setup(Setup::Snapshot));
         }
         self.debt.cancel();
         if let Some(owner) = self.roots {
@@ -93,11 +104,10 @@ impl<'a> Cleanup<'a> {
     }
 
     pub fn remove(
-        mut self,
+        &mut self,
         mut copy: tempfile::TempDir,
-        result: Result<Effect, Error>,
         mut remove: impl FnMut(&Path) -> std::io::Result<()>,
-    ) -> Result<Effect, Error> {
+    ) -> Result<(), Error> {
         self.begin(Instant::now()); // failures before a child was created
         copy.disable_cleanup(true);
         let remnant = Remnant {
@@ -130,23 +140,33 @@ impl<'a> Cleanup<'a> {
                     return Err(Error::Unknown);
                 }
             }
+            // A delayed tree and a persistent directory failure can
+            // coexist. Keep collecting waits during standalone retries.
+            if let Some(tree) = &mut self.reaping {
+                tree.progress();
+            }
             // Standalone checks keep the HOST01 retry policy.
             thread::sleep(Duration::from_millis(100));
         }
-        self.finish(result)
+        Ok(())
     }
 
-    fn finish(mut self, result: Result<Effect, Error>) -> Result<Effect, Error> {
-        // Never rely on the timer thread having been scheduled in time.
-        if self.until.is_none_or(|until| Instant::now() >= until)
-            || self.release.take().is_none_or(|tx| tx.send(()).is_err())
-        {
+    // Synchronize the timer before publication so no later wakeup can
+    // invalidate an observation already visible to the consumer.
+    pub(super) fn seal(mut self) -> super::super::Cleanup {
+        if let Some((release, timer)) = self.release.take() {
+            let stopped = release.send(()).is_ok();
+            if timer.join().is_err() || !stopped {
+                self.debt.cancel();
+            }
+        }
+        if self.until.is_some_and(|until| Instant::now() >= until) {
             self.debt.cancel();
         }
         if self.debt.is_cancelled() {
-            Err(Error::Unknown)
+            super::super::Cleanup::Late
         } else {
-            result
+            super::super::Cleanup::OnTime
         }
     }
 }
@@ -160,11 +180,12 @@ fn removal_does_not_restart_the_clock_or_depend_on_timer_scheduling() {
     let path = copy.path().to_owned();
     // Simulate almost the entire settlement budget spent on drains.
     clock.begin(Instant::now() - Duration::from_millis(1950));
-    let result = clock.remove(copy, Err(Error::Cancelled), |p| {
+    let result = clock.remove(copy, |p| {
         thread::sleep(Duration::from_millis(100));
         fs::remove_dir_all(p)
     });
-    assert_eq!(result, Err(Error::Unknown));
+    assert_eq!(result, Ok(()));
+    assert_eq!(clock.seal(), super::super::Cleanup::Late);
     assert!(!path.exists());
     assert!(debt.is_cancelled());
 }
@@ -182,7 +203,7 @@ fn permanent_cleanup_fault_returns_the_owner_at_deadline() {
     let path = copy.path().to_owned();
     cleanup.pin = Some(fs::File::open(&path).unwrap());
     let mut tries = 0;
-    let result = cleanup.remove(copy, Err(Error::Cancelled), |_| {
+    let result = cleanup.remove(copy, |_| {
         tries += 1;
         assert!(
             tries < 4,

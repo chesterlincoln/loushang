@@ -531,7 +531,8 @@ impl Workspace {
         let (command, snapshot) = self.check_inputs(&plan)?;
         self.guard()?;
         before_handoff();
-        let pending = check::Pending::start(command, snapshot.inputs, cancel, self.roots.as_ref())?;
+        let pending =
+            check::Pending::start(plan, command, snapshot.inputs, cancel, self.roots.as_ref())?;
         let handle = pending.handle.clone();
         self.pending = Some(pending);
         Ok(handle)
@@ -543,6 +544,12 @@ impl Workspace {
     /// Dropping this wait keeps the check. On Unknown, recheck pending_check
     /// for cleanup debt and reconcile the original intent; never auto-retry.
     pub async fn finish_check(&mut self, check: &Check) -> Result<Effect, Error> {
+        self.finish_check_receipt(check).await?.legacy()
+    }
+
+    /// Claim the original observation once, including any unresolved outcome.
+    /// On Error::Unknown, retain the intent and check pending_check for debt.
+    pub async fn finish_check_receipt(&mut self, check: &Check) -> Result<CheckReceipt, Error> {
         check::collect(&mut self.pending, check).await
     }
     /// Consume a pre-approved plan. An uncollected check takes priority

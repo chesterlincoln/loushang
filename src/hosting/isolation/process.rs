@@ -1,114 +1,56 @@
-//! Linux bubblewrap with its default PID namespace reaper. The trusted shell
-//! waits at the gate while both pidfds are pinned. Never signal a numeric PID.
+//! The launcher is blocked before namespace creation. The trusted gate is
+//! stopped at its first execve before user code can run.
 use super::*;
-use rustix::{
-    event::{PollFd, PollFlags, Timespec, poll},
-    process::{Pid, PidfdFlags, Signal, pidfd_open, pidfd_send_signal},
-};
+use rustix::event::{PollFd, PollFlags, Timespec, poll};
 use std::{
     io::{Read, Write},
-    os::fd::{AsFd, OwnedFd},
-    os::unix::fs::MetadataExt,
-    process::{Child, ExitStatus},
+    os::fd::AsFd,
+    process::Child,
 };
-
+mod tree;
+pub(super) use tree::Tree;
 const READY: &[u8] = b"verification-ready\n";
 const OUTPUT: usize = 64 * 1024;
 const GRACE: Duration = Duration::from_millis(80);
 
-// Only called while the fixed shell is blocked before the first untrusted exec.
-// Check the parent and namespace IDs after obtaining a non-reusable handle.
-fn pin(parent: u32, local: u32) -> Option<(u32, OwnedFd)> {
-    let id = fs::read_to_string(format!("/proc/{parent}/task/{parent}/children"))
-        .ok()?
-        .trim()
-        .parse::<i32>()
-        .ok()?;
-    let fd = pidfd_open(Pid::from_raw(id)?, PidfdFlags::empty()).ok()?;
-    let status = fs::read_to_string(format!("/proc/{id}/status")).ok()?;
-    let field = |key: &str| status.lines().find_map(|line| line.strip_prefix(key));
-    if field("PPid:")?.trim().parse().ok() != Some(parent)
-        || field("NSpid:")?.split_whitespace().last()?.parse().ok() != Some(local)
-    {
-        return None;
-    }
-    Some((id as u32, fd))
-}
-
-struct Tree {
-    init: OwnedFd,
-    command: Option<OwnedFd>,
-    identity: Option<Executable>,
-}
-struct Executable {
-    path: String,
-    launcher: (u64, u64),
-}
-fn identity(m: &fs::Metadata) -> (u64, u64) {
-    (m.dev(), m.ino())
-}
-fn exited(fd: &OwnedFd) -> Option<bool> {
-    let mut fds = [PollFd::new(fd, PollFlags::IN)];
-    match poll(&mut fds, Some(&Timespec::default())).ok()? {
-        0 => Some(false),
-        _ if fds[0].revents().intersects(PollFlags::IN | PollFlags::HUP) => Some(true),
-        _ => None,
-    }
-}
-impl Tree {
-    fn attach(child: &Child, slot: &mut Option<Tree>) -> Result<(), Error> {
-        let (parent, init) = pin(child.id(), 1).ok_or(Error::Isolation)?;
-        // Even if obtaining the command pidfd fails, retain the init pidfd.
-        let tree = slot.insert(Self {
-            init,
-            command: None,
-            identity: None,
-        });
-        #[cfg(test)]
-        if trials::checkpoint(trials::Event::PinnedInit(child.id(), parent)) {
-            return Err(Error::Isolation);
-        }
-        let (id, command) = pin(parent, 2).ok_or(Error::Isolation)?;
-        let path = format!("/proc/{id}/exe");
-        tree.identity = fs::metadata(&path).ok().map(|meta| Executable {
-            path,
-            launcher: identity(&meta),
-        });
-        tree.command = Some(command);
-        Ok(())
-    }
-
-    fn gone(&self) -> bool {
-        exited(&self.init) == Some(true)
-    }
-
-    // Physical proof of exec can disambiguate a genuine exit 126/127. Check
-    // the pinned descriptor after reading /proc, in case the PID was reused.
-    fn running_target(&self, target: &fs::Metadata) -> bool {
-        let Some(exe) = &self.identity else {
-            return false;
-        };
-        let expected = identity(target);
-        expected != exe.launcher
-            && fs::metadata(&exe.path).is_ok_and(|m| identity(&m) == expected)
-            && self
-                .command
-                .as_ref()
-                .is_some_and(|fd| exited(fd) == Some(false))
-    }
+pub(super) fn supported() -> bool {
+    use sha2::{Digest, Sha256};
+    // Closed launch profile. A changed launcher must first be requalified
+    // for the observed fork order, namespace layout and exec gate.
+    cfg!(target_arch = "x86_64")
+        && [
+            (
+                "/usr/bin/bwrap",
+                "5d1f77a455d3a5cc1a45bdbf2e23b89cbd7b33e640dd9ae3b5ce2573d133889e",
+            ),
+            (
+                "/usr/bin/prlimit",
+                "f77c5c579c1f6affda4dde7a0e96fe2380f3a703717c8def2bf4743ee9087963",
+            ),
+            (
+                "/usr/bin/sh",
+                "c626229526bb58ec2d0f585f3c3ae1412e6f973b4353385042d11c38d8426917",
+            ),
+        ]
+        .iter()
+        .all(|(path, digest)| {
+            fs::read(path).is_ok_and(|bytes| format!("{:x}", Sha256::digest(bytes)) == *digest)
+        })
 }
 
 struct Output<R> {
     stream: Option<R>,
     data: Vec<u8>,
     truncated: bool,
+    broken: bool,
 }
 impl<R: Read> Output<R> {
     fn new(stream: Option<R>) -> Self {
         Self {
-            stream,
             data: vec![],
             truncated: false,
+            broken: stream.is_none(),
+            stream,
         }
     }
     fn drain(&mut self) -> std::io::Result<()> {
@@ -125,6 +67,7 @@ impl<R: Read> Output<R> {
             }
             Err(e) if e.kind() == std::io::ErrorKind::Interrupted => (),
             Err(e) => {
+                self.broken = true;
                 self.stream = None;
                 return Err(e);
             }
@@ -140,6 +83,7 @@ impl<R: Read> Output<R> {
 }
 
 fn ready(
+    preparing: bool,
     out: Option<&impl AsFd>,
     err: Option<&impl AsFd>,
 ) -> Result<(bool, bool), rustix::io::Errno> {
@@ -150,13 +94,7 @@ fn ready(
     if let Some(fd) = err {
         fds.push(PollFd::new(fd, PollFlags::IN))
     }
-    poll(
-        &mut fds,
-        Some(&Timespec {
-            tv_sec: 0,
-            tv_nsec: 5_000_000,
-        }),
-    )?;
+    poll_ready(&mut fds, preparing)?;
     let has = |n: usize| !fds[n].revents().is_empty();
     Ok((
         out.is_some() && has(0),
@@ -164,26 +102,18 @@ fn ready(
     ))
 }
 
-struct Settlement {
-    reason: Result<Status, Error>,
-    since: Instant,
-}
-
-fn decide(exit: Option<ExitStatus>, stopped: bool, expired: bool) -> Option<Status> {
-    if let Some(exit) = exit {
-        return Some(if exit.success() {
-            Status::Passed
-        } else {
-            Status::Failed
-        });
+fn poll_ready(fds: &mut [PollFd<'_>], preparing: bool) -> rustix::io::Result<usize> {
+    #[cfg(test)]
+    if !preparing && fds.is_empty() && trials::checkpoint(trials::Event::Drained) {
+        return Err(rustix::io::Errno::IO);
     }
-    if stopped {
-        Some(Status::Cancelled)
-    } else if expired {
-        Some(Status::Timeout)
-    } else {
-        None
-    }
+    poll(
+        fds,
+        Some(&Timespec {
+            tv_sec: 0,
+            tv_nsec: if preparing { 100_000 } else { 3_000_000 },
+        }),
+    )
 }
 
 pub(super) fn supervise(
@@ -191,82 +121,83 @@ pub(super) fn supervise(
     deadline: Instant,
     cancel: &Cancellation,
     cleanup: &mut Cleanup<'_>,
-    target: &fs::Metadata,
-) -> Result<Effect, Error> {
+) -> Option<Observation> {
     let out = Output::new(child.stdout.take());
     let err = Output::new(child.stderr.take());
-    drive(child, deadline, cancel, cleanup, target, out, err)
+    drive(child, deadline, cancel, cleanup, out, err)
 }
 
-// A failed gate must never degrade into an unmonitored launch.
-fn admit(
-    child: &mut Child,
-    tree: &mut Option<Tree>,
+fn first(
+    terminal: Option<Decision>,
+    cancelled: bool,
+    expired: bool,
+    fault: bool,
+) -> Option<Decision> {
+    terminal.or(if cancelled {
+        Some(Decision::Stopped(CheckStop::Cancelled))
+    } else if expired {
+        Some(Decision::Stopped(CheckStop::Timeout))
+    } else if fault {
+        Some(Decision::Supervision)
+    } else {
+        None
+    })
+}
+
+fn permit(
+    tree: &mut Tree,
+    roots: Option<&WorkspaceRoots>,
     cancel: &Cancellation,
     deadline: Instant,
-    roots: Option<&WorkspaceRoots>,
-) -> Result<(), Error> {
-    Tree::attach(child, tree)?;
-    let mut release = || {
-        if cancel.is_cancelled() {
-            return Err(Error::Cancelled);
+) -> Option<Decision> {
+    let mut cancelled = cancel.is_cancelled();
+    let mut resume = || {
+        #[cfg(test)]
+        let fault = trials::checkpoint(trials::Event::FinalPermit(deadline));
+        cancelled = cancel.is_cancelled();
+        #[cfg(test)]
+        if fault {
+            return Err(Error::Io);
         }
-        if Instant::now() >= deadline {
-            return Err(Error::Unknown);
+        let stop = first(None, cancelled, Instant::now() >= deadline, false);
+        if stop.is_none() {
+            tree.release()?;
         }
-        child
-            .stdin
-            .take()
-            .ok_or(Error::Unknown)?
-            .write_all(b"go\n")
-            .map_err(|_| Error::Unknown)
+        Ok(stop)
     };
-    if let Some(binding) = roots {
-        binding.admit(None, release)
-    } else {
-        release()
+    let result = match roots {
+        Some(binding) => binding.admit(None, resume),
+        None => resume(),
+    };
+    match result {
+        Ok(decision) => decision,
+        Err(Error::Conflict) => Some(Decision::Stopped(CheckStop::Cancelled)),
+        Err(_) => {
+            tree.fault = true;
+            first(None, cancelled, Instant::now() >= deadline, true)
+        }
     }
 }
 
-impl Settlement {
-    fn begin(
-        child: &mut Child,
-        active: Option<&Tree>,
-        reason: Result<Status, Error>,
-        since: Instant,
-    ) -> Self {
-        // EOF also releases the trusted startup shell if the gate never opened.
-        drop(child.stdin.take());
-        if let Some(fd) = active.and_then(|t| t.command.as_ref()) {
-            let _ = pidfd_send_signal(fd, Signal::TERM);
-        }
-        Self { reason, since }
+fn gate(child: &mut Child, tree: &mut Tree, err: &mut Output<impl Read>) {
+    if child.stdin.is_none() {
+        return;
     }
-
-    // A stop request, signal delivery and root exit are not proof of cleanup.
-    fn reap(
-        &self,
-        child: &mut Child,
-        tree: Option<&Tree>,
-        reaped: bool,
-        debt: &Cancellation,
-    ) -> bool {
-        let elapsed = self.since.elapsed();
-        if elapsed >= SETTLE {
-            debt.cancel()
+    if !READY.starts_with(&err.data) || (err.stream.is_none() && !err.broken) {
+        tree.setup_failed = true;
+    } else if err.data == READY {
+        err.data.clear();
+        if !tree.check_gate() {
+            tree.setup_failed = true;
+            return;
         }
-        let gone = tree.is_none_or(Tree::gone);
-        if elapsed >= GRACE {
-            if let Some(active) = tree
-                && !gone
-            {
-                let _ = pidfd_send_signal(&active.init, Signal::KILL);
-            }
-            if !reaped && (gone || elapsed >= GRACE + GRACE) {
-                let _ = child.kill();
-            }
+        if child
+            .stdin
+            .take()
+            .is_none_or(|mut input| input.write_all(b"go\n").is_err())
+        {
+            tree.fault = true;
         }
-        reaped && gone
     }
 }
 
@@ -275,233 +206,130 @@ fn drive(
     deadline: Instant,
     cancel: &Cancellation,
     cleanup: &mut Cleanup<'_>,
-    target: &fs::Metadata,
-    mut out: Output<impl Read + AsFd>,
-    mut err: Output<impl Read + AsFd>,
-) -> Result<Effect, Error> {
-    let debt = cleanup.debt;
-    let mut exec_confirmed = false;
-    let mut tree: Option<Tree> = None;
-    let mut exit = None;
-    let mut settlement = None;
-    let mut failed = out.stream.is_none() || err.stream.is_none();
-    loop {
-        if exit.is_none() {
-            match child.try_wait() {
-                Ok(result) => exit = result,
-                Err(_) => failed = true,
-            }
+    out: Output<impl Read + AsFd>,
+    err: Output<impl Read + AsFd>,
+) -> Option<Observation> {
+    let mut tree = Tree::start(&mut child);
+    let mut streams = Streams { out, err };
+    let (decision, since) = loop {
+        if let Some(terminal) = tree.terminal() {
+            break (terminal, Instant::now());
         }
-        if !exec_confirmed && exit.is_none() && settlement.is_none() {
-            exec_confirmed = tree.as_ref().is_some_and(|t| t.running_target(target));
-        }
+        tree.sample();
+        gate(&mut child, &mut tree, &mut streams.err);
         #[cfg(test)]
-        if exec_confirmed && settlement.is_none() {
+        if tree.started() {
             trials::checkpoint(trials::Event::Executing(child.id(), deadline));
         }
-        let now = Instant::now();
-        if settlement.is_none() {
-            let reason = if failed || exit.is_some_and(|s| s.code().is_none()) {
-                Some(Err(Error::Unknown))
-            } else if let Some(status) = decide(exit, cancel.is_cancelled(), now >= deadline) {
-                Some(if tree.is_none() {
-                    Err(match status {
-                        Status::Cancelled => Error::Cancelled,
-                        Status::Timeout => Error::Unknown,
-                        _ => Error::Isolation,
-                    })
-                } else if !exec_confirmed
-                    && matches!(exit.and_then(|code| code.code()), Some(126 | 127))
-                {
-                    Err(Error::Unknown)
-                } else {
-                    Ok(status)
-                })
-            } else if tree.is_none() && err.data == READY {
-                err.data.clear();
-                admit(&mut child, &mut tree, cancel, deadline, cleanup.roots)
-                    .err()
-                    .map(Err)
-            } else if tree.is_none() && (!READY.starts_with(&err.data) || err.stream.is_none()) {
-                Some(Err(Error::Isolation))
+        streams.check(&mut tree);
+        let reason = first(
+            tree.terminal(),
+            cancel.is_cancelled(),
+            Instant::now() >= deadline,
+            tree.fault,
+        );
+        let decision = reason.or_else(|| {
+            if tree.at_exec() {
+                permit(&mut tree, cleanup.roots, cancel, deadline)
             } else {
                 None
-            };
-            if let Some(reason) = reason {
-                cleanup.begin(now);
-                settlement = Some(Settlement::begin(
-                    &mut child,
-                    tree.as_ref().filter(|_| exit.is_none()),
-                    reason,
-                    now,
-                ));
-                #[cfg(test)]
-                if matches!(
-                    settlement.as_ref().map(|s| &s.reason),
-                    Some(Ok(Status::Timeout))
-                ) {
-                    trials::checkpoint(trials::Event::TimeoutLocked);
-                }
             }
+        });
+        if let Some(decision) = decision {
+            break (decision, Instant::now());
         }
-        if let Some(state) = &settlement {
-            if state.reap(&mut child, tree.as_ref(), exit.is_some(), debt)
-                && out.stream.is_none()
-                && err.stream.is_none()
-            {
-                break;
-            }
-            if debt.is_cancelled() {
-                out.stream = None;
-                err.stream = None;
-                std::thread::sleep(Duration::from_millis(50));
-            }
-        }
-        match ready(out.stream.as_ref(), err.stream.as_ref()) {
+        streams.pump(&mut tree);
+    };
+    cleanup.begin(since);
+    drop(child.stdin.take());
+    if !matches!(decision, Decision::Program) || matches!(tree.program, Program::Rejected(_)) {
+        tree.stop(false);
+    }
+    #[cfg(test)]
+    if matches!(decision, Decision::Stopped(CheckStop::Timeout)) {
+        trials::checkpoint(trials::Event::TimeoutLocked);
+    }
+    streams.settle(tree, since, decision, cleanup)
+}
+
+struct Streams<O, E> {
+    out: Output<O>,
+    err: Output<E>,
+}
+
+impl<O: Read + AsFd, E: Read + AsFd> Streams<O, E> {
+    fn drained(&self) -> bool {
+        self.out.stream.is_none() && self.err.stream.is_none()
+    }
+
+    fn check(&self, tree: &mut Tree) {
+        tree.fault |= self.out.broken || self.err.broken;
+    }
+
+    fn pump(&mut self, tree: &mut Tree) {
+        match ready(
+            !tree.started(),
+            self.out.stream.as_ref(),
+            self.err.stream.as_ref(),
+        ) {
             Ok((stdout, stderr)) => {
-                if stdout && out.drain().is_err() {
-                    failed = true
+                if stdout {
+                    let _ = self.out.drain();
                 }
-                if stderr && err.drain().is_err() {
-                    failed = true
+                if stderr {
+                    let _ = self.err.drain();
                 }
             }
             Err(rustix::io::Errno::INTR) => (),
             Err(_) => {
-                failed = true;
-                out.stream = None;
-                err.stream = None;
+                tree.fault = true;
+                self.out.broken |= self.out.stream.take().is_some();
+                self.err.broken |= self.err.stream.take().is_some();
             }
         }
     }
-    if failed || debt.is_cancelled() {
-        return Err(Error::Unknown);
-    }
-    let status = settlement.ok_or(Error::Unknown)?.reason?;
-    let (stdout, stdout_truncated) = out.decode();
-    let (stderr, stderr_truncated) = err.decode();
-    Ok(Effect::Checked {
-        status,
-        stdout,
-        stderr,
-        stdout_truncated,
-        stderr_truncated,
-    })
-}
 
+    fn settle(
+        mut self,
+        mut tree: Tree,
+        since: Instant,
+        decision: Decision,
+        cleanup: &mut Cleanup<'_>,
+    ) -> Option<Observation> {
+        while !tree.finished_waits() || !self.drained() {
+            let elapsed = since.elapsed();
+            if elapsed >= GRACE {
+                tree.stop(true);
+            }
+            if elapsed >= GRACE * 2 {
+                tree.abort();
+            }
+            if elapsed >= SETTLE {
+                cleanup.debt.cancel();
+                self.out.broken |= self.out.stream.is_some();
+                self.err.broken |= self.err.stream.is_some();
+                break;
+            }
+            self.pump(&mut tree);
+            tree.sample();
+            self.check(&mut tree);
+        }
+        let mut observation = Observation {
+            program: tree.program,
+            decision,
+            fault: tree.fault,
+            stdout_drained: !self.out.broken,
+            stderr_drained: !self.err.broken,
+            stdout: self.out.decode(),
+            stderr: self.err.decode(),
+        };
+        if tree.finished_waits() {
+            tree.confirm(&mut observation)?;
+        } else {
+            cleanup.reaping = Some(tree);
+        }
+        Some(observation)
+    }
+}
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use std::os::unix::process::ExitStatusExt;
-
-    #[test]
-    fn exit_before_stop_before_timeout() {
-        assert_eq!(
-            decide(Some(ExitStatus::from_raw(0)), true, true),
-            Some(Status::Passed)
-        );
-        assert_eq!(
-            decide(Some(ExitStatus::from_raw(256)), true, true),
-            Some(Status::Failed)
-        );
-        assert_eq!(decide(None, true, true), Some(Status::Cancelled));
-        assert_eq!(decide(None, false, true), Some(Status::Timeout));
-    }
-
-    #[test]
-    fn even_an_open_output_after_exit_must_settle_as_unknown() {
-        let dir = tempfile::tempdir().unwrap();
-        let cmd = Command {
-            argv: vec!["/usr/bin/true".into()],
-            timeout: Duration::from_secs(3),
-        };
-        let mut child = launcher(&cmd, dir.path()).spawn().unwrap();
-        let err = Output::new(child.stderr.take());
-        // Replace the empty stdout of true with an independently held pipe.
-        let (stream, _writer) = std::os::unix::net::UnixStream::pair().unwrap();
-        let out = Output::new(Some(stream));
-        let debt = Cancellation::new();
-        let started = Instant::now();
-        let result = drive(
-            child,
-            started + cmd.timeout,
-            &Cancellation::new(),
-            &mut Cleanup::new(&debt),
-            &fs::metadata(&cmd.argv[0]).unwrap(),
-            out,
-            err,
-        );
-        assert_eq!(result, Err(Error::Unknown));
-        assert!(debt.is_cancelled());
-        assert!((SETTLE..cmd.timeout + SETTLE).contains(&started.elapsed()));
-    }
-
-    struct Broken<R>(R);
-    impl<R: AsFd> AsFd for Broken<R> {
-        fn as_fd(&self) -> std::os::fd::BorrowedFd<'_> {
-            self.0.as_fd()
-        }
-    }
-    impl<R: Read> Read for Broken<R> {
-        fn read(&mut self, _: &mut [u8]) -> std::io::Result<usize> {
-            // Fail exactly when data is actually available.
-            match self.0.read(&mut [0])? {
-                0 => Ok(0),
-                _ => Err(std::io::Error::other("read fault")),
-            }
-        }
-    }
-    #[test]
-    fn setup_failure_is_distinct_from_broken_ready_or_output_reads() {
-        let dir = tempfile::tempdir().unwrap();
-        let cmd = Command {
-            argv: vec!["/usr/bin/echo".into(), "ok".into()],
-            timeout: Duration::from_secs(3),
-        };
-        let cancel = Cancellation::new();
-        let debt = Cancellation::new();
-        let until = || Instant::now() + cmd.timeout;
-        let child = launcher(&cmd, &dir.path().join("absent")).spawn().unwrap();
-        assert_eq!(
-            supervise(
-                child,
-                until(),
-                &cancel,
-                &mut Cleanup::new(&debt),
-                &fs::metadata(&cmd.argv[0]).unwrap()
-            ),
-            Err(Error::Isolation)
-        );
-        let mut child = launcher(&cmd, dir.path()).spawn().unwrap();
-        let out = Output::new(child.stdout.take());
-        let err = Output::new(child.stderr.take().map(Broken));
-        assert_eq!(
-            drive(
-                child,
-                until(),
-                &cancel,
-                &mut Cleanup::new(&debt),
-                &fs::metadata(&cmd.argv[0]).unwrap(),
-                out,
-                err
-            ),
-            Err(Error::Unknown)
-        );
-        let mut child = launcher(&cmd, dir.path()).spawn().unwrap();
-        let out = Output::new(child.stdout.take().map(Broken));
-        let err = Output::new(child.stderr.take());
-        assert_eq!(
-            drive(
-                child,
-                until(),
-                &cancel,
-                &mut Cleanup::new(&debt),
-                &fs::metadata(&cmd.argv[0]).unwrap(),
-                out,
-                err
-            ),
-            Err(Error::Unknown)
-        );
-        assert!(!debt.is_cancelled());
-    }
-}
+mod tests;

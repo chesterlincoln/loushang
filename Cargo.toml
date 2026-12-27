@@ -30,6 +30,7 @@ flate2 = "1"
 similar = "2"
 tempfile = "3"
 rustix = { version = "1", features = ["fs","process","event"] }
+nix = { version = "0.31", default-features = false, features = ["ptrace"] }
 
 [features]
 default = []

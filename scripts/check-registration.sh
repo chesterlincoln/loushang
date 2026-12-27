@@ -13,7 +13,7 @@ cp src/local.rs "$out/sdk/src/local.rs"
 cp tests/visits.rs "$out/tests/"
 cp examples/enter.rs "$out/examples/"
 cp Cargo.lock "$out/"
-sed -En '1,/^\[dependencies\]/p; /^\[features\]/q; /^(sha1|sha2|getrandom|uuid|similar|flate2|rustix|tempfile|tokio-util) =/p' Cargo.toml > "$out/sdk/Cargo.toml"
+sed -En '1,/^\[dependencies\]/p; /^\[features\]/q; /^(sha1|sha2|getrandom|uuid|similar|flate2|nix|rustix|tempfile|tokio-util) =/p' Cargo.toml > "$out/sdk/Cargo.toml"
 echo 'tokio = { version = "1", features = ["sync","macros"] }' >> "$out/sdk/Cargo.toml"
 cat > "$out/Cargo.toml" <<'TOML'
 [package]

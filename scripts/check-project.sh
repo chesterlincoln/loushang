@@ -12,7 +12,7 @@ cp src/production/coding/project.rs "$out/sdk/src/production/coding/"
 cp tests/coding_project.rs "$out/tests/"
 cp examples/open_task.rs "$out/examples/"
 cp Cargo.lock "$out/"
-sed -En '1,/^\[dependencies\]/p; /^\[features\]/q; /^(sha1|sha2|uuid|similar|flate2|rustix|tempfile|tokio-util) =/p' Cargo.toml > "$out/sdk/Cargo.toml"
+sed -En '1,/^\[dependencies\]/p; /^\[features\]/q; /^(sha1|sha2|uuid|similar|flate2|nix|rustix|tempfile|tokio-util) =/p' Cargo.toml > "$out/sdk/Cargo.toml"
 echo 'tokio = { version = "1", features = ["sync","macros"] }' >> "$out/sdk/Cargo.toml"
 cat > "$out/Cargo.toml" <<'TOML'
 [package]

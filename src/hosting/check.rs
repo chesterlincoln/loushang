@@ -19,7 +19,7 @@ pub(super) struct Pending {
     debt: Cancellation,
     unclaimed: Option<WorkspaceRoots>,
     lost: bool,
-    result: oneshot::Receiver<Result<Effect, Error>>,
+    result: oneshot::Receiver<Result<CheckReceipt, Error>>,
 }
 
 impl Drop for Pending {
@@ -31,8 +31,19 @@ impl Drop for Pending {
     }
 }
 
+struct Publication(Option<WorkspaceRoots>);
+
+impl Drop for Publication {
+    fn drop(&mut self) {
+        if let Some(binding) = &self.0 {
+            binding.lost();
+        }
+    }
+}
+
 impl Pending {
     pub fn start(
+        plan: Plan,
         command: Command,
         inputs: BTreeMap<String, String>,
         parent: &Cancellation,
@@ -57,17 +68,19 @@ impl Pending {
             std::thread::Builder::new()
                 .name("ls-check".into())
                 .spawn(move || {
+                    let mut guard = Publication(owner);
                     #[cfg(test)]
                     trials::install(hook);
-                    let result = isolation::run(&command, inputs, &cancel, &debt, owner.as_ref());
-                    // Publish uncertainty to the coordinator before the reader can
-                    // observe the result. The reader might never poll its slot.
-                    if result == Err(Error::Unknown)
-                        && let Some(binding) = &owner
-                    {
-                        binding.lost();
+                    let Some(result) =
+                        isolation::run(plan, command, inputs, &cancel, &debt, guard.0.as_ref())
+                    else {
+                        return;
+                    };
+                    if matches!(&result, Ok(r) if !matches!(r.status(), Err(Error::Unknown))) {
+                        guard.0.take();
                     }
-                    drop(owner);
+                    // Fence before sending, including on unwind with no waiter.
+                    drop(guard);
                     let _ = tx.send(result);
                 })
                 .map_err(|_| Error::Io)?;
@@ -83,7 +96,10 @@ impl Pending {
     }
 }
 
-pub(super) async fn collect(slot: &mut Option<Pending>, check: &Check) -> Result<Effect, Error> {
+pub(super) async fn collect(
+    slot: &mut Option<Pending>,
+    check: &Check,
+) -> Result<CheckReceipt, Error> {
     let item = slot
         .as_mut()
         .filter(|item| Arc::ptr_eq(&item.handle.0, &check.0))
@@ -91,7 +107,7 @@ pub(super) async fn collect(slot: &mut Option<Pending>, check: &Check) -> Result
     if item.lost {
         return Err(Error::Unknown);
     }
-    let result = tokio::select! {biased;
+    let mut result = tokio::select! {biased;
         r=&mut item.result=>match r {
             Ok(r)=>r,
             // Losing the owner is not a cleanup receipt. Fence subsequent calls.
@@ -115,7 +131,10 @@ pub(super) async fn collect(slot: &mut Option<Pending>, check: &Check) -> Result
         owner.retire(&item.handle.0);
     }
     *slot = None;
-    if unknown { Err(Error::Unknown) } else { result }
+    if unknown && let Ok(receipt) = &mut result {
+        receipt.late();
+    }
+    result
 }
 
 #[cfg(test)]
@@ -135,7 +154,10 @@ mod tests {
         });
         drop(tx);
         for _ in 0..2 {
-            assert_eq!(collect(&mut slot, &check).await, Err(Error::Unknown));
+            assert!(matches!(
+                collect(&mut slot, &check).await,
+                Err(Error::Unknown)
+            ));
             assert!(slot.is_some());
         }
     }
@@ -154,22 +176,26 @@ mod tests {
         });
         debt.cancel();
         for _ in 0..2 {
-            assert_eq!(collect(&mut slot, &check).await, Err(Error::Unknown));
+            assert!(matches!(
+                collect(&mut slot, &check).await,
+                Err(Error::Unknown)
+            ));
             assert!(slot.is_some());
         }
-        tx.send(Ok(Effect::Checked {
-            status: Status::Passed,
-            stdout: String::new(),
-            stderr: String::new(),
-            stdout_truncated: false,
-            stderr_truncated: false,
-        }))
+        tx.send(Ok(CheckReceipt::new(
+            plan(),
+            command(),
+            receipt::Observation::normal_exit(0),
+            Cleanup::OnTime,
+        )))
         .unwrap();
-        assert_eq!(collect(&mut slot, &check).await, Err(Error::Unknown));
+        let receipt = collect(&mut slot, &check).await.unwrap();
+        assert_eq!(receipt.outcome(), CheckOutcome::Unknown);
+        assert_eq!(receipt.cleanup(), Cleanup::Late);
         assert!(slot.is_none());
     }
 
-    fn binding() -> (tempfile::TempDir, WorkspaceRoots) {
+    pub(super) fn binding() -> (tempfile::TempDir, WorkspaceRoots) {
         let dir = tempfile::tempdir().unwrap();
         let project = dir.path().join("project");
         std::fs::create_dir(&project).unwrap();
@@ -177,16 +203,37 @@ mod tests {
         (dir, roots)
     }
 
+    fn plan() -> Plan {
+        Plan {
+            operation: Operation::Check,
+            fingerprint: String::new(),
+            version: String::new(),
+            preview: String::new(),
+        }
+    }
+
+    fn command() -> Command {
+        Command {
+            argv: vec!["/usr/bin/true".into()],
+            timeout: Duration::from_secs(3),
+        }
+    }
+
     #[tokio::test]
     async fn unclaimed_unknown_already_outweighs_busy() {
         let (_dir, roots) = binding();
-        // Same shell as the launcher. Exit 127 cannot certify which image ran.
-        let command = Command {
-            argv: ["/usr/bin/sh", "-c", "exit 127"].map(String::from).into(),
-            timeout: Duration::from_secs(3),
-        };
-        let pending =
-            Pending::start(command, BTreeMap::new(), &Cancellation::new(), Some(&roots)).unwrap();
+        let mut command = command();
+        command.argv = ["/usr/bin/sh", "-c", "kill -TERM $$"]
+            .map(String::from)
+            .into();
+        let pending = Pending::start(
+            plan(),
+            command,
+            BTreeMap::new(),
+            &Cancellation::new(),
+            Some(&roots),
+        )
+        .unwrap();
         let check = pending.handle.clone();
         tokio::time::timeout(Duration::from_secs(5), async {
             while pending.result.is_empty() {
@@ -195,13 +242,20 @@ mod tests {
         })
         .await
         .unwrap();
-        let (before, owner) = roots.try_release().err().unwrap();
+        let (before, owner) = roots.try_release().expect_err("lost binding");
         let mut slot = Some(pending);
-        assert_eq!(collect(&mut slot, &check).await, Err(Error::Unknown));
+        assert_eq!(
+            collect(&mut slot, &check).await.unwrap().outcome(),
+            CheckOutcome::Signalled(15)
+        );
         assert!(slot.is_none());
-        assert_eq!(owner.try_release().err().unwrap().0, Error::Unknown);
+        assert_eq!(
+            owner.try_release().expect_err("lost binding").0,
+            Error::Unknown
+        );
         assert_eq!(before, Error::Unknown);
     }
+
     #[tokio::test]
     async fn unclaimed_deadline_outweighs_busy_after_revoke() {
         use std::sync::mpsc;
@@ -219,8 +273,14 @@ mod tests {
             }
             false
         })));
-        let pending =
-            Pending::start(command, BTreeMap::new(), &Cancellation::new(), Some(&roots)).unwrap();
+        let pending = Pending::start(
+            plan(),
+            command,
+            BTreeMap::new(),
+            &Cancellation::new(),
+            Some(&roots),
+        )
+        .unwrap();
         let check = pending.handle.clone();
         at_cleanup.recv_timeout(Duration::from_secs(5)).unwrap();
         roots.revoke();
@@ -228,10 +288,16 @@ mod tests {
             .await
             .unwrap();
         let (before, owner) = roots.try_release().err().unwrap();
-        drop(hold);
         let mut slot = Some(pending);
-        assert_eq!(collect(&mut slot, &check).await, Err(Error::Unknown));
+        assert!(matches!(
+            collect(&mut slot, &check).await,
+            Err(Error::Unknown)
+        ));
+        drop(hold);
         assert_eq!(before, Error::Unknown);
         assert_eq!(owner.try_release().err().unwrap().0, Error::Unknown);
     }
 }
+
+#[cfg(test)]
+mod publication;

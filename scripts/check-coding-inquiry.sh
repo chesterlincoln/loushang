@@ -13,7 +13,7 @@ cp data/models.json data/lab.json data/route.json "$out/sdk/data/"
 cp Cargo.lock "$out/"
 cp -R examples/explain.rs examples/explain "$out/examples/"
 cp -R tests/coding_inquiry.rs tests/coding_inquiry "$out/tests/"
-sed -En '1,/^\[dependencies\]/p; /^\[features\]/q; /^(serde|serde_json|url|async-trait|jsonschema|tokio-util|getrandom|uuid|base64|reqwest|sha2|sha1|flate2|similar|tempfile|rustix) =/p' Cargo.toml > "$out/sdk/Cargo.toml"
+sed -En '1,/^\[dependencies\]/p; /^\[features\]/q; /^(serde|serde_json|url|async-trait|jsonschema|tokio-util|getrandom|uuid|base64|reqwest|sha2|sha1|flate2|similar|tempfile|nix|rustix) =/p' Cargo.toml > "$out/sdk/Cargo.toml"
 echo 'tokio = { version = "1", features = ["rt","macros","sync","time"] }' >> "$out/sdk/Cargo.toml"
 cd "$out"
 cat > sdk/src/lib.rs <<'RS'
