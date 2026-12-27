@@ -2,7 +2,7 @@
 
 [基线与旧行为](../../baseline/harness/execution-recovery.md) · [K1–5](../../proposals/execution-recovery.md) · [原有结清协议](../../design/harness/06-settlement.md)
 
-**D1 旧制复核沿用，I1 尚未通过。** 2026-12-27 07:22 UTC，/root 复核 HA05-D1 的 001–043。作者 /root、独立 ha05_a133、ha05_b133 和变更前各自经 MCP 返回的 DeepSeek、Kimi 全部明确通过同版设计。逐件重新核对行数、原始字节摘要、实际输入和回执，回读 R2/reviews.zip。仅限单进程内受信装配、单写者串行工具，未验收正式集成、跨进程恢复、插件或 UI。
+**D1 旧制复核沿用，I1 同进程实现通过，尚未合入。** 2026-12-27 07:22 UTC，/root 复核 HA05-D1 的 001–043。作者 /root、独立 ha05_a133、ha05_b133 和变更前各自经 MCP 返回的 DeepSeek、Kimi 全部明确通过同版设计。逐件重新核对行数、原始字节摘要、实际输入和回执，回读 R2/reviews.zip。仅限单进程内受信装配、单写者串行工具，未验收正式集成、跨进程恢复、插件或 UI。
 
 ## 依据与处理
 
@@ -30,4 +30,25 @@ acc9759a8f32734479d8b992855d455bb80f8fa7db00694815943f223bfab5af  HA05-D1/mcp/fu
 a9130f368d44c3bd385596ccfd7ffd9a3fd4c160ac105100fb87a538824d3331  HA05-D1/mcp/full-01-kimi.md
 f08ab8f8b64c8ce3c2a472ca70fbb05d319eff8c7d58da86517910092be00d56  check-three.py
 ef33a279dd07bdd1e81b98cc6cb8a499c45495af367d0392461ef953b0039190  three.log
+```
+
+## I1 · 受管执行的本机实现
+
+作者 /root 负责集成，ha05_app、ha05_external 编写受管及下游测试与示例。作者自评后，独立委派 ha05_a138、ha05_b138、ha05_c138 和 ha05_d138。2026-12-27 UTC，五席分别明确通过同一冻结版 001–077 的 K1–5。独立评审只静态核对原件，未实际操作产品界面。**此候选位于隔离树**，以 0fbd9d146、AP07-I2 的 28 件和 I1 的 12 件叠加。尚不能将其写为当前分支已具备的恢复能力。须在 AP07-I3 合版中保留 HA02，复验受管写者与装配端再审。
+
+- K1–3。原写者在空闲时注册，监管者独占入口。原件在新批准后、通知前保存，确认结果后、通知前清除。会话字段顺序保证释放磁盘锁后才允许取件。放弃、重复注册、持有原件时的错误尝试和旧写者失效都不能产生第二份。手工批准路径未变。
+- K4–5。六个测试程序中 96 项通过。故障副本在持久发布已核验后模拟丢失 Result 回执，重开后只有原结果，无重复结清和效果。已撤权但有清理证据时结清一次，缺证则保持未决。独立 SDK 三项消费、两项示例测试和两种实际投递通过，11 项编译误用按预期拒绝。另有独立 AppHost 四项消费与阅读室示例。五个登记或清槽变异均被行为断言检出。
+- A1、C1、D-L1。宿主在授权和执行源一致时才可使用此入口。示例释放临时目录，不提供长期记录。进程退出、跨会话记录混用或原件丢失不授权补造。并行化、持久接管和生产插件接入时由宿主重审。
+- A2、B-L1–2、C2、D-L2。拆分执行与记录后 CRAP 分别为 7 和 4，旧 Session::transition 仍为 45.8，由 HR06 复查。原始示例覆盖须以独立同版客户记录为准。复审后补核故障树与交付树的治理文件摘要一致，源码和测试只差注入位置及测试探针。工具包与 AP07-I2 一致。此复核记录于 fault/verification.txt，未冒充送审时已附的输入。改变提交路径、测量或工具链时重新固定全部输入。
+- A3、B-L3、C3、D-L3。真实部署、远端行为、产品视觉与四端操作由应用汇合及最终验收另证。没有以本轮集成或旧版实操替代。
+
+```text
+a885b9786c9bd401edf3c741b7313493d328c87e08cb5cb1e0f219f05455891b  HA05-I1/request.txt
+ff540e2dbce4f2efee723ba6e4ddc8290ccbc1e91dd691fc36a7539216c7d9a6  HA05-I1/manifest.txt
+04d98664b1deb03d6df0ec719a9bc2e2f5f2ed1fb1ce295cbd975ddd9ed8437b  HA05-I1/self.md
+fb0f8e4585a0337c5f06806737de766a6b00e4928055c93c759f4f72662b45a3  HA05-I1/implementation-a.md
+6d8253d97c0984fd63767e86b34e42aa20dd29656c947a642e5e1637d85bc2f0  HA05-I1/implementation-b.md
+f8d32b49641f0a1b9261b6ed2da4093a484b0c19bb67e0df21ab56e33db7aee8  HA05-I1/implementation-c.md
+fb8aa5a94104517d27406cbe3519210fcaec41d2578560febc14efa4e39b10ff  HA05-I1/implementation-d.md
+374ba4964229e4ab558bcb397549d92957e62f7d17466f038b1840e105490a9e  HA05-I1/fault/verification.txt
 ```

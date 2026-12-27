@@ -49,7 +49,7 @@
 
 [HOST14 协作保存边界](hosting/save-lifetime.md) D1 仅通过受信目录设计。末次复读与普通项目编辑保护待验。
 
-[HA05 原执行方凭据](harness/execution-recovery.md)的 K1–5 已按原版复核。受管恢复仍待 I1 和 G3、T3 同版联调。
+[HA05 原执行方凭据](harness/execution-recovery.md)的 K1–5 已按原版复核。I1 隔离实现通过，受管恢复仍待 G3、T3 与 HA02 同版联调和合入。
 
 ## 等待补审的设计
 
@@ -65,6 +65,7 @@
 | [AI36 同流交错](ai/message-frames.md) | D2 五方限定通过，正文、推理和工具分片交错，I2 合版限定通过 | 存量质量、真实路由及产品集成 |
 | [AI37 交错确认](ai/response-events.md) | D2 五方通过身份、交错和整批拒绝设计，I2 合版限定通过 | 存量质量、真实路由及产品集成 |
 | [AI38 控制事件](ai/control-frames.md) | D1 五方通过保活、进度、标注与工具预览设计，I2 合版限定通过 | 存量质量、真实路由及产品集成 |
+| [AI41 解码器质量](ai/decoder-quality.md) | D1 已核对 13 项复杂度及流式预览、累计用量与工具确认 | 实施比对、质量复验和评审 |
 | [AG06 工具批](agent/tool-batch.md) | D2、I1 串行 SDK 消费与门禁限定通过 | 生产授权、持久化交接与恢复 |
 | [AG07 准备时停止](agent/prepare-cancellation.md) | D1、I1 独立 SDK 核对运行取消、错误优先与释放 | 真实资源期限、授权与进程恢复 |
 | [AG08 连续输入](agent/continuous-delivery.md) | D1、I1 通过隔离宿主的续接、竞争、角色和错误 | 持久会话、动态授权与真实邮箱 |
