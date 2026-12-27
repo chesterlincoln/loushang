@@ -1,4 +1,4 @@
-//! Scoped, read-only session discovery for a trusted local host.
+//! Scoped session discovery and authorized branching for a trusted local host.
 //! Never send raw observations, visibility decisions or log positions to a client.
 use super::{
     Binding, Entry, Error, ResumeSelection, SessionDirectory, SessionSummary,
@@ -11,7 +11,9 @@ use std::{
     time::{Duration, Instant},
 };
 
+mod map;
 mod recall;
+pub use map::Branch;
 pub use recall::Preview;
 
 /// Stable, host-issued identities. Replace the generation on every change of
@@ -189,7 +191,7 @@ impl<'a> Scan<'a> {
         };
         let mut queue = None;
         for (index, id) in self.directory.ids().iter().enumerate() {
-            if index == 256 || left == 0 {
+            if index == SessionDirectory::MAX_CANDIDATES || left == 0 {
                 listing.gaps.push(Error::Capacity);
                 break;
             }

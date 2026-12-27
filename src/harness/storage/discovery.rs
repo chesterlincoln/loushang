@@ -30,6 +30,14 @@ pub struct SessionSummary {
     state: State,
     legacy: bool,
     title: Option<String>,
+    lineage: Vec<OriginStep>,
+}
+
+#[derive(PartialEq, Eq)]
+struct OriginStep {
+    id: String,
+    revision: u64,
+    copied: u64,
 }
 impl SessionSummary {
     /// The last recorded title, if any. Escape before displaying.
@@ -119,6 +127,15 @@ impl SessionDirectory {
             identity: self.identity.clone(),
             fingerprint,
             revision: s.revision(),
+            lineage: s
+                .ancestry()
+                .iter()
+                .map(|a| OriginStep {
+                    id: a.session().to_owned(),
+                    revision: a.revision(),
+                    copied: a.entries().len() as u64,
+                })
+                .collect(),
             title: s.title().map(str::to_owned),
             binding: s.binding().clone(),
             state: s.state().clone(),
@@ -185,6 +202,21 @@ pub(in crate::harness) struct Candidate<'a> {
 }
 
 impl SessionSummary {
+    pub(in crate::harness) fn parent(&self) -> Option<(&str, u64, u64)> {
+        let step = self.lineage.last()?;
+        Some((&step.id, step.revision, step.copied))
+    }
+
+    pub(in crate::harness) fn follows(&self, source: &Self) -> bool {
+        let Some((step, prior)) = self.lineage.split_last() else {
+            return false;
+        };
+        step.id == source.binding.session
+            && self.binding.model == source.binding.model
+            && prior == source.lineage
+            && source.revision >= step.revision
+    }
+
     pub(in crate::harness) fn same_version(&self, other: &Self) -> bool {
         self.binding == other.binding
             && self.revision == other.revision
@@ -193,6 +225,7 @@ impl SessionSummary {
 }
 
 impl SessionDirectory {
+    pub(in crate::harness) const MAX_CANDIDATES: usize = 256;
     pub(in crate::harness) const LOG_BUDGET: usize = super::LIMIT;
 
     pub(in crate::harness) fn check_source(

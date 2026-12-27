@@ -299,21 +299,22 @@ fn cancellation_before_commit_and_loss_after_commit() -> Result<()> {
     let row = &list.rows()[0];
     let submit = |cancel| {
         row.fork(site.path(), &site, Tip, "route", |_, _, _| {
-            site.stop.set(cancel);
+            site.stop
+                .store(cancel, std::sync::atomic::Ordering::Relaxed);
             true
         })
     };
     assert_eq!(submit(true), Err(Issue::Cancelled));
-    site.stop.set(false);
+    site.stop.store(false, std::sync::atomic::Ordering::Relaxed);
     assert_eq!(site.list()?.rows().len(), 1);
     // 已收到提交结果，但没有向客户端交付。重新核实后找回唯一目标。
     submit(false)?;
-    site.stop.set(true);
+    site.stop.store(true, std::sync::atomic::Ordering::Relaxed);
     assert!(matches!(
         loushang::harness::discovery::list(site.path(), &site.grant, &site),
         Err(Issue::Cancelled)
     ));
-    site.stop.set(false);
+    site.stop.store(false, std::sync::atomic::Ordering::Relaxed);
     let fresh = site.list()?;
     assert_eq!(
         fresh.branches(&site, |_, _, _| true)?,
@@ -326,4 +327,66 @@ fn cancellation_before_commit_and_loss_after_commit() -> Result<()> {
     );
     assert_eq!(submit(false), Err(Issue::Session(Error::Conflict)));
     Ok(())
+}
+
+#[test]
+fn two_sources_of_work_contend_for_the_last_slot() -> Result<()> {
+    let site = Site::new()?;
+    drop(site.start()?);
+    site.list()?.rows()[0].fork(site.path(), &site, Tip, "second", |_, _, _| true)?;
+    fill_source(&site, 253)?;
+    let list = site.list()?;
+    assert_eq!(list.rows().len(), 2);
+    let results = race(&site, list.rows());
+    assert_eq!(results.iter().filter(|r| r.is_ok()).count(), 1);
+    assert!(matches!(
+        results.into_iter().find_map(|r| r.err()),
+        Some(Issue::Session(Error::Busy | Error::Capacity))
+    ));
+    let fresh = site.list()?;
+    assert_eq!(fresh.rows().len(), 3);
+    assert_eq!(fresh.branches(&site, |_, _, _| true)?.len(), 2);
+    Ok(())
+}
+
+fn race(
+    site: &Site,
+    rows: &[loushang::harness::discovery::Row],
+) -> [std::result::Result<(), Issue>; 2] {
+    use std::{sync::mpsc, thread, time::Duration};
+    // 两个独立请求都先通过清单复核，再同时放行，验证目录分配锁内的预算。
+    thread::scope(|scope| {
+        let (ready, waiting) = mpsc::channel();
+        let attempts = [(0, "west"), (1, "east")].map(|(i, id)| {
+            let (resume, gate) = mpsc::channel();
+            let ready = ready.clone();
+            scope.spawn(move || {
+                rows[i].fork(site.path(), site, Tip, id, |_, _, _| {
+                    ready.send(resume).unwrap();
+                    gate.recv_timeout(Duration::from_secs(4)).is_ok()
+                })
+            })
+        });
+        let go = || waiting.recv_timeout(Duration::from_secs(4)).unwrap();
+        for sender in [go(), go()] {
+            sender.send(()).unwrap();
+        }
+        attempts.map(|t| t.join().unwrap())
+    })
+}
+
+#[test]
+fn retired_records_still_use_the_discovery_budget() -> Result<()> {
+    let site = Site::new()?;
+    drop(site.start()?);
+    fill_source(&site, 255)?;
+    let directory = SessionDirectory::scan(site.path())?;
+    directory.retire(&directory.summary("extra0")?, "cleanup", None)?;
+    assert!(directory.retirement("extra0")?.is_some());
+    let listing = site.list()?;
+    let row = &listing.rows()[0];
+    refused_without_residue(
+        &site,
+        row.fork(site.path(), &site, Tip, "overflow", |_, _, _| true),
+    )
 }

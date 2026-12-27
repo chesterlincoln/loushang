@@ -16,7 +16,7 @@ pub struct Site {
     pinned: File,
     pub grant: Grant,
     pub hidden: Option<String>,
-    pub stop: std::cell::Cell<bool>,
+    pub stop: std::sync::atomic::AtomicBool,
 }
 
 impl Site {
@@ -36,7 +36,7 @@ impl Site {
                 generation: 1,
             },
             hidden: None,
-            stop: std::cell::Cell::new(false),
+            stop: std::sync::atomic::AtomicBool::new(false),
         })
     }
     pub fn path(&self) -> &Path {
@@ -59,7 +59,7 @@ impl Access for Site {
         Some(&self.grant)
     }
     fn stopped(&self) -> bool {
-        self.stop.get()
+        self.stop.load(std::sync::atomic::Ordering::Relaxed)
     }
     fn confirm(&self, root: &File) -> bool {
         matches!((self.pinned.metadata(),root.metadata()), (Ok(a),Ok(b)) if a.dev()==b.dev() && a.ino()==b.ino())

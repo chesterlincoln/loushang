@@ -9,6 +9,11 @@ use rustix::{
 };
 use std::{os::fd::AsRawFd, path::PathBuf};
 
+enum Budget {
+    Directory,
+    Discovery,
+}
+
 impl SessionDirectory {
     /// Create an empty session for an already authorized, newly allocated ID.
     /// Never resumes an existing session. The scan remains unchanged.
@@ -17,7 +22,7 @@ impl SessionDirectory {
     /// may have reserved the name or published data. Inspect the original
     /// request and ID before deciding how to proceed. Do not retry blindly.
     pub fn create(&self, binding: Binding) -> Result<Session, Error> {
-        self.install(binding, vec![])
+        self.install(binding, vec![], Budget::Directory)
     }
     /// Fork an authorized selection. The source writer must be released first.
     /// On Busy or Stale inspect the original intent again. Never switch IDs on error.
@@ -28,16 +33,43 @@ impl SessionDirectory {
         point: ForkPoint,
         id: &str,
     ) -> Result<Session, Error> {
+        self.fork_with(item, point, id, Budget::Directory)
+    }
+
+    pub(in crate::harness) fn fork_visible(
+        &self,
+        item: &super::SessionSummary,
+        point: ForkPoint,
+        id: &str,
+    ) -> Result<(), Error> {
+        self.fork_with(item, point, id, Budget::Discovery).map(drop)
+    }
+
+    fn fork_with(
+        &self,
+        item: &super::SessionSummary,
+        point: ForkPoint,
+        id: &str,
+        budget: Budget,
+    ) -> Result<Session, Error> {
         let (_parent, view) = self.prepare_resume(item)?.acquire()?;
         let (binding, ancestry) = view.split_branch(point, id)?;
-        self.install(binding, ancestry)
+        self.install(binding, ancestry, budget)
     }
-    fn install(&self, binding: Binding, ancestry: Vec<Ancestor>) -> Result<Session, Error> {
+    fn install(
+        &self,
+        binding: Binding,
+        ancestry: Vec<Ancestor>,
+        budget: Budget,
+    ) -> Result<Session, Error> {
         validate(&binding)?;
         let bytes = encode_log(&binding, &ancestry, &[])?;
         self.verify()?;
         let id = &binding.session;
         let _reservation = self.reserve_names(id)?;
+        if let Budget::Discovery = budget {
+            self.check_room(bytes.len())?;
+        }
         #[cfg(test)]
         admission::pause(admission::Stage::Before);
         let storage = self.install_reserved(&binding, &bytes, ancestry)?;
@@ -60,6 +92,24 @@ impl SessionDirectory {
         storage.ancestry = ancestry;
         self.verify()?;
         Ok(storage)
+    }
+
+    // Lock allocations here. The host must serialize existing writers.
+    fn check_room(&self, needed: usize) -> Result<(), Error> {
+        let fresh = Self::scan(&self.path)?;
+        self.verify()?;
+        if fresh.ids().len() >= Self::MAX_CANDIDATES {
+            return Err(Error::Capacity);
+        }
+        let mut left = Self::LOG_BUDGET
+            .checked_sub(needed)
+            .ok_or(Error::Capacity)? as u64;
+        for id in fresh.ids() {
+            let file = fresh.candidate(id)?;
+            let size = file.metadata().map_err(|_| Error::Io)?.len();
+            left = left.checked_sub(size).ok_or(Error::Capacity)?;
+        }
+        Ok(())
     }
 
     fn reserve_names(&self, id: &str) -> Result<super::super::HeldLock, Error> {
@@ -197,5 +247,17 @@ mod tests {
         assert_eq!(summary.revision(), 0);
         assert_eq!(now.prepare_resume(&summary).err(), Some(Error::Stale));
         assert_eq!(source.create(b).err(), Some(Error::Conflict));
+    }
+
+    #[test]
+    fn all_remaining_bytes_are_usable_under_reservation() {
+        let (root, source, b) = source();
+        drop(source.create(b).unwrap());
+        let size = fs::metadata(root.path().join("test.json")).unwrap().len() as usize;
+        let _gate = source.reserve_names("child").unwrap();
+        let remaining = SessionDirectory::LOG_BUDGET - size;
+        assert_eq!(source.check_room(remaining), Ok(()));
+        assert_eq!(source.check_room(remaining + 1), Err(Error::Capacity));
+        assert!(!root.path().join("child.lock").exists());
     }
 }

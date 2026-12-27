@@ -808,3 +808,17 @@ A1、C1、D-L1 采纳。trace 第 16 行实际为 submit bad，与行为脚本�
 - B.md · /root/first_d30_b · `0272f6aedd8b45f6382ae2081453d0a61fb3b35db2cfdafd8e67e807328377fd`
 - C.md · /root/first_d30_c · `292b518e207f9c76689ffa5a6826af3a04ee0914da631fd26bfea781b28766cb`
 - D.md · /root/first_d30_d · `c8804b4dcfaa5957c84e0aeb9c0b247cb8508a1456864d31e87e0ade70846043`
+
+## I28 · R22-A 直接关系与受限分支实施通过
+
+基线 6e6f5b80b，/root 制作先签。I27 与 I28 同批实施分卷逐件判定，无继承独立 A、B、C，空位后派 D。五方同版明确通过。只展示可见直接父项，同源完整检查后锁内检查新号、隐藏占用和整源容量，一次发布，失败后按原号对账。九项隔离消费、七项既有、五项内部和一项 R18 兼容回归通过，含并发分配、同步异常和临界容量。修正类型转换后复验，误引和满输出如期失败。八件 Rust 最高 CRAP 9，三个变异均检出。
+
+A28-1、C28-1 由 AppHost 在 U07、U28 与 J19 验证整源互斥、真实身份、撤权、失联对账和窄屏。分配锁不约束既有写者。D-L1 的兼容替身排除正文，仅证检查点及隐藏路径，Harness 在 R22-B 联验 R18 时补允许正文的正向回填。含已收录引用的复制须待 R25，四端仍开放。
+
+[I28 原件与五份回执](launch-i28.zip) · 28 件 · 文件摘要 `bb2d2f7dfcc90579b4a4cea07b6d7d6878f03eb6b5b1390f5f32c7f2e21b1dba` · manifest `d65287834e99791ef144f4eda324793797cb35bc531365fbd7dfc261595ebc64`。
+
+- author.md · /root · `d16e0c5371fd2a49be2ae93ff4ec3dbbc7aec198261378a0cc17894aaa4f8191`
+- A.md · /root/local_i27_a · `742a79568f87192f11bb2a9785c758f937d3b46b0f69c1ebcf5091cf3a9879f8`
+- B.md · /root/local_i27_b · `49b79d24fa8362e294fe7f601e6dceae1c762bf0b2abed023c8f4a142f78f600`
+- C.md · /root/local_i27_c · `44abfd6bfb0fcc4ab0de758f0f546374c4b5d96919720cd8498e36ecf57139a3`
+- D.md · /root/local_i27_d · `50ac3c009857a02179b0a2f05eb17edc1198943b01fdbad579dcca8ae95cb94b`

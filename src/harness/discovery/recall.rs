@@ -51,7 +51,7 @@ impl Scan<'_> {
 }
 
 impl Listing {
-    fn recheck(&self, original: &Row) -> Result<&Row, Issue> {
+    pub(super) fn recheck(&self, original: &Row) -> Result<&Row, Issue> {
         if !self.gaps.is_empty() {
             return Err(Issue::Incomplete);
         }

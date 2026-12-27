@@ -1,6 +1,8 @@
 use super::*;
 use crate::harness::{ForkPoint, SessionSnapshot};
 
+/// One authorized direct edge. The parent's selected revision and copied
+/// prefix length refer to local records only. Do not expose IDs without consent.
 #[derive(Debug, PartialEq, Eq)]
 pub struct Branch<'a> {
     pub child: &'a str,
@@ -10,6 +12,10 @@ pub struct Branch<'a> {
 }
 
 impl Listing {
+    /// Derive a view from one complete listing, without refreshing it.
+    /// Check both endpoints and explicitly approve relationship metadata.
+    /// Missing edges do not imply roots. Recheck the lease, authorization
+    /// and version before delivery. This is not a reference index for deletion.
     pub fn branches<'a>(
         &'a self,
         host: &impl Access,
@@ -33,7 +39,7 @@ impl Listing {
     }
 
     fn parent(&self, child: &Row) -> Option<&Row> {
-        let (id, _, _) = child.summary.lineage.last()?;
+        let (id, _, _) = child.summary.parent()?;
         let i = self.rows.binary_search_by(|row| row.id().cmp(id)).ok()?;
         self.rows.get(i)
     }
@@ -53,28 +59,31 @@ impl Row {
         {
             return Ok(None);
         }
-        let Some(((_, revision, copied), prior)) = self.summary.lineage.split_last() else {
+        let Some((_, revision, copied)) = self.summary.parent() else {
             return Ok(None);
         };
         let edge = Branch {
             child: self.id(),
             parent: parent.id(),
-            revision: *revision,
-            copied: *copied,
+            revision,
+            copied,
         };
         if !show(child, source, &edge) {
             return Ok(None);
         }
         // 两绑定均已按同一授权过滤产品、工作区。
-        if child.model != source.model
-            || prior != parent.summary.lineage
-            || parent.summary.revision() < *revision
-        {
+        if !self.summary.follows(&parent.summary) {
             return Err(Error::Stale.into());
         }
         Ok(Some(edge))
     }
 
+    /// Create an independent branch, then release its writer. For a trusted
+    /// host authorized to inspect the full source, including all ancestors.
+    /// Serialize source writes and revocation through publication. Approve
+    /// the original version, prefix, ancestors and reserved target together.
+    /// The last cancellation check precedes synchronous publication. On I/O
+    /// failure inspect the original target before considering another attempt.
     pub fn fork(
         &self,
         home: &Path,
@@ -112,7 +121,8 @@ impl Scan<'_> {
             return Err(Error::Denied.into());
         }
         self.check()?;
-        self.directory.fork_visible(item, point, id)?;
-        Ok(())
+        self.directory
+            .fork_visible(item, point, id)
+            .map_err(Issue::from)
     }
 }
