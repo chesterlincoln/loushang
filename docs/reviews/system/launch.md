@@ -485,3 +485,17 @@ I16-L1 采纳 A、D 的 B-01 补验，当前受信示例允许本地无记录，
 - B.md · /root/managed_i16_b · `71991b4f9bb0bc6a9ec56871e01e87c01036ca559ab53e265fdd9e0b6c1bb7fe`
 - C.md · /root/managed_i16_c · `3ac25da0661e8b7c82c7607ed6c39af8c6fb29e7e83c1a1ab3155e2f54ded550`
 - D.md · /root/managed_i16_d · `7bdf5edc4226c8c7c95e3e15a41986464360b1bac917afa56edb8006a8d11d92`
+
+## D18 · R08 确认用量、估价与未知费用设计
+
+基线 453ba75ec。作者先签，四个新上下文依名额轮转，均独立审同一卷。五席设计通过 D1–3。单次确认回复使用本次模型价格，逐次传输不分摊费用。模拟忙碌后再试、取消、同名换价、零价与缺价两项通过，示例使用内置价，写满失败。tiny 反例在旧 SDK 确认解析后仍为正的价格下溢，误报免费。正式实施需修复。
+
+D18-L1 合并 A、B、C1、D-R1。原型第二次用量为完整快照，不能证明缺项保留。采纳实施判据，核部分累计、独立尾块、三个协议、逐项金额、混入其他正金额的四项下溢、故障和工具字段、取消超时、窄屏示例与确切金额。无精确结算、真实账单或四端承诺。
+
+[D18 原件与五份回执](launch-d18.zip) · 19 件 · 文件摘要 `c416972fb6010f32baa68cb87d8bed2efc3177decd5ecc3718c7076aedf54ab5` · manifest `24dadaf04e8a9eecad679b5e1cbbb01ed6865f7bc0c7a58ce49395be085893f9`。
+
+- author.md · /root · `f8ff73f1d7c0adff21e324d467ca6130c9a78987bebd8659798f4fe5413103c0`
+- A.md · /root/usage_d18_a · `4b9641a0de1081d0ea54cc0b649c189f95a69ce2cb1b032283033e05db865ce0`
+- B.md · /root/usage_d18_b · `d6f6b006b4f83e9c00ea5b3e509914fd5c8a32187e3ff925d02b3fc4e5caf5b7`
+- C.md · /root/usage_d18_c · `059400e415d5a3edd9be67c454985ba120ea5e0658952975cc0fa11ad05be5be`
+- D.md · /root/usage_d18_d · `40e6ae464ea773c9eb72da085f61c2c66407a5406f8f2b8751e6214a2be6896b`
