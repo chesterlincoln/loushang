@@ -1470,3 +1470,18 @@ A1、B1、D-L1 的既有 Agent 注释仅适合连续 next。当前正式指南�
 - B.md · /root/host_i48_b · `d3328152e01c4982d2db59e10d5a1ce99493a8a6a54386608c8022d0ab40c789`
 - C.md · /root/host_i48_c · `26acf9cbb45d9678edf64c013898150b2e6524fe20d9d9ecf7e750eabf11a32d`
 - D.md · /root/host_i48_d · `a79a7fb9c60164f9e5e16258c2086aa1a26c8e3d96b15a60dde1e1f88cf38a29`
+
+## D52 · R26-B 单次容量和任务额度设计通过
+
+b660043f5 的独立 SDK，22 件 2458 行。作者先签，按空位新建四席，五份均明确通过 D1–5。窗口不足和计量失败只会增加拒发，不能代替原录制器核权、核实准备体与落盘。实际重试、补充、两段共用总额和缺报告封锁均有合成消费证据。拿掉守卫会把应当拒绝的第二次尝试报成完成。两段是同任务的独立测试会话，未证明真正续谈、崩溃保管或真实请求送达。
+
+- A、B、C 的清单建议采纳。I55 由维护者复验 6c7b6e0e8 新增 sync 的下游。A、B 的终态建议同批增加调用身份、用量与结果核对，当前按收到的两个方法直接透传。
+- D-L1 采纳。第二段恰好自然结束不能单独证明多请求受限。I55 再要求多一轮，查没有新增实际发送。R28、R29 保管与跨端恢复另验。
+
+[D52 原件与五份回执](launch-d52.zip) · 22 件 · 文件摘要 `4675091c775a18f3da29fc26ff6b2352d9f83103d6488a089f8c1949bed60386` · manifest `9e2f1284b2335cc41ec652191eed6139b87de04c32be50d76adcbe138dc6e0e6`。
+
+- author.md · /root · `1c2e1cffced531956d251025cf5cfdf9016f93278da270e9e36e5cccde09c5cc`
+- A.md · /root/limits_d52_a · `d42b6f3e805eea208c750f19264f104e65bc2544f1892788dbe974745d5177b3`
+- B.md · /root/limits_d52_b · `6d900d949e29bcc25af9167ae2438a6f9e65fab78562a6ba3f582cafbcb4d169`
+- C.md · /root/limits_d52_c · `1b30abcd019fcdad19714c7b898df97db9f3d69b93d53b64b50c6deb1f245466`
+- D.md · /root/limits_d52_d · `80374d6b0303b54710f7621aa668232974bef077d54f5263003c79d01eb90135`
