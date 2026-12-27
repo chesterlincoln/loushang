@@ -319,3 +319,17 @@ C1 及各方共同边界交 R31-B 和客户端。示例只模拟持有完整视�
 - B.md · /root/selection_i11_b · `6402a0575ad1c056ea2956db13c3c170287cd982c360ef11cf7215708d578f1e`
 - C.md · /root/selection_i11_c · `94f6e5155bcfc106029e295bd4617e86b6dc0683555a214baf19bdd21886df4b`
 - D.md · /root/selection_i11_d · `eda92b129b267d1391b56e2df64bbb6e970578d97f9e1db82c47ad543511f237`
+
+## D11 · R06 三协议工具批次设计
+
+/root/report_delivery 基于 aff6d7e50 的隔离 SDK 验证原有入口。作者先核，四席按名额并发及排队，同版五席通过 D1–D3。两种封包各有 16 次契约请求和 4 次示例。交错重组与完整回复相符。只有错位前四个事件可见，反例改变冲突位置，前缀断言检出额外预览。
+
+A1、B1、C1、D-1 要求实施复验错位后暂扣剩余事件，排除等到终帧才报错。B2、D-2 要求反序回填直接核原接收端内容，复查取消、释放、历史修复及工程工具。C2 采纳，独立构建指引明确先建 tests 和 examples 目录。只用实测结果决定是否调整原实现。真实执行和跨端恢复另验。
+
+[D11 原件与五份回执](launch-d11.zip) · 30 件 · 文件摘要 `cbfecd9159738dcc60f3de278c64d9cf214b4ec70c4b51ba667bdbd838ea23b8` · manifest `49e483511cb52c2da43e0eafe0756832b89f4a42080488efb9143ae637aca683`。
+
+- author.md · /root · `8d39e7091e9a86d52a453eed7bca2119074fe0148ac314fc6acffbb588eb7a0a`
+- A.md · /root/batch_d11_a · `a5906a0f0431314125a4514def87de5f1bdb2829c3813bf86c3800f579a4f4de`
+- B.md · /root/batch_d11_b · `2774d9ccd966a27a5321dffae3fa08db6e7cc70ce84d6657e92c3053da8d959d`
+- C.md · /root/batch_d11_c · `1c1ecd2ddc08a945b6f564a7ca85110d3dff8e98c222bcefa8e2c2078d1a17e1`
+- D.md · /root/batch_d11_d · `98bc52b950fef7553bcd8bf95dc533beaf790dd060eb101198be8fc03183dd35`
