@@ -249,3 +249,17 @@ A1、B01、C1、D-L1 合并跟踪。示例与内部夹具分别保留固定 Sche
 - B.md · /root/report_i9_b · `33ae3241a030cf948d1cae826145cac43efc9d3d6081ad12be89d26d5149e916`
 - C.md · /root/report_i9_c · `0fc8034dd1a7b15097c44f7399d504d9c1ad40c5a6c9180f3d31c05b08c142f5`
 - D.md · /root/report_i9_d · `250b78668ce33c6a67db5ae68a2b827e5e00037d27be9eca44ca35d10be7ea21`
+
+## D8 · R31-A 工具选择设计
+
+/root/tool_scope 按 fd29cf54b 做本地原型和独立 SDK 试验。作者先核，A 至 D 依可用名额并发、候补，五席通过进程内本地选择设计。4 项契约、独立示例、误引拒绝、3 项桥接试验，最终身份取 bridge.log。桥接仍是试验，不能启动 R32。
+
+A-01、B-01、D1 纳入实施条件。验证同表重发必换代、显式变更而有效集不变仍失效、修订耗尽、非法来源失败原视图仍可用，补查 CRAP 和关键变异。C1 交 R31-B 治理接线时落实，须明确断言拒绝结果配对分支必达。R31-B 尚需单独评审授权、失效、持久恢复和换代。端上解释以 active 为实际候选。
+
+[D8 原件与五份回执](launch-d8.zip) · 20 件 · 文件摘要 `429b9ce7fe177c5142b22424cd9bc28aee8038d5a1c5d3d38178b3fac38ca043` · manifest `cbcc79bec0f46d2c8ba50a0bc6a504c7f894009585f5674fd8e1f05831439e32`。
+
+- author.md · /root · `0c1fc7ab0ccf4eb3d55319159ac400e075b9c3b51f8e68c3aa24de20ad42e66c`
+- A.md · /root/scope_d8_a · `db5f4df6e178b9624347213b9b2c78e2979920ae2ae7d231d25e8b42e6180deb`
+- B.md · /root/scope_d8_b · `2d929e83ff26bc377e292b4eb97fcb227f5d5a8467b79e308cf034bea20c96a8`
+- C.md · /root/scope_d8_c · `95e4624b3a412106583a002a6f526ee54e02e11e768626ea9772cfa1937cddd1`
+- D.md · /root/scope_d8_d · `fc2f88e2748dd1d2b51f1a59d96fc73f4fb9a2c11973548ed131d311bdc13df2`
