@@ -27,6 +27,10 @@
 
 [HOST08 已写现场](hosting/write-proof.md)的 D5 已完成五份限定评审。正式合入前核实 W-01、W-02，另审 Coding 的签收路径。F08 仍为交付阻断。
 
+[HOST10 检查结局](hosting/command-start.md)的 D3 已完成五份限定评审。I1 实测监督失败后仍会把零退出当作通过。I2 须验证首次决定、监督连续性和逐项释放，W-04 仍未完成。
+
+[HOST11 协作保存](hosting/write-lock.md)的 D3 五份限定通过。W-01、非协作编辑保全与真实双会话仍待验证。
+
 ## 等待补审的设计
 
 | 记录 | 已验证范围 | 尚缺 |
@@ -60,7 +64,6 @@
 | [HA03 指定历史摘录](harness/history-authority.md) | D3 本地授权、错票与路由漂移、未知交付 | 两份外评、正式重试保护、持久授权与四端 |
 | [HA04 子任务撤权](harness/child-scope.md) | D1 父子许可、同步启动和释放 | 两份外评、真实子进程与持久接管 |
 | [HOST09 私有状态](hosting/private-state.md) | D6 整组保留根、在途撤权、回收与交付前复核 | 新版两份外评、真实部署和持久恢复 |
-| [HOST11 协作保存](hosting/write-lock.md) | D2 受信目录内的冲突、限额和锁释放 | 两份外评、非协作编辑保全和真实双会话 |
 | [HOST12 单文件撤销](hosting/undo.md) | D2 反向替换与结果不明时的现场保护 | 两份外评、竞争、权限、多文件与真实恢复 |
 | [PL06 Skill 扫描](plugins/skill-scan.md) | D1 独立原型范围、资源上限与复杂度 | 两份外评、其余高分函数和正式复验 |
 | [PL07 Skill 选择](plugins/skill-selection.md) | D2 三套构建的同根绑定、预览和拒绝，局部复杂度复算 | 两份外评、正式装配和真实代次验证 |
