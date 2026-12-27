@@ -1818,3 +1818,18 @@ A1、B1、C1、D-1 采纳。当前队列读回只证实可读，实际接管须�
 - B.md · /root/rec_i64_b · `9deedea7ded0f0e7047b2c0dac0da0f25b5ea366d8039d2f09296a8897ceb5bc`
 - C.md · /root/rec_i64_c · `ffc18c8f45773b5765af8c935e3b1a80775b7e82781cc4a80920dd479a493c31`
 - D.md · /root/rec_i64_d · `ee3ff1e56944818b9b175415ea53a0e5e85e9e2b99a3f7419fd68bdf3ad97499`
+
+## I68 · R34-B 受托操作原号核查与结清实施通过
+
+作者和独立 A、B、C、D 均明确通过。覆盖 90 件 10524 行，交付 23 件，基线 4583a82fd。按 D53、D60 核查授权、准入、通知、结果、清理及独立回执。两套原型 12 件与原协议按原件存 evidence，原路径移出。归档中的 revision 为本次复验，先前同版未变件的实际执行证据与 I65 的[原始记录](launch-i65-records.zip)对照。
+
+- 关闭 I65-B1/D1、B2。分别独立撤签认权和核取消结局。主工程隔离副本及干净下游定点通过。人为误用读取权和误记取消时分别出现签认至 6、将取消记成失败，正式断言均抓到。恢复后两项再次通过。原例与实现逐字节不变，未重复累计测试。仅受信单机、固定目录、单笔已批准工作，缺一侧须冻结。
+- I68-A-L1 由 Harness 维护者在 R33 门回调可能成功后报错时重查，不再沿用同步拒绝可回退的前提。I68-B1/D-L1 采纳，U08、U11 宿主启用分权时补反向撤读。现行分权见 settlement 82–85、148–176。I68-C-L1 保留部署与防回退前提，R40–41 接入真实命令再核实际释放。会话掩码修订未计入本轮，实机四端和实际外部执行仍待验。
+
+[I68 原件与五份回执](launch-i68.zip) · 90 件 · 文件摘要 `9fb66790453dc563b60325b6e794ce8db295f579b5dc669ecd680d677d31173c` · manifest `71a974dd0883eb138a9e20327d92f5d259ec46cfbc7395b3ab265d1d00bad220`。
+
+- author.md · /root · `da0a5b604d0693920e67b7dd9b4db38ec3bbe21bf8a2699a2070c45889646d3d`
+- A.md · /root/cust_i68_a · `6748de5c40ddaef5c0eebc8143777c6928916b6bbf03668154210945f9e3f8db`
+- B.md · /root/cust_i68_b · `4363f60808ceb4d738521cf88462726c324eb405ec467e6745d44bdf8a0edc44`
+- C.md · /root/cust_i68_c · `01812d6178c9004a7e8e7a1f4aa9e00e6acb091be5bf38a37d09f0238121f420`
+- D.md · /root/cust_i68_d · `c5aa4c15fd5767d3a6d17e93dfbed79eb0f4cc8de35b7e11c49d300b313ca7a4`

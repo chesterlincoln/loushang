@@ -1,8 +1,8 @@
 # R34-B 补充设计 · 在受管调用中交接报告责任
 
-[现状](../baseline/harness/r34-ports.md) · [原契约 D1–5](r34b.md) · [接口原型](../../prototypes/r34-ports/custody.rs) · [受信装配示例](../../prototypes/r34-ports/archive.rs) · [契约](../../prototypes/r34-ports/contract.rs)
+[现状](../baseline/harness/r34-ports.md) · [原契约 D1–5](r34b.md) · [公开接口](../../src/harness/custody.rs) · [受信装配示例](../../examples/custody.rs) · [契约](../../tests/custody.rs)
 
-D60 修订 D56，只补 D53 的两个边界，明确谁能装配并进入一次受管投递，以及原执行服务怎样登记其亲自核实的事实。保持 D53 的清理条件、查询和签认签名，保留原有 Run、控制票和同进程凭据的行为。以下是拟加入 `loushang::harness::custody` 的公开契约，限定受信本机单笔作业。
+D60 修订 D56，只补 D53 的两个边界，明确谁能装配并进入一次受管投递，以及原执行服务怎样登记其亲自核实的事实。保持 D53 的清理条件、查询和签认签名，保留原有 Run、控制票和同进程凭据的行为。以下是 `loushang::harness::custody` 的公开契约，限定受信本机单笔作业。
 
 ## P1　按原单装配
 
@@ -54,6 +54,4 @@ Custody、Admission 和 Recorder 不可克隆或持久编码。Site、Job 是可
 
 把记录权交给 Product 会让返回内容的一方自证资源清理。只交给 Session 的新控制者也不能认证执行事实。通过独立服务端口限制谁能逐步登记，保留单独的结清权限。无须公开新的执行循环、可序列化资格或通用日志写入 trait。如果未来需要异机服务或并发多单，先重审身份、原件唯一性、收件回执与调用方隔离。
 
-在基线仓库根执行 `sh prototypes/r34-ports/check.sh`，环境同 D53。[脚本](../../prototypes/r34-ports/check.sh)与[接点](../../prototypes/r34-ports/attach.py)只在隔离 SDK 中为 Run 加入试验参数。实际运行详细审批、取件、受控投递、队列核对与在线结果门。下游 [host](../../prototypes/r34-ports/host.rs) 只用公开入口，固定测试答案与本机回调代替原执行服务。示例完成后删除临时环境，无真实归档。D53 的原号查询与签认另按原契约复用，不在增量中重建第二套。
-
-本原型用有序记录模拟 D53 持久保管。仅在一个受信进程中重连，执行证据和权限来自受控夹具。试验登记不抗篡改、回滚或断电，不可作为正式凭据。I57 须在同一生产路径上验证 D53、P1–P3，含跨进程、登记失答和目录同步断点、实际队列、独立原件与原号签认。尤其要注入跨界后记录失答，重启时即使只见 Reserved 且旧锁已退也须冻结，禁止报告未交付、重派或结清。R40–41 另证真实执行事实。生产身份与四端操作仍按原计划交接。
+使用[隔离脚本](../../scripts/check-custody.sh)、[受信消费示例](../../scripts/tool-consumer/custody/host.rs)及[正式设计](../design/harness/49-custody.md)复验 D53 和本增量。生产路径复用既有 Run，示例以受控回调代替真实业务效果。持久接点、故障处理与真实服务交接见正式设计。[D60 原型和试验记录](../reviews/system/launch-d60.zip)仅供追溯。

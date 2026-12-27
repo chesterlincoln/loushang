@@ -38,6 +38,7 @@ fn retry(entry: &Entry, action: &Action) -> std::result::Result<Receipt, Error> 
 pub struct Session {
     inputs: Option<inputs::Cache>,
     claimed: bool,
+    custody: Option<custody::Tracking>,
     disk: Option<storage::Storage>,
     poisoned: bool,
     full: bool,
@@ -55,6 +56,7 @@ impl Session {
     fn memory(binding: Binding) -> Self {
         Self {
             claimed: false,
+            custody: None,
             recovery: None,
             inputs: None,
             disk: None,
@@ -238,7 +240,27 @@ impl Session {
             }
             return retry(entry, &a);
         }
+        if self.custody.is_some() {
+            return self.tracked(op, a);
+        }
         self.transition(op, a, Source::Live)
+    }
+
+    fn tracked(&mut self, op: &str, a: Action) -> std::result::Result<Receipt, Error> {
+        let track = matches!(a, Interrupt | Note { .. });
+        if matches!(a, Result { .. }) {
+            return Err(Error::Denied);
+        }
+        let receipt = self.transition(op, a, Source::Live)?;
+        if track
+            && receipt.fresh
+            && let Some(tracker) = &self.custody
+        {
+            tracker
+                .advance(self)
+                .inspect_err(|_| self.poisoned = true)?;
+        }
+        Ok(receipt)
     }
 
     pub(super) fn managed_from(&self) -> Option<u64> {
@@ -263,7 +285,7 @@ impl Session {
         self.transition(op, begin, Source::Live)
     }
 
-    fn verify_queue_head(
+    pub(super) fn verify_queue_head(
         &mut self,
         expected: Option<&inputs::Checkpoint>,
     ) -> std::result::Result<(), Error> {
@@ -278,6 +300,38 @@ impl Session {
                 .require_absent_queue(&self.binding.session)?;
         }
         Ok(())
+    }
+
+    pub(super) fn track(&mut self, tracking: custody::Tracking) {
+        self.custody = Some(tracking);
+    }
+
+    pub(super) fn custody_writer(&self, dir: &std::fs::File) -> std::result::Result<(), Error> {
+        if self.recovery.is_some() {
+            return Err(Error::State);
+        }
+        self.disk
+            .as_ref()
+            .ok_or(Error::State)?
+            .verify_directory(dir)
+    }
+
+    pub(super) fn custody_head(&self) -> std::result::Result<HistoryCheckpoint, Error> {
+        HistoryCheckpoint::capture(
+            &self.binding,
+            self.ancestry(),
+            &self.log,
+            self.managed_from(),
+        )
+    }
+
+    pub(super) fn close_custody(
+        &mut self,
+        entry: custody::Close<'_>,
+    ) -> std::result::Result<Receipt, Error> {
+        let receipt = self.transition(entry.0, entry.1, Source::Live)?;
+        self.custody = None;
+        Ok(receipt)
     }
 
     fn transition(

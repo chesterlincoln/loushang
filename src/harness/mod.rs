@@ -67,7 +67,7 @@ pub enum Action {
     Note {
         note: String,
     },
-    /// Readable in history. Only Session::reconcile can append this.
+    /// Readable in history. Only verified manual or custodial settlement may append this.
     Settled {
         decision: u64,
         call: String,
@@ -128,6 +128,7 @@ impl std::error::Error for Error {}
 pub mod children;
 pub mod context;
 pub mod continuation;
+pub mod custody;
 pub mod discovery;
 pub mod execution_audit;
 mod first;
@@ -152,7 +153,8 @@ pub use storage::{
     Ancestor, ForkPoint, ResumeSelection, Retirement, SessionDirectory, SessionSummary, retention,
 };
 
-/// Authoritative classifications after termination and cleanup, or proof of no start.
+/// Verified termination or proof of no start. Confirmation and settlement
+/// additionally require independent proof of all resource cleanup.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum Disposition {
     NotStarted,

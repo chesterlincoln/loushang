@@ -1,7 +1,7 @@
 //! A trusted host owns the session and the execution port for the duration of a turn.
 pub mod approval;
 pub mod control;
-use super::{Action, Entry, Session, State};
+use super::{Action, Entry, Session, State, custody::Admission};
 use crate::{
     agent::Failure,
     ai::{Cancellation, Tool, ToolCall},
@@ -254,6 +254,14 @@ impl Run<'_> {
         c: &ToolCall,
         cancel: &Cancellation,
     ) -> Result<Outcome, Failure> {
+        self.with_duty(c, cancel, None).await
+    }
+    pub(super) async fn with_duty(
+        &mut self,
+        c: &ToolCall,
+        cancel: &Cancellation,
+        duty: Option<&Admission<'_>>,
+    ) -> Result<Outcome, Failure> {
         self.ui.verify()?;
         let key = call_key(self.product, c);
         let entries = self.session.since(0).map_err(|_| Failure::Storage)?;
@@ -262,7 +270,7 @@ impl Run<'_> {
             return Err(Failure::Policy);
         }
         let result = match (expected, key) {
-            (Some(id), Some(key)) if *id == key => self.decide(c, key, cancel).await,
+            (Some(id), Some(key)) if *id == key => self.decide(c, key, cancel, duty).await,
             (Some(id), _) if id.starts_with(&format!("{:x}.", Sha256::digest(&c.id))) => {
                 self.notify("调用或能力已变，请重新申请");
                 Err(Failure::Policy)
@@ -322,11 +330,13 @@ impl Run<'_> {
         c: &ToolCall,
         call: String,
         cancel: &Cancellation,
+        duty: Option<&Admission<'_>>,
     ) -> Result<Outcome, Failure> {
         if cancel.is_cancelled() {
             return Err(Failure::Cancelled);
         }
         let (summary, version) = match self.inspect(c, cancel)? {
+            Request::Observed(_) if duty.is_some() => return Err(Failure::Policy),
             Request::Observed(o) => {
                 self.inspected(
                     Action::Observe {
@@ -340,13 +350,16 @@ impl Run<'_> {
             }
             Request::Approval { summary, version } => (summary, version),
         };
-        if !self.authorize(c, &call, &summary, &version, cancel).await? {
+        if !self
+            .authorize(c, &call, &summary, &version, cancel, duty)
+            .await?
+        {
             return Ok(Outcome {
                 content: "用户拒绝了本次操作".into(),
                 failed: true,
             });
         }
-        self.execute_approved(c, call, &version, cancel).await
+        self.execute_approved(c, call, &version, cancel, duty).await
     }
 
     async fn authorize(
@@ -356,6 +369,7 @@ impl Run<'_> {
         summary: &str,
         version: &str,
         cancel: &Cancellation,
+        duty: Option<&Admission<'_>>,
     ) -> Result<bool, Failure> {
         let plan = Plan {
             tool: c,
@@ -364,23 +378,47 @@ impl Run<'_> {
             version,
             impact: self.inspect_impact(c, version, cancel)?,
         };
+        if let Some(duty) = duty
+            && !duty.matches(call, summary, version, plan.impact.as_ref())
+        {
+            return Err(Failure::Policy);
+        }
+        let accepted = self.review_plan(&plan, cancel, duty).await?;
+        if accepted && duty.is_some() {
+            self.before_dispatch(&plan, cancel)?;
+        }
+        Ok(accepted)
+    }
+    async fn review_plan(
+        &mut self,
+        plan: &Plan<'_>,
+        cancel: &Cancellation,
+        duty: Option<&Admission<'_>>,
+    ) -> Result<bool, Failure> {
         let window = Window::new(self.approval_timeout)?;
         let proposal = self.inspected(
             Action::Propose {
-                call: call.into(),
-                summary: summary.into(),
-                version: version.into(),
+                call: plan.key.into(),
+                summary: plan.summary.into(),
+                version: plan.version.into(),
                 expires: window.expires(),
             },
             cancel,
         )?;
-        let approve = self.ask(proposal, &plan, &window, cancel).await?;
-        if approve && !self.current_plan(&plan, cancel)? {
+        let approve = self.ask(proposal, plan, &window, cancel).await?;
+        if approve && !self.current_plan(plan, cancel)? {
             self.notify("审批内容已变，未执行，请重新申请");
             return Err(Failure::Policy);
         }
-        self.record_decision(proposal, approve, &plan, &window, cancel)?;
+        self.record_decision(proposal, approve, plan, &window, cancel, duty)?;
         Ok(approve)
+    }
+
+    fn before_dispatch(&mut self, plan: &Plan<'_>, cancel: &Cancellation) -> Result<(), Failure> {
+        match self.current_plan(plan, cancel) {
+            Ok(true) => Ok(()),
+            _ => Err(Failure::Unresolved),
+        }
     }
 
     fn record_decision(
@@ -390,6 +428,7 @@ impl Run<'_> {
         plan: &Plan<'_>,
         window: &Window,
         cancel: &Cancellation,
+        duty: Option<&Admission<'_>>,
     ) -> Result<(), Failure> {
         // Recheck before the clock and token: verification may itself take time.
         self.check_answer(plan, approve)?;
@@ -404,12 +443,20 @@ impl Run<'_> {
             now: time,
         })?;
         if approve {
-            self.session
-                .retain_execution()
-                .map_err(|_| Failure::Unresolved)?;
+            self.retain(duty)?;
         }
         self.publish(sequence)
             .map_err(|err| if approve { Failure::Unresolved } else { err })
+    }
+
+    fn retain(&mut self, duty: Option<&Admission<'_>>) -> Result<(), Failure> {
+        match duty {
+            Some(duty) => duty.retain(self.session),
+            None => self
+                .session
+                .retain_execution()
+                .map_err(|_| Failure::Unresolved),
+        }
     }
 
     async fn ask(
@@ -451,12 +498,16 @@ impl Run<'_> {
         call: String,
         version: &str,
         cancel: &Cancellation,
+        duty: Option<&Admission<'_>>,
     ) -> Result<Outcome, Failure> {
         // The notification may have outlived our writer. The committed
         // intent still requires reconciliation, even if we cannot hand it off.
         self.check_writer().map_err(|_| Failure::Unresolved)?;
         if cancel.is_cancelled() {
             return Err(Failure::Unresolved);
+        }
+        if let Some(duty) = duty {
+            duty.dispatch(self.session, cancel)?;
         }
         let out = match self.product.perform(c, version, cancel).await {
             Ok(out) => out,
@@ -467,12 +518,27 @@ impl Run<'_> {
                 return Err(Failure::Unresolved);
             }
         };
-        self.record_result(call, &out)?;
+        self.record_result(call, &out, duty)?;
         Ok(out)
     }
 
-    fn record_result(&mut self, call: String, out: &Outcome) -> Result<(), Failure> {
+    fn record_result(
+        &mut self,
+        call: String,
+        out: &Outcome,
+        duty: Option<&Admission<'_>>,
+    ) -> Result<(), Failure> {
         self.ui.verify().map_err(|_| Failure::Unresolved)?;
+        let position = match duty {
+            Some(permit) => permit
+                .online(self.session, out)
+                .map_err(|_| Failure::Unresolved)?,
+            None => self.local_result(call, out)?,
+        };
+        self.publish(position)
+    }
+
+    fn local_result(&mut self, call: String, out: &Outcome) -> Result<u64, Failure> {
         let sequence = self
             .store(Action::Result {
                 call,
@@ -484,7 +550,7 @@ impl Run<'_> {
         self.session
             .release_execution()
             .map_err(|_| Failure::Storage)?;
-        self.publish(sequence)
+        Ok(sequence)
     }
 }
 pub use super::runtime::{Recording, Sampling, Start, Turn};

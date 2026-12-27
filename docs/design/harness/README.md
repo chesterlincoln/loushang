@@ -1,5 +1,7 @@
 # Harness
 
+- [保管与结清批准操作](49-custody.md) · [示例](../../../examples/custody.rs) · [契约测试](../../../tests/custody.rs)
+
 - [确认长会话前缀摘要](48-compaction.md) · [原文与重开](../../../examples/compact.rs) · [公开契约](../../../tests/compact.rs)
 
 - [逐次检查模型输入](47-attempt-window.md) · [估算示例](../../../examples/attempt_window.rs) · [队列与额度](../../../tests/queue_tools/metered.rs)

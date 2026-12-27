@@ -27,7 +27,8 @@ impl Execution {
         &self.call
     }
 
-    /// Call only after proving the task never started, or after termination and cleanup.
+    /// Call only after verified non-start or termination, and in either case after
+    /// all prepared and execution resources have been cleaned up.
     /// A cancellation request, disconnection or timeout alone is insufficient.
     pub fn confirm(self, outcome: Disposition) -> Confirmation {
         Confirmation {

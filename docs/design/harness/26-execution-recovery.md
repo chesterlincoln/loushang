@@ -25,4 +25,4 @@
 
 ## K4–K5　使用范围与复验
 
-本地运行 `cargo run --frozen --example execution_recovery`，比较直接投递和线程投递。示例会退出并释放临时目录，部署时必须把保管责任延长到完成核实。用 `cargo test --frozen --test execution_recovery` 核实受信调用者，另用 `cargo test --frozen --test apphost -- recovery` 检查受管服务的交接、失权、清理与重放。没有改变历史格式。并行批准、跨进程接管或扩展信任域时，须重新设计原件与执行记录的关联、持久化和回收。
+本地运行 `cargo run --frozen --example execution_recovery`，比较直接投递和线程投递。示例会退出并释放临时目录，部署时必须把保管责任延长到完成核实。用 `cargo test --frozen --test execution_recovery` 核实受信调用者，另用 `cargo test --frozen --test apphost -- recovery` 检查受管服务的交接、失权、清理与重放。没有改变历史格式。单笔受信本机任务可在预留前改选[持久保管](49-custody.md)，不能同时登记本领取口。并行批准或扩展信任域时，须重新设计原件与执行记录的关联、持久化和回收。

@@ -15,6 +15,7 @@ use loushang::{
     },
 };
 use serde_json::json;
+use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
 use std::{
     fs::{self, File},
     path::Path,
@@ -40,6 +41,7 @@ pub struct Desk {
     pub reviewed: Cancellation,
     pub notified: Cancellation,
     pub cancel: Cancellation,
+    pub after: Option<Box<dyn Fn() + Send + Sync>>,
 }
 
 #[async_trait::async_trait]
@@ -58,6 +60,9 @@ impl Interaction for Desk {
     fn committed(&mut self, entry: &Entry) {
         if matches!(entry.action, Action::Decide { approve: true, .. }) {
             self.notified.cancel();
+            if let Some(stop) = &self.after {
+                stop()
+            }
             if self.takeover
                 && let Ok(mut issuer) = self.issuer.lock()
             {
@@ -152,22 +157,30 @@ pub fn complete(worker: &Recorder<'_>) -> Result<(), Failure> {
     worker.cleaned().map_err(|_| Failure::Unresolved)
 }
 
-fn setup(root: &Path) -> Option<Site> {
-    let site = Site {
+pub fn site(root: &Path) -> Site {
+    Site {
         registry: root.join("registry"),
         project: root.join("project"),
         sessions: root.join("sessions"),
         depot: root.join("depot"),
         owner: root.join("owner"),
-    };
-    for dir in [&site.registry, &site.project, &site.sessions, &site.depot] {
-        fs::create_dir(dir).ok()?;
     }
-    File::create_new(&site.owner).ok()?;
+}
+fn setup(root: &Path) -> Option<Site> {
+    let site = site(root);
+    for dir in [&site.registry, &site.project, &site.sessions, &site.depot] {
+        fs::DirBuilder::new().mode(0o700).create(dir).ok()?;
+    }
+    File::options()
+        .write(true)
+        .create_new(true)
+        .mode(0o600)
+        .open(&site.owner)
+        .ok()?;
     Some(site)
 }
 
-fn prepare(site: &Site) -> Option<(Session, Job, ToolCall)> {
+fn prepare(site: &Site, queued: bool) -> Option<(Session, Job, ToolCall)> {
     let binding = Binding {
         session: "session".into(),
         model: "offline".into(),
@@ -178,7 +191,11 @@ fn prepare(site: &Site) -> Option<(Session, Job, ToolCall)> {
         .ok()?
         .create(binding.clone())
         .ok()?;
-    let inputs = Some(writer.create_inputs().ok()?.checkpoint());
+    let inputs = if queued {
+        Some(writer.create_inputs().ok()?.checkpoint())
+    } else {
+        None
+    };
     let call = ToolCall {
         id: "one".into(),
         name: "archive".into(),
@@ -233,8 +250,11 @@ fn request(
 
 impl Host {
     pub fn new(root: &Path) -> Option<Self> {
+        Self::with_queue(root, true)
+    }
+    pub fn with_queue(root: &Path, queued: bool) -> Option<Self> {
         let site = setup(root)?;
-        let (writer, job, call) = prepare(&site)?;
+        let (writer, job, call) = prepare(&site, queued)?;
         // Host registration for this fixed job, independent of the live Product.
         let proposal = Proposal {
             job,
@@ -259,6 +279,7 @@ impl Host {
             reviewed: Cancellation::new(),
             notified: Cancellation::new(),
             cancel: Cancellation::new(),
+            after: None,
         };
         Some(Self {
             site,

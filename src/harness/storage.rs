@@ -86,7 +86,7 @@ pub(super) struct Storage {
     #[cfg(test)]
     pub(super) replace_after_publish: bool,
 }
-fn safe(file: &File, dir: bool) -> Result<(), Error> {
+pub(super) fn safe(file: &File, dir: bool) -> Result<(), Error> {
     let m = file.metadata().map_err(|_| Error::Io)?;
     // A reader may already hold the old inode of an atomic replacement.
     if !dir && m.is_file() && m.nlink() == 0 {
@@ -107,7 +107,7 @@ fn safe(file: &File, dir: bool) -> Result<(), Error> {
 fn private(m: &std::fs::Metadata) -> bool {
     m.uid() == rustix::process::getuid().as_raw() && m.mode() & 0o077 == 0
 }
-fn options() -> OpenOptions {
+pub(super) fn options() -> OpenOptions {
     let mut o = OpenOptions::new();
     o.read(true)
         .custom_flags((OFlags::NOFOLLOW | OFlags::NONBLOCK).bits() as i32);
@@ -206,7 +206,7 @@ fn decode_root(log: Log<'_>, expected: Option<&Binding>) -> Result<History, Erro
     })
 }
 
-fn read_error(e: Errno) -> Error {
+pub(super) fn read_error(e: Errno) -> Error {
     match e {
         Errno::ACCESS
         | Errno::PERM

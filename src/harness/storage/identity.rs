@@ -97,6 +97,11 @@ impl Storage {
         Ok(())
     }
 
+    pub(in crate::harness) fn verify_directory(&self, dir: &File) -> Result<(), Error> {
+        self.verify()?;
+        same(&self.dir, dir, true).map_err(|_| Error::Stale)
+    }
+
     pub(in crate::harness) fn verify(&self) -> Result<(), Error> {
         match &self.published {
             Some(published) => self.verify_published(published),
