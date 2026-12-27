@@ -1932,3 +1932,17 @@ I70-L1 仅适用普通账户和受信本地目录，宿主须独立确认新目�
 - B.md · /root/session_i70_b · `21f3583f1ce06a39de06c1ba037ebbcb18441a1c231efacb167d61cf744968b1`
 - C.md · /root/session_i70_c · `daf4c37e7dc0bd011664811210989d296da32678ee2486c67aebaf04df5a49f7`
 - D.md · /root/session_i70_d · `82f17999badeef92105d39885bae00b89c5cde801770981744d622c4449b126c`
+
+## D66 · R36-B 保留普通项目现场的副本设计通过
+
+作者与 A–D 同版逐人通过 38 件 1547 行。B1–5 仅给只读实例制作内存对照件，不开放普通目录写回。七项契约、受控晚写、新建冲突、写满和三项手工变异均按原件核对，24 列重定向只证字节。副本不满足项目写入验收。
+
+采纳 D1，原型 contract.rs 114–118 向“本”应用偏移 7，本就可能越界。第二入口拒绝的设计有 copy.rs 显式判断支持，Hosting 实施前用偏移零、合法锚点和移除检查的反证单独核实。D66-L1 在实施复审前补同文换对象、采样中撤权与读错、最小依赖及三项质量检测。D66-L2 由产品接入时继续核对准入、真实交付、失答恢复、跨会话与四端，R37 另验归属。
+
+[D66 原件与五份回执](launch-d66.zip) · 38 件 · 文件摘要 `ee976448ded0ea1a90f1267fb233a72bf0f5bce1c48fb67ae72e7d5acad9225c` · manifest `10bcdb1987c6a92bc79906d735e175d0e827021a52c3c0225a96446ba3efaa96`。
+
+- author.md · /root · `23350ee849983050d2100b9a3c9f217b03bc46b67c62a0e5f3c0825dbdc00135`
+- A.md · /root/copy_d66_a · `d50f6139450bc58e12fe953320ce839a0af049669b8b5c8fdfda59d1f54c8d8e`
+- B.md · /root/copy_d66_b · `1ed601d049d2bff656c98d2b29016671468aee1b945526bca4c1b45184af7af1`
+- C.md · /root/copy_d66_c · `371562951374c04d6387bb97cad76c106651bdee7f4fe97acf4b046d75e57aba`
+- D.md · /root/copy_d66_d · `ad24a504cf4e1bccfc877ad0d472355291a218fa5a45e936e8a1b1236396bcb0`
