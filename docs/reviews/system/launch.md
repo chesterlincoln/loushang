@@ -1587,3 +1587,29 @@ b660043f5，合著 /root/k01_packs 先签，作者再核并签，四席按空位
 - B.md · /root/design_5455_b · `a685992bfc2ef96ed39ca21af89749077e788e5d74cd8b6ad730f15a47a754f1`
 - C.md · /root/design_5455_c · `35e9ab67af72ff5331ef6318808f2259a6de553e3597d0068859e1e8f78398d7`
 - D.md · /root/design_5455_d · `4341762195183975858f35f84b75b40a1e7dadee1a7b66d782fbbd4f954cf612`
+
+## D56 · R34-B 装配与事实登记补充设计未通过
+
+作者与 A、C、D 通过，B 否决。B1 核实成立。调用键包括工具定义、参数和产品修订，但不能证明初次审批说明与事先登记的完整计划一致。后续都与同一份已变化的首次说明比较仍会投递。退回补同键同目标、首次说明不同的对照，须在投递前再次核对。A1、A2、B2 与 D 的跨界失答、权限隔离、撤权和重启仍是实施条件。D53 的查询及签认前置维持，I57 不启动。
+
+[D56 原件与五份回执](launch-d56.zip) · 40 件 · 文件摘要 `7c9826cb4f977f2890ff8112abb65b8e847ed14df4199451d59af639ff54dce2` · manifest `450f068b8e9c705ad13242047266abc6ae962c1b1b5dbb86527e21190a4d8556`。
+
+- author.md · /root · `674e16f4dff24d20c470e529c71065d9aab57e5155c5a8bdc58ee4d4f0ce559c`
+- A.md · /root/ports_d56_a · `5a01a12b7cf4e297c7c3e79800aedae267fb459709a74fde932ed8be5c5f2ce9`
+- B.md · /root/ports_d56_b · `97219ba4560888a58d5c91cb80a790566b330e74b085e7ae429bec7699b66004`
+- C.md · /root/ports_d56_c · `90ae5243ff2b65c299ef276ea64fc40c51a6886f55caf5336283c8ad8ff51633`
+- D.md · /root/ports_d56_d · `3b29d6822a091660740775e8a1aff669f409fe7df994aa13cbff004602e2bd7e`
+
+## D58 · R27-A 前缀压缩设计复审通过
+
+作者与四名新评审者逐件通过 30 件 3251 行。D54 已退回，不沿用旧席。三处先失败后修正的路径均有证据。审批回调返回后重新选取，缩减器取消子令牌仍是取消。用户拒绝只产生与原提案对应的拒绝记录，不能伪造成执行结果。补验预取消和占用分层、拒绝、检查点重开时新增队列异常。首跑九例成功，新增队列夹具误在已有历史创建队列，改为先验入口拒绝再放入意外文件，单例通过。十例、两进程示例、写满和误引反例只证明设计。
+
+D58-L1（A、C1、D-01）由 I58 核混合批准和拒绝、边界、零提交断言和逐行 JSON 数组的说明。D58-L2（B01）限定受信存储工作线程，R27-B 与宿主联调时核并发上限和同步读取期间的取消延迟。自动触发、真实外发、确认回执、持续防回退和跨端展示仍须验收。
+
+[D58 原件与五份回执](launch-d58.zip) · 30 件 · 文件摘要 `2309b26443edd082fe9553073f4e9fa3ed828a6065016b161c7bf821b2351660` · manifest `a6fbcf125d8a88892cbfa6f0dae766be09622a1a55d46c81d0bfe979834e858b`。
+
+- author.md · /root · `af0f2d127524dcd9f6de504d125577fc3942c792d99e5ffc8058d6295ba67af4`
+- A.md · /root/compact_d58_a · `fa2205ccdcd77f7d555892bd456947dc16cc22dfdba941b33d4e64ef33938e8f`
+- B.md · /root/compact_d58_b · `3213f0e8e28317f6110415f49fcbf9e8ce9f12c8d2e050454cf9d559a73ba01e`
+- C.md · /root/compact_d58_c · `be1127a3a94690a85c75d5eea011684b5e2dde4261cfe0128fa0016544d72285`
+- D.md · /root/compact_d58_d · `214f0a0eb274cf4322fb520204ab14700c8950b0d94ce96e8bc317d638826527`
