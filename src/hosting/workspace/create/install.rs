@@ -80,7 +80,9 @@ impl Target {
         active(cancel)?;
         // Only follow the procfs source. Destination must be a new entry.
         // No rename, pre-created placeholder, path cleanup or retry.
-        linkat(CWD, source.as_str(), parent, leaf, AtFlags::SYMLINK_FOLLOW).map_err(link_error)?;
+        workspace.publish(|| {
+            linkat(CWD, source.as_str(), parent, leaf, AtFlags::SYMLINK_FOLLOW).map_err(link_error)
+        })?;
         #[cfg(test)]
         tests::checkpoint(tests::Step::Linked);
         // Every remaining failure is ambiguous. A late cancellation cannot
@@ -123,7 +125,7 @@ impl Target {
             return Err(LocalError::Unknown.into());
         }
         let installed = entry(&self.dir.parent, self.leaf()?)?.ok_or(LocalError::Unknown)?;
-        if !mark.matches(&installed)? {
+        if !mark.matches(workspace, &installed)? {
             return Err(LocalError::Unknown.into());
         }
         Ok(mark)

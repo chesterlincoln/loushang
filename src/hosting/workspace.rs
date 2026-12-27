@@ -24,6 +24,9 @@ mod read_faults;
 mod tests;
 
 mod access;
+mod roots;
+mod write;
+pub use roots::{InitError, StateLease, WorkspaceRoots};
 pub mod create;
 pub mod discovery;
 pub mod edit;
@@ -47,6 +50,7 @@ pub struct Workspace {
     latest: std::sync::OnceLock<git::WriteMark>,
     #[cfg(test)]
     fail_parent_sync: bool,
+    roots: Option<WorkspaceRoots>,
 }
 fn valid(path: &str) -> bool {
     path.len() <= 512
@@ -82,7 +86,7 @@ fn path_error(error: rustix::io::Errno) -> Error {
     }
 }
 
-fn directory(path: &Path) -> Result<File, Error> {
+fn open_directory(path: &Path) -> rustix::io::Result<File> {
     openat(
         rustix::fs::CWD,
         path,
@@ -90,23 +94,30 @@ fn directory(path: &Path) -> Result<File, Error> {
         Mode::empty(),
     )
     .map(File::from)
-    .map_err(path_error)
 }
 // NOFOLLOW on the full path alone does not check the ancestors. O_PATH
 // traverses search-only directories without requiring directory listing.
 fn revisit(path: &Path) -> Result<File, Error> {
+    revisit_with(path, path_error)
+}
+
+fn revisit_with(path: &Path, classify: fn(rustix::io::Errno) -> Error) -> Result<File, Error> {
+    #[cfg(test)]
+    if trials::fail_reopen(path) {
+        return Err(Error::Io);
+    }
     use std::path::Component;
     let mut parts = path.components();
     if parts.next() != Some(Component::RootDir) {
         return Err(Error::Denied);
     }
     let flags = SAFE | OFlags::DIRECTORY | OFlags::PATH;
-    let mut dir = openat(rustix::fs::CWD, "/", flags, Mode::empty()).map_err(path_error)?;
+    let mut dir = openat(rustix::fs::CWD, "/", flags, Mode::empty()).map_err(classify)?;
     for part in parts {
         let Component::Normal(name) = part else {
             return Err(Error::Denied);
         };
-        dir = openat(&dir, name, flags, Mode::empty()).map_err(path_error)?;
+        dir = openat(&dir, name, flags, Mode::empty()).map_err(classify)?;
     }
     openat(
         dir,
@@ -115,7 +126,7 @@ fn revisit(path: &Path) -> Result<File, Error> {
         Mode::empty(),
     )
     .map(File::from)
-    .map_err(path_error)
+    .map_err(classify)
 }
 
 struct FileLock(File);
@@ -147,20 +158,43 @@ fn lock_error(error: TryLockError) -> Error {
     }
 }
 
+fn attributes(file: &File) -> Result<Metadata, Error> {
+    let attributes = file.metadata().map_err(|_| Error::Io)?;
+    #[cfg(test)]
+    if attributes.is_dir() && trials::fail_directory_stat((attributes.dev(), attributes.ino())) {
+        return Err(Error::Io);
+    }
+    Ok(attributes)
+}
 fn identity(file: &File) -> Result<(u64, u64), Error> {
-    let m = file.metadata().map_err(|_| Error::Io)?;
+    let m = attributes(file)?;
     Ok((m.dev(), m.ino()))
+}
+fn bind_root(root: &Path, roots: Option<&WorkspaceRoots>) -> Result<(PathBuf, File), Error> {
+    Ok(match roots {
+        Some(owner) => (root.to_owned(), owner.project_handle()?),
+        None => standalone_root(root)?,
+    })
+}
+fn standalone_root(root: &Path) -> Result<(PathBuf, File), Error> {
+    // Reject a final symlink even with a trailing slash or dot.
+    // Components preserves ".." for the OS to resolve.
+    let supplied: PathBuf = root.components().collect();
+    let dir = open_directory(&supplied).map_err(path_error)?;
+    Ok((supplied.canonicalize().map_err(|_| Error::Io)?, dir))
 }
 impl Workspace {
     /// Open an authorized directory and read its declared inputs. A trusted
     /// ancestor alias is resolved once. Never follow links in the stored
     /// canonical location or in an input path.
+    /// For standalone use without private state. Use [WorkspaceRoots::workspace]
+    /// for a host that manages private state alongside a project.
     pub fn open(
         root: impl AsRef<Path>,
         grants: Vec<Grant>,
         command: Command,
     ) -> Result<Self, Error> {
-        Self::open_bound(root, grants, Some(command))
+        Self::open_bound(root.as_ref(), grants, Some(command), None)
     }
 
     /// Open authorized inputs with the same file rules as [Self::open],
@@ -168,8 +202,9 @@ impl Workspace {
     ///
     /// For trusted hosts only. A read-only grant protects that existing file.
     /// Creation and Git access require their own authorization by the host.
+    /// This standalone entry does not bind any private directories.
     pub fn open_files(root: impl AsRef<Path>, grants: Vec<Grant>) -> Result<Self, Error> {
-        Self::open_bound(root, grants, None)
+        Self::open_bound(root.as_ref(), grants, None, None)
     }
 
     /// Configuration only. Never evidence that a check was authorized.
@@ -178,18 +213,20 @@ impl Workspace {
     }
 
     fn open_bound(
-        root: impl AsRef<Path>,
+        root: &Path,
         grants: Vec<Grant>,
         command: Option<Command>,
+        roots: Option<WorkspaceRoots>,
     ) -> Result<Self, Error> {
         let selected = access::select(grants, command.as_ref())?;
-        // Reject a final symlink even with a trailing slash or dot.
-        // Components preserves ".." for the OS to resolve.
-        let supplied: PathBuf = root.as_ref().components().collect();
-        let root_fd = directory(&supplied)?;
-        let path = supplied.canonicalize().map_err(|_| Error::Io)?;
-        let identity = access::binding(&path, &root_fd, &selected, command.as_ref())?;
+        let (path, root_fd) = bind_root(root, roots.as_ref())?;
+        let key = access::binding(&path, &root_fd, &selected, command.as_ref());
+        let identity = match &roots {
+            Some(owner) => owner.checked(key)?,
+            None => key?,
+        };
         let w = Self {
+            roots,
             path,
             root: root_fd,
             grants: selected,
@@ -215,33 +252,93 @@ impl Workspace {
     pub fn files(&self) -> impl Iterator<Item = &str> {
         self.grants.keys().map(String::as_str)
     }
-    fn parent<'a>(&self, path: &'a str) -> Result<(File, &'a str), Error> {
-        if !self.grants.contains_key(path) {
-            return Err(Error::Denied);
+    // Order the actual publication against revocation, for writes and creates alike.
+    fn publish(&self, run: impl FnOnce() -> Result<(), Error>) -> Result<(), Error> {
+        if let Some(roots) = &self.roots {
+            roots.admit(None, run)
+        } else {
+            run()
+        }
+    }
+    fn replace(&self, run: impl FnOnce() -> std::io::Result<()>) -> Result<(), Error> {
+        // Only definite rejection permits a normal failure. In particular, a
+        // rename result lost to EINTR or EIO cannot prove the old name survived.
+        self.publish(|| {
+            run().map_err(|e| match e.kind() {
+                std::io::ErrorKind::PermissionDenied
+                | std::io::ErrorKind::ReadOnlyFilesystem
+                | std::io::ErrorKind::StorageFull
+                | std::io::ErrorKind::QuotaExceeded
+                | std::io::ErrorKind::NotFound => Error::Io,
+                _ => Error::Unknown,
+            })
+        })
+    }
+    fn guard(&self) -> Result<(), Error> {
+        if let Some(roots) = &self.roots {
+            roots.guard(&self.root)?;
+        }
+        Ok(())
+    }
+    fn child(&self, parent: &File, name: &str, flags: OFlags) -> Result<File, Error> {
+        if self.roots.is_none() {
+            return openat(parent, name, flags, Mode::empty())
+                .map(File::from)
+                .map_err(path_error);
+        }
+        use rustix::fs::{ResolveFlags, openat2};
+        openat2(
+            parent,
+            name,
+            flags,
+            Mode::empty(),
+            ResolveFlags::NO_XDEV | ResolveFlags::BENEATH | ResolveFlags::NO_SYMLINKS,
+        )
+        .map(File::from)
+        .map_err(roots::path_error)
+    }
+    fn verify_project(&self) -> Result<(), Error> {
+        if let Some(roots) = &self.roots {
+            return roots.guard(&self.root);
         }
         if identity(&revisit(&self.path)?)? != identity(&self.root)? {
             return Err(Error::Conflict);
         }
-        let mut fd = self.root.try_clone().map_err(|_| Error::Io)?;
+        Ok(())
+    }
+
+    fn root_attributes(&self, root: &File) -> Result<Metadata, Error> {
+        let sample = attributes(root);
+        match &self.roots {
+            Some(owner) => owner.checked(sample),
+            None => sample,
+        }
+    }
+
+    fn current_root(&self) -> Result<File, Error> {
+        self.verify_project()?;
+        let file = self.root.try_clone().map_err(|_| Error::Io);
+        match &self.roots {
+            Some(owner) => owner.checked(file),
+            None => file,
+        }
+    }
+
+    fn parent<'a>(&self, path: &'a str) -> Result<(File, &'a str), Error> {
+        if !self.grants.contains_key(path) {
+            return Err(Error::Denied);
+        }
+        let mut fd = self.current_root()?;
         let mut parts = path.split('/');
         let name = parts.next_back().ok_or(Error::Denied)?;
         for part in parts {
-            fd = openat(
-                &fd,
-                part,
-                SAFE | OFlags::DIRECTORY | OFlags::RDONLY,
-                Mode::empty(),
-            )
-            .map_err(path_error)?
-            .into();
+            fd = self.child(&fd, part, SAFE | OFlags::DIRECTORY | OFlags::RDONLY)?;
         }
         Ok((fd, name))
     }
     fn open_input(&self, path: &str) -> Result<File, Error> {
         let (dir, name) = self.parent(path)?;
-        openat(&dir, name, SAFE | OFlags::RDONLY, Mode::empty())
-            .map(File::from)
-            .map_err(path_error)
+        self.child(&dir, name, SAFE | OFlags::RDONLY)
     }
     fn input_meta(file: &File) -> Result<Metadata, Error> {
         let m = file.metadata().map_err(|_| Error::Io)?;
@@ -289,7 +386,9 @@ impl Workspace {
     /// permission denial. Invalid UTF-8 or NUL is denied. Never use a
     /// failed sample as evidence about the current contents.
     pub fn read(&self, path: &str) -> Result<String, Error> {
-        Ok(Self::read_input(&self.open_input(path)?)?.0)
+        let text = Self::read_input(&self.open_input(path)?)?.0;
+        self.guard()?;
+        Ok(text)
     }
     fn snapshot(&self) -> Result<Snapshot, Error> {
         self.capture(|_, file| Self::read_input(&file))
@@ -320,6 +419,7 @@ impl Workspace {
             hash(&mut version, text.as_bytes());
             inputs.insert(path.into(), text);
         }
+        self.guard()?;
         Ok(Snapshot {
             inputs,
             version,
@@ -392,6 +492,7 @@ impl Workspace {
                 )
             }
         };
+        self.guard()?;
         Ok(Plan {
             fingerprint: format!("{:x}", snap.version.finalize()),
             operation,
@@ -413,6 +514,14 @@ impl Workspace {
 
     /// Accept one pre-approved check. Acceptance is not proof of launch.
     pub fn start_check(&mut self, plan: Plan, cancel: &Cancellation) -> Result<Check, Error> {
+        self.accept(plan, cancel, || {})
+    }
+    fn accept(
+        &mut self,
+        plan: Plan,
+        cancel: &Cancellation,
+        before_handoff: impl FnOnce(),
+    ) -> Result<Check, Error> {
         if self.pending.is_some() {
             return Err(Error::Busy);
         }
@@ -420,7 +529,9 @@ impl Workspace {
             return Err(Error::Cancelled);
         }
         let (command, snapshot) = self.check_inputs(&plan)?;
-        let pending = check::Pending::start(command, snapshot.inputs, cancel)?;
+        self.guard()?;
+        before_handoff();
+        let pending = check::Pending::start(command, snapshot.inputs, cancel, self.roots.as_ref())?;
         let handle = pending.handle.clone();
         self.pending = Some(pending);
         Ok(handle)
@@ -454,92 +565,6 @@ impl Workspace {
             dir.sync_all()
         })
         .await
-    }
-
-    // The private sync boundary lets tests force an ambiguous post-rename
-    // result. The public path always synchronizes the actual parent directory.
-    async fn write(
-        &self,
-        plan: Plan,
-        cancel: &Cancellation,
-        sync_parent: impl FnOnce(&File) -> std::io::Result<()>,
-    ) -> Result<Effect, Error> {
-        if cancel.is_cancelled() {
-            return Err(Error::Cancelled);
-        }
-        let Operation::Write { path, text } = &plan.operation else {
-            return Err(Error::Denied);
-        };
-        if !self.writable(path) {
-            return Err(Error::Denied);
-        }
-
-        // Each fresh open owns its lock. Non-blocking acquisition lets
-        // overlapping read sets proceed and unwinds partial sets on failure.
-        let mut held = Vec::with_capacity(self.grants.len());
-        let mut mode = None;
-        let snapshot = self.capture(|name, file| {
-            // Never attempt a lock on a hard link or a special file.
-            Self::input_meta(&file)?;
-            let lock = FileLock::acquire(file, name == path)?;
-            let input = Self::read_input(&lock.0)?;
-            if name == path {
-                mode = Some(input.1.mode() & 0o777);
-            }
-            held.push(lock);
-            Ok(input)
-        })?;
-        if self.version(&snapshot, &plan.operation)? != plan.version {
-            return Err(Error::Conflict);
-        }
-        let mode = mode.ok_or(Error::Denied)?;
-        let original = snapshot.inputs.get(path).ok_or(Error::Denied)?;
-        let before = format!("{:x}", Sha256::digest(original));
-        drop(snapshot);
-        tokio::task::yield_now().await;
-        if cancel.is_cancelled() {
-            return Err(Error::Cancelled);
-        }
-
-        let (dir, name) = self.parent(path)?;
-        let mut tmp = tempfile::NamedTempFile::new_in(format!("/proc/self/fd/{}", dir.as_raw_fd()))
-            .map_err(|_| Error::Io)?;
-        let publishing =
-            FileLock::acquire(tmp.as_file().try_clone().map_err(|_| Error::Io)?, true)?;
-        tmp.write_all(text.as_bytes()).map_err(|_| Error::Io)?;
-        let validate = || {
-            if self.version(&self.snapshot()?, &plan.operation)? != plan.version
-                || identity(&dir)? != identity(&self.parent(path)?.0)?
-            {
-                return Err(Error::Conflict);
-            }
-            if cancel.is_cancelled() {
-                return Err(Error::Cancelled);
-            }
-            Ok(())
-        };
-        // Keep staging private until the approved mode and inputs are current.
-        validate()?;
-        tmp.as_file()
-            .set_permissions(Permissions::from_mode(mode))
-            .map_err(|_| Error::Io)?;
-        tmp.as_file().sync_all().map_err(|_| Error::Io)?;
-        validate()?;
-        let dest = tmp.path().with_file_name(name);
-        // Retain both generations until the commit's durability is known.
-        tmp.persist(dest).map_err(|_| Error::Io)?;
-        sync_parent(&dir).map_err(|_| Error::Unknown)?;
-        let after = format!("{:x}", Sha256::digest(text));
-        if let Some(mark) = git::WriteMark::record(&plan, path, &after, &publishing.0) {
-            let _ = self.latest.set(mark);
-        }
-        drop(publishing);
-        drop(held);
-        Ok(Effect::Written {
-            before,
-            after,
-            diff: plan.preview,
-        })
     }
 }
 

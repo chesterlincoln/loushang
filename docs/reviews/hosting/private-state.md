@@ -343,3 +343,72 @@ dfe49cea2b4f3154e1fffa1e79351d57179510722c2828f14c9c4c6d6e74606e  HOST09-D6/desi
 2. B19、B26。V19–29 逐项核对独立使用。首次快照、读、复核、样本和写出错误都要交还租约，实跑 16 个场景。SDK 28、12、4 项和额外 10 项，历史对照另计。下游 CRAP 最高 8.4，Dryer 无候选，六个变异检出五个，余一处为必被覆盖的初值，同步协议变动时复核。
 3. L1　A、B 对文字判定与质量的意见采纳。正式接入按 AP06 另审类型化结果。V16 的 screen_loop、cli、run 复杂度为 36、13、11，缺覆盖率，实施方复核。等待换票与持票两种状态的短判断保持独立。四个退出判定变异均检出。
 4. L2　B19 只演示 UTF-8 参数。对外 SDK 保持原生路径，宿主扩展时须补非 UTF-8。L3　APP-01 核对历史目录全集、嵌入与发送，Hosting 核实实际挂载、资源故障和在途写入。旧夹具中部署选项只模拟可信配置。W-02/03/04、四端及持久恢复不由本轮放行。
+
+## 独立 SDK 实施退回记录
+
+2026-12-27 UTC。范围限受信主机的 W-01。每卷在 R2 下按 HOST09-I1、I2、I3 的 request.txt 及 ranges.txt 逐件核对，正文清单含路径、区间和 SHA-256。原作者先自评，独立 A、B 分别为 impl_a102 与 impl_b102、impl_a105 与 impl_b105、impl_a110 与 impl_b110。三轮均未通过。没有用下轮修复追认旧结论。
+
+### I1 · 86 件
+
+- Kimi 限定通过，DeepSeek 超时，A、B 均否决。采纳 A1。检查线程已结束但未领取、以及撤权后到达清理期限两种情况下，已有不明结果可能被报成 Busy。I2 N01–05 对照。C06、C28 把第一次收尾不明登记在结果入槽之前，保留清理通知，撤权时在锁外通知停止，随后仍复核到期。先前的正常收尾不能抹去不明事实。
+- 采纳 B1。新建文件见证的正文读取结束后还要核根。I2 B01–04 及 C13–16 核对实际读取后的撤权。观察失败不能发见证，已链接而无法核实的文件保留现场并报 Unknown。
+- 采纳 A2、B2。I1 E11 是合并前 SDK 的成功检查，原卷卷首将其误记为失败，作废该表述。I2 H03 保留原日志。采纳 A3 的复杂度意见，按原输入锁集与待发布文件划分所有权。N06–10 保持行为。Q04–13 的第 5 号变异在同权限下存活，补用 0750 与末位依赖 0600 区分，N17 核对变体失败及正常通过。
+
+### I2 · 102 件
+
+B 与两份外评限定通过，A1 指出在受管入口又走独立根路径，复核失败后同组仍能读取。I3 N01–04 注入一次 I/O 故障，旧版读取失败后租约仍有效，发现失败后另一工作区仍返回原文。采纳。C28、C31 统一根重定位、对象确认与撤权，C13、20、26 复用同一绑定。C29 覆盖五类首错入口、短暂故障与对象变化、在途停止和重绑。
+
+I3 N06 首次合并试验有一项旧命令事件顺序失败。将同步故障与命令事件流分离后 N08 四组 113 项通过。Q04–12 两处变异起初未被短暂故障测试发现，改用已有的绑定后目录移动与首错入口用例，两处均能检出。未将这些结果作为根元数据的全路径证明。
+
+### I3 · 86 件
+
+两份外评均超时，A1、B1 再次否决。重新定位成功后仍可能对同一个根单独读元数据。C35 顶层替换、C13 首个父对象与 C20 的整根发现均存在该问题。复核 C28 又发现私有租约读取同类缺口。采纳并补验，I4 N01 将四个旧路径分别复现为主操作报 Io，兄弟仍能读取。I4 修订将已绑定对象自身的核验故障与普通子目录错误区分开。C36 在真实临时仓库对各个目录对象逐次注入，N04、N08 和 Q04–10 核实效果、旧租约、资源交还与反向对照。此轮仅陈述同版复验事实，后续还需完整评审。
+
+L4 采纳独立评审对存量复杂度、未覆盖子进程和最小依赖的限制。由 Hosting 在相关路径及包汇合时补检，独立 SDK 的 Linux 锁定版本不证明跨平台兼容。APP-01 的受信来源、会话与跨端接管仍在应用侧验证。
+
+下列为各轮送审原件与实际回执，超时只记尝试。
+
+```text
+590ee50fca2544d3158d91b2f5b4f6713189110ac8225b16bfb37edc1121a14f  HOST09-I1/request.txt
+b161183c32181ec4eedc83acf10a3506181f715acbd87ce395a54d3b1bece7e1  HOST09-I1/self.md
+574c532b3fdffdae10058f7b1cd1ca3c36ae98a5722467808bb7d5fe01cb7937  HOST09-I1/implementation-a.md
+c3aa35d5df35d377e3e0dfabbaed18e2ec829f108e9cc243b1fe09f311e40837  HOST09-I1/implementation-b.md
+8aba0a235fac69d428f6d26e50fc63ae36e6d143e78bd4a808d3d8f8e5d557bc  HOST09-I1/mcp/full-01-deepseek.md
+2868f97ccbde65e2738084d20d47420d0fc1f400d5f2b6f8fb8b629a9aefcabb  HOST09-I1/mcp/full-01-kimi.md
+651839e82b0fdc387113dd757c0e5dc5cc8985348c3f8869d8702386380dd858  HOST09-I2/request.txt
+68b506fb257faa6d49672a6a6c82564fab1cfcd8dbed56f652f1fcc38f0706f9  HOST09-I2/self.md
+110c343bd88dce5b371ff01745b835073a32152aa0d06f9af20d2d2c7798b709  HOST09-I2/implementation-a.md
+4adfe77fea32e9a56cd38a66254ef5343bff82afc716f4e350288678dbd3b8f5  HOST09-I2/implementation-b.md
+d0793ea680510bb334f4940be7584906dc934941256a7004bf7aa6764d2930ff  HOST09-I2/mcp/full-01-deepseek.md
+56ebf5fdbdd76ee3b41e3cd403cd4e05420b840fb4b632fdbca35d443179ac88  HOST09-I2/mcp/full-01-kimi.md
+1244b35534e757898bc6ddc318eb1588f96f2cbc8fb91530fd319c4955803f5e  HOST09-I3/request.txt
+201a61c0b499c1c9b375ce0859253c4825401dc86026422c9c58a58f257fec52  HOST09-I3/self.md
+51de90f3ac65a9c6f7ea3c655e2201daf4790fa8cf659e10ed75b70d99c63104  HOST09-I3/implementation-a.md
+dcecdde80e74c510ba3efc837701713b4edcd575d68b1ecc980d4c08d04fd70e  HOST09-I3/implementation-b.md
+8ba25f6c2ecb92201960918681195ee025508e112775793b1435a9aeba1757d2  HOST09-I3/mcp/full-01-deepseek.md
+53c86e4323709a3e13bc02da3fe46876769c93f89ec7c458cb882ed541a12560  HOST09-I3/mcp/full-01-kimi.md
+```
+
+## I4 · 本机受信 SDK 限定通过
+
+[接入与调用条件](../../design/hosting/09-private-state.md) · [复核契约](../../../tests/private_state.rs) · [释放](../../../tests/revoke.rs) · [故障矩阵](../../../src/hosting/workspace/stat_tests.rs)
+
+2026-12-27 UTC。作者、独立 impl_a113、impl_b113 和两份指定模型在同一版本通过。两条 full-01 均超时，full-02 按相同请求摘要重送，均明确认可本层限定范围。R2/HOST09-I4 中 request.txt 的 88 件由 ranges.txt 按路径、完整区间与摘要定位。R01–04 为基准，C01–36 为 SDK、文档、测试与示例，P01–06 为隔离消费者，D01 为 24 件交付，S01–12、N01–19 和 Q01–10 为脚本、实测和质量记录。M1–10 与 PS1–5 对应关系见卷首及各方回执。
+
+- M10 采纳 I3 的两个阻断意见。根对象复核经同一所有者撤销，租约也走同一错误分类。普通子树的元数据故障不能取消整个工作区。N02–03 保留首次用无版本库目录和未设置私有权限时的失败。N04 按同一设备与 inode 逐次失败，写入 50、新建 26、整根发现 8、私有租约 4。每次验证错误、旧持有者、未发布、交还与新绑定成功，另有普通子目录对照。
+- N08 最终独立 SDK 四组 118 项通过。N09 严格 Clippy，通过原生路径、两份示例和 16+3 个消费情形及挂载试验。评审后主工程按 D01 逐件比对，Coding 8、私有状态 16、工作区身份 13 项通过。另附 integration.txt，SHA-256 为 d59bbc576176e5e4b0c45868ef3c778eafa9b881328851653cd31f23a8b3d1fc。后 37 项只算本地汇合，不计作专家已审的实操。
+- L5 采纳质量工具限制。14 个源码文件、118 对相似片段，主要为短访问器和测试委托。14 项 CRAP 至少 10，含既有创建、发现、Git 和子进程统计。M10 相关的 location 为 9，绑定发现为 8，父对象核对为 6。六处变异均检出，原文与摘要已核。386 个工具位点中仅执行三个。S05 的字符索引在其他 67 个位置不适用，后续自动变异须按字节定位并断言原文。
+- L6 保留主机准入限制。应用装配前继续核实释放证据、临时残留、租约异常、同步期间撤权、真实清单、最小特性与安装环境。未放行真实部署、HOST10、HOST14、会话持久恢复或四端。读写检查权不得从示例命令或旧授权继承。
+
+以下为 I4 的 R2 原件 SHA-256。
+
+```text
+b10a3acc32cc6b98326c4f14e8af3ac1118b772e193978b675b91ed0bb4b770c  HOST09-I4/request.txt
+dd998dd7490f21f154a73172c29507d7192845d553f8ece459b13eb7394f7de9  HOST09-I4/self.md
+cf4f79c8cc880c9871ee9421231f516f35a05535376cd717420e0619f7395fdf  HOST09-I4/implementation-a.md
+0775b11b6a0912602bde0889a56769f16d891c721a456979d2e514eb7302e96f  HOST09-I4/implementation-b.md
+8f2363da87270e84a28c00b97942c05916cd71df8ba778e1f87a1340d283c029  HOST09-I4/mcp/full-01-deepseek.md
+d13970dde64f3f3687202ed97778e48a4ea8b4c8cd8e02874c7d27475ca08c7f  HOST09-I4/mcp/full-01-kimi.md
+3b81558841b69aa5023e73e03a9f5e0da06aebcd6713be490ef38e7eb4aed0f4  HOST09-I4/mcp/full-02-deepseek.md
+50698665596cdf9ccfef5bcd2aec291692b4911321af6c6fdf6c90de7df5b079  HOST09-I4/mcp/full-02-kimi.md
+```

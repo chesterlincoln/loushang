@@ -266,3 +266,20 @@ fn path_errors_distinguish_resource_exhaustion_from_denial() {
         assert_eq!(path_error(error), Error::Denied);
     }
 }
+
+#[tokio::test]
+async fn replacement_keeps_target_mode_even_when_a_dependency_sorts_last() {
+    let root = fixture();
+    let target = root.path().join("src/a");
+    let dependency = root.path().join("z");
+    fs::set_permissions(&target, Permissions::from_mode(0o750)).unwrap();
+    fs::set_permissions(&dependency, Permissions::from_mode(0o600)).unwrap();
+    let mut workspace = open(root.path(), &["src/a", "z"]);
+    let plan = write(&workspace, "src/a");
+    workspace.execute(plan, &Cancellation::new()).await.unwrap();
+
+    assert_eq!(fs::metadata(&target).unwrap().mode() & 0o777, 0o750);
+    assert_eq!(fs::metadata(&dependency).unwrap().mode() & 0o777, 0o600);
+    assert_eq!(fs::read_to_string(target).unwrap(), "edited");
+    assert_eq!(fs::read_to_string(dependency).unwrap(), "initial");
+}

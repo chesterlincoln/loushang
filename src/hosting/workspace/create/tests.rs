@@ -1,6 +1,6 @@
 use super::*;
 use crate::hosting::{
-    Command, Grant, Operation,
+    Command, Grant, Operation, WorkspaceRoots,
     git::{Attribution, GitSnapshot},
 };
 use std::{cell::RefCell, fs, os::unix::fs::MetadataExt, process};
@@ -10,6 +10,7 @@ pub(super) enum Step {
     Staged,
     BeforeLink,
     Linked,
+    ReadBack,
 }
 type Action = (Step, Box<dyn FnOnce()>);
 thread_local! { static ACTION:RefCell<Option<Action>>=const{RefCell::new(None)}; }
@@ -27,7 +28,7 @@ pub(super) fn checkpoint(step: Step) {
 }
 
 const NAME: &str = "tests/new";
-fn fixture() -> tempfile::TempDir {
+pub(in crate::hosting::workspace) fn fixture() -> tempfile::TempDir {
     let t = tempfile::tempdir().unwrap();
     let r = t.path();
     fs::create_dir(r.join("tests")).unwrap();
@@ -360,4 +361,77 @@ fn process_exit_at_link_boundary_releases_locks_without_deleting_names() {
             );
         }
     }
+}
+
+fn managed(project: &Path, state: &Path) -> (WorkspaceRoots, Workspace) {
+    fs::set_permissions(state, Permissions::from_mode(0o700)).unwrap();
+    let roots = WorkspaceRoots::open(project, state, &[]).unwrap();
+    let w = roots
+        .workspace(
+            vec![Grant {
+                path: "input".into(),
+                writable: false,
+            }],
+            Command {
+                argv: vec!["/usr/bin/true".into()],
+                timeout: std::time::Duration::from_secs(1),
+            },
+        )
+        .unwrap();
+    (roots, w)
+}
+
+fn release_after_target(roots: WorkspaceRoots, target: Target) {
+    assert_eq!(roots.verify(), Err(LocalError::Conflict));
+    let (busy, owner) = roots.try_release().err().unwrap();
+    assert_eq!(busy, LocalError::Busy);
+    drop(target);
+    assert!(owner.try_release().is_ok());
+}
+
+#[test]
+fn private_binding_revocation_orders_publication_and_retains_the_target() {
+    for step in [Step::BeforeLink, Step::Linked, Step::ReadBack] {
+        let project = fixture();
+        let state = tempfile::tempdir().unwrap();
+        let (roots, mut w) = managed(project.path(), state.path());
+        let cancel = Cancellation::new();
+        let (mut target, plan) = prepare(project.path(), &w, &cancel);
+        let stop = roots.clone();
+        schedule(step, move || stop.revoke());
+        let result = target.execute(&mut w, plan, &cancel);
+        assert!(ACTION.take().is_none());
+        assert!(!cancel.is_cancelled());
+        let file = project.path().join(NAME);
+        if step == Step::BeforeLink {
+            assert_eq!(result.err(), Some(Error::Workspace(LocalError::Conflict)));
+            assert!(!file.exists());
+        } else {
+            assert_eq!(fs::read(&file).unwrap(), b"contents");
+            File::open(file).unwrap().try_lock().unwrap();
+            assert_eq!(result.err(), Some(Error::Workspace(LocalError::Unknown)));
+        }
+        assert!(target.witness.is_none());
+        drop(w);
+        release_after_target(roots, target);
+    }
+}
+
+#[test]
+fn private_binding_revocation_after_readback_blocks_observation() {
+    let project = fixture();
+    let state = tempfile::tempdir().unwrap();
+    let (roots, mut w) = managed(project.path(), state.path());
+    let cancel = Cancellation::new();
+    let (mut target, plan) = prepare(project.path(), &w, &cancel);
+    target.execute(&mut w, plan, &cancel).unwrap();
+    let stop = roots.clone();
+    schedule(Step::ReadBack, move || stop.revoke());
+    let result = target.observe(&w, &cancel);
+    assert!(ACTION.take().is_none());
+    assert!(!cancel.is_cancelled());
+    assert_eq!(fs::read(project.path().join(NAME)).unwrap(), b"contents");
+    assert_eq!(result, Err(Error::Workspace(LocalError::Conflict)));
+    drop(w);
+    release_after_target(roots, target);
 }

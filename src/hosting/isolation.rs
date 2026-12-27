@@ -10,16 +10,61 @@ use std::{
 mod cleanup;
 mod process;
 use cleanup::Cleanup;
+pub(super) use cleanup::Remnant;
 const SETTLE: Duration = Duration::from_secs(2);
 pub(super) fn run(
     cmd: &Command,
     inputs: BTreeMap<String, String>,
     cancel: &Cancellation,
     debt: &Cancellation,
+    roots: Option<&WorkspaceRoots>,
 ) -> Result<Effect, Error> {
     if cancel.is_cancelled() {
         return Err(Error::Cancelled);
     }
+    let executable = executable(cmd)?;
+    let mut cleanup = Cleanup::new(debt);
+    cleanup.roots = roots;
+    let mut copy = tempfile::Builder::new()
+        .permissions(fs::Permissions::from_mode(0o700))
+        .prefix("ls-verify-")
+        .tempdir_in("/tmp")
+        .map_err(|_| Error::Io)?;
+
+    if roots.is_some() {
+        let Some(pin) = pin_copy(&mut copy) else {
+            return cleanup.unpinned(copy);
+        };
+        cleanup.pin = Some(pin);
+        #[cfg(test)]
+        trials::checkpoint(trials::Event::BeforeCopy);
+    }
+    let stage = || {
+        if cancel.is_cancelled() {
+            return Err(Error::Cancelled);
+        }
+        prepare(copy.path(), inputs)
+    };
+    let staged = match roots {
+        Some(binding) => binding.admit(None, stage),
+        None => stage(),
+    };
+    let result =
+        staged.and_then(|()| launch_copy(cmd, copy.path(), cancel, &mut cleanup, &executable));
+    cleanup.remove(copy, result, |p| fs::remove_dir_all(p))
+}
+
+fn pin_copy(copy: &mut tempfile::TempDir) -> Option<fs::File> {
+    // Only the coordinator may decide that removal succeeded.
+    copy.disable_cleanup(true);
+    #[cfg(test)]
+    if trials::checkpoint(trials::Event::FailPin(copy.path().to_owned())) {
+        return None;
+    }
+    fs::File::open(copy.path()).ok()
+}
+
+fn executable(cmd: &Command) -> Result<fs::Metadata, Error> {
     let target = cmd.argv.first().ok_or(Error::Denied)?;
     let executable = fs::metadata(target).map_err(|_| Error::Isolation)?;
     if !executable.is_file()
@@ -33,30 +78,29 @@ pub(super) fn run(
     {
         return Err(Error::Isolation);
     }
-    let mut cleanup = Cleanup::new(debt);
-    let copy = tempfile::Builder::new()
-        .permissions(fs::Permissions::from_mode(0o700))
-        .prefix("ls-verify-")
-        .tempdir_in("/tmp")
-        .map_err(|_| Error::Io)?;
+    Ok(executable)
+}
 
-    let result = prepare(copy.path(), inputs).and_then(|()| {
-        let mut launch = launcher(cmd, copy.path());
-        if cancel.is_cancelled() {
-            return Err(Error::Cancelled);
-        }
-        let start = Instant::now();
-        let child = launch.spawn().map_err(|_| Error::Isolation)?;
-        drop(launch);
-        process::supervise(
-            child,
-            start + cmd.timeout,
-            cancel,
-            &mut cleanup,
-            &executable,
-        )
-    });
-    cleanup.remove(copy, result, |p| fs::remove_dir_all(p))
+fn launch_copy(
+    cmd: &Command,
+    path: &Path,
+    cancel: &Cancellation,
+    cleanup: &mut Cleanup<'_>,
+    executable: &fs::Metadata,
+) -> Result<Effect, Error> {
+    let mut launch = launcher(cmd, path);
+    if cancel.is_cancelled() {
+        return Err(Error::Cancelled);
+    }
+    let start = Instant::now();
+    let mut spawn = || launch.spawn().map_err(|_| Error::Isolation);
+    let child = if let Some(binding) = cleanup.roots {
+        binding.admit(None, spawn)?
+    } else {
+        spawn()?
+    };
+    drop(launch);
+    process::supervise(child, start + cmd.timeout, cancel, cleanup, executable)
 }
 
 fn prepare(copy: &Path, inputs: BTreeMap<String, String>) -> Result<(), Error> {

@@ -7,7 +7,7 @@ use rustix::{
 use std::os::unix::fs::FileExt;
 
 pub(super) fn metadata(f: &File) -> R<Metadata> {
-    f.metadata().map_err(|_| LocalError::Io.into())
+    super::super::attributes(f).map_err(Into::into)
 }
 pub(super) fn stamp(m: &Metadata) -> [u64; 6] {
     [
@@ -34,34 +34,37 @@ pub(super) struct Location {
     pub(super) state: [u8; 32],
 }
 pub(super) fn location(w: &Workspace, name: &str, c: &Cancellation) -> R<Location> {
-    if identity(&revisit(&w.path)?)? != identity(&w.root)? {
-        return Err(LocalError::Conflict.into());
-    }
-    let mut parent = w.root.try_clone().map_err(|_| LocalError::Io)?;
+    let mut parent = w.current_root()?;
     let mut objects = Sha256::new();
     let mut state = Sha256::new();
-    let mut parts = name.split('/');
-    parts.next_back();
-    for part in std::iter::once(None).chain(parts.map(Some)) {
-        active(c)?;
-        if let Some(p) = part {
-            parent = descend(&parent, p)?;
-            if entry(&parent, ".git")?.is_some() {
-                return Err(LocalError::Denied.into());
-            }
-        }
-        let m = metadata(&parent)?;
+    let mut include = |m: Metadata| {
         objects.update(m.dev().to_be_bytes());
         objects.update(m.ino().to_be_bytes());
         for n in stamp(&m) {
             state.update(n.to_be_bytes())
         }
+    };
+    active(c)?;
+    include(w.root_attributes(&parent)?);
+    let mut parts = name.split('/');
+    parts.next_back();
+    for part in parts {
+        active(c)?;
+        parent = project_child(&parent, part)?;
+        include(metadata(&parent)?);
     }
     Ok(Location {
         parent,
         objects: objects.finalize().into(),
         state: state.finalize().into(),
     })
+}
+fn project_child(parent: &File, name: &str) -> R<File> {
+    let child = descend(parent, name)?;
+    if entry(&child, ".git")?.is_some() {
+        return Err(LocalError::Denied.into());
+    }
+    Ok(child)
 }
 pub(super) fn descend(parent: &File, p: &str) -> R<File> {
     Ok(openat2(
@@ -84,7 +87,13 @@ pub(super) struct Mark {
     pub(super) digest: [u8; 32],
 }
 impl Mark {
-    pub(super) fn matches(&self, f: &File) -> R<bool> {
+    pub(super) fn matches(&self, workspace: &Workspace, f: &File) -> R<bool> {
+        let matches = self.matches_file(f)?;
+        workspace.guard()?;
+        Ok(matches)
+    }
+
+    fn matches_file(&self, f: &File) -> R<bool> {
         let now = metadata(f)?;
         if now.nlink() != 1 || stamp(&now) != self.state {
             return Ok(false);
@@ -95,6 +104,8 @@ impl Mark {
         self.file
             .read_exact_at(&mut buf, 0)
             .map_err(|_| LocalError::Io)?;
+        #[cfg(test)]
+        tests::checkpoint(tests::Step::ReadBack);
         let end = metadata(&self.file)?;
         Ok(end.nlink() == 1
             && stamp(&end) == self.state

@@ -1,9 +1,38 @@
-//! One absolute deadline from the first stop/exit decision through final removal.
+//! One reporting deadline. Managed copies still present then return to their owner.
 use super::*;
 use std::{sync::mpsc, thread};
 
+/// Only retry the originally pinned directory. No destructor may delete a replacement.
+pub(in crate::hosting) struct Remnant {
+    path: std::path::PathBuf,
+    pin: Option<fs::File>,
+}
+impl Remnant {
+    fn original(&self) -> bool {
+        use std::os::unix::fs::MetadataExt;
+        let Some(pin) = self.pin.as_ref() else {
+            return false;
+        };
+        let (Ok(held), Ok(now)) = (pin.metadata(), fs::symlink_metadata(&self.path)) else {
+            return false;
+        };
+        now.is_dir() && (held.dev(), held.ino()) == (now.dev(), now.ino())
+    }
+    pub(in crate::hosting) fn remove(&self) -> bool {
+        if !self.original() {
+            return false;
+        }
+        let _ = fs::remove_dir_all(&self.path);
+        gone(&self.path)
+    }
+}
+fn gone(path: &Path) -> bool {
+    matches!(fs::symlink_metadata(path),Err(e) if e.kind()==std::io::ErrorKind::NotFound)
+}
 pub(super) struct Cleanup<'a> {
+    pub(super) pin: Option<fs::File>,
     pub debt: &'a Cancellation,
+    pub roots: Option<&'a WorkspaceRoots>,
     until: Option<Instant>,
     release: Option<mpsc::Sender<()>>,
 }
@@ -11,7 +40,9 @@ impl<'a> Cleanup<'a> {
     pub fn new(debt: &'a Cancellation) -> Self {
         Self {
             debt,
+            pin: None,
             until: None,
+            roots: None,
             release: None,
         }
     }
@@ -42,6 +73,25 @@ impl<'a> Cleanup<'a> {
         self.release = Some(tx);
     }
 
+    // No data, no child and no pinned handle. A successful nonrecursive rmdir
+    // is sufficient only under the trusted no-replacement condition.
+    pub fn unpinned(mut self, copy: tempfile::TempDir) -> Result<Effect, Error> {
+        self.begin(Instant::now());
+        let path = copy.keep();
+        #[cfg(test)]
+        let skip = trials::checkpoint(trials::Event::Remove(path.clone()));
+        #[cfg(not(test))]
+        let skip = false;
+        if !skip && fs::remove_dir(&path).is_ok() && gone(&path) {
+            return self.finish(Err(Error::Io));
+        }
+        self.debt.cancel();
+        if let Some(owner) = self.roots {
+            owner.defer(Remnant { path, pin: None });
+        }
+        Err(Error::Unknown)
+    }
+
     pub fn remove(
         mut self,
         mut copy: tempfile::TempDir,
@@ -49,20 +99,44 @@ impl<'a> Cleanup<'a> {
         mut remove: impl FnMut(&Path) -> std::io::Result<()>,
     ) -> Result<Effect, Error> {
         self.begin(Instant::now()); // failures before a child was created
+        copy.disable_cleanup(true);
+        let remnant = Remnant {
+            path: copy.path().to_owned(),
+            pin: self.pin.take(),
+        };
         loop {
-            #[cfg(test)]
-            trials::checkpoint(trials::Event::Remove(copy.path().to_owned()));
-            let _ = remove(copy.path());
-            // NotFound can refer to an entry in the subtree. Only the root
-            // disappearing proves that this resource was released.
-            if matches!(fs::symlink_metadata(copy.path()),Err(e) if e.kind()==std::io::ErrorKind::NotFound)
+            if let Some(owner) = self.roots
+                && !remnant.original()
             {
+                self.debt.cancel();
+                owner.defer(remnant);
+                return Err(Error::Unknown);
+            }
+            #[cfg(test)]
+            let skip = trials::checkpoint(trials::Event::Remove(copy.path().to_owned()));
+            #[cfg(not(test))]
+            let skip = false;
+            if !skip {
+                let _ = remove(copy.path());
+            }
+            if gone(copy.path()) {
                 break;
             }
             self.debt.cancel();
+            if let Some(owner) = self.roots {
+                owner.lost();
+                if self.until.is_none_or(|until| Instant::now() >= until) {
+                    owner.defer(remnant);
+                    return Err(Error::Unknown);
+                }
+            }
+            // Standalone checks keep the HOST01 retry policy.
             thread::sleep(Duration::from_millis(100));
         }
-        copy.disable_cleanup(true);
+        self.finish(result)
+    }
+
+    fn finish(mut self, result: Result<Effect, Error>) -> Result<Effect, Error> {
         // Never rely on the timer thread having been scheduled in time.
         if self.until.is_none_or(|until| Instant::now() >= until)
             || self.release.take().is_none_or(|tx| tx.send(()).is_err())
@@ -93,4 +167,47 @@ fn removal_does_not_restart_the_clock_or_depend_on_timer_scheduling() {
     assert_eq!(result, Err(Error::Unknown));
     assert!(!path.exists());
     assert!(debt.is_cancelled());
+}
+#[test]
+fn permanent_cleanup_fault_returns_the_owner_at_deadline() {
+    let d = tempfile::tempdir().unwrap();
+    let project = d.path().join("project");
+    fs::create_dir(&project).unwrap();
+    let r = WorkspaceRoots::initialize(project, d.path().join("sessions"), &[]).unwrap();
+    let debt = Cancellation::new();
+    let mut cleanup = Cleanup::new(&debt);
+    cleanup.roots = Some(&r);
+    cleanup.begin(Instant::now() - Duration::from_millis(1950));
+    let copy = tempfile::tempdir_in(d.path()).unwrap();
+    let path = copy.path().to_owned();
+    cleanup.pin = Some(fs::File::open(&path).unwrap());
+    let mut tries = 0;
+    let result = cleanup.remove(copy, Err(Error::Cancelled), |_| {
+        tries += 1;
+        assert!(
+            tries < 4,
+            "worker continues despite expired cleanup deadline"
+        );
+        Err(std::io::ErrorKind::PermissionDenied.into())
+    });
+    assert_eq!(result, Err(Error::Unknown));
+    assert!(path.is_dir());
+    assert!(debt.is_cancelled());
+    assert_eq!(r.try_release().err().unwrap().0, Error::Unknown);
+}
+#[cfg(test)]
+#[test]
+fn cleanup_does_not_remove_a_replacement() {
+    let parent = tempfile::tempdir().unwrap();
+    let path = parent.path().join("original");
+    fs::create_dir(&path).unwrap();
+    let remnant = Remnant {
+        path: path.clone(),
+        pin: Some(fs::File::open(&path).unwrap()),
+    };
+    fs::rename(&path, parent.path().join("moved")).unwrap();
+    fs::create_dir(&path).unwrap();
+    fs::write(path.join("other"), "untouched").unwrap();
+    assert!(!remnant.remove());
+    assert_eq!(fs::read_to_string(path.join("other")).unwrap(), "untouched");
 }

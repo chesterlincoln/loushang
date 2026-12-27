@@ -22,6 +22,7 @@ pub struct Discovery {
     dir: File,
     suffixes: Vec<String>,
     owner: Arc<()>,
+    roots: Option<super::WorkspaceRoots>,
 }
 
 /// Paths and text are case-sensitive. No patterns or shell expansion.
@@ -88,39 +89,71 @@ fn active(cancel: &Cancellation) -> Result<(), Error> {
     }
 }
 
+fn open_tree(
+    root: &File,
+    tree: &str,
+    roots: Option<&super::WorkspaceRoots>,
+) -> Result<File, Error> {
+    if tree == "."
+        && let Some(owner) = roots
+    {
+        return owner.checked(root.try_clone().map_err(|_| Error::Io));
+    }
+    let dir = beneath(root, tree)?;
+    if !metadata(&dir)?.is_dir() {
+        return Err(Error::Denied);
+    }
+    Ok(dir)
+}
+fn validate_scope(path: &Path, tree: &str, extensions: &[&str]) -> Result<(), Error> {
+    if path.as_os_str().len() > 4096 || tree.len() > 512 || extensions.len() > 16 {
+        return Err(Error::Limit);
+    }
+    if !path.is_absolute()
+        || path.as_os_str() != path.components().collect::<PathBuf>().as_os_str()
+        || (tree != "." && !allowed(tree))
+        || extensions.is_empty()
+    {
+        return Err(Error::Denied);
+    }
+    validate_suffixes(extensions)
+}
+fn validate_suffixes(extensions: &[&str]) -> Result<(), Error> {
+    for (i, s) in extensions.iter().enumerate() {
+        if s.len() > 16 {
+            return Err(Error::Limit);
+        }
+        if s.is_empty()
+            || !s.bytes().all(|b| b.is_ascii_alphanumeric())
+            || extensions[..i].contains(s)
+        {
+            return Err(Error::Denied);
+        }
+    }
+    Ok(())
+}
 impl Discovery {
     /// Pin a canonical absolute directory and one relative subtree ("." for
     /// the entire project). Supply 1–16 distinct, case-sensitive alphanumeric
     /// suffixes without dots. Does not read any project file or Git settings.
+    /// Use [super::WorkspaceRoots::discovery] for a project with private state.
     pub fn open(root: impl AsRef<Path>, tree: &str, extensions: &[&str]) -> Result<Self, Error> {
-        let path = root.as_ref();
-        if path.as_os_str().len() > 4096 || tree.len() > 512 || extensions.len() > 16 {
-            return Err(Error::Limit);
-        }
-        if !path.is_absolute()
-            || path.as_os_str() != path.components().collect::<PathBuf>().as_os_str()
-            || (tree != "." && !allowed(tree))
-            || extensions.is_empty()
-        {
-            return Err(Error::Denied);
-        }
-        for (i, s) in extensions.iter().enumerate() {
-            if s.len() > 16 {
-                return Err(Error::Limit);
-            }
-            if s.is_empty()
-                || !s.bytes().all(|b| b.is_ascii_alphanumeric())
-                || extensions[..i].contains(s)
-            {
-                return Err(Error::Denied);
-            }
-        }
-        let root = super::revisit(path)?;
-        let dir = beneath(&root, tree)?;
-        if !metadata(&dir)?.is_dir() {
-            return Err(Error::Denied);
-        }
+        Self::bind(root.as_ref(), tree, extensions, None)
+    }
+    pub(super) fn bind(
+        path: &Path,
+        tree: &str,
+        extensions: &[&str],
+        roots: Option<super::WorkspaceRoots>,
+    ) -> Result<Self, Error> {
+        validate_scope(path, tree, extensions)?;
+        let root = match &roots {
+            Some(owner) => owner.project_handle()?,
+            None => super::revisit(path)?,
+        };
+        let dir = open_tree(&root, tree, roots.as_ref())?;
         let instance = Self {
+            roots,
             path: path.into(),
             root,
             tree: tree.to_owned(),
@@ -132,7 +165,15 @@ impl Discovery {
         Ok(instance)
     }
     fn verify(&self) -> Result<(), Error> {
-        unchanged(&self.root, &super::revisit(&self.path)?)?;
+        if let Some(roots) = &self.roots {
+            if self.tree == "." {
+                // The whole-tree handle is a clone of the verified project root.
+                return roots.guard(&self.dir);
+            }
+            roots.guard(&self.root)?;
+        } else {
+            unchanged(&self.root, &super::revisit(&self.path)?)?;
+        }
         unchanged(&self.dir, &beneath(&self.root, &self.tree)?)
     }
 

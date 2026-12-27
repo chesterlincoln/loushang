@@ -6,7 +6,7 @@
 use super::{
     Cancellation, Digest, Error as LocalError, File, FileLock, MAX_FILE, Metadata, Mode, OFlags,
     Path, Permissions, PermissionsExt, SAFE, Sha256, Snapshot, TOTAL, Workspace, git, hash,
-    identity, openat, path_error, revisit, valid, visible,
+    identity, openat, path_error, valid, visible,
 };
 use access::{Location, Mark, entry, location};
 use std::os::unix::fs::MetadataExt;
@@ -15,6 +15,8 @@ mod access;
 mod install;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+pub(super) use tests::fixture as sample_repository;
 type R<T> = Result<T, Error>;
 
 #[derive(Debug, PartialEq, Eq)]
@@ -77,6 +79,7 @@ pub struct Target {
     fingerprint: String,
     spent: bool,
     witness: Option<Mark>,
+    _roots: Option<super::WorkspaceRoots>,
 }
 /// Immutable proposal. Text and preview may contain private information.
 pub struct Plan {
@@ -187,6 +190,7 @@ impl Target {
             ),
             spent: false,
             witness: None,
+            _roots: workspace.roots.clone(),
         };
         t.verify(workspace, cancel)?;
         Ok(t)
@@ -298,7 +302,7 @@ impl Target {
         let result = match entry(&self.dir.parent, self.leaf()?)? {
             None => Presence::Absent,
             Some(f) => match &self.witness {
-                Some(mark) if mark.matches(&f)? => Presence::MatchesCreation,
+                Some(mark) if mark.matches(workspace, &f)? => Presence::MatchesCreation,
                 _ => Presence::Occupied,
             },
         };

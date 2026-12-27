@@ -204,20 +204,28 @@ fn admit(
     tree: &mut Option<Tree>,
     cancel: &Cancellation,
     deadline: Instant,
+    roots: Option<&WorkspaceRoots>,
 ) -> Result<(), Error> {
     Tree::attach(child, tree)?;
-    if cancel.is_cancelled() {
-        return Err(Error::Cancelled);
+    let mut release = || {
+        if cancel.is_cancelled() {
+            return Err(Error::Cancelled);
+        }
+        if Instant::now() >= deadline {
+            return Err(Error::Unknown);
+        }
+        child
+            .stdin
+            .take()
+            .ok_or(Error::Unknown)?
+            .write_all(b"go\n")
+            .map_err(|_| Error::Unknown)
+    };
+    if let Some(binding) = roots {
+        binding.admit(None, release)
+    } else {
+        release()
     }
-    if Instant::now() >= deadline {
-        return Err(Error::Unknown);
-    }
-    child
-        .stdin
-        .take()
-        .ok_or(Error::Unknown)?
-        .write_all(b"go\n")
-        .map_err(|_| Error::Unknown)
 }
 
 impl Settlement {
@@ -311,7 +319,7 @@ fn drive(
                 })
             } else if tree.is_none() && err.data == READY {
                 err.data.clear();
-                admit(&mut child, &mut tree, cancel, deadline)
+                admit(&mut child, &mut tree, cancel, deadline, cleanup.roots)
                     .err()
                     .map(Err)
             } else if tree.is_none() && (!READY.starts_with(&err.data) || err.stream.is_none()) {

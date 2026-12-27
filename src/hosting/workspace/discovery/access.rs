@@ -66,7 +66,7 @@ pub(super) fn beneath(dir: &File, p: &str) -> Result<File, Error> {
     })
 }
 pub(super) fn metadata(file: &File) -> Result<Metadata, Error> {
-    file.metadata().map_err(|_| Error::Io)
+    super::super::attributes(file)
 }
 pub(super) fn unchanged(a: &File, b: &File) -> Result<(), Error> {
     if identity(a)? != identity(b)? {

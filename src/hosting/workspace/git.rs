@@ -141,6 +141,79 @@ struct Row {
     status: PathStatus,
 }
 
+fn read_rows(
+    repo: &mut reader::Reader<'_>,
+    files: BTreeMap<String, String>,
+    mut inputs: BTreeMap<String, Stamp>,
+    cancel: &Cancellation,
+) -> Result<BTreeMap<String, Row>, InspectError> {
+    let mut rows = BTreeMap::new();
+    for (path, contents) in files {
+        check(cancel)?;
+        let disk = inputs.remove(&path).ok_or(InspectError::Changed)?;
+        let head = repo.entry(&path)?;
+        let index = repo.staged.get(path.as_bytes()).cloned();
+        let row = Row::observe(&path, &contents, disk, head, index);
+        rows.insert(path, row);
+    }
+    Ok(rows)
+}
+fn capture_inputs(
+    w: &Workspace,
+    cancel: &Cancellation,
+    inputs: &mut BTreeMap<String, Stamp>,
+) -> Result<super::Snapshot, Error> {
+    w.capture(|path, file| {
+        if cancel.is_cancelled() {
+            return Err(Error::Cancelled);
+        }
+        let input = Workspace::read_input(&file)?;
+        inputs.insert(path.to_owned(), stamp(&input.1));
+        Ok(input)
+    })
+}
+impl Row {
+    fn observe(
+        path: &str,
+        contents: &str,
+        disk: Stamp,
+        head: Option<Blob>,
+        index: Option<Blob>,
+    ) -> Self {
+        let staged = match (&head, &index) {
+            (None, Some(_)) => Staged::Added,
+            (Some(_), None) => Staged::Deleted,
+            _ if head == index => Staged::Clean,
+            _ => Staged::Modified,
+        };
+        let id = Sha1::new()
+            .chain_update(format!("blob {}\0", contents.len()))
+            .chain_update(contents.as_bytes())
+            .finalize()
+            .into();
+        let current = Blob {
+            id,
+            executable: disk.4 & 0o100 != 0,
+        };
+        let working = match &index {
+            None => Working::Untracked,
+            Some(v) if v == &current => Working::Clean,
+            _ => Working::Modified,
+        };
+        let status = PathStatus {
+            path: path.to_owned(),
+            staged,
+            working,
+            digest: format!("{:x}", Sha256::digest(contents)),
+        };
+        Self {
+            head,
+            index,
+            disk,
+            status,
+        }
+    }
+}
 // No Debug for repository observations, object names or raw contents.
 /// 两轮独立采样一致的局部观察，不提供全仓干净或原子快照保证。
 #[derive(PartialEq, Eq)]
@@ -195,65 +268,13 @@ impl GitSnapshot {
     }
     fn sample(w: &Workspace, cancel: &Cancellation) -> Result<Self, InspectError> {
         check(cancel)?;
-        if identity(&revisit(&w.path)?)? != identity(&w.root)? {
-            return Err(Error::Conflict.into());
-        }
+        w.verify_project()?;
         let mut repo = reader::Reader::open(&w.root, cancel)?;
         let mut inputs = BTreeMap::new();
-        let snapshot = w.capture(|path, file| {
-            if cancel.is_cancelled() {
-                return Err(Error::Cancelled);
-            }
-            let input = Workspace::read_input(&file)?;
-            inputs.insert(path.to_owned(), stamp(&input.1));
-            Ok(input)
-        })?;
-        let mut rows = BTreeMap::new();
-        for (path, contents) in snapshot.inputs {
-            check(cancel)?;
-            let disk = inputs.remove(&path).ok_or(InspectError::Changed)?;
-            let head = repo.entry(&path)?;
-            let index = repo.staged.get(path.as_bytes()).cloned();
-            let staged = match (&head, &index) {
-                (None, Some(_)) => Staged::Added,
-                (Some(_), None) => Staged::Deleted,
-                _ if head == index => Staged::Clean,
-                _ => Staged::Modified,
-            };
-            let id = Sha1::new()
-                .chain_update(format!("blob {}\0", contents.len()))
-                .chain_update(contents.as_bytes())
-                .finalize()
-                .into();
-            let current = Blob {
-                id,
-                executable: disk.4 & 0o100 != 0,
-            };
-            let working = match &index {
-                None => Working::Untracked,
-                Some(v) if v == &current => Working::Clean,
-                _ => Working::Modified,
-            };
-            let status = PathStatus {
-                path: path.clone(),
-                staged,
-                working,
-                digest: format!("{:x}", Sha256::digest(&contents)),
-            };
-            rows.insert(
-                path,
-                Row {
-                    head,
-                    index,
-                    disk,
-                    status,
-                },
-            );
-        }
+        let snapshot = capture_inputs(w, cancel, &mut inputs)?;
+        let rows = read_rows(&mut repo, snapshot.inputs, inputs, cancel)?;
         repo.confirm(&w.root)?;
-        if identity(&revisit(&w.path)?)? != identity(&w.root)? {
-            return Err(Error::Conflict.into());
-        }
+        w.verify_project()?;
         Ok(Self {
             workspace: w.identity().into(),
             instance: w.scope,

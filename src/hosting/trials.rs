@@ -3,10 +3,25 @@
 use super::*;
 use std::{cell::RefCell, fs, path::PathBuf, sync::mpsc, thread, time::Instant};
 pub(super) enum Event {
+    FailPin(PathBuf),
+    BeforeCopy,
     PinnedInit(u32, u32),
     Executing(u32, Instant),
+    BeforeReplace,
+    RejectReplace,
+    Replaced,
     TimeoutLocked,
     Remove(PathBuf),
+}
+// Reopening is a synchronous operation on the caller's thread. It
+// must not consume or emit events on the worker's checkpoint stream.
+type Reopen = Box<dyn FnMut(&std::path::Path) -> bool>;
+thread_local! {static REOPEN:RefCell<Option<Reopen>>=const{RefCell::new(None)};}
+pub(super) fn on_reopen(hook: Option<Reopen>) {
+    REOPEN.set(hook)
+}
+pub(super) fn fail_reopen(path: &std::path::Path) -> bool {
+    REOPEN.with_borrow_mut(|hook| hook.as_mut().is_some_and(|f| f(path)))
 }
 type Hook = Box<dyn FnMut(Event) -> bool + Send>;
 thread_local! {static ONCE:RefCell<Option<Hook>>=const{RefCell::new(None)};}
@@ -242,4 +257,21 @@ async fn late_first_successful_remove_never_restores_passed() {
             start.elapsed()
         );
     }
+}
+
+// Inject exactly one failed observation of a chosen directory on the test thread.
+type StatFault = ((u64, u64), usize);
+thread_local! {static STAT:std::cell::Cell<Option<StatFault>>=const{std::cell::Cell::new(None)};}
+pub(super) fn stat_fault(point: Option<StatFault>) -> Option<StatFault> {
+    STAT.replace(point)
+}
+pub(super) fn fail_directory_stat(object: (u64, u64)) -> bool {
+    let Some((wanted, remaining)) = STAT.get() else {
+        return false;
+    };
+    if object != wanted {
+        return false;
+    }
+    STAT.set(remaining.checked_sub(1).map(|n| (wanted, n)));
+    remaining == 0
 }

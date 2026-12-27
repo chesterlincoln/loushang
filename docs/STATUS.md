@@ -22,7 +22,7 @@
 
 [AP05 单项交付查询](reviews/apphost/result-status.md)已合入。材料换版时不再沿用旧确认，限受信本机的同一查询截点。
 
-[HOST09 私有状态](reviews/hosting/private-state.md) D7 设计限定通过。正式接入正在核对已有会话写权和绑定失效。四端退出依据与收尾必须分开验证。
+[HOST09 私有状态](reviews/hosting/private-state.md)已合入受信本机 SDK。绑定、关联撤权与回收完成两轮限定评审，主库定向汇合 37 项。真实清单、会话写权、四端退出与收尾仍在接入。
 
 [HOST10 命令启动](reviews/hosting/command-start.md)实施第二版未通过。已在隔离工程修复持续观察故障阻塞清理、启动器异常退出误判和放行前许可过期。部署证明、三类异常示例及合版复审尚缺。
 
