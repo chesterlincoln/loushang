@@ -836,3 +836,17 @@ A27-1、B27-1、C27-1、D-L1 共指旧扩展四函数 source、transfer、open�
 - B.md · /root/local_i27_b · `223e33fc4d7ead09d0de2f0f7d6ced41e58f41e6937191130dd684fe174b5a09`
 - C.md · /root/local_i27_c · `392391d1798c5ab1048e833c7df2db612afad99a0db0566e1bb932d557f9e0c5`
 - D.md · /root/local_i27_d · `de71357cf52cbe37060dfd816d7a1d19196c8571885eaeb318109fde416bcfcb`
+
+## D31 · R15 等待与定向停止设计通过
+
+基线 4fcaf517d，/root/consumer_r11 制作、/root 复核联签，先签后派无继承 A、B，接 C、D。五方同版设计 D1–4 明确通过。受信内存设备模拟两库独立请求，单项停止与整单取消分离。沿用 Host、PendingWork 与原设备核对，按实际派发逐项收尾，交付只选直接答复或迟到通知。六项契约、示例及六个故障变体支持此选择，最高 CRAP 8.1。
+
+A01、B1 与 R15-L1/2 由宿主接入真实设备时重验控制与确认权限、代次、撤权、期限和回收，持久写入另验。C01 的模拟握手须同时监听驱动退出，示例已防护。D-01 的同单一早一迟、停止位和单次通知随实施补核。此轮无跨进程或四端结论。
+
+[D31 原件与五份回执](launch-d31.zip) · 22 件 · 文件摘要 `6a88f25edc491d173a1a3150ea77c6784f8d79571ef12932c45425d7edb84dc5` · manifest `39e1662c9cbbac9115e9142f2632e0df12338951e1ed32248e5310cb115fed5e`。
+
+- author.md · /root · `a39b90dc6cc1ba48981fa4ac740b3bd6b7e343662bc36c9385954e5de9f59c45`
+- A.md · /root/wait_d31_a · `b32f1fcc5c9b5fb8704cbd5327140e0a0060dd9032687eab8422a4c8cc1f0edd`
+- B.md · /root/wait_d31_b · `c91382b51d92ee6d5cdb4d59bec2371d9fafef13b48b8de66bde261294b7a489`
+- C.md · /root/wait_d31_c · `1c66d4860943bae370aa3507fc2ef9837f185569418cad24879cb22e712eea2a`
+- D.md · /root/wait_d31_d · `e470638db424d86f029afbc6557a8ecf4d62c612def0ea4623ecd6de8a069658`
