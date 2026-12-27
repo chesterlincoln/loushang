@@ -3,8 +3,8 @@
 set -eu
 sdk=ai
 tests="
-catalog catalog_composition catalog_inputs catalog_shape controls deadlines endpoint_details excerpts history_binding identity_r2 input_gate input_privacy invocation lifecycle model_defaults model_layers observe outbound preflight request_headers request_preflight response_json response_media response_receipt retry routes sdk session_switch tool_events usage usage_queue"
+attempt_guard catalog catalog_composition catalog_inputs catalog_shape controls deadlines endpoint_details excerpts history_binding identity_r2 input_gate input_privacy invocation lifecycle model_defaults model_layers observe outbound preflight request_headers request_preflight response_json response_media response_receipt retry routes sdk session_switch tool_events usage usage_queue"
 examples="
-authentication catalog_refresh deadlines endpoint_details extend_catalog history_binding input_gate interrupted_stream live media_preview model_defaults model_layers observe outbound preview reasoning request_headers response_media response_receipt resume_text retry sdk session_switch select_model stop_reason stream structured tool_events tool_preview tool_roundtrip usage"
+attempt_guard authentication catalog_refresh deadlines endpoint_details extend_catalog history_binding input_gate interrupted_stream live media_preview model_defaults model_layers observe outbound preview reasoning request_headers response_media response_receipt resume_text retry sdk session_switch select_model stop_reason stream structured tool_events tool_preview tool_roundtrip usage"
 
 . ./scripts/check-sdk.sh

@@ -41,4 +41,6 @@
 
 - [回环接收期限与收尾](32-loopback.md) · [评审](../../reviews/ai/loopback.md)
 
+- [撤回下一次读取正文的许可](34-attempt-guard.md) · [撤回与取消示例](../../../examples/attempt_guard.rs)
+
 - [排队与在途请求的目录、账号切换](40-session-switch.md) · [离线切换示例](../../../examples/session_switch.rs)
