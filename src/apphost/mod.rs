@@ -52,6 +52,7 @@ impl std::fmt::Display for Error {
 impl std::error::Error for Error {}
 pub mod catalog;
 mod interaction;
+pub mod selection;
 pub use interaction::InteractionEnd;
 mod service;
 use service::Inner;

@@ -11,3 +11,5 @@
 - [装配前核对工具配对](05-option-admission.md) · [评审](../../reviews/apphost/option-admission.md) · [离线示例](../../../examples/app_pairing.rs) · [契约测试](../../../tests/app_pairing.rs)
 
 - [受管会话、交权与退出](06-guarded.md) · [资格复核](../harness/25-admission.md) · [独立阅读室](../../../examples/reading_room.rs) · [调用边界测试](../../../tests/apphost/sampling.rs)
+
+- [首条消息的模型选择与受理交接](07-selection.md) · [公开示例](../../../examples/first_selection.rs) · [契约测试](../../../tests/first_selection.rs)

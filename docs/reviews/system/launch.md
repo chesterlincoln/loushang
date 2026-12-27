@@ -513,3 +513,17 @@ I17-L1 合并 A1、D-L1，采纳。现测试一个已收录与一个未收录，
 - B.md · /root/recall_i17_b · `3fa000cafd53a5428b8db1bb2ebf9fdd5b1f9d106a12e1befc1c0f58f34ef472`
 - C.md · /root/recall_i17_c · `22ba1c63420ba8701022cca8d61358baccc6f22d9e1926b7774f6c709b79fc54`
 - D.md · /root/recall_i17_d · `7908ce414965d7170eb6b533571a0b8d0341587574debb276d200a6a986041d4`
+
+## I18 · R09 受信宿主首发与偏好交接
+
+基线 b6852871a。/root/recipient_design 制作，/root 复核先签，四新上下文按空位 A、B、C 后 D。五方通过 D1–6 和 I1–3 的单宿主文本范围。明确账号、地址和当代许可，先核票再判首发。修正原型在受理前保存的问题，13 项含两个协议重编码，六个变体全部检出。48×24 无色记录 23 行最宽 44 列。新增函数 CRAP 最高 9.6，不外推至旧 App。
+
+A1、B1、D-L1 合并。A07 明确为内存交接，受理结果不明即锁住，R19 在接入前按原号复验丢回执、异参冲突、跨重启去重。C1 采纳为 U49 必验，常驻宿主在构造新适配器前先撤权，核对取凭证失败后旧票失效。一次性示例失败即退出，不能直接当常驻实现。U12、U27、U49 仍需实测换号、真实外发和四端。
+
+[I18 原件与五份回执](launch-i18.zip) · 41 件 · 文件摘要 `d225a504675675cfb1ee71779492128b8400cb8cf69369e121d3ac653deccc01` · manifest `45a20e8a34d3e80e85e9f7f13616c21915ba3975780b9fceb3b96deb7d46af14`。
+
+- author.md · /root · `7982faed53f791de3dd408a5522d8529c36260a1aa09631d12f4ce0427e39cc6`
+- A.md · /root/select_i18_a · `2c7a193934caffa2be5aaa26f03030017059e3fd8d48c26bb84d2e3ffb5da56b`
+- B.md · /root/select_i18_b · `ae3b784b50a892754e7abbe47668199252b2f70b4943ebe842f8a3e134523993`
+- C.md · /root/select_i18_c · `426b28be294404acd87dd069f6118024db32e8ca06743928961fbdf6bdd727d5`
+- D.md · /root/select_i18_d · `040a9dbc6930d25fdd9ea036dc1548b00dfce43c7b68a900f40acc868d2960e3`
