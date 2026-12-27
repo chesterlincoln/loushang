@@ -207,3 +207,17 @@ G03 合并 B2、C2、D-G1。第一次组合实现虽有七项通过，但独立�
 - B.md · /root/tools_i7_b · `e5a731af2892dfcf3dda0a135078d49d02ef65c86096129b06b57939b617e570`
 - C.md · /root/tools_i7_c · `ec06d621cab5931d66ddd70281542d6c9fcf89b7712d4484adfd661951203393`
 - D.md · /root/tools_i7_d · `3d5599f81131cc247fb69cfb8f662c5997b36d3b762c1c90cadbdb08e5abc672`
+
+## D7 · R35 设计
+
+基准 ab819496a。作者先自评，按可用名额分别派 A、B、C、D。五席通过[受管检索和行段契约](../../proposals/r35.md)。沿用检索实例、对象和整篇内容核对，省略按类说明，不泄露私有文件。早期变异共用构建目录后出现空文本，废弃其结果。只取分离重建后的三项、双配置、两路写满和误引结果，六个原型变异在独立目录均可检出。
+
+合并作者、A1、B1、C1 和 D-01。正式例用 args_os 在开根前拒绝非文本和多余参数，避免同一行多次回读。增加已知原文字节与预期摘要对照，覆盖两种查询方式，复查读中取消、根变化和失权释放。K35 另验真实消费者和上限。
+
+[D7 原件与五份回执](launch-d7.zip) · 30 件 · 文件摘要 `17290774fa3cd85d60c8c8886d350dffe60f5fadd1bd50b20b2debfad6c04ac9` · manifest `f14b80364a638adb9818c928f6896c801e657076395467675adcc0a6ccefdabd`。
+
+- author.md · /root · `8b0fca975b08a53aee858228c137e6bf5f50390393c1684cd425b1a4d475ca76`
+- A.md · /root/locate_d7_a · `fa5e0e63e75ba452af1e5e397b7b51f9feb1c0329c31c70baaf51b615ece83a2`
+- B.md · /root/locate_d7_b · `54e06d6f53d14350b4a4ddb01982242d0af19a7808ae76bc1ff46ecc10e26406`
+- C.md · /root/locate_d7_c · `011c510b9886e2479b0e5950a45feb8f5d1ad2c0b520991b0fdc813d65e63200`
+- D.md · /root/locate_d7_d · `16636eaa1169fb612e581d522a3f383674c8e9306e777509305f4692d7b4553d`
