@@ -1126,3 +1126,17 @@ A、B、C1、D 的限定接受。K35-L2 大仓与物理目录另核。K35-L3 同
 - B.md · /root/repo_i39_b · `8c0194c96181f240a38cae0b2604afc90904f97726b4fa8982d2b2ca37e9c536`
 - C.md · /root/repo_i39_c · `b7c30b553d4271c696e1f2401cf5783e00830a0d2cdcd6a8480bbeaa90a3c9b2`
 - D.md · /root/repo_i39_d · `0211295b6c62c4e47b7d780a2a77f4fd5298acb28d948bf78ff147e7b13020d8`
+
+## I40 · U03-A 本机项目登记实施通过
+
+43cc3aec9，沿用 D39。/root 自评后按空位派出无继承 A、B、C、D 四席，D1–4 五份明确通过。正式 local::Registration 核根、身份、进入代次、复权和保留目录，关闭后可按原对象重开。四件原型已转入归档。独立 56 项锁、九项行为、示例、写满、误引、三项变异均核实。LLVM 汇总差异已用原型和正式行明细对照，峰值 CRAP 9。
+
+A1、B1、C1、D-L1 同意。现仅受信本机同步只读，随机源失败返回 Io、Unknown 保留原持有者，未实际注入。由本机宿主在扩展命令资源与异常关停前补验两项。正式命令行见 U03-B，持久登记、跨进程、会话、四端和 U28/J18 保持开放。
+
+[I40 原件与五份回执](launch-i40.zip) · 30 件 · 文件摘要 `96df5bd984c4f8a5f796851806521f3656f19169047ce154f5ad0ef5802c3ea5` · manifest `e45fb69010589f5e8dd0adaa54b329cf1267443d223c497729fdb637b815b5f3`。
+
+- author.md · /root · `8851892fbe677b7938d4783c47f24af7cb9ada35b1f30ab2e57608c98dc9d9c6`
+- A.md · /root/visit_i40_a · `ce103b3e29bed8e1a1bba4413e59d7be2dab5272d371fcf8ec075ee90393c846`
+- B.md · /root/visit_i40_b · `90d5f737ca6426d49ff3a33c2854ef65ab5211dab45690749fab8e903e18695a`
+- C.md · /root/visit_i40_c · `33e21ad2fccb8af2830458be505ed5d109413dd7d67edd54caee0127e35dbfe5`
+- D.md · /root/visit_i40_d · `3ce71d44b399093233620a99fbd2d66db3896ae8cb0e83ad95c8a1f7c6640208`

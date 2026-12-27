@@ -1,5 +1,5 @@
 #!/bin/sh
-# 从仓库根运行。独立的本地入口只依赖 Hosting，另在产品汇合时查完整装配。
+# 临时工程仅引入 Hosting、本机登记和只读 Project，验证外部调用。
 set -eu
 umask 077
 root=$(pwd -P)
@@ -9,11 +9,11 @@ trap 'cd "$root" && rm -rf -- "$out"' EXIT
 mkdir -p "$out/sdk/src/production/coding" "$out/examples" "$out/tests"
 cp -R src/hosting "$out/sdk/src/"
 cp src/production/coding/project.rs "$out/sdk/src/production/coding/"
-cp prototypes/u03/registration.rs "$out/sdk/src/local.rs"
-cp prototypes/u03/tests/visits.rs "$out/tests/"
-cp prototypes/u03/examples/enter.rs "$out/examples/"
+cp src/local.rs "$out/sdk/src/local.rs"
+cp tests/visits.rs "$out/tests/"
+cp examples/enter.rs "$out/examples/"
 cp Cargo.lock "$out/"
-sed -En '1,/^\[dependencies\]/p; /^\[features\]/q; /^(sha1|sha2|uuid|similar|flate2|rustix|tempfile|tokio-util) =/p' Cargo.toml > "$out/sdk/Cargo.toml"
+sed -En '1,/^\[dependencies\]/p; /^\[features\]/q; /^(sha1|sha2|getrandom|uuid|similar|flate2|rustix|tempfile|tokio-util) =/p' Cargo.toml > "$out/sdk/Cargo.toml"
 echo 'tokio = { version = "1", features = ["sync","macros"] }' >> "$out/sdk/Cargo.toml"
 cat > "$out/Cargo.toml" <<'TOML'
 [package]
@@ -47,7 +47,7 @@ PY
 cargo clippy --frozen --all-targets -- -D warnings
 cargo test --frozen --test visits > result || { cat result; exit 1; }
 cat result
-grep -q '^test result: ok\. 6 passed; 0 failed; 0 ignored;' result
+grep -q '^test result: ok\. 9 passed; 0 failed; 0 ignored;' result
 cargo build --frozen --example enter
 target/debug/examples/enter > actual
 diff -u - actual <<'EXPECTED'

@@ -9,6 +9,7 @@ pub mod foundation;
 pub mod harness;
 pub mod harnesswork;
 pub mod hosting;
+pub mod local;
 pub mod method;
 pub mod production;
 pub mod result_status;

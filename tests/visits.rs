@@ -38,6 +38,8 @@ fn the_same_name_and_the_previous_visit_grant_nothing() {
     assert_eq!(left.reopen(first), Err(Error::Busy));
     left.close(first).unwrap();
     left.close(first).unwrap();
+    let closed: Result<(), Error> = left.with_roots(first, || true, |_| panic!("already closed"));
+    assert_eq!(closed, Err(Error::Conflict));
     let next = left.reopen(first).unwrap();
     assert_ne!(first, next);
     assert_eq!(first.project(), next.project());
@@ -147,4 +149,62 @@ fn dropping_the_owner_revokes_its_live_readers() {
     reader.inspect(Query::List, &stop).unwrap();
     drop(registration);
     assert!(reader.inspect(Query::List, &stop).is_err());
+}
+
+#[test]
+fn a_private_subtree_is_never_part_of_the_selected_project() {
+    let home = fixture();
+    let root = home.path();
+    let shop = root.join("shop");
+    let nested = shop.join("private");
+    fs::DirBuilder::new().mode(0o700).create(&nested).unwrap();
+    fs::write(nested.join("data.rs"), "never an input").unwrap();
+    let outer = root.join("state");
+    assert!(Registration::open(&shop, &nested, &[]).is_err());
+    assert!(Registration::open(&shop, &outer, &[&nested]).is_err());
+    assert_eq!(fs::read(nested.join("data.rs")).unwrap(), b"never an input");
+}
+
+#[test]
+fn replacing_a_retained_root_blocks_reopen_without_rebinding_any_data() {
+    let home = fixture();
+    let root = home.path();
+    let mut registration = open(root, "shop");
+    let visit = registration.visit();
+    registration.close(visit).unwrap();
+    fs::rename(root.join("old"), root.join("prior")).unwrap();
+    fs::DirBuilder::new()
+        .mode(0o700)
+        .create(root.join("old"))
+        .unwrap();
+    assert_eq!(registration.reopen(visit), Err(Error::Conflict));
+    assert_eq!(registration.visit(), visit);
+    assert_eq!(fs::read(root.join("state/history")).unwrap(), b"keep");
+    fs::rename(root.join("old"), root.join("unused")).unwrap();
+    fs::rename(root.join("prior"), root.join("old")).unwrap();
+    let renewed = registration.reopen(visit).unwrap();
+    assert_ne!(visit, renewed);
+    registration.close(renewed).unwrap();
+}
+
+#[test]
+fn a_complete_protection_list_cannot_be_silently_truncated() {
+    let home = fixture();
+    let project = home.path().join("shop");
+    let state = home.path().join("state");
+    let preserved: Vec<_> = (0..8)
+        .map(|n| home.path().join(format!("past-{n}")))
+        .collect();
+    let mut roots = Vec::new();
+    for p in &preserved {
+        fs::DirBuilder::new().mode(0o700).create(p).unwrap();
+        roots.push(p.as_path());
+    }
+    let mut max = Registration::open(&project, &state, &roots[..7]).unwrap();
+    let last = max.visit();
+    max.close(last).unwrap();
+    assert!(matches!(
+        Registration::open(&project, &state, &roots),
+        Err(Error::Limit)
+    ));
 }
