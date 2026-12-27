@@ -597,3 +597,17 @@ A1、B1、D-L1 保留在后续扩展核验。当前任务固定一次只读操�
 - B.md · /root/loop_i20_b · `6a72e7f5d16e118c90243bf6604d5c81f75185949d790d2486582553b5a39618`
 - C.md · /root/loop_i20_c · `5e879215a134fbab886b60efa3f15a06fd0258797b719f1670aad57972781d66`
 - D.md · /root/loop_i20_d · `aeb42a54cc448ed8a71a7b292a9e1ac05f488063c84dd67314c4d2ff1e0ec7d9`
+
+## D22 · R10 换模后仅带获准的原文摘录
+
+基线 700882d6d。/root/history_relay 制作，/root 复核先签，四名新上下文按空位 A、B、C 后 D。五方通过 D1–7 单条助手正文和双协议内存交付。旧反例为撤权后仍二次准备、记录和收件，以及错版原件仍成功。改为先查当前范围，再核单次票据，每一步重新核许可。九测、两项错层编译和两处变异、48×24 无色示例及写满退出如预期。只能阻止新的借用，不能撤回已经交付的内容。
+
+A1、B1、C1、D-L1 和 R10-L1 采纳。固定样本收件器只给完整回复，真实消费必须查停因。正式实施补同文截断、退避中撤权、执行中丢弃 future 后再预览与释放、65,536 字节边界，纳入 I19。R21、R25、R28、R29、R33、U12、U49 继续核持久原件、队列、换权、账号与实际送达。
+
+[D22 原件与五份回执](launch-d22.zip) · 23 件 · 文件摘要 `e1cf66749b6db5845d7ee169e7be2c50a494b72c241e9890a10d17df73583ee0` · manifest `78b64eb9028a732c567e73c8326de5e8761680f57ed0e72d059e08924946e6dc`。
+
+- author.md · /root · `94a27fa6fdf1a54c884f48ae05dce8d796e58cab10c3899f4ded2b17017b301f`
+- A.md · /root/relay_d22_a · `3ad7b8eb36a6890ae41f1fda0d4731f695646d8b40744c545b77cd5e9ac9f686`
+- B.md · /root/relay_d22_b · `3947f0f99410ad8aef995abad2b6dd707aeaf7ca07e382751174e627d90c4ca3`
+- C.md · /root/relay_d22_c · `ffaedf5c9f5e178a7124cf984140e7d54696f0c77d78e66b40714df38580573d`
+- D.md · /root/relay_d22_d · `bc14bf8725acd0248690371571b9d40162f5c68dab4cdd54d283c3f9525334be`
