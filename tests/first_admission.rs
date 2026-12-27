@@ -157,3 +157,103 @@ fn branch_with_an_identical_local_first_entry_is_not_a_new_root() {
         Err(Error::Conflict)
     );
 }
+
+#[test]
+fn stale_scan_cannot_overfill_the_discovery_window() {
+    let (dir, binding) = source();
+    let index = SessionDirectory::scan(dir.path()).unwrap();
+    for i in 0..256 {
+        let other = Binding {
+            session: format!("other-{i}"),
+            ..binding.clone()
+        };
+        drop(index.create(other).unwrap());
+    }
+    assert!(matches!(
+        index.create_first(&binding, "op", "text"),
+        Err(Error::Capacity)
+    ));
+    assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 512);
+}
+
+#[test]
+fn exactly_one_concurrent_creator_owns_the_first_record() {
+    let (dir, binding) = source();
+    let barrier = std::sync::Barrier::new(2);
+    let create = |text: &'static str| {
+        let index = SessionDirectory::scan(dir.path()).unwrap();
+        barrier.wait();
+        match index.create_first(&binding, "op", text) {
+            Ok(writer) => Some((text, writer)),
+            Err(Error::Busy | Error::Conflict) => None,
+            Err(e) => panic!("{e}"),
+        }
+    };
+    let winners = std::thread::scope(|threads| {
+        let a = threads.spawn(|| create("east"));
+        let b = threads.spawn(|| create("west"));
+        [a.join().unwrap(), b.join().unwrap()]
+    });
+    let mut winners = winners.into_iter().flatten();
+    let (text, writer) = winners.next().unwrap();
+    assert!(winners.next().is_none());
+    let index = SessionDirectory::scan(dir.path()).unwrap();
+    let item = index.summary(&binding.session).unwrap();
+    let selection = index.prepare_resume(&item).unwrap();
+    assert_eq!(
+        selection.snapshot().first_sequence(&binding, "op", text),
+        Ok(1)
+    );
+    assert_eq!(selection.resume().err(), Some(Error::Busy));
+    drop(writer);
+    assert_eq!(index.summary(&binding.session).unwrap().revision(), 1);
+}
+
+#[test]
+fn the_entire_first_record_must_fit_before_reserving_a_name() {
+    let (dir, binding) = source();
+    let index = SessionDirectory::scan(dir.path()).unwrap();
+    let other = Binding {
+        session: "prior".into(),
+        ..binding.clone()
+    };
+    drop(index.create(other).unwrap());
+    // 模拟已占用的字节数，剩余空间可容空根，放不下首条。
+    fs::OpenOptions::new()
+        .write(true)
+        .open(dir.path().join("prior.json"))
+        .unwrap()
+        .set_len(32 * 1024 * 1024 - 512)
+        .unwrap();
+    assert!(matches!(
+        index.create_first(&binding, "op", &"x".repeat(1024)),
+        Err(Error::Capacity)
+    ));
+    assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 2);
+}
+
+#[test]
+fn uncertain_or_corrupt_initial_publication_preserves_the_originals() {
+    for damaged in ["s1.lock", "s1.json"] {
+        let (dir, binding) = source();
+        let index = SessionDirectory::scan(dir.path()).unwrap();
+        drop(index.create_first(&binding, "op", "first").unwrap());
+        fs::write(dir.path().join(damaged), []).unwrap();
+        let originals =
+            || ["s1.json", "s1.lock"].map(|name| fs::read(dir.path().join(name)).unwrap());
+        let before = originals();
+        let current = SessionDirectory::scan(dir.path()).unwrap();
+        if damaged == "s1.lock" {
+            let item = current.summary("s1").unwrap();
+            assert_eq!(item.revision(), 1);
+            assert_eq!(current.prepare_resume(&item).err(), Some(Error::Stale));
+        } else {
+            assert_eq!(current.summary("s1").err(), Some(Error::Corrupt));
+        }
+        assert!(matches!(
+            current.create_first(&binding, "op", "first"),
+            Err(Error::Conflict)
+        ));
+        assert_eq!(originals(), before);
+    }
+}

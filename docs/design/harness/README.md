@@ -1,5 +1,7 @@
 # Harness
 
+- [首次发送与原号核对](40-first.md) · [示例](../../../examples/first_admission.rs) · [契约测试](../../../tests/first_admission.rs)
+
 - [核对单次调用并决定](39-approval.md) · [示例](../../../scripts/tool-consumer/examples/approval.rs) · [契约测试](../../../scripts/tool-consumer/tests/approval/main.rs)
 
 - [把会话工具选择接入治理](37-managed.md) · [示例](../../../scripts/tool-consumer/examples/managed.rs) · [契约测试](../../../scripts/tool-consumer/tests/managed/main.rs)

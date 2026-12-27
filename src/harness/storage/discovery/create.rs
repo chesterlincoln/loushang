@@ -3,6 +3,7 @@ use super::super::{
     Ancestor, ForkPoint, Storage, admission, encode_log, occupied, reserve_marker, validate,
 };
 use super::{Binding, Error, File, Session, SessionDirectory, read_error};
+use crate::harness::{Entry, FirstAdmission, first};
 use rustix::{
     fs::{AtFlags, statat},
     io::Errno,
@@ -22,8 +23,29 @@ impl SessionDirectory {
     /// may have reserved the name or published data. Inspect the original
     /// request and ID before deciding how to proceed. Do not retry blindly.
     pub fn create(&self, binding: Binding) -> Result<Session, Error> {
-        self.install(binding, vec![], Budget::Directory)
+        validate(&binding)?;
+        Session::initialize(binding, None, |b, entries| {
+            self.install(b, entries, vec![], Budget::Directory)
+        })
     }
+    /// Publish one new root with its first user input. Only for a newly
+    /// allocated, authorized ID. Keep the original intent on any failure.
+    /// Occupation is never proof of admission. Read back using
+    /// [crate::harness::SessionSnapshot::first_sequence] and independent evidence.
+    pub fn create_first(
+        &self,
+        binding: &Binding,
+        op: &str,
+        prompt: &str,
+    ) -> Result<FirstAdmission, Error> {
+        let first = first::begin(op, prompt)?;
+        validate(binding)?;
+        Session::initialize(binding.clone(), Some(first), |b, entries| {
+            self.install(b, entries, vec![], Budget::Discovery)
+        })
+        .map(FirstAdmission)
+    }
+
     /// Fork an authorized selection. The source writer must be released first.
     /// On Busy or Stale inspect the original intent again. Never switch IDs on error.
     /// Only the new local history is active. The copied prefix is private.
@@ -54,16 +76,19 @@ impl SessionDirectory {
     ) -> Result<Session, Error> {
         let (_parent, view) = self.prepare_resume(item)?.acquire()?;
         let (binding, ancestry) = view.split_branch(point, id)?;
-        self.install(binding, ancestry, budget)
+        validate(&binding)?;
+        Session::initialize(binding, None, |b, entries| {
+            self.install(b, entries, ancestry, budget)
+        })
     }
     fn install(
         &self,
-        binding: Binding,
+        binding: &Binding,
+        entries: &[Entry],
         ancestry: Vec<Ancestor>,
         budget: Budget,
-    ) -> Result<Session, Error> {
-        validate(&binding)?;
-        let bytes = encode_log(&binding, &ancestry, &[])?;
+    ) -> Result<Storage, Error> {
+        let bytes = encode_log(binding, &ancestry, entries)?;
         self.verify()?;
         let id = &binding.session;
         let _reservation = self.reserve_names(id)?;
@@ -72,13 +97,14 @@ impl SessionDirectory {
         }
         #[cfg(test)]
         admission::pause(admission::Stage::Before);
-        let storage = self.install_reserved(&binding, &bytes, ancestry)?;
+        let storage = self.install_reserved(binding, &bytes, ancestry)?;
         #[cfg(test)]
         admission::pause(admission::Stage::Verified);
-        Session::attach(storage, binding, Vec::new(), None)
+        storage.verify()?;
+        Ok(storage)
     }
 
-    // The caller keeps the directory reservation through Session::attach.
+    // The caller keeps the directory reservation through final storage verification.
     fn install_reserved(
         &self,
         binding: &Binding,

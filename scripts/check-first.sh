@@ -4,19 +4,15 @@ umask 077
 export CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0 CARGO_BUILD_JOBS=3
 sdk=harness
 . ./scripts/check-sdk.sh
-src="$root/prototypes/r19"
-cp "$src/mock.rs" ../src/harness/first.rs
-printf '\nmod first;\npub use first::FirstAdmission;\n' >> ../src/harness/mod.rs
 # 仅下游装配 R09。隔离库只含 Harness 及其允许的依赖。
 cp -R "$root/src/apphost/selection.rs" "$root/src/apphost/selection" src/
 printf 'pub use loushang::ai;\npub mod selection;\n' > src/lib.rs
-cp "$src/contract.rs" tests/
-cp "$src/first.rs" examples/
-rustfmt --edition 2024 --check "$src"/*.rs
-cargo clippy --frozen --test contract --example first -- -D warnings
-cargo test --frozen --test contract
-cargo build --frozen --example first
-exe="$CARGO_TARGET_DIR/debug/examples/first"
+cp "$root/tests/first_admission.rs" tests/
+sed 's/loushang::apphost::selection/tool_consumer::selection/' "$root/examples/first_admission.rs" > examples/first_admission.rs
+cargo clippy --frozen --test first_admission --example first_admission -- -D warnings
+cargo test --frozen --test first_admission
+cargo build --frozen --example first_admission
+exe="$CARGO_TARGET_DIR/debug/examples/first_admission"
 denied() {
     message=$1
     shift
@@ -38,7 +34,7 @@ for account in Blue Gold; do
         test "$(find . ! -path . ! -path ./default ! -path ./reader ! -path ./sessions)" = ""
         env -i "$exe" submit send-7 > reply
         test ! -s reply
-        sha256sum intent receipt sessions/* > before
+        sha256sum intent receipt receipt.record sessions/* > before
         printf %s "$other" > default
         echo "原账号 $account，当前默认 $other"
         env -i "$exe" query send-7 > actual
@@ -56,6 +52,7 @@ for account in Blue Gold; do
         printf 'allowed' > reader
         if env -i "$exe" query send-7 >/dev/full 2>error; then exit 1; else test "$?" = 1; fi
         grep -F 'code: 28' error
+        test receipt -ef receipt.record
         mv receipt saved
         denied "$pending" query send-7
         denied "$pending" submit send-7 "$account"
@@ -65,9 +62,40 @@ for account in Blue Gold; do
         denied "$pending" submit send-7 "$account"
         test ! -e intent
         mv saved intent
-        sha256sum intent receipt sessions/* | diff -u before -
+        sha256sum intent receipt receipt.record sessions/* | diff -u before -
     )
 done
+# 单槽意图丢失。仅余原件、入口或会话占位，查询和换账号提交均不得改变现场。
+for residue in receipt.record receipt sessions/session-7.lock; do
+    (
+        dir="left-${residue##*/}"
+        mkdir -p "$dir/sessions"
+        cp Blue/reader "$dir/"
+        cp "Blue/$residue" "$dir/$residue"
+        cd "$dir"
+        snapshot() {
+            find . ! -name actual ! -name error -type f -exec sha256sum {} + | sort
+        }
+        before=$(snapshot)
+        denied "$pending" query send-7
+        test "$before" = "$(snapshot)"
+        denied "$pending" submit send-7 Gold
+        test "$before" = "$(snapshot)"
+    )
+done
+# 无法核实的占位不当作新申请。两种查询均只交付待核提示。
+mkdir -p uncertain/sessions
+cp Blue/reader uncertain/
+(
+    cd uncertain
+    ln -s intent intent
+    denied "$pending" query send-7
+    denied "$pending" submit send-7 Blue
+    test "$(readlink intent)" = intent
+    test -z "$(find sessions -mindepth 1)"
+    test ! -e receipt
+    test ! -e receipt.record
+)
 # 两边历史相同。进度匹配也不能冒认其他账号的独立回执。
 mkdir swapped
 cp -R Blue/sessions Blue/reader Blue/intent Gold/receipt swapped/

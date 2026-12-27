@@ -128,6 +128,8 @@ impl std::error::Error for Error {}
 pub mod children;
 pub mod context;
 pub mod discovery;
+mod first;
+pub use first::FirstAdmission;
 mod identity;
 mod inspection;
 mod progress;

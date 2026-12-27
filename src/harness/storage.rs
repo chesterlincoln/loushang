@@ -422,7 +422,8 @@ impl Storage {
     fn load_history(&mut self, file: File, b: &Binding, marked: bool) -> Result<Vec<Entry>, Error> {
         let bytes = read_log(&file)?;
         let history = parse(&bytes, b)?;
-        // Initial publication can include ancestors, but never local actions.
+        // Only an empty local segment may complete a missing marker here.
+        // A first admission with Begin needs its own independent confirmation.
         if !marked && !history.entries.is_empty() {
             return Err(Error::Stale);
         }

@@ -1,4 +1,5 @@
 //! 只在脚本分配的私有目录运行。每个目录模拟独立宿主，固定一项原始意图。
+use loushang::apphost::selection::{Error, Host, Origin, Preview, Settings};
 use loushang::{
     ai::{CatalogLayers, HttpAdapter, Model, Reasoning, ResolvedReasoning},
     harness::{Binding, HistoryCheckpoint, Session, SessionDirectory},
@@ -9,7 +10,6 @@ use std::{
     io::{self, Read, Write},
     path::Path,
 };
-use tool_consumer::selection::{Error, Host, Origin, Preview, Settings};
 
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 const OP: &str = "send-7";
@@ -95,16 +95,31 @@ fn submit(root: &Path, binding: &Binding, account: &str, cancel: bool) -> Result
 fn admit(root: &Path, binding: &Binding, account: &str, text: &str) -> io::Result<()> {
     permit()?;
     let directory = SessionDirectory::scan(root).map_err(io::Error::other)?;
-    // 独占的单操作槽。原意图缺失且仍有占用时禁止补建。
-    if !directory.ids().is_empty() || Path::new("receipt").try_exists()? {
-        return Err(io::ErrorKind::AlreadyExists.into());
-    }
+    ensure_unused(root)?;
     save("intent", account.as_bytes())?;
     permit()?;
     let writer = directory
         .create_first(binding, OP, text)
         .map_err(io::Error::other)?;
     save_receipt(root, writer.session(), account)
+}
+
+fn ensure_unused(root: &Path) -> io::Result<()> {
+    // 独占的单操作槽。原意图缺失且仍有占用时禁止补建。
+    if root.read_dir()?.next().is_some() || occupied("receipt")? || occupied("receipt.record")? {
+        return Err(io::ErrorKind::AlreadyExists.into());
+    }
+    Ok(())
+}
+
+// 只把明确不存在视为空位。链接和无法核实的记录均不用于回读。
+fn occupied(name: &str) -> io::Result<bool> {
+    match std::fs::symlink_metadata(name) {
+        Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(false),
+        Err(e) => Err(e),
+        Ok(meta) if meta.is_symlink() => Err(io::ErrorKind::InvalidData.into()),
+        Ok(_) => Ok(true),
+    }
 }
 
 fn save_receipt(root: &Path, writer: &Session, account: &str) -> io::Result<()> {
@@ -116,7 +131,15 @@ fn save_receipt(root: &Path, writer: &Session, account: &str) -> io::Result<()> 
         return Err(io::ErrorKind::InvalidData.into());
     }
     let progress = view.history_checkpoint(1).map_err(io::Error::other)?;
-    save("receipt", &serde_json::to_vec(&(account, progress))?)
+    confirm(&serde_json::to_vec(&(account, progress))?)
+}
+
+// 本例的单操作槽只用一次。先同步原件与目录，再发布不覆盖的查询入口。
+// 入口消失时宁可待核，不从仍可见的暂存文件恢复。
+fn confirm(bytes: &[u8]) -> io::Result<()> {
+    save("receipt.record", bytes)?;
+    permit()?;
+    std::fs::hard_link("receipt.record", "receipt")
 }
 
 fn save(name: &str, bytes: &[u8]) -> io::Result<()> {
@@ -128,6 +151,9 @@ fn save(name: &str, bytes: &[u8]) -> io::Result<()> {
 }
 
 fn read(name: &str) -> io::Result<Vec<u8>> {
+    if !occupied(name)? {
+        return Err(io::ErrorKind::NotFound.into());
+    }
     let mut bytes = Vec::new();
     File::open(name)?.take(1025).read_to_end(&mut bytes)?;
     if bytes.len() > 1024 {
@@ -224,7 +250,7 @@ fn send(root: &Path, binding: &Binding, choice: Option<String>, cancel: bool) ->
     let selected = selected_account(choice)?;
     // 默认配置读取可能阻塞。判定意图是否存在之前重新核权。
     verify()?;
-    if !cancel && Path::new("intent").try_exists()? {
+    if !cancel && occupied("intent").map_err(|_| PENDING)? {
         return lookup(root, binding, Some(selected));
     }
     submit(root, binding, selected, cancel)?;

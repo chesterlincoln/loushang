@@ -1028,3 +1028,17 @@ A1、B1、D-1 实施补 257 项、间接后代、锁竞争、检查点和收尾�
 - B.md · /root/receipt_d37_b · `879127dfa4edff6a357a64885898f81ed5b81dbd80afda47235d4fd5308bcf97`
 - C.md · /root/receipt_d37_c · `eabff23a6e4e74cff22d3919f6fe6acc5a05aefe96e4928c5ffab8dab342ebe9`
 - D.md · /root/receipt_d37_d · `aef93e5b35da9a259dafaade127faf9964c0604989d36a5258fe462722b993bb`
+
+## I38 · R19 首条受理与按号回查实施通过
+
+36dd6dfc2，原作者 /root/first_r19，/root 接续修改先签。A、B 与 C、D 为独立无继承新四席。五份明确通过 D1–5。四件原型移除。核实 I29 同步错误、I34 残留导致新建、I37 重交提示错误三次重开并保留各卷。现先同步原件和目录，再公开查询名。复用未改库 47 项、独立八项，正式例程在两账户、七处撤权、三种残留、自指占位与第 3 至 7 次同步故障下重验。三处残留逻辑变异与原件行为确有差异，不发模型。
+
+A1、D-L1 独占夹具的 FIFO 只作注入。查询名不承诺跨断电。U03、U05、U12 补限时、持久意图与回执、资格代次、写者增长互斥和原驱动。B1、C1 由 R21 补空标记且非空日志的旧 open 拒绝不改原件，U08、U28 联验接管与四端。最新例程最高 CRAP 9.1，旧七项由 Harness 汇合和 G07 复查。
+
+[I38 原件与五份回执](launch-i38.zip) · 60 件 · 文件摘要 `10432d2271d7b913bf16071f58762b914371ff78b1988a0cde86e2325e1d68fd` · manifest `546573cb89bb2d518fa58445d32d23f94d5e47354ce1ead1f7defde614f09cc6`。
+
+- author.md · /root · `b3ccd9b0b41fbeef59e2ddb68670b3b516d00b928eb3df2a20d08524d2396f5f`
+- A.md · /root/intent_i38_a · `7f3a129d2f63130932c3246155eff503e17d869ce755ffe75bf46b4e7fca776e`
+- B.md · /root/intent_i38_b · `578e59bdb100de61fc63a72583b2e119eb7a51e24bed2c15b939268f36ab26df`
+- C.md · /root/intent_i38_c · `c234349dd4ef199493470056dec0336c01a48655d61d5135a5372962be5308f4`
+- D.md · /root/intent_i38_d · `78a8588eb24af179171cf57bd436874f8c6cac07f1d646ea0fb4da0681e864d9`

@@ -108,21 +108,13 @@ impl Run<'_> {
     fn admit(&mut self, op: &str, prompt: &str, turn: &Turn) -> Result<super::Receipt, Failure> {
         if turn.options.pairing != ai::Pairing::Strict
             || self.session.binding().model != turn.model.id().to_string()
-            || !valid_input(op, 128)
-            || !valid_input(prompt, 16384)
             || !valid_timeout(self.approval_timeout)
         {
             return Err(Failure::Policy);
         }
+        let (key, action) = super::first::begin(op, prompt).map_err(|_| Failure::Policy)?;
         self.ui.verify()?;
-        self.session
-            .apply(
-                &format!("user/{op}"),
-                Action::Begin {
-                    prompt: prompt.into(),
-                },
-            )
-            .map_err(admission_failure)
+        self.session.apply(&key, action).map_err(admission_failure)
     }
 
     async fn start_inner(
@@ -177,10 +169,6 @@ impl Run<'_> {
             messages,
         })
     }
-}
-
-fn valid_input(value: &str, max_bytes: usize) -> bool {
-    value.len() <= max_bytes && !value.trim().is_empty()
 }
 
 fn history(log: &[Entry]) -> Vec<Message> {

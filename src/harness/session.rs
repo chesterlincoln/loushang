@@ -79,6 +79,21 @@ impl Session {
         Self::attach(disk, binding, entries, None)
     }
 
+    // An initial Begin belongs to this writer. Only reopening an existing
+    // session through attach should interrupt a previously active turn.
+    pub(super) fn initialize(
+        binding: Binding,
+        first: Option<(String, Action)>,
+        publish: impl FnOnce(&Binding, &[Entry]) -> std::result::Result<storage::Storage, Error>,
+    ) -> std::result::Result<Self, Error> {
+        let mut session = Self::memory(binding);
+        if let Some((op, action)) = first {
+            session.apply(&op, action)?;
+        }
+        session.disk = Some(publish(&session.binding, &session.log)?);
+        Ok(session)
+    }
+
     pub(super) fn attach(
         disk: storage::Storage,
         binding: Binding,

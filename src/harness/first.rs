@@ -1,16 +1,18 @@
-//! 只供隔离工程。两次写入模拟成功路径，不能验证原子发布。
-use super::{Action, Binding, Error, Session, SessionDirectory, SessionSnapshot};
+//! 新建、运行和回查共用同一个用户操作身份。
+use super::{Action, Binding, Error, Session, SessionSnapshot};
 
 /// 只有新建成功才持有，核对历史不能取得。
-pub struct FirstAdmission(Session);
+/// 持有独占写权，不证明外发或执行授权。丢弃会释放写锁，保留原历史。
+pub struct FirstAdmission(pub(super) Session);
 
 impl FirstAdmission {
+    /// 只读核对首条记录。禁止从历史或回执重新生成执行权。
     pub fn session(&self) -> &Session {
         &self.0
     }
 }
 
-fn first(op: &str, prompt: &str) -> Result<(String, Action), Error> {
+pub(super) fn begin(op: &str, prompt: &str) -> Result<(String, Action), Error> {
     if op.len() > 128 || prompt.len() > 16384 || op.trim().is_empty() || prompt.trim().is_empty() {
         return Err(Error::Invalid);
     }
@@ -22,26 +24,14 @@ fn first(op: &str, prompt: &str) -> Result<(String, Action), Error> {
     ))
 }
 
-impl SessionDirectory {
-    pub fn create_first(
-        &self,
-        binding: &Binding,
-        op: &str,
-        prompt: &str,
-    ) -> Result<FirstAdmission, Error> {
-        let (key, action) = first(op, prompt)?;
-        let mut session = self.create(binding.clone())?;
-        session.apply(&key, action)?;
-        Ok(FirstAdmission(session))
-    }
-}
-
 impl SessionSnapshot {
+    /// 核对本地根的第一条记录。可见不代表同步已确认，另核原意图和独立回执。
+    /// 空根报 Stale，分支或不同的首条报 Conflict。此操作不会接管会话。
     pub fn first_sequence(&self, binding: &Binding, op: &str, prompt: &str) -> Result<u64, Error> {
         if self.binding() != binding {
             return Err(Error::Binding);
         }
-        let (key, action) = first(op, prompt)?;
+        let (key, action) = begin(op, prompt)?;
         if !self.ancestry().is_empty() {
             return Err(Error::Conflict);
         }
