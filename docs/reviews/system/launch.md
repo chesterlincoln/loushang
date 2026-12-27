@@ -263,3 +263,17 @@ A-01、B-01、D1 纳入实施条件。验证同表重发必换代、显式变更
 - B.md · /root/scope_d8_b · `2d929e83ff26bc377e292b4eb97fcb227f5d5a8467b79e308cf034bea20c96a8`
 - C.md · /root/scope_d8_c · `95e4624b3a412106583a002a6f526ee54e02e11e768626ea9772cfa1937cddd1`
 - D.md · /root/scope_d8_d · `fc2f88e2748dd1d2b51f1a59d96fc73f4fb9a2c11973548ed131d311bdc13df2`
+
+## I10 · R35 实施
+
+/root/discovery_r35 在 55a3e49fa 独立实施，截至 3ba597011 相应输入未改。D7 的追加项均已处理。作者自评后按名额并发排队，B 首次派发因名额满未建线程，释放后按原卷委派。五席通过 Hosting 本地检索和行段读取。隔离下游 4 项、旧契约 14 项、内部 7 项通过，原型与正式示例对照，26 项选定变异被检出。Dryer 无候选，六份 Rust 的 47 项 CRAP 最高 9。
+
+A-L1、B1、C1 由 K35、K36 在真实端接入时核实续读开销、List 和 Path 首次摘要、外发预算、窄屏及拒绝提示。32 列环境变量仅覆盖管道文字。D-01 现有注入在读后，不能单独证明分行末尾复核。同步切片限 256 KiB、前后都查，当前接受此测试边界。Hosting 调整分行或交付时增加该处取消与撤权注入。
+
+[I10 原件与五份回执](launch-i10.zip) · 46 件 · 文件摘要 `facbe75b14a3ece367e6dc4050e9efe9326daaf2d7a7457b725e7520c8cc98ac` · manifest `8c185c3ec5ea3a1a1dccbabf7fa87234524aac6e763ab7a387607e48a37dc92d`。
+
+- author.md · /root · `ecb55bd104c7aa458776b134b0facc06e25cb26ac4e2a2f2cf62e0146e477fae`
+- A.md · /root/locate_i10_a · `a7d7588b55aa9b7fd95f56ddef4cf57446eb4b35af1f5e9248641db212e78852`
+- B.md · /root/locate_i10_b · `4edebed0a173eea3c4af9588eb902504639dfe6ca8064a6664908cabab0c7fe8`
+- C.md · /root/locate_i10_c · `4f34ca8526bb6925443efc4ba9cfd67d2cccb7106ea9a842a09ff0cea2218bd3`
+- D.md · /root/locate_i10_d · `a70dfde439a7ba664dc34adac9e47821d8744e355b9459f1c8e1774d7ad1a2e6`

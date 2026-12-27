@@ -10,7 +10,9 @@ use access::{Stamp, allowed, beneath, metadata, unchanged};
 use std::sync::Arc;
 
 mod access;
+mod lines;
 mod scan;
+pub use lines::Lines;
 #[cfg(test)]
 mod tests;
 
@@ -34,6 +36,20 @@ pub enum Query<'a> {
     Path(&'a str),
     /// Match a single line fragment in eligible UTF-8 files.
     Literal(&'a str),
+}
+
+impl Query<'_> {
+    fn validate(self) -> Result<(), Error> {
+        if let Query::Path(s) | Query::Literal(s) = self {
+            if s.len() > 256 {
+                return Err(Error::Limit);
+            }
+            if s.is_empty() || s.contains(['\n', '\r', '\0']) {
+                return Err(Error::Denied);
+            }
+        }
+        Ok(())
+    }
 }
 
 /// Start of a non-overlapping literal match in the original bytes.
@@ -64,10 +80,22 @@ impl Found {
     }
 }
 
+/// Reasons observed at least once. No excluded path, count or size is disclosed.
+#[derive(Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum Omission {
+    /// Name, path, file kind, link count or suffix is outside the scope.
+    Excluded,
+    /// Otherwise eligible single-link file larger than 256 KiB.
+    TooLarge,
+    /// Literal search encountered invalid UTF-8 or NUL.
+    NonText,
+}
+
 /// Observations during one scan. Concurrent changes can escape observation.
 pub struct Report {
     files: Vec<Found>,
-    omitted: bool,
+    omitted: Vec<Omission>,
 }
 impl Report {
     /// Sorted by path bytes. Empty is a valid result.
@@ -77,7 +105,18 @@ impl Report {
     /// True if rules excluded entries, including invalid text during a
     /// literal search. Query mismatches do not count as omissions.
     pub fn has_omissions(&self) -> bool {
-        self.omitted
+        !self.omitted.is_empty()
+    }
+
+    /// Distinct causes in unspecified order. Treat unknown causes as incomplete.
+    pub fn omissions(&self) -> &[Omission] {
+        &self.omitted
+    }
+
+    fn omit(&mut self, reason: Omission) {
+        if !self.omitted.contains(&reason) {
+            self.omitted.push(reason);
+        }
     }
 }
 
@@ -181,14 +220,7 @@ impl Discovery {
     /// CR, LF or NUL. A budget error returns no partial results.
     pub fn inspect(&self, query: Query<'_>, cancel: &Cancellation) -> Result<Report, Error> {
         active(cancel)?;
-        if let Query::Path(s) | Query::Literal(s) = query {
-            if s.len() > 256 {
-                return Err(Error::Limit);
-            }
-            if s.is_empty() || s.contains(['\n', '\r', '\0']) {
-                return Err(Error::Denied);
-            }
-        }
+        query.validate()?;
         self.verify()?;
         let report = scan::collect(self, query, cancel)?;
         self.verify()?;

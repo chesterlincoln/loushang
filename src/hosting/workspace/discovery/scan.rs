@@ -1,7 +1,7 @@
 use super::super::{MAX_FILE, SAFE, path_error};
 use super::{
-    Cancellation, Discovery, Error, Found, Location, Query, Report, Stamp, active, allowed,
-    beneath, metadata, unchanged,
+    Cancellation, Discovery, Error, Found, Location, Omission, Query, Report, Stamp, active,
+    allowed, beneath, metadata, unchanged,
 };
 use rustix::fs::{Dir, Mode, OFlags, openat};
 use sha2::{Digest, Sha256};
@@ -40,7 +40,7 @@ pub(super) fn collect(
         hits: 0,
         report: Report {
             files: vec![],
-            omitted: false,
+            omitted: vec![],
         },
     };
     scan.visit("", &scope.dir, 0)?;
@@ -52,62 +52,74 @@ pub(super) fn collect(
     Ok(report)
 }
 
+fn entries(dir: &File) -> Result<Dir, Error> {
+    let reader = openat(
+        dir,
+        ".",
+        SAFE | OFlags::RDONLY | OFlags::DIRECTORY,
+        Mode::empty(),
+    )
+    .map_err(path_error)?;
+    Dir::new(reader).map_err(path_error)
+}
+
 impl Scan<'_> {
     fn visit(&mut self, prefix: &str, dir: &File, depth: usize) -> Result<(), Error> {
         if depth > MAX_DEPTH {
             return Err(Error::Limit);
         }
         active(self.cancel)?;
-        let reader = openat(
-            dir,
-            ".",
-            SAFE | OFlags::RDONLY | OFlags::DIRECTORY,
-            Mode::empty(),
-        )
-        .map_err(path_error)?;
-        for item in Dir::new(reader).map_err(path_error)? {
+        for item in entries(dir)? {
             active(self.cancel)?;
             let entry = item.map_err(|_| Error::Io)?;
             let name = entry.file_name().to_bytes();
-            if name == b"." || name == b".." {
-                continue;
+            if !matches!(name, b"." | b"..") {
+                self.entry(prefix, name, depth)?;
             }
-            self.entries += 1;
-            if self.entries > MAX_ENTRIES {
-                return Err(Error::Limit);
-            }
-            let Ok(name) = std::str::from_utf8(name) else {
-                self.report.omitted = true;
-                continue;
-            };
-            let rel = format!("{prefix}{name}");
-            let path = if self.scope.tree == "." {
-                rel.clone()
-            } else {
-                format!("{}/{rel}", self.scope.tree)
-            };
-            if !allowed(&path) {
-                self.report.omitted = true;
-                continue;
-            }
-            // Resolve each name afresh from the pinned subtree. A moved
-            // directory being iterated does not redirect subsequent opens.
-            let item = beneath(&self.scope.dir, &rel)?;
-            let m = metadata(&item)?;
-            if m.is_dir() {
-                self.visit(&format!("{rel}/"), &item, depth + 1)?;
-                unchanged(&item, &beneath(&self.scope.dir, &rel)?)?;
-            } else if m.is_file()
-                && m.nlink() == 1
-                && m.len() <= MAX_FILE as u64
-                && name
-                    .rsplit_once('.')
-                    .is_some_and(|(_, ext)| self.scope.suffixes.iter().any(|s| s == ext))
-            {
-                self.candidate(path, &m)?;
-            } else {
-                self.report.omitted = true;
-            }
+        }
+        Ok(())
+    }
+
+    fn entry(&mut self, prefix: &str, name: &[u8], depth: usize) -> Result<(), Error> {
+        self.entries += 1;
+        if self.entries > MAX_ENTRIES {
+            return Err(Error::Limit);
+        }
+        let Ok(name) = std::str::from_utf8(name) else {
+            self.report.omit(Omission::Excluded);
+            return Ok(());
+        };
+        let rel = format!("{prefix}{name}");
+        let path = if self.scope.tree == "." {
+            rel.clone()
+        } else {
+            format!("{}/{rel}", self.scope.tree)
+        };
+        if !allowed(&path) {
+            self.report.omit(Omission::Excluded);
+            return Ok(());
+        }
+        // Resolve each name afresh from the pinned subtree. A moved
+        // directory being iterated does not redirect subsequent opens.
+        let item = beneath(&self.scope.dir, &rel)?;
+        let m = metadata(&item)?;
+        if m.is_dir() {
+            self.visit(&format!("{rel}/"), &item, depth + 1)?;
+            return unchanged(&item, &beneath(&self.scope.dir, &rel)?);
+        }
+        self.file(path, name, &m)
+    }
+
+    fn file(&mut self, path: String, name: &str, m: &Metadata) -> Result<(), Error> {
+        let selected = name
+            .rsplit_once('.')
+            .is_some_and(|(_, ext)| self.scope.suffixes.iter().any(|s| s == ext));
+        if !selected || !m.is_file() || m.nlink() != 1 {
+            self.report.omit(Omission::Excluded);
+        } else if m.len() > MAX_FILE as u64 {
+            self.report.omit(Omission::TooLarge);
+        } else {
+            self.candidate(path, m)?;
         }
         Ok(())
     }
@@ -124,40 +136,44 @@ impl Scan<'_> {
             digest: None,
             locations: vec![],
         };
-        match self.query {
-            Query::List => (),
-            Query::Path(s) if !found.path.contains(s) => return Ok(()),
-            Query::Path(_) => (),
-            Query::Literal(s) => {
-                self.bytes += m.len() as usize;
-                if self.bytes > MAX_BYTES {
-                    return Err(Error::Limit);
-                }
-                let bytes = self.scope.content(&found, self.cancel)?;
-                let Some(text) = std::str::from_utf8(&bytes)
-                    .ok()
-                    .filter(|s| !s.contains('\0'))
-                else {
-                    self.report.omitted = true;
-                    return Ok(());
-                };
-                let (mut line, mut prev) = (1, 0);
-                for (byte, _) in text.match_indices(s) {
-                    self.hits += 1;
-                    if self.hits > MAX_HITS {
-                        return Err(Error::Limit);
-                    }
-                    line += bytes[prev..byte].iter().filter(|&&b| b == b'\n').count();
-                    prev = byte;
-                    found.locations.push(Location { line, byte });
-                }
-                if found.locations.is_empty() {
-                    return Ok(());
-                }
-                found.digest = Some(Sha256::digest(&bytes).into());
-            }
+        let matches = match self.query {
+            Query::List => true,
+            Query::Path(s) => found.path.contains(s),
+            Query::Literal(s) => self.locate(&mut found, s, m.len() as usize)?,
+        };
+        if matches {
+            self.report.files.push(found);
         }
-        self.report.files.push(found);
         Ok(())
+    }
+
+    fn locate(&mut self, found: &mut Found, needle: &str, len: usize) -> Result<bool, Error> {
+        self.bytes += len;
+        if self.bytes > MAX_BYTES {
+            return Err(Error::Limit);
+        }
+        let bytes = self.scope.content(found, self.cancel)?;
+        let Some(text) = std::str::from_utf8(&bytes)
+            .ok()
+            .filter(|s| !s.contains('\0'))
+        else {
+            self.report.omit(Omission::NonText);
+            return Ok(false);
+        };
+        let (mut line, mut prev) = (1, 0);
+        for (byte, _) in text.match_indices(needle) {
+            self.hits += 1;
+            if self.hits > MAX_HITS {
+                return Err(Error::Limit);
+            }
+            line += bytes[prev..byte].iter().filter(|&&b| b == b'\n').count();
+            prev = byte;
+            found.locations.push(Location { line, byte });
+        }
+        if found.locations.is_empty() {
+            return Ok(false);
+        }
+        found.digest = Some(Sha256::digest(&bytes).into());
+        Ok(true)
     }
 }

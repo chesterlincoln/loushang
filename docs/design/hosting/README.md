@@ -7,7 +7,7 @@
 
 - [授权文件的 Git 基准与写入核对](04-git.md) · [评审](../../reviews/hosting/git.md) · [示例](../../../examples/git_snapshot.rs) · [测试](../../../tests/git_snapshot.rs)
 
-- [按授权目录和后缀查找文件](05-discovery.md) · [评审](../../reviews/hosting/discovery.md) · [示例](../../../examples/workspace_discovery.rs) · [测试](../../../tests/workspace_discovery.rs)
+- [按授权目录和后缀查找文件及读取行段](05-discovery.md) · [评审](../../reviews/hosting/discovery.md) · [示例](../../../examples/workspace_discovery.rs) · [测试](../../../tests/workspace_discovery.rs) · [R35 行段示例](../../../examples/locate.rs) · [行段测试](../../../tests/locate.rs)
 
 - [已有文件多处精准编辑](06-edit.md) · [评审](../../reviews/hosting/edit.md) · [示例](../../../examples/workspace_edit.rs) · [测试](../../../tests/workspace_edit.rs)
 

@@ -204,3 +204,46 @@ fn descriptor_exhaustion_releases_partial_walk() {
     root.close().unwrap();
     process::exit(42)
 }
+
+#[test]
+fn managed_line_read_rechecks_the_binding_and_releases_on_failure() {
+    use crate::hosting::WorkspaceRoots;
+    for fault in ["cancel", "revoke", "root", "private"] {
+        let temp = tempfile::tempdir().unwrap();
+        let project = temp.path().join("project");
+        let state = temp.path().join("state");
+        fs::create_dir(&project).unwrap();
+        fs::create_dir(&state).unwrap();
+        fs::set_permissions(&state, fs::Permissions::from_mode(0o700)).unwrap();
+        fs::write(project.join("lib.rs"), "needle").unwrap();
+        let roots = WorkspaceRoots::open(&project, &state, &[]).unwrap();
+        let scope = roots.discovery(".", &["rs"]).unwrap();
+        let stop = Cancellation::new();
+        let report = scope.inspect(Query::Literal("needle"), &stop).unwrap();
+        let binding = roots.clone();
+        let signal = stop.clone();
+        schedule(move || match fault {
+            "cancel" => signal.cancel(),
+            "revoke" => binding.revoke(),
+            "root" => {
+                fs::rename(&project, project.with_file_name("old")).unwrap();
+                fs::create_dir(project).unwrap();
+            }
+            "private" => fs::set_permissions(state, fs::Permissions::from_mode(0o750)).unwrap(),
+            _ => unreachable!(),
+        });
+        let hit = &report.files()[0];
+        let error = scope.read_lines(hit, 1..=1, &stop).err();
+        assert!(ACTION.take().is_none());
+        if fault == "cancel" {
+            assert_eq!(error, Some(Error::Cancelled));
+            let retry = scope.read_lines(hit, 1..=1, &Cancellation::new()).unwrap();
+            assert_eq!(retry.text(), "needle");
+        } else {
+            assert_eq!(error, Some(Error::Conflict), "{fault}");
+            assert_eq!(roots.verify(), Err(Error::Conflict));
+        }
+        drop(scope);
+        assert!(roots.try_release().is_ok());
+    }
+}
