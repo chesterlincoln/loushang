@@ -23,7 +23,20 @@ fn private() -> tempfile::TempDir {
 fn an_old_writer_must_not_overwrite_a_replacement_writer() {
     let dir = private();
     let mut old = Session::open(dir.path(), binding()).unwrap();
-    fs::rename(dir.path().join("notes.lock"), dir.path().join("moved")).unwrap();
+    let marker = dir.path().join("notes.lock");
+    let archived = dir.path().join("moved");
+    let log = dir.path().join("notes.json");
+    let original = fs::read(&log).unwrap();
+    fs::rename(&marker, &archived).unwrap();
+    assert_eq!(
+        Session::open(dir.path(), binding()).err(),
+        Some(Error::Stale)
+    );
+    assert!(!marker.exists());
+    assert_eq!(fs::read(&log).unwrap(), original);
+    // Simulate out-of-band replacement with identical bytes on a new inode.
+    // The old writer still holds the original lock and journal descriptors.
+    fs::copy(archived, marker).unwrap();
     let mut replacement = Session::open(dir.path(), binding()).unwrap();
     replacement.apply("new", begin("new")).unwrap();
     let current = fs::read(dir.path().join("notes.json")).unwrap();

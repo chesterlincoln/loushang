@@ -16,6 +16,8 @@
 
 [HR15 队列接管](reviews/harness/input-resume.md) D1、I1 五份通过。正式 Harness 支持按可信前缀只读核查，再按完整队列接管。预览后追加会在写中断前被拒绝。64 项定向测试、两例和独立下游验证完成。普通入口未改，真实宿主的可信进度、主日志收录和逐次发送授权仍须接入。
 
+[HR16 首次发布](reviews/harness/initial-publication.md) D1 被拒，D2 经同版独立消费补证、I1 经实际故障与下游验证，各取得五份通过。缺失标记时不再补写已有日志或队列。空标记只允许完成有依据的初始化。86 项定向测试通过。仍须治理四个存量函数、验证额外权限组合并改进实际 CLI 恢复提示。下一步核对历史摘录与补充输入的消费边界。
+
 [HA02 会话配对](reviews/harness/pairing-policy.md)、[AP01 装配准入](reviews/apphost/option-admission.md)及 [HA05 执行恢复](reviews/harness/execution-recovery.md) 已核对变更前的五份设计回执。HA02-I1 与 AP01-I1 已合入，普通及受管入口在发布前复验工具配对。HA05-I1 与 AP07-I3 汇合，仅覆盖同一进程内原执行者凭据。托管记录及跨进程恢复仍待核对。
 
 [AI41 解码器质量](reviews/ai/decoder-quality.md)的设计与本机等价整理实施已通过。按协议拆分解码，纠正 Responses 的用量说明，保留进度和终态对照测试。真实服务与上层集成仍需独立验收。

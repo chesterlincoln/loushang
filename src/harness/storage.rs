@@ -291,18 +291,82 @@ impl Drop for HeldLock {
 #[cfg(test)]
 mod release;
 
+// Existing journals must be private even if this call will refuse to open them.
+fn reject_orphan(dir: &File, name: &str) -> Result<(), Error> {
+    if let Some(file) = existing(dir, name)? {
+        safe(&file, false)?;
+        return Err(Error::Stale);
+    }
+    Ok(())
+}
+
+// Once we have observed an empty reservation we must not recover work
+// completed by a different initializer while we were acquiring the lock.
+fn lock_observed(marker: File, empty: bool) -> Result<HeldLock, Error> {
+    let lock = HeldLock::acquire(marker)?;
+    if empty && lock.0.metadata().map_err(|_| Error::Io)?.len() != 0 {
+        return Err(Error::Busy);
+    }
+    Ok(lock)
+}
+
+fn writer_marker(dir: &File, base: &Path, id: &str) -> Result<HeldLock, Error> {
+    let path = base.join(format!("{id}.lock"));
+    match options().write(true).open(&path) {
+        Ok(file) => {
+            safe(&file, false)?;
+            let empty = file.metadata().map_err(|_| Error::Io)?.len() == 0;
+            #[cfg(test)]
+            tests::after_observation();
+            lock_observed(file, empty)
+        }
+        Err(e) if e.kind() == ErrorKind::NotFound => {
+            reject_orphan(dir, &format!("{id}.json"))?;
+            reject_orphan(dir, &format!("{id}.inputs"))?;
+            create_marker(&path)
+        }
+        Err(_) => Err(Error::Io),
+    }
+}
+
+fn create_marker(path: &Path) -> Result<HeldLock, Error> {
+    reserve_marker(path).map_err(|error| match error {
+        Error::Conflict => Error::Busy,
+        other => other,
+    })
+}
+
+fn occupied(e: std::io::Error) -> Error {
+    if e.kind() == std::io::ErrorKind::AlreadyExists {
+        Error::Conflict
+    } else {
+        Error::Io
+    }
+}
+
+// Both creation paths must lock before the final marker name is visible.
+fn reserve_marker(path: &Path) -> Result<HeldLock, Error> {
+    let dir = path.parent().ok_or(Error::Io)?;
+    let marker = tempfile::NamedTempFile::new_in(dir).map_err(|e| match e.kind() {
+        ErrorKind::PermissionDenied | ErrorKind::ReadOnlyFilesystem => Error::Denied,
+        _ => Error::Io,
+    })?;
+    safe(marker.as_file(), false)?;
+    let (file, temporary) = marker.into_parts();
+    let lock = HeldLock::acquire(file)?;
+    temporary
+        .persist_noclobber(path)
+        .map_err(|e| occupied(e.error))?;
+    #[cfg(test)]
+    tests::after_publication();
+    Ok(lock)
+}
+
 impl Storage {
     pub(super) fn open(path: &Path, b: &Binding) -> Result<Self, Error> {
         let root = std::path::absolute(path).map_err(|_| Error::Io)?;
         let (dir, base) = directory(&root, b)?;
-        let lock = options()
-            .write(true)
-            .create(true)
-            .mode(0o600)
-            .open(base.join(format!("{}.lock", b.session)))
-            .map_err(|_| Error::Io)?;
-        safe(&lock, false)?;
-        let lock = HeldLock::acquire(lock)?;
+        let lock = writer_marker(&dir, &base, &b.session)?;
         let path = base.join(format!("{}.json", b.session));
         Ok(Self {
             root,
@@ -319,26 +383,54 @@ impl Storage {
     }
     pub(super) fn load(&mut self, b: &Binding) -> Result<Vec<Entry>, Error> {
         let marked = self.check_marker()?;
-        let file = match options().open(&self.path) {
-            Ok(f) => f,
-            Err(e) if e.kind() == ErrorKind::NotFound => {
-                if marked {
-                    return Err(Error::Corrupt);
-                }
-                self.save(b, &[], None)?;
-                return Ok(vec![]);
-            }
-            Err(_) => return Err(Error::Io),
+        if !marked {
+            reject_orphan(&self.dir, &format!("{}.inputs", b.session))?;
+        }
+        let Some(file) = self.open_history(marked)? else {
+            self.save(b, &[], None)?;
+            return Ok(vec![]);
         };
+        self.load_history(file, b, marked)
+    }
+
+    fn open_history(&self, marked: bool) -> Result<Option<File>, Error> {
+        match options().open(&self.path) {
+            Ok(file) => Ok(Some(file)),
+            Err(e) if e.kind() != ErrorKind::NotFound => Err(Error::Io),
+            Err(_) if marked => Err(Error::Corrupt),
+            Err(_) => Ok(None),
+        }
+    }
+
+    fn load_history(&mut self, file: File, b: &Binding, marked: bool) -> Result<Vec<Entry>, Error> {
         let bytes = read_log(&file)?;
         let history = parse(&bytes, b)?;
+        // Initial publication can include ancestors, but never local actions.
+        if !marked && !history.entries.is_empty() {
+            return Err(Error::Stale);
+        }
         self.ancestry = history.ancestry;
-        let entries = history.entries;
-        self.mark()?;
+        if !marked {
+            self.confirm_initial_publication()?;
+        }
         self.published = Some(Published::new(file, &bytes));
         self.verify()?;
-        Ok(entries)
+        Ok(history.entries)
     }
+    // A previous process may have stopped after rename, before directory sync.
+    fn confirm_initial_publication(&self) -> Result<(), Error> {
+        self.sync_directory()?;
+        self.mark()
+    }
+
+    fn sync_directory(&self) -> Result<(), Error> {
+        #[cfg(test)]
+        if self.fail_sync {
+            return Err(Error::Io);
+        }
+        self.dir.sync_all().map_err(|_| Error::Io)
+    }
+
     fn mark(&self) -> Result<(), Error> {
         if self.lock.0.metadata().map_err(|_| Error::Io)?.len() == 0 {
             (&self.lock.0)
@@ -382,11 +474,7 @@ impl Storage {
                 .map_err(|_| Error::Io)?;
             other.persist(&self.path).map_err(|_| Error::Io)?;
         }
-        #[cfg(test)]
-        if self.fail_sync {
-            return Err(Error::Io);
-        }
-        self.dir.sync_all().map_err(|_| Error::Io)?;
+        self.sync_directory()?;
         if self.published.is_none() {
             self.mark()?;
         }
@@ -422,6 +510,117 @@ mod tests {
         (dir, binding)
     }
 
+    // One-shot interleavings exercise the real open path without sleeps.
+    type Pause = std::cell::Cell<Option<Box<dyn FnOnce()>>>;
+    thread_local! {
+        static OBSERVED: Pause = const { std::cell::Cell::new(None) };
+        static PUBLISHED: Pause = const { std::cell::Cell::new(None) };
+    }
+    pub(super) fn after_observation() {
+        if let Some(run) = OBSERVED.take() {
+            run();
+        }
+    }
+    pub(super) fn after_publication() {
+        if let Some(run) = PUBLISHED.take() {
+            run();
+        }
+    }
+
+    #[test]
+    fn an_observed_empty_marker_cannot_take_over_a_new_task() {
+        let (home, b) = fixture();
+        let root = home.path().to_owned();
+        options()
+            .write(true)
+            .mode(0o600)
+            .create_new(true)
+            .open(root.join("reader.lock"))
+            .unwrap();
+        let other = b.clone();
+        let (tx, rx) = std::sync::mpsc::channel();
+        OBSERVED.set(Some(Box::new(move || {
+            let mut writer = Session::open(&root, other).unwrap();
+            let pos = writer.create_inputs().unwrap().checkpoint();
+            writer
+                .apply(
+                    "start",
+                    Action::Begin {
+                        prompt: "盘点".into(),
+                    },
+                )
+                .unwrap();
+            tx.send((
+                pos,
+                fs::read(root.join("reader.json")).unwrap(),
+                fs::read(root.join("reader.inputs")).unwrap(),
+            ))
+            .unwrap();
+        })));
+        assert_eq!(
+            Session::open(home.path(), b.clone()).err(),
+            Some(Error::Busy)
+        );
+        let (pos, log, inputs) = rx.try_recv().unwrap();
+        assert_eq!(fs::read(home.path().join("reader.json")).unwrap(), log);
+        assert_eq!(fs::read(home.path().join("reader.inputs")).unwrap(), inputs);
+        let dir = super::SessionDirectory::scan(home.path()).unwrap();
+        let item = dir.summary(&b.session).unwrap();
+        assert_eq!(item.state(), &crate::harness::State::Running);
+        let _writer = dir
+            .prepare_resume(&item)
+            .unwrap()
+            .resume_at_inputs(&pos)
+            .unwrap();
+    }
+
+    #[test]
+    fn marker_is_locked_at_first_visibility() {
+        let (home, b) = fixture();
+        let root = home.path().to_owned();
+        let other = b.clone();
+        PUBLISHED.set(Some(Box::new(move || {
+            assert_eq!(fs::read(root.join("reader.lock")).unwrap(), b"");
+            assert_eq!(Session::open(&root, other).err(), Some(Error::Busy));
+            assert!(!root.join("reader.json").exists());
+            assert!(!root.join("reader.inputs").exists());
+        })));
+        drop(Session::open(home.path(), b.clone()).unwrap());
+        assert!(PUBLISHED.take().is_none());
+        assert!(Session::open(home.path(), b).is_ok());
+    }
+
+    #[test]
+    fn incomplete_publication_requires_directory_sync_before_marking() {
+        let (home, b) = fixture();
+        let marker = home.path().join("reader.lock");
+        let log = home.path().join("reader.json");
+        let mut first = Storage::open(home.path(), &b).unwrap();
+        first.fail_sync = true;
+        assert_eq!(first.load(&b).err(), Some(Error::Io));
+        drop(first);
+        let published = fs::read(&log).unwrap();
+        assert_eq!(fs::read(&marker).unwrap(), b"");
+        let mut next = Storage::open(home.path(), &b).unwrap();
+        next.fail_sync = true;
+        assert_eq!(next.load(&b).err(), Some(Error::Io));
+        drop(next);
+        assert_eq!(fs::read(&marker).unwrap(), b"");
+        assert_eq!(fs::read(&log).unwrap(), published);
+        let opened = Session::open(home.path(), b).unwrap();
+        assert!(opened.since(0).unwrap().is_empty());
+        assert_eq!(fs::read(marker).unwrap(), b"1");
+        assert_eq!(fs::read(log).unwrap(), published);
+    }
+
+    #[test]
+    fn competing_marker_is_never_reopened_by_its_creator() {
+        let (home, _) = fixture();
+        let marker = home.path().join("reader.lock");
+        fs::write(&marker, b"1").unwrap();
+        assert_eq!(create_marker(&marker).err(), Some(Error::Busy));
+        assert_eq!(fs::read(marker).unwrap(), b"1");
+    }
     #[test]
     fn inspection_distinguishes_root_rejection_from_system_errors() {
         for e in [

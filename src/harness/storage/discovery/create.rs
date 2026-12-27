@@ -1,6 +1,7 @@
 //! Reserve a new ID without ever entering the recovery path.
 use super::super::{
-    Ancestor, ForkPoint, Published, Storage, admission, encode_log, safe, validate,
+    Ancestor, ForkPoint, Published, Storage, admission, encode_log, occupied, reserve_marker,
+    validate,
 };
 use super::{Binding, Error, File, Session, SessionDirectory, read_error};
 use rustix::{
@@ -61,19 +62,7 @@ impl SessionDirectory {
         let dir = self.root.try_clone().map_err(|_| Error::Io)?;
         let base = PathBuf::from(format!("/proc/self/fd/{}", dir.as_raw_fd()));
         let path = base.join(format!("{id}.json"));
-        // Acquire the writer lock before the marker becomes visible.
-        let marker = NamedTempFile::new_in(&base).map_err(|e| match e.kind() {
-            std::io::ErrorKind::PermissionDenied | std::io::ErrorKind::ReadOnlyFilesystem => {
-                Error::Denied
-            }
-            _ => Error::Io,
-        })?;
-        safe(marker.as_file(), false)?;
-        let (file, temporary) = marker.into_parts();
-        let lock = super::super::HeldLock::acquire(file)?;
-        temporary
-            .persist_noclobber(path.with_extension("lock"))
-            .map_err(|e| occupied(e.error))?;
+        let lock = reserve_marker(&path.with_extension("lock"))?;
         Ok(Storage {
             ancestry: vec![],
             dir,
@@ -97,21 +86,18 @@ fn vacant(dir: &File, name: &str) -> Result<(), Error> {
     }
 }
 
-fn occupied(e: std::io::Error) -> Error {
-    if e.kind() == std::io::ErrorKind::AlreadyExists {
-        Error::Conflict
-    } else {
-        Error::Io
-    }
-}
-
 impl Storage {
-    fn publish_initial(&mut self, b: &Binding, bytes: &[u8]) -> Result<(), Error> {
+    fn initial_file(&self, bytes: &[u8]) -> Result<NamedTempFile, Error> {
         let mut tmp =
             NamedTempFile::new_in(self.path.parent().ok_or(Error::Io)?).map_err(|_| Error::Io)?;
         tmp.write_all(bytes)
             .and_then(|_| tmp.as_file().sync_all())
             .map_err(|_| Error::Io)?;
+        Ok(tmp)
+    }
+
+    fn publish_initial(&mut self, b: &Binding, bytes: &[u8]) -> Result<(), Error> {
+        let tmp = self.initial_file(bytes)?;
         if self.check_marker()? {
             return Err(Error::Conflict);
         }
@@ -119,12 +105,7 @@ impl Storage {
         let file = tmp
             .persist_noclobber(&self.path)
             .map_err(|e| occupied(e.error))?;
-        #[cfg(test)]
-        if self.fail_sync {
-            return Err(Error::Io);
-        }
-        self.dir.sync_all().map_err(|_| Error::Io)?;
-        self.mark()?;
+        self.confirm_initial_publication()?;
         let published = Published::new(file, bytes);
         self.verify_published(&published)?;
         self.published = Some(published);

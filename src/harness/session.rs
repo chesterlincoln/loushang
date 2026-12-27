@@ -55,6 +55,16 @@ impl Session {
         }
     }
     /// Open a session in an existing private (0700) local directory.
+    /// May create an empty root or interrupt an existing active task. The
+    /// host must know the intended source and serialize initialization.
+    /// Never resume a missing branch as an empty root. An empty inspection
+    /// alone is not proof that a name is free.
+    ///
+    /// Prefer [SessionDirectory::create] or [SessionDirectory::fork] for
+    /// shared names. For recovery use [SessionDirectory::prepare_resume]
+    /// and, with an input queue, [ResumeSelection::resume_at_inputs] with
+    /// a trusted checkpoint. Never fall back here on failure. Preserve the
+    /// originals and verify uncertain writes before taking further action.
     /// Replay validates every transition but never reissues authority.
     pub fn open(
         dir: impl AsRef<std::path::Path>,
