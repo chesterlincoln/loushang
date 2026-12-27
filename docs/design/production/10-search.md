@@ -44,7 +44,7 @@ let (mut managed, mut recovery) =
 
 释放 Managed 并确认 recovery 后，用 `search.take_report(id)?` 一次取走原报告，包含还未投递的候选。宿主核对是否遗漏、所选路径及权限，再用 `search.discovery().read_lines(file, n..=n, &stop)?` 重核原候选。示例最后把已提交的 id 与模型引用对照，避免信任模型复述。两次定位核对均不向模型增加行读权限。取报告不等于授权，不能把未投递的候选直接转发。
 
-[内部测试](../../../src/production/coding/search/tests.rs)以同一 [K36](09-reading.md) Scope 的原 Found、已核行段和整篇摘要构造 Window，实际经 select 与 read_lines 工具得到已核准文本。另开同名 Scope 会拒绝原候选。外部宿主当前可用原 Discovery 重读，无法据此把 Search 直接装成 Study。K35-L3 须在组合设计中核同一实例的公开交接、混合工具表的重名与总数、跨轮读取累计预算及主体撤权。K35-L2 保留物理目录和大仓边界。
+[内部测试](../../../src/production/coding/search/tests.rs)以同一 [K36](09-reading.md) Scope 的原 Found、已核行段和整篇摘要构造 Window，实际经 select 与 read_lines 工具得到已核准文本。另开同名 Scope 会拒绝原候选。单独使用 Search 的宿主可用原 Discovery 重读，无法据此把 Search 直接装成 Study。若需要从受管检索接入受管行读，从任务开始即用 [Inquiry](11-inquiry.md)，共享来源与读取额度。K35-L2 保留物理目录和大仓边界。
 
 ## I4　复验
 

@@ -22,7 +22,7 @@ mod search;
 /// 宿主入口。基础项目单独可用，受管检索只在完整产品中装配。
 pub mod project {
     pub use super::local_project::{Guide, Profile, Project};
-    pub use super::search::Search;
+    pub use super::search::{Inquiry, Search};
 }
 mod projection;
 pub mod study;

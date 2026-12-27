@@ -69,7 +69,7 @@ async fn confirm(
     }
     session.roots.verify()?;
     Ok(format!(
-        "{} 第 {} 行，字节 {}",
+        "{} 第 {} 行，字节 {}\n字节偏移从 0 起算",
         file.path(),
         hit.line,
         hit.byte

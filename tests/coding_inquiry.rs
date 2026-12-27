@@ -306,3 +306,74 @@ fn pages_cost_no_extra_scan_and_do_not_cross_a_new_publication() {
         Err(Error::Conflict)
     ));
 }
+
+#[test]
+fn mixed_prompt_preserves_the_exact_tree() {
+    let repo = Repo::new();
+    let tree = "src-next";
+    let dir = repo.root.path().join("repo");
+    fs::rename(dir.join("src"), dir.join(tree)).unwrap();
+    let mut q = repo
+        .task
+        .inquiry(tree, &["rs"], &repo.stop, 2 * SCAN)
+        .unwrap();
+    let search = q.locate().unwrap();
+    let first = search.instructions();
+    let page = grep(&search, "");
+    drop(search);
+    let report = q.accept(page["id"].as_str().unwrap()).unwrap();
+    let windows = [authorize(&q, &report.files()[0])];
+    let prompt = q.select(&windows, None).unwrap().instructions();
+    let scope = first.lines().last().unwrap();
+    assert_eq!(serde_json::from_str::<Value>(scope).unwrap()["tree"], tree);
+    assert_eq!(prompt.lines().nth(1), Some(scope));
+    assert!(first.contains("不声称读取原文"));
+    assert!(!prompt.contains("不声称读取原文"));
+    assert!(prompt.contains("新命中不增加原文许可"));
+}
+
+#[path = "coding_inquiry/managed.rs"]
+mod managed;
+
+#[tokio::test(flavor = "current_thread")]
+async fn no_side_effects_even_for_a_direct_perform_call() {
+    let repo = Repo::new();
+    let mut q = repo.open(2 * SCAN);
+    let report = accepted(&mut q);
+    let windows = [authorize(&q, &report.files()[0])];
+    let attempt = ToolCall {
+        id: "direct".into(),
+        name: "write".into(),
+        arguments: json!({"path":"src/a.rs","text":"modified"}),
+    };
+    let mut product = q.select(&windows, None).unwrap();
+    assert!(matches!(
+        product.perform(&attempt, "v1", &repo.stop).await,
+        Err(loushang::agent::Failure::Policy)
+    ));
+    assert_eq!(
+        fs::read_to_string(repo.root.path().join("repo/src/a.rs")).unwrap(),
+        "PRIVATE\nE_ZERO\n"
+    );
+}
+
+#[test]
+fn rejected_rebuild_discards_pending_report_but_retains_the_charge() {
+    let repo = Repo::new();
+    let mut q = repo.open(2 * SCAN + 3 * FILE + 1);
+    let report = accepted(&mut q);
+    let windows = [authorize(&q, &report.files()[0])];
+    let pending = grep(&q.locate().unwrap(), "");
+    assert!(matches!(
+        q.select(
+            &windows,
+            Some((&[grant("info.rs")], registry(&["grep".into()])))
+        ),
+        Err(Error::Denied)
+    ));
+    assert_eq!(q.remaining(), 0);
+    assert!(matches!(
+        q.accept(pending["id"].as_str().unwrap()),
+        Err(Error::Conflict)
+    ));
+}

@@ -1,6 +1,6 @@
 # K35-L3 · 从错误片段到可信行号
 
-[基准及缺口](../baseline/production/k35-study.md) · [接口原型](../../prototypes/k35-study/inquiry.rs) · [下游契约](../../prototypes/k35-study/tests/contract.rs) · [完整示例](../../prototypes/k35-study/examples/explain.rs) · [运行脚本](../../prototypes/k35-study/run.sh)
+[基准及缺口](../baseline/production/k35-study.md) · [D42 原型归档](../reviews/system/launch-d42.zip) · [正式设计](../design/production/11-inquiry.md) · [下游契约](../../tests/coding_inquiry.rs) · [完整示例](../../examples/explain.rs) · [运行脚本](../../scripts/check-coding-inquiry.sh)
 
 ## D1　一个任务，两次独立核准的发布
 
@@ -56,8 +56,8 @@ remaining() 是可再预留的字节数。额度按每步最坏情况在读取�
 
 宿主在每次绑定、发布、启动、交付、模型请求和本地核密前后复核主体及根权限。撤权先关准入并取消，等待在途结束，销毁报告、票和装配，不把旧历史交给其他主体。根失效报告 denied，停止报告 cancelled，治理拒绝可能没有模型回执。原已入账的文本不能因撤权自动消失。即使不选历史也必须先批准存储，不能把不转发等同不保存。保留、清理和跨端恢复另按宿主制度处理。
 
-在基线仓库根执行 `sh prototypes/k35-study/run.sh`。需要 Linux、可信本地文件系统、Rust 2024、离线 Cargo 缓存、Python 3.11 以上与 /dev/full。临时 SDK 的[装配](../../prototypes/k35-study/attach.sh)只为原型提供同源借用和导出。独立客户端不接触私有代码。新脚本使用独占缓存。正式实现仍待设计通过。
+在仓库根执行 `sh scripts/check-coding-inquiry.sh`。需要 Linux、可信本地文件系统、Rust 2024、离线 Cargo 缓存、Python 3.11 以上与 /dev/full。正式消费工程只取允许模块与依赖。使用独占缓存，原型与装配脚本已归档在 D42。
 
-- [受管宿主](../../prototypes/k35-study/examples/explain/local.rs)只操作合成仓库，重开两份不同绑定的日志。首轮 [Adapter](../../prototypes/k35-study/examples/explain/model.rs) 复述真实编号并故意报第 99 行，次轮再报第 98 行。实际路径只显示 `src/bill.rs 第 2 行，字节 8`。固定错行比较仅为反例断言，不能作为一般回答校验器。
+- [受管宿主](../../examples/explain/local.rs)只操作合成仓库，重开两份不同绑定的日志。首轮 [Adapter](../../examples/explain/model.rs) 复述真实编号并故意报第 99 行，次轮再报第 98 行。实际路径只显示 `src/bill.rs 第 2 行，字节 8`，次行注明字节偏移从 0 起算。固定错行比较仅为反例断言，不能作为一般回答校验器。
 - --no-store 拒绝第二阶段落盘，已批准的本地选窗与整读快照可能已发生。--revoke 在行段提交后撤销主体，合成日志由独立授权审计角色核对。正文已存但不进入下一次采样。两者退出 1，标准输出为空。拒绝后的恢复须重核主体、存储、剩余额度和原件。
-- KS-L1 由 Coding 实施时补同等读量下的失败与回收、受管 128/129 边界、换代旧视图及撤回时序。KS-L2 由 Hosting 与 Coding 在改变读上界或引入写入口之前复查预扣。KS-L3 由宿主接真实模型、四端或持久恢复前核定权威展示、会话保留、撤权和跨任务计量。无此证据不扩大本轮声明。
+- KS-L1 由 Coding 实施核验同等读量下的失败与回收、受管 128/129 边界、换代旧视图及撤回时序。KS-L2 由 Hosting 与 Coding 在改变读上界或引入写入口之前复查预扣。KS-L3 由宿主接真实模型、四端或持久恢复前核定权威展示、会话保留、撤权和跨任务计量。无此证据不扩大本轮声明。

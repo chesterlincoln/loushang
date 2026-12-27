@@ -99,50 +99,74 @@ impl Interaction for Host<'_> {
     }
 }
 
-fn audit(entries: &[Entry], mixed: bool, revoked: bool) -> Result<String, Error> {
-    let mut id = String::new();
-    let mut body = false;
-    let mut answer = String::new();
-    for e in entries {
-        match &e.action {
-            Action::Observe {
-                content,
-                failed: false,
-                ..
-            } => {
-                if content.contains("PRIVATE") {
-                    return Err("披露越界".into());
-                }
-                if let Ok(data) = serde_json::from_str::<Value>(content) {
-                    if let Some(value) = data["id"].as_str() {
-                        id = value.into()
-                    }
-                    body |= data["text"] == "E_ZERO\n";
-                }
-            }
-            Action::Assistant { text, .. } => answer = text.clone(),
+// 每次模型回复只准发起一个调用，观察必须接在同一调用键之后。
+// 动态工具表或并发调用需要宿主另行关联完整调用，不能套用这个固定剧本。
+fn observation<'a>(before: &Entry, after: &'a Entry) -> Result<&'a str, Error> {
+    let Action::Assistant { calls, .. } = &before.action else {
+        return Err("缺少原始调用".into());
+    };
+    let Action::Observe {
+        call,
+        content,
+        failed: false,
+    } = &after.action
+    else {
+        return Err("未成功读取".into());
+    };
+    if calls.as_slice() != std::slice::from_ref(call) || content.contains("PRIVATE") {
+        return Err("调用不符或披露越界".into());
+    }
+    Ok(content)
+}
+fn transcript(entries: &[Entry]) -> Result<(Vec<&str>, &str), Error> {
+    let mut observations = Vec::new();
+    let mut answer = "";
+    for pair in entries.windows(2) {
+        match &pair[1].action {
+            Action::Observe { .. } => observations.push(observation(&pair[0], &pair[1])?),
+            Action::Assistant { text, .. } => answer = text,
             _ => {}
         }
     }
-    check_log(mixed, revoked, body, answer, id)
+    Ok((observations, answer))
 }
-fn check_log(
-    mixed: bool,
-    revoked: bool,
-    body: bool,
-    answer: String,
-    id: String,
-) -> Result<String, Error> {
-    if mixed != body || id.is_empty() {
-        return Err("缺少已提交观察".into());
+fn visible_page(observations: &[&str]) -> Result<Value, Error> {
+    let first = observations.first().ok_or("缺少已提交观察")?;
+    let page: Value = serde_json::from_str(first)?;
+    if page["truncated"] != false || page["incomplete"] != false {
+        return Err("请核对未取完的页或遗漏".into());
     }
-    if !mixed && answer != format!("{id} src/bill.rs 第 99 行") {
+    Ok(page)
+}
+fn audit(entries: &[Entry], mixed: bool, revoked: bool) -> Result<String, Error> {
+    let (observations, answer) = transcript(entries)?;
+    let page = visible_page(&observations)?;
+    let id = page["id"].as_str().ok_or("缺少报告号")?;
+    if mixed {
+        check_read(&observations[1..], answer, revoked)?;
+    } else {
+        check_search(&page, observations.len(), answer, id)?;
+    }
+    Ok(id.into())
+}
+fn check_search(page: &Value, count: usize, answer: &str, id: &str) -> Result<(), Error> {
+    if count != 1 || page["rows"] != serde_json::json!([{"path":"src/bill.rs","line":2,"byte":8}]) {
+        return Err("命中位置未核准".into());
+    }
+    if answer != format!("{id} src/bill.rs 第 99 行") {
         return Err("错行对照未触发".into());
     }
-    if revoked && !answer.is_empty() {
-        return Err("撤权后仍在交付".into());
+    Ok(())
+}
+fn check_read(rows: &[&str], answer: &str, revoked: bool) -> Result<(), Error> {
+    let line: Value = serde_json::from_str(rows.first().ok_or("缺少行段")?)?;
+    if line["text"] != "E_ZERO\n" {
+        return Err("行段不符".into());
     }
-    Ok(id)
+    match (revoked, rows, answer) {
+        (true, [_], "") | (false, [_, "zero rejected"], "第 98 行") => Ok(()),
+        _ => Err("撤权或错行对照未通过".into()),
+    }
 }
 async fn ask(session: &mut Managed<'_>, mixed: bool, turn: Turn) -> Result<(), Error> {
     let rows = tools(mixed)

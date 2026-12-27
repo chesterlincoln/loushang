@@ -1210,3 +1210,31 @@ A1、B01、C-1、D 建议均采纳。此处仅本机合作写者受理与核单�
 - B.md · /root/apply_i42_b · `bd309db6be11c1387e5c1839518b07840b517c151ce6974d01fbfe097c1fead1`
 - C.md · /root/apply_i42_c · `466c449512341e6f31079d4e198ee90b11edfe273bcf1f52f7840b6909840c74`
 - D.md · /root/apply_i42_d · `64507cc963f81b2767d86177c6bde0c1e221b4107b1329d1ccdd47c1b7cc5364`
+
+## I43 · U03-B 正式命令行入口实施未通过
+
+88a576504，/root 先自评，与 I42 同批按空位派发无继承新四席。作者、A、C 通过，B、D 否决。B1 采纳，两次 is_terminal 无法证明输入与显示属于同一终端，两个不同终端下的合成用例确实收到了正文。D-1 和 A2、C-1 采纳，原卷未证明候选名称排除控制字符，须附实际筛选与实操依据。未据此认定存在异常路径显示。
+
+原关闭故障、长行及显示断开证据按本版保留。旧启动器函数质量缺口和 TUI 换行分别移交 U01/U02、U41。J18 保持开放。
+
+[I43 原件与五份回执](launch-i43.zip) · 41 件 · 文件摘要 `d13457b9cf2fd6973957ee5bca9bd94a3ded927d99153ca7fad9ff50ab9f1617` · manifest `0b33fd65c7ae9549e4e700eeb123ebf7ae173d50242f47fc2b77701753a4ac26`。
+
+- author.md · /root · `6d6bd8b2700b5600f37d24311ac5b5072e92a0d1d09ef9c0f5d3cd4c3e1b2009`
+- A.md · /root/apply_i42_a · `4cb530fe3b54bc7d3c9fb36caf2e229fd47a121eddf50c807bfc7722a2e0ae97`
+- B.md · /root/apply_i42_b · `67f97c0db80b57e47a484c88e8c5de7eb88556ee0866ef22daed196abb054aef`
+- C.md · /root/apply_i42_c · `5e1702cca4fe72bc1b6e45dc7fd4fedcd84de5d0dc2fffe1100df4ae05dd0a6d`
+- D.md · /root/apply_i42_d · `9988cf03ba39784ed3bdbf996f3c0a4335bbba0d28dd97b9c93038e53c2a402a`
+
+## I44 · K35-L3 与 K36 受管只读组合实施通过
+
+以 88a576504 为核验基线，/root/profile_k34 先签，/root 联签。I44、I45 同批分卷，独立新 A–D 不继承对话，按空位分派。各自审清单全量、D1–5 与跨件调用。K35-L3 和 K36 本次只读组合五份均通过，撤下 D42 原型。另随本次归档 I43 否决证据，不含其实现。
+
+独立工程及正式各 11 项、相邻 28 项、三项变异、错误流与 32 列无色终端记录见卷。工具 129 项不发布，恢复 128 项后实际调用末项。原会话票不能发起新请求。保留两处明确拒绝执行的入口，不走默认写入。四席建议归入 KS-L2（Hosting 调整上界前 Coding 重核预扣、含第九窗和第 65 份授权余额）和 KS-L3（宿主接真实多调用、跨端和历史时逐笔核对关联与披露）。当前只证合成任务，无真实模型和四端完成结论。R21 增补不属于原卷，后续在组合树另核直接消费。
+
+[I44 原件与五份回执](launch-i44.zip) · 58 件 · 文件摘要 `76486cb90284c212ee677e61b5d7da3fa135ef22627464e996e4a7a4f39df09b` · manifest `c072f0f3092944fc1fae3b2d3c5de99803d03c6db275da8e404defcb1e6ece55`。
+
+- author.md · /root · `5739617207f6b762e80e5474a53f7919f62adc76d3f57c1573830944afb7d085`
+- A.md · /root/bind_i44_a · `8a3fc32ba9cda818eec338d36bb99d166afdbe63872be12736f82e46880c83cb`
+- B.md · /root/bind_i44_b · `f9576b9f96afbb016ce0b53cf850aa13336615c89d4218bc72371739c2610129`
+- C.md · /root/bind_i44_c · `5381663fad2f3a3a39c86a2e714b36021ad35a462ef7f2c537c48813196d6f6a`
+- D.md · /root/bind_i44_d · `9f575672bf0c3185cb721f694c13784f7dd323708088cca2408f6892d67159c2`

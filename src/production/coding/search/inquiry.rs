@@ -1,4 +1,4 @@
-//! 临时装配。仅受信宿主可持有 Inquiry，模型只见当次发布的 Product。
+//! 从原始命中到受管行读。仅受信宿主可持有 Inquiry，模型只见当次发布的 Product。
 use super::{Search, failure, problem};
 use crate::{
     agent::Failure,
@@ -58,6 +58,7 @@ fn spend(balance: &Cell<usize>, cost: usize) -> Result<(), Error> {
 }
 
 impl Inquiry<'_> {
+    /// 可继续预扣的本地正文额度。已预扣的失败读取不返还。
     pub fn remaining(&self) -> usize {
         self.bytes.get()
     }
@@ -197,15 +198,13 @@ impl Product for Batch<'_> {
         tools
     }
     fn instructions(&self) -> String {
-        let mut prompt = self.search.instructions();
-        if let Some(s) = &self.study {
-            prompt = prompt.replace("范围见末行", "范围见下一行");
-            prompt.push_str(
-                "\n检索范围见上一行。新命中不增加原文许可，不把旧片段清单视为新命中的当前版本。\n",
-            );
-            prompt.push_str(&s.instructions());
-        }
-        prompt
+        let Some(study) = &self.study else {
+            return self.search.instructions();
+        };
+        let search = self.search.prompt(
+            "新命中不增加原文许可。仅凭已获准的读取结果引用原文，不能把旧片段当成新命中的当前版本。",
+        );
+        format!("{search}\n{}", study.instructions())
     }
     fn inspect(&self, c: &ToolCall) -> Request {
         if let Err(e) = self.search.check() {

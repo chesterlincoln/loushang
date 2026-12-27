@@ -17,3 +17,5 @@
 - [查阅命中行并扩展上下文](09-reading.md) · [示例](../../../examples/read_lines.rs) · [契约测试](../../../tests/coding_study.rs)
 
 - [按片段查找错误位置](10-search.md) · [示例](../../../examples/find_error.rs) · [契约测试](../../../tests/coding_search.rs)
+
+- [从检索命中核实原文与位置](11-inquiry.md) · [受管示例](../../../examples/explain.rs) · [契约测试](../../../tests/coding_inquiry.rs)
