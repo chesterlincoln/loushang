@@ -1758,3 +1758,17 @@ B01 采纳，K01 错误位置格式有变化时同步复核存储与重开。C1 
 - B.md · /root/local_i63_b · `2a6bd8a4c769a37c36b716ff2d40f9ea34902daa68b8f8a583f256b91f09bd21`
 - C.md · /root/local_i63_c · `72aac686835a3556006636cd5594d033043e182d911829fbbe445defcac542ef`
 - D.md · /root/local_i63_d · `c48467bc3f61f45a0b9edb7f87a56cfb4bee3f107f2837912f28de545ca9ef76`
+
+### D63 · R36-A 协作保存与末次目标复核设计
+
+以 ae4502bfd 为准，至 216854590 该路径未改变。作者先签，四席按可用名额并行、分批核对，D1–4 本机受信锁域限定设计五份通过。原 SDK 末轮读取另一依赖期间原地改文，仍返回 Written 且改动已丢。隔离试验补查目标后，原地改文和同文换对象均冲突。三项受控试验、两项公开契约及两种下游演练有据。
+
+采纳各席的适用限制，原型固定轮询次序没有赋予任一方优先权。实施补两个方向、跨进程和子根、撤权与限额、两代锁释放、失答，核胜方摘要与批准预览。最后检查后至替换仍能覆盖非协作写入，反例保留。普通工程直接覆盖不放行，R36-B 保全、R37 归属和新建路径另审。
+
+[D63 原件与五份回执](launch-d63.zip) · 22 件 · 文件摘要 `c74073a53bd919713bfff08119dc2e3df8112b10e67363ced609306b5fa52417` · manifest `6a5837a7afd8ae46521df5541e5955cd800ccdb49cfd9f6f4183a81c83a45d49`。
+
+- author.md · /root · `654880a3bde69654cf1edf5f867eb7a342a40459d39f387fd0c278623c3ad512`
+- A.md · /root/save_d63_a · `8053c8b51222b9f10359edc2fa0b991407b77b37a7f2e5d8b481790628eac122`
+- B.md · /root/save_d63_b · `5ff1f1fefeea1a88b7145dd01903fdb8fb1235114972d12074e9689531c6a218`
+- C.md · /root/save_d63_c · `7ae0ea3dcffadef611d45ba0ea21c1b20ae48b7645939c5d8a85a1bfb0fa5d52`
+- D.md · /root/save_d63_d · `3a7d8bc48897de3734c31386436fcb730007cc5c3a86f1c694201684dea4a913`
