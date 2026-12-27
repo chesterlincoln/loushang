@@ -822,3 +822,17 @@ A28-1、C28-1 由 AppHost 在 U07、U28 与 J19 验证整源互斥、真实身�
 - B.md · /root/local_i27_b · `49b79d24fa8362e294fe7f601e6dceae1c762bf0b2abed023c8f4a142f78f600`
 - C.md · /root/local_i27_c · `44abfd6bfb0fcc4ab0de758f0f546374c4b5d96919720cd8498e36ecf57139a3`
 - D.md · /root/local_i27_d · `50ac3c009857a02179b0a2f05eb17edc1198943b01fdbad579dcca8ae95cb94b`
+
+## I27 · K34-B 受管文件任务实施通过
+
+基线 4fcaf517d，/root/profile_k34 制作先签、/root 复核联签。与 I28 同批分卷，无继承独立 A、B、C，空位后派 D。五方同版明确通过。Coding::for_files 采用 coding.files.v1，按任务授权确定可见文件签名与别名，保留受管控制路径。常规与独立下游各 17 项，另三项原扩展回归，真实文件比对、40 列终端与四个变异均有记录。
+
+A27-1、B27-1、C27-1、D-L1 共指旧扩展四函数 source、transfer、open、prepare_read 的 CRAP 分别为 20、20、12、10.2。改动范围最高 9.2。保留既有入口，Production 在扩展专项补测复查。K34B-L1–3 按卷追踪。此卷未合验 6e6f5b80b 及之后的 Harness 变动，真实模型、跨进程恢复和四端另验。
+
+[I27 原件与五份回执](launch-i27.zip) · 54 件 · 文件摘要 `9e5cb1545948005fb2f60dbc000b044ed30493d86ac80e06fb4d29c02243b3c5` · manifest `fd4da746f6d6b37a19c7efbf953a5383251bf450a59f16e9fe2dc5b465b2158c`。
+
+- author.md · /root · `2e60271a26797d1de8662dcae2f4b667f2cd7886a43ff06ed7928193db2f535a`
+- A.md · /root/local_i27_a · `41f594b1a03571d0a22f95ce419a0b87642e5e954c7dbf572428313c69aa0e8f`
+- B.md · /root/local_i27_b · `223e33fc4d7ead09d0de2f0f7d6ced41e58f41e6937191130dd684fe174b5a09`
+- C.md · /root/local_i27_c · `392391d1798c5ab1048e833c7df2db612afad99a0db0566e1bb932d557f9e0c5`
+- D.md · /root/local_i27_d · `de71357cf52cbe37060dfd816d7a1d19196c8571885eaeb318109fde416bcfcb`

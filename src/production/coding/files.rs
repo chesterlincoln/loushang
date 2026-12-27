@@ -7,7 +7,9 @@ use crate::harness::governance::approval::Impact;
 pub(super) const FILES: &str = "files.v1";
 
 impl Coding {
-    /// 调用方先确认文件、别名和披露范围。只能经受管会话和详细审批执行。
+    /// 从 [super::project::Project::files] 构建无命令的 coding.files.v1 产品。
+    /// 有命令时返回 [Error::Denied]。仅当所选文件含写许可时才公布替换提案。
+    /// 宿主须先确认根、文件、别名和披露范围，并通过受管会话与详细审批执行。
     pub fn for_files(workspace: Workspace, plugins: Registry) -> Result<Self, Error> {
         if workspace.can_check() {
             return Err(Error::Denied);

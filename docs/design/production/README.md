@@ -11,3 +11,5 @@
 - [工作接管与模型准备](06-work-handoff.md) · [评审](../../reviews/harness/work-handoff.md) · [公开示例](../../../examples/work_handoff.rs) · [登记契约](../../../tests/work_intent.rs) · [原件核对](../../../tests/work_evidence.rs)
 
 - [打开项目与本地分析](07-project.md) · [示例](../../../examples/open_task.rs) · [契约测试](../../../tests/coding_project.rs)
+
+- [按授权文件分析与修改](08-file-task.md) · [示例](../../../examples/file_task.rs) · [契约测试](../../../tests/coding_files.rs)

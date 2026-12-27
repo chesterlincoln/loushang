@@ -1,4 +1,4 @@
-//! The repair method. All effects require approval through the trusted host.
+//! Repair and file-only tasks. All effects require approval through the trusted host.
 use crate::hosting::{Effect, Error, Operation, Plan, Status, Workspace};
 use crate::{
     agent::Failure,
@@ -14,12 +14,15 @@ use serde::{Deserialize, Serialize};
 use serde_json::json;
 use uuid::Uuid;
 pub mod extensions;
+mod files;
 pub mod project;
 mod projection;
+use files::FILES;
 
 const BUILTINS: [&str; 3] = ["read", "write", "verify"];
 const METHOD: &str = "repair.v1";
 pub struct Coding {
+    method: &'static str,
     workspace: Workspace,
     generation: Uuid,
     plugins: Registry,
@@ -66,23 +69,26 @@ fn tool(name: &str, op: &str) -> Tool {
 // 预检按依赖顺序得到包，注册表则按 ID 列出。两个入口共用产品顺序和签名，
 // 同一个包内的工具保持声明顺序。未知操作与占用内置名称的手动注册不对模型开放。
 fn signatures<'a>(
+    supported: &'static [&'static str],
     active: impl Iterator<Item = (&'a Revision, &'a Contribution)>,
 ) -> impl Iterator<Item = Tool> {
     let mut ordered: Vec<_> = active.collect();
     ordered.sort_by(|(x, _), (y, _)| x.id.cmp(&y.id));
-    BUILTINS.into_iter().map(|n| tool(n, n)).chain(
+    supported.iter().map(|n| tool(n, n)).chain(
         ordered
             .into_iter()
-            .filter(|(_, c)| {
-                !BUILTINS.contains(&c.name.as_str()) && BUILTINS.contains(&c.operation.as_str())
+            .filter(move |(_, c)| {
+                !BUILTINS.contains(&c.name.as_str()) && supported.contains(&c.operation.as_str())
             })
             .map(|(_, c)| tool(&c.name, &c.operation)),
     )
 }
 
 impl Coding {
+    /// 原修复方法，面向已配置检查命令的工作区。无命令任务用 [Self::for_files]。
     pub fn new(workspace: Workspace, plugins: Registry) -> Self {
         Self {
+            method: METHOD,
             workspace,
             plugins,
             generation: Uuid::new_v4(),
@@ -101,21 +107,22 @@ impl Coding {
         } else {
             self.plugins.resolve(&self.plugins.bind(name).ok()?).ok()?
         };
-        BUILTINS.contains(&op).then_some(op)
+        self.supported().contains(&op).then_some(op)
     }
     /// Project evidence for the latest task. An input committed during
     /// this task preserves existing checks but precludes Verified because
     /// repair.v1 cannot prove that the command covers the amended scope.
     pub fn work(&self, s: &Session) -> Work {
         let current = self.workspace.fingerprint().unwrap_or_default();
-        projection::project(s, &current)
+        projection::project(s, &current, self.method)
     }
     fn plan(&self, c: &ToolCall) -> Option<Plan> {
         let args = c.arguments.as_object()?;
+        let string = |name: &str| args.get(name).and_then(serde_json::Value::as_str);
         let op = match self.operation(&c.name)? {
             "write" if args.len() == 2 => Operation::Write {
-                path: args.get("path")?.as_str()?.into(),
-                text: args.get("text")?.as_str()?.into(),
+                path: string("path")?.into(),
+                text: string("text")?.into(),
             },
             "verify" if args.is_empty() => Operation::Check,
             _ => return None,
@@ -135,6 +142,9 @@ impl Product for Coding {
         Coding::work(self, s)
     }
     fn instructions(&self) -> String {
+        if self.method == FILES {
+            return self.file_instructions();
+        }
         let files: Vec<_> = self
             .workspace
             .files()
@@ -154,10 +164,10 @@ impl Product for Coding {
         )
     }
     fn revision(&self) -> String {
-        format!("{METHOD}/{}", self.generation)
+        format!("{}/{}", self.method, self.generation)
     }
     fn tools(&self) -> Vec<Tool> {
-        signatures(self.plugins.active()).collect()
+        signatures(self.supported(), self.plugins.active()).collect()
     }
     fn inspect(&self, c: &ToolCall) -> Request {
         if self.operation(&c.name) == Some("read") {
@@ -175,10 +185,21 @@ impl Product for Coding {
         }
         match self.plan(c) {
             Some(plan) => Request::Approval {
-                summary: format!("{} · {}\n{}", METHOD, c.name, plan.preview()),
-                version: format!("{}:{}", self.generation, plan.version()),
+                summary: if self.method == FILES {
+                    "申请整文替换一个文件，展开核对目标和差异".into()
+                } else {
+                    format!("{} · {}\n{}", METHOD, c.name, plan.preview())
+                },
+                version: self.proposal_version(c, &plan),
             },
             None => Request::Observed(failure()),
+        }
+    }
+    fn impact(&self, call: &ToolCall, version: &str) -> Result<Option<approval::Impact>, Failure> {
+        if self.method == FILES {
+            self.file_impact(call, version).map(Some)
+        } else {
+            Ok(None)
         }
     }
     async fn perform(
@@ -190,7 +211,7 @@ impl Product for Coding {
         let Some(plan) = self.plan(c) else {
             return Ok(failure());
         };
-        if version != format!("{}:{}", self.generation, plan.version()) || cancel.is_cancelled() {
+        if version != self.proposal_version(c, &plan) || cancel.is_cancelled() {
             return Ok(failure());
         }
         let input = plan.fingerprint().to_owned();
@@ -204,7 +225,13 @@ impl Product for Coding {
                 });
             }
         };
-        let method = METHOD.into();
+        self.outcome(c, input, effect)
+    }
+}
+
+impl Coding {
+    fn outcome(&self, c: &ToolCall, input: String, effect: Effect) -> Result<Outcome, Failure> {
+        let method = self.method.into();
         let (fact, failed) = match effect {
             Effect::Written {
                 before,

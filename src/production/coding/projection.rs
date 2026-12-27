@@ -17,7 +17,7 @@ struct Repair {
     revised: bool,
 }
 
-pub(super) fn project(session: &Session, current: &str) -> Work {
+pub(super) fn project(session: &Session, current: &str, active: &str) -> Work {
     let mut repair = Repair::default();
     for entry in session.since(0).unwrap_or_default() {
         match &entry.action {
@@ -28,18 +28,18 @@ pub(super) fn project(session: &Session, current: &str) -> Work {
             Action::Input(_) => repair.revised = true,
             Action::Result {
                 content, failed, ..
-            } => repair.result(entry.sequence, content, *failed),
+            } => repair.result(entry.sequence, content, *failed, active),
             Action::Finish { success, .. } => repair.done = *success,
             _ => {}
         }
     }
-    repair.work.method = METHOD.into();
+    repair.work.method = active.into();
     repair.work.stage = repair.stage(current);
     repair.work
 }
 
 impl Repair {
-    fn result(&mut self, sequence: u64, content: &str, failed: bool) {
+    fn result(&mut self, sequence: u64, content: &str, failed: bool, active: &str) {
         self.passed = false;
         match serde_json::from_str(content) {
             Ok(Evidence::Checked {
@@ -47,7 +47,9 @@ impl Repair {
                 input,
                 passed,
                 ..
-            }) if method == METHOD && passed != failed => self.checked(sequence, input, passed),
+            }) if active == METHOD && method == active && passed != failed => {
+                self.checked(sequence, input, passed)
+            }
             Ok(Evidence::Written {
                 method,
                 input,
@@ -56,7 +58,7 @@ impl Repair {
                 before,
                 after,
                 ..
-            }) if method == METHOD && !failed => {
+            }) if method == active && !failed => {
                 if self.expected.as_ref() != Some(&input) {
                     self.work.baseline = None;
                 }

@@ -1,5 +1,5 @@
 //! 已获准向本地替身披露这一份合成文件。仅登记内置读取。
-#[path = "../local.rs"]
+#[path = "file_task/local.rs"]
 mod local;
 use local::{Error, Script};
 use loushang::{

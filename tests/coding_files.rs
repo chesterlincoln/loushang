@@ -1,4 +1,9 @@
-#[path = "../local.rs"]
+#[path = "coding_files/binding.rs"]
+mod binding;
+#[path = "coding_files/recovery.rs"]
+mod recovery;
+use recovery::Fault;
+#[path = "../examples/file_task/local.rs"]
 mod local;
 use local::{Error, Script};
 use loushang::{
@@ -12,7 +17,7 @@ use loushang::{
         },
         managed::{Access, Control, Error as GateError, Managed},
         plugins::Registry,
-        tools::{Change, Error as Choice, Registration},
+        tools::{Change, Error as Choice, Registration, View},
         work::Stage,
     },
     hosting::{Command, Grant, WorkspaceRoots},
@@ -180,20 +185,53 @@ struct Host<'a> {
     roots: &'a WorkspaceRoots,
     binding: Binding,
     accept: bool,
+    trusted: Vec<Registration>,
+    fault: Fault,
+}
+
+impl<'a> Host<'a> {
+    fn new(roots: &'a WorkspaceRoots, binding: &Binding, accept: bool) -> Self {
+        Self {
+            roots,
+            binding: binding.clone(),
+            accept,
+            trusted: rows(),
+            fault: Fault::None,
+        }
+    }
+
+    fn trusted(&self, row: &Registration) -> bool {
+        self.trusted
+            .iter()
+            .any(|r| r.name == row.name && r.source == row.source && (!row.allowed || r.allowed))
+    }
 }
 
 impl Control for Host<'_> {
-    fn permits(&self, b: &Binding, _: Access<'_>) -> bool {
-        b == &self.binding
+    fn permits(&self, b: &Binding, access: Access<'_>) -> bool {
+        if b != &self.binding {
+            return false;
+        }
+        match access {
+            Access::Bind(_, names) => names == ["read"],
+            Access::Publish(table) => table.iter().all(|r| self.trusted(r)),
+            Access::Read | Access::Run { recorded: false } | Access::Edit(_) => true,
+            _ => false,
+        }
     }
 }
 
 #[async_trait::async_trait]
 impl Interaction for Host<'_> {
     fn verify(&self) -> Result<(), Failure> {
-        self.roots.verify().map_err(|_| Failure::Policy)
+        self.roots.verify().map_err(|_| Failure::Policy)?;
+        self.fault.verify()
     }
-    fn committed(&mut self, _: &Entry) {}
+    fn committed(&mut self, entry: &Entry) {
+        if matches!(entry.action, Action::Decide { approve: true, .. }) {
+            self.fault.approved(self.roots)
+        }
+    }
     fn text(&mut self, _: &str) {}
     async fn approve(&mut self, _: &Entry) -> Option<bool> {
         panic!("旧审批路径")
@@ -215,6 +253,9 @@ impl Interaction for Host<'_> {
         assert!(impact.parameters.contains("-fn sum") && impact.parameters.contains("+new"));
         assert!(impact.permissions.contains("sum.rs"));
         assert!(impact.consequences.contains("替换"));
+        if let Fault::Cancel(token) = &self.fault {
+            token.cancel()
+        }
         Some(if self.accept {
             details.approve()
         } else {
@@ -244,11 +285,7 @@ async fn model_receives_only_the_active_alias_then_no_tools() -> Result<(), Erro
     let (home, roots) = local::sample()?;
     let mut coding = select(&roots, true);
     let (writer, model) = local::open(&home, &coding)?;
-    let mut host = Host {
-        roots: &roots,
-        binding: writer.binding().clone(),
-        accept: false,
-    };
+    let mut host = Host::new(&roots, writer.binding(), false);
     let script = read_alias(&coding);
     let (mut session, mut recovery) =
         Managed::bind(writer, &mut coding, &mut host, model.clone(), &["read"])?;
@@ -324,11 +361,7 @@ async fn same_table_and_rebinding_cannot_restore_a_previous_view() -> Result<(),
     let (home, roots) = local::sample()?;
     let mut coding = select(&roots, true);
     let (writer, model) = local::open(&home, &coding)?;
-    let mut host = Host {
-        roots: &roots,
-        binding: writer.binding().clone(),
-        accept: false,
-    };
+    let mut host = Host::new(&roots, writer.binding(), false);
     let (mut session, mut recovery) =
         Managed::bind(writer, &mut coding, &mut host, model.clone(), &["read"])?;
     let initial = session.status()?.selection;
@@ -345,15 +378,34 @@ async fn same_table_and_rebinding_cannot_restore_a_previous_view() -> Result<(),
     assert!(!session.status()?.published);
     drop(session);
     assert!(recovery.take()?.is_none());
-    let (writer, _) = local::open(&home, &coding)?;
+    drop(coding);
+    check_rebind(&home, &roots, &next).await
+}
+
+async fn check_rebind(
+    home: &tempfile::TempDir,
+    roots: &WorkspaceRoots,
+    next: &View,
+) -> Result<(), Error> {
+    let mut coding = select(roots, true);
+    let (writer, model) = local::open(home, &coding)?;
+    let mut host = Host::new(roots, writer.binding(), false);
+    let turn = read_alias(&coding).turn(&model);
     let (mut session, mut recovery) =
         Managed::bind(writer, &mut coding, &mut host, model, &["read"])?;
     assert!(!session.status()?.published);
     assert!(matches!(
-        session.edit(&next, Change::Only(&["write"])),
+        session.edit(next, Change::Only(&["write"])),
         Err(GateError::Choice(Choice::Stale))
     ));
+    let initial = session.status()?.selection;
+    let published = session.publish(&initial, &rows())?;
+    let peek = session.edit(&published, Change::Only(&["peek"]))?;
     roots.revoke();
+    assert!(matches!(
+        session.start(&peek, "blocked", "分析", turn, None).await,
+        Err(GateError::Run(Failure::Policy))
+    ));
     assert!(matches!(
         session.status(),
         Err(GateError::Run(Failure::Policy))
@@ -367,24 +419,28 @@ async fn replace(accept: bool) -> Result<(), Error> {
     let (home, roots) = local::sample()?;
     let mut coding = select(&roots, true);
     let (writer, model) = local::open(&home, &coding)?;
-    let mut host = Host {
-        roots: &roots,
-        binding: writer.binding().clone(),
-        accept,
-    };
+    let mut host = Host::new(&roots, writer.binding(), accept);
     let script = proposal(&coding);
     let (mut session, mut recovery) =
         Managed::bind(writer, &mut coding, &mut host, model.clone(), &["read"])?;
-    let initial = session.status()?.selection;
-    let published = session.publish(&initial, &rows())?;
-    let view = session.edit(&published, Change::Only(&["save"]))?;
+    let view = select_save(&mut session)?;
     let result = session
         .start(&view, "change", "改为 new", script.turn(&model), None)
         .await?;
     assert!(matches!(result,Start::Finished(r) if r.exit==Exit::Complete));
     drop(session);
     assert!(recovery.take()?.is_none());
-    confirm_replacement(&home, &coding, accept)
+    confirm_replacement(&home, &coding, accept)?;
+    if accept {
+        binding::rebuild(&home, roots, coding)?;
+    }
+    Ok(())
+}
+
+fn select_save(session: &mut Managed<'_>) -> Result<View, GateError> {
+    let first = session.status()?.selection;
+    let table = session.publish(&first, &rows())?;
+    session.edit(&table, Change::Only(&["save"]))
 }
 
 fn proposal(coding: &Coding) -> Script {

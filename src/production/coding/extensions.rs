@@ -131,7 +131,9 @@ impl Pending {
                     .iter()
                     .map(|c| (package.revision(), c))
             });
-            let tools: Vec<_> = signatures(aliases).take(TOOL_LIMIT + 1).collect();
+            let tools: Vec<_> = signatures(&BUILTINS, aliases)
+                .take(TOOL_LIMIT + 1)
+                .collect();
             if tools.len() > TOOL_LIMIT {
                 return Err(Reject::Budget);
             }
