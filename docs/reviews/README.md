@@ -78,7 +78,7 @@
 | [HR13 上下文补充](harness/steering-context.md) | D3 同一选择的接管前后状态、队列后缀、回复编号 | 补齐独立评审、可持久接管与所有历史消费者 |
 | [HA02 会话配对](harness/pairing-policy.md) | D1、I1 直接调用时拒绝冲突配置、原号重试和历史重开 | AP01 受管入口、持久记录门和执行者联调 |
 | [HA03 指定历史摘录](harness/history-authority.md) | D3 本地授权、错票与路由漂移、未知交付 | 补齐独立评审、正式重试保护、持久授权与四端 |
-| [HA04 子任务撤权](harness/child-scope.md) | D1 父子许可、同步启动和释放 | 补齐独立评审、真实子进程与持久接管 |
+| [HA04 子任务撤权](harness/child-scope.md) | D1 未通过。D2 通过作用域、父子策略、同步撤权、取消与原件报告 | 正式接入、真实子进程与持久接管 |
 | [HOST09 私有状态](hosting/private-state.md) | D7 设计与 I4 独立 SDK 限定通过，保留根、撤权与回收 | 正式接入、类型化结果、真实部署和持久恢复 |
 | [AP06 本地交互结束](apphost/interaction-end.md) | D1 和 I3 限定通过，核对四端退出及原始画面 | AP06-Q1、U1、E4-L2，全端体验 |
 | [TUI01 末行按键](apphost/terminal-shortcuts.md) | D1 与 I1 通过，单行提示实测 11–80 列，区分清空、停止请求与退出 | TUI01-R1–3，极窄整屏、读屏及接管另验 |
