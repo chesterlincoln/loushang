@@ -23,6 +23,10 @@
 | CLI、TUI、Web、桌面 GUI | 各端单列真实任务，切端与异常恢复 | 待审 | 待审 |
 | 工程与交付 | 独立调用、依赖、安装、变更兼容、CI 和整体验收 | 待审 | 待审 |
 
+## 设计已通过，等待实施汇合
+
+[HOST08 已写现场](hosting/write-proof.md)的 D5 已完成五份限定评审。正式合入前核实 W-01、W-02，另审 Coding 的签收路径。F08 仍为交付阻断。
+
 ## 等待补审的设计
 
 | 记录 | 已验证范围 | 尚缺 |
@@ -55,7 +59,6 @@
 | [HA02 会话配对](harness/pairing-policy.md) | D1 直接调用时拒绝冲突配置、原号重试和历史重开 | 两份外评、应用装配和写者治理 |
 | [HA03 指定历史摘录](harness/history-authority.md) | D3 本地授权、错票与路由漂移、未知交付 | 两份外评、正式重试保护、持久授权与四端 |
 | [HA04 子任务撤权](harness/child-scope.md) | D1 父子许可、同步启动和释放 | 两份外评、真实子进程与持久接管 |
-| [HOST08 已写现场](hosting/write-proof.md) | D5 单文件首次冲突及后续读取失败 | 新版两份外评、写者互斥和 Coding 消费 |
 | [HOST09 私有状态](hosting/private-state.md) | D6 整组保留根、在途撤权、回收与交付前复核 | 新版两份外评、真实部署和持久恢复 |
 | [HOST11 协作保存](hosting/write-lock.md) | D2 受信目录内的冲突、限额和锁释放 | 两份外评、非协作编辑保全和真实双会话 |
 | [HOST12 单文件撤销](hosting/undo.md) | D2 反向替换与结果不明时的现场保护 | 两份外评、竞争、权限、多文件与真实恢复 |
@@ -71,7 +74,7 @@
 | [CP03 方法与检查](production/method-choice.md) | D2 两种来源、调整门槛与历史实施者隔离 | 两份外评、角色与工具实装、恢复与交付 |
 | [CP04 共享读取扩展](production/shared-contribution.md) | D1 两个产品独立装配、停用与释放 | 两份外评、其余贡献、运行中撤权和真实职责装配 |
 | [CP05 示例退出](production/honest-example.md) | D3 核对首个失败、终态、现场、清理和退出 | 两份外评、C-04 和审批预览写失败实测 |
-| [CP06 写后归属](production/repair-binding.md) | D2 旧日志拒绝、首次缺证停止和三项漂移 | 两份外评、取消与正式路径 F08 |
+| [CP06 写后归属](production/repair-binding.md) | D2 旧日志拒绝、首次缺证停止和三项漂移 | DeepSeek 送审受阻、取消与正式路径 F08 |
 | [CP07 取消与签收](production/repair-cancellation.md) | D2 最后复测与签收边界、收据保管 | 两份外评、正式 F08 和真实失联恢复 |
 | [AP01 应用配对准入](apphost/option-admission.md) | D1 装配前拒绝、合法更正和旧操作核对 | 两份外评、HA02 联调、托管恢复和四端 |
 | [AP02 备注交接](apphost/note-handoff.md) | D2 控制代、只读重查与取消确认 | 两份外评、执行竞态、持久恢复和客户端 |
