@@ -429,3 +429,17 @@ A1、B1、C1、D-1 要求实施复验错位后暂扣剩余事件，排除等到�
 - B.md · /root/index_d15_b · `e501295687063bd59decded4bca7a98d1a8fd0a2205f733c270f7ea458380044`
 - C.md · /root/index_d15_c · `28491ad06a4187a19f0eaad6ab2c4278566911b2b4bb0c570694b099c1551ca0`
 - D.md · /root/index_d15_d · `d168fb6c534f6c211f021c898c22c2c10b184b9a3af0f47c1198499f78fa9844`
+
+## D16 · R09 首发选择设计未通过
+
+基线 b707ab453。/root/recipient_design 制作原型，集成作者先签，四名新独立评审按空位分批。作者自评遗漏首发状态与旧票同时出现时的错误优先级。A1、B01、C1、D-01 均指出同一阻断，采纳。确认 Blue 后切到 Gold 并首发，再传旧票或外来票，检查顺序会返回 Started，用户可能误认旧正文已送达。原尝试、回执和首次自评照实保留，整体未通过。
+
+修订须先核票据归属与时效，再查当前流程是否已首发。旧票、外来票、有效后续票分别核对错误、当前账号和实际收件。有效后续票也不能误称该条已发送。采纳 C2，公开示例分行展示目标、来源与档位并检查窄屏。D4 持久受理前不能保存偏好或外发，接入 R19 另验。正式实施暂停至修订全员通过。
+
+[D16 原件与五份回执](launch-d16.zip) · 26 件 · 文件摘要 `e26acdf59fab93e6bb1b5b059174b29c9c132baa3c2772d07de9b0b92d8e3028` · manifest `38da8f6902d63abed85a49a4c5c59806f9a3bb1167ddb66501aaa77376e805ab`。
+
+- author.md · /root · `61407c8a39e20ac8615be07b379e7daae1f34b355f779eff32bf3e52fe7ebdf1`
+- A.md · /root/recipient_d16_a · `eb5c6094f9c8fa9ff332f3ef3534b9e1c4c50c7f789d3f91283f932f2da346c0`
+- B.md · /root/recipient_d16_b · `e80b8d432915b404dc1b1dffe04ca4bb15b0a85fc54965f7d20c4e5b822f8eb2`
+- C.md · /root/recipient_d16_c · `2cf2fd2b05909cfefcddedec4cb26a1093f0d5ec6cf560c211d115f25a7f00ea`
+- D.md · /root/recipient_d16_d · `19531d8f1554a3f5c8c3a59ae25aaf7447577d7d0256b30eace566c1f703c976`
