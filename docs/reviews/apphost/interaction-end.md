@@ -23,3 +23,9 @@ b3ac957a1c24b307d55fecd625b335518c85af2f645ca4c4adb7e59b5bce564e  AP06-D1/mcp/co
 dda9c66685fc2961dbd6dd3e9075d36690d69f3a31e44028d91c42f402edc863  AP06-D1/mcp/full-01-deepseek.md
 579dfd1ebdddd3a0559dddc244d6a757b3dbe5f7e5913d5042b77ae755f2d486  AP06-D1/mcp/full-01-kimi.md
 ```
+
+## AP06-I1 退出接线未通过
+
+2026-12-27 UTC。见[联合实施原卷和回执](local-binding.md)。作者、service_a126、service_b126 原先限定通过交互判定。DeepSeek 和 Kimi 均认可 E1、E2 的查询，但否决 E3。接受外评意见，撤回整项自评通过。退出契约规定了正常退出、业务未完成和错误的不同状态，四端必须真正消费，不能用示例替代。I2 在隔离树修正 CLI、TUI、Web、桌面窗口的时序、查询与收尾，保留真实终端和 GTK 证据，仍待复审。
+
+关于 E-I3，四份独立意见均支持保留单次穷举的文本与类型对应关系。接受 Kimi 补测建议，对全部动作逐一检查，保留读与拒绝同文的回放。CRAP 12 仍作为明确的局部偏差披露，修改显示语义或新增动作时由 AppHost 维护者重验。

@@ -18,3 +18,7 @@ abeb31e6113d7efe96f05d1db20ab6350579b82271143393b517ad4eedc134b2  AP08-D1/design
 2301d263b268379f06367e015ad6acb93369a85b66236fd392da68431099aeab  AP08-D1/mcp/full-01-deepseek.md
 9e573311ed83912007a48699f802a6ff20cd005ec4c69ca985c9eaeba9ab894d  AP08-D1/mcp/full-01-kimi.md
 ```
+
+## AP08-I1 退避、交权和竞态覆盖未通过
+
+2026-12-27 UTC。见[联合实施原卷和回执](local-binding.md)。作者、DeepSeek、Kimi 限定通过，service_a126 和 service_b126 分别否决，采纳两人的时序证据要求。先前的撤权发生在发送方返回 Unavailable 之前，无法证明重试等待期间撤权。旧 ID 去重也无法证明交权后可以受理新操作。原超时与取消互相独立，缺少同时到达的验证。撤回整项自评通过。I2 在同一受管实例用新 ID 继续，暂停运行时时钟核对退避中点和截止前后，检查实际适配器调用次数、终局通知和会话释放。禁止根据本机状态推断远端结果。

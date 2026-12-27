@@ -37,9 +37,9 @@
 
 ## 设计已通过，等待实施汇合
 
-[AP07 本地访问资格](apphost/local-binding.md) D2 通过受信同步设计。与 AP06、HOST09 联调真实会话和目录。
+[AP07 本地访问资格](apphost/local-binding.md) D2 通过。I1 因失权诊断和交权后新提案未通过。
 
-[AP08 受管模型调用](apphost/guarded-turn.md) D1 仅通过黑盒设计与离线原型，需复验正式 SDK 的每次准备、记录和发送。
+[AP08 受管模型调用](apphost/guarded-turn.md) D1 通过。I1 退避、交权和竞态覆盖不足。
 
 [HOST08 已写现场](hosting/write-proof.md)的 D5 已完成五份限定评审。正式合入前核实 W-01、W-02，另审 Coding 的签收路径。F08 仍为交付阻断。
 
@@ -83,7 +83,7 @@
 | [HA03 指定历史摘录](harness/history-authority.md) | D3 本地授权、错票与路由漂移、未知交付 | 两份外评、正式重试保护、持久授权与四端 |
 | [HA04 子任务撤权](harness/child-scope.md) | D1 父子许可、同步启动和释放 | 两份外评、真实子进程与持久接管 |
 | [HOST09 私有状态](hosting/private-state.md) | D7 设计与 I4 独立 SDK 限定通过，保留根、撤权与回收 | 正式接入、类型化结果、真实部署和持久恢复 |
-| [AP06 本地交互结束](apphost/interaction-end.md) | D1 设计限定通过，按写主、工作投影与业务状态读取 | 与 HOST09 合版、结束和释放、四端退出 |
+| [AP06 本地交互结束](apphost/interaction-end.md) | D1 通过，I1 缺四端退出接线 | I2 四端与查询、HOST09 合版、收尾及释放 |
 | [HOST12 单文件撤销](hosting/undo.md) | D2 反向替换与结果不明时的现场保护 | 两份外评、竞争、权限、多文件与真实恢复 |
 | [HOST13 文件工作区](hosting/file-access.md) | D2 与 I1 限定通过，无命令实例可读写且拒绝检查 | 私有根汇合、真实授权和 W-05 |
 | [PL06 Skill 扫描](plugins/skill-scan.md) | D1 独立原型范围、资源上限与复杂度 | 两份外评、其余高分函数和正式复验 |

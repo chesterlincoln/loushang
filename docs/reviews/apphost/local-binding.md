@@ -34,3 +34,20 @@ bf0f52f281956955655b51b80fa82b4b875fbd0aabac6c50ddf1c47163649444  AP07-D2/mcp/fu
 5e403d7e35ecdfe1771758fdaf8291b4cb885dea497acad4d1fa1a6e0a50ba81  AP07-D2/mcp/full-02-deepseek.md
 51b8ad0cc1352f89f41c82d2794708520729a80ef6e22b2527eb3a3815a8fede  AP07-D2/mcp/full-02-kimi.md
 ```
+
+## AP07-I1 受管绑定实施未通过
+
+2026-12-27 UTC。AP07-I1/request.txt 和 ranges.txt 记录 Bridge47 至 River59 的 001–134 全行、摘要及重复件。004–023 为交付候选。合卷另审 [AP06](interaction-end.md) 和 [AP08](guarded-turn.md)。作者 /root 及两份 MCP full-01 外评对 G1–4 给出限定通过，独立 service_a126 和 service_b126 各自否决本项。核对反例后撤回原作者通过判断。
+
+- **采纳 A 的 G3 阻断。** 017 L378–404 丢失原写权或无法确认结果写入时仍能通过仅复核交互资格的诊断入口。另查中断记录写入失败，发现同类问题。三个用例在原实现均失败。原测试甚至要求在失权后显示提示，与 G3 冲突。保留原有未决、重新核实和零重放要求，新增零诊断、禁止后续交付和中断已确认的正对照。
+- **采纳 B-G1。** 产品检查暂停后，另一线程完成接管，原检查返回后仍会产生新提案。原会话记录出现 proposal、stop。提案和观察入账前须复核资格和取消。原执行方结清在途效果必须仍能进行。要求核对实时增量、新写主继续提交和重开回放。
+- **复验路径。** AP07-I2 的 governance-red.log、proposal-red.log、governance-check.log、integrated.log、mutations.log 保留对照。I1 的历史覆盖脚本存在中间映射缺失，接受 B-Q1，不用旧脚本推算修订版覆盖。按修订源码重新取证。I2 尚需同版全体复审，未启用受管启动器。
+
+```text
+00b3558913b3441c18c07fbf465021a3c46db304204ce1662c78a2f62b063cb6  AP07-I1/request.txt
+c338f553efb95634e07135d7fc4fa74038748dde43828b76665dc2e17ccf3a9f  AP07-I1/self.md
+2599399351649e9de75b3ec83b07c4a018552d227c5d945803c80cf5dfedd0a6  AP07-I1/implementation-a.md
+b10d7525db3bc12186ca3eba8bc66aa0a6a52f40f8461d7b2a52cc10c580fba2  AP07-I1/implementation-b.md
+e7a58ebed7cbd04a4f9a26c130c5b0ea50d2914c5db0bbf86fc0fb85b30b6419  AP07-I1/mcp/full-01-deepseek.md
+2277cb3f42fe43dd630159e2d84f902390322fab3b94b5fe26471573f2830cc4  AP07-I1/mcp/full-01-kimi.md
+```
