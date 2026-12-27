@@ -672,3 +672,17 @@ A1、C1 合并为 I23-L1。接收方使用合成选择和内存响应，AppHost 
 - B.md · /root/history_i23_b · `63050d53bc244eafc5795541688032619d9a34076c7873278859093aae19e1a1`
 - C.md · /root/history_i23_c · `614526425e8cc50ca4574286d587223125e634cc288ddc5ed035bdf800809b6e`
 - D.md · /root/history_i23_d · `d7a3de6eef6ec2534bc161c69e6b411fbad9488237777a906f250558c652fb9a`
+
+## D24 · R20 按操作号重查会话改名
+
+基线 848ef8c06，本人先签，D24、D25、D26 预声明合批，独立无继承 A/B/C 后补 D，各节点分别判定。R20 D1–3 五方设计通过。快照核本地完整动作，原序号和现名可同时取回，无需写权或第二份索引。两项公开契约、独立示例、写满和误引反例、两处变异均有效。最高 CRAP 7.2。
+
+A20-1、B20-1、C20-1、D24-D1 采纳。Harness 实施补祖先同号与同步故障重开。独立快照无法证明来源和持久性，保留原号不重交，U07、U28 与 J06 再验跨来源同绑定、撤权后的迟到结果和四端可读性，不向外传原序号。本次未验实际界面。
+
+[D24 原件与五份回执](launch-d24.zip) · 13 件 · 文件摘要 `d9eaf78768babed875897b3583a4657704086ca0bafa7e200b6dbc0029c667ea` · manifest `49e4f3f5c558d9753380fc7698e13edcb5bf495a70a638acdc8300c55aa5d863`。
+
+- author.md · /root · `77abd78d3348497fb3f4c82c3dd84c176db8270ba25819d609d4324b1ea80ef0`
+- A.md · /root/sessions_d24_a · `e2e9600bd9174a527b7811d85ef937e82a53ce16b9bea44e3ed3b2d63402b0c9`
+- B.md · /root/sessions_d24_b · `1ca04b16b2de4e0d1a2f906f9bb00a16fcc69223ed62c13ab031a50d9e9eb895`
+- C.md · /root/sessions_d24_c · `f9f7ab40063521b7c7de1116d0d61c86c52584484282965b14ffe792406122c5`
+- D.md · /root/sessions_d24_d · `fa30c8c4ddfad8017993e810e78f7a88823e7d62fd994bb21569352b8829704a`
