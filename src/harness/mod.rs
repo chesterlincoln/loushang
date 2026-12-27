@@ -133,6 +133,7 @@ mod progress;
 pub use progress::HistoryCheckpoint;
 mod reply;
 pub use reply::ReplyAnchor;
+pub mod managed;
 pub mod model_input;
 pub mod registry;
 pub mod review_window;

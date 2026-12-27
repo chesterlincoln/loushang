@@ -146,7 +146,7 @@ fn validate(id: &str) -> Result<(), Error> {
     Ok(())
 }
 
-fn check_limit(count: usize) -> Result<(), Error> {
+pub(super) fn check_limit(count: usize) -> Result<(), Error> {
     if count > MAX_ITEMS {
         return Err(Error::Limit);
     }
@@ -216,7 +216,7 @@ impl Selection {
         }
     }
 
-    fn check(&self, expected: &View) -> Result<(), Error> {
+    pub(super) fn check(&self, expected: &View) -> Result<(), Error> {
         if !Arc::ptr_eq(&self.current, &expected.state) {
             return Err(Error::Stale);
         }

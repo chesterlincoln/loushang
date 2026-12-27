@@ -471,3 +471,17 @@ I15-L1 合并 A1、C1、D-L1。AI15 明确只验合成账号，AI35 末段的撤
 - B.md · /root/retry_i15_b · `f063731cbf05d8bfe3432bb724cd050860b504c99ad8f37d140bf2ee9f017446`
 - C.md · /root/retry_i15_c · `876f23a7ff758aa8f0e2cc5a9f7662d86a6d8198902fcca6e3c4cfe5adfdb8df`
 - D.md · /root/retry_i15_d · `6525ec24c91f0810f839b688466b13faf3733a30b3c67c2ef5cf19cde41d02ff`
+
+## I16 · R31-B 受管工具会话执行
+
+/root/tool_scope 制作，基线 a43c73311。至 453ba75ec 四个 SDK 模块未变，共享脚本只改 AI 收件工程分支。作者先签，四个新评审上下文随空位依次派发。五方同版逐件通过 B1–5 本地实施。首次发布授权即停用旧表，核 Read 才判断快照。整表、提示和产品修订冻结，按用户选择顺序交给原 Run，收回权限后不会恢复旧调用。两个独立消费者 4+15 项、双示例、写满、两项误引和严格检查通过。6 个定向变异均检出，复原后 15 项通过。103 个函数最高 CRAP 9，旧内联测试两项不在可测结果内。
+
+I16-L1 采纳 A、D 的 B-01 补验，当前受信示例允许本地无记录，真实宿主必须分别核强制记录、失权通知、notice 与 work。I16-L2 采纳 B、C 的 B-04 补验，当前核对签名更换、顺序、名称及描述。实际出站另核参数模式和提示，客户端另验窄屏与通知失败恢复。固定 15 秒本地审批仅用于静态范围，长提案交 R32。动态租约、持久意图、跨重启凭据、真实客户端等 B-01–04 保持开放，未签收整项。
+
+[I16 原件与五份回执](launch-i16.zip) · 42 件 · 文件摘要 `96d70ce9cf7cb453b508eb3f2cbee45b0fe2a23902eb1840f9b2851549c89fb6` · manifest `d5dd69ca2bd2d85b063867e98a57d7c90e58ea886a897fde3eead5e12ab62e10`。
+
+- author.md · /root · `f8a77af6a88d07b8d41be8ddc32e5b7fedae7da2ae5ef6c90d0f5643fd98b4fc`
+- A.md · /root/managed_i16_a · `55df8ccf4c02bb8de93e04abde82f556698799e0951c4b36b7738a0c3975528c`
+- B.md · /root/managed_i16_b · `71991b4f9bb0bc6a9ec56871e01e87c01036ca559ab53e265fdd9e0b6c1bb7fe`
+- C.md · /root/managed_i16_c · `3ac25da0661e8b7c82c7607ed6c39af8c6fb29e7e83c1a1ab3155e2f54ded550`
+- D.md · /root/managed_i16_d · `7bdf5edc4226c8c7c95e3e15a41986464360b1bac917afa56edb8006a8d11d92`

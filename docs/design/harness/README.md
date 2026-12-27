@@ -1,5 +1,7 @@
 # Harness
 
+- [把会话工具选择接入治理](37-managed.md) · [示例](../../../scripts/tool-consumer/examples/managed.rs) · [契约测试](../../../scripts/tool-consumer/tests/managed/main.rs)
+
 - [会话工具选择](36-tool-selection.md) · [示例](../../../examples/tool_selection.rs) · [契约测试](../../../tests/tool_selection.rs)
 
 - [独立工具消费与重开核对](35-tool-consumer.md) · [示例](../../../scripts/tool-consumer/examples/tools.rs) · [契约测试](../../../scripts/tool-consumer/tests/tools.rs)
