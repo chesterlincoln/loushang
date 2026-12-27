@@ -1140,3 +1140,17 @@ A1、B1、C1、D-L1 同意。现仅受信本机同步只读，随机源失败返
 - B.md · /root/visit_i40_b · `90d5f737ca6426d49ff3a33c2854ef65ab5211dab45690749fab8e903e18695a`
 - C.md · /root/visit_i40_c · `33e21ad2fccb8af2830458be505ed5d109413dd7d67edd54caee0127e35dbfe5`
 - D.md · /root/visit_i40_d · `3ce71d44b399093233620a99fbd2d66db3896ae8cb0e83ad95c8a1f7c6640208`
+
+## D41 · R33 控制权交接与原执行者结清设计通过
+
+b0148e5dd，/root/consumer_r11 先自评，/root 核卷联签。D41–43 同批设计分卷，A、B、C、D 无继承，按空位依次派发，逐卷另签。D1–5 五份明确通过。按 R17、R32 接内存归档，撤读仍可拒绝。失权后不能保留投递资格，仅拒绝时不得展开，两例复现后修正。独立 11 项、示例与八项定向变异均核实。[试验原件](launch-d41-records.zip) 摘要 3e73709e4a9ddad219fd056b0ed004982b684d62be2e844e2612c947e9b79aae，送审覆盖以 manifest 为准。
+
+A-L1、B-L1、C-L1、D-L1 全部采纳。实施补内存容量、取消竞争、仅改变投递后复核的反证，不以布尔输入代替真实批准。接管不转交核实责任，宿主须说明仍在等待原执行者。失答、跨进程、恢复与清理另归 R34，界面归 U08、U12。
+
+[D41 原件与五份回执](launch-d41.zip) · 35 件 · 文件摘要 `d2a6627d76e9e7146232eea0f22ebbe3b3c377aa1a97c1fe341b70e63a10a2ce` · manifest `8af0d258e60f63f9252b9b2d3f38591fd9da70d3e301d6b138dd1bd095cc56d0`。
+
+- author.md · /root · `03371896aaef42067329b5ba51f847391d140b41083e4da9806e62242bd45842`
+- A.md · /root/next_d41_a · `f402c30ff621ffcabbbc85e6eb5b8451bfd9c9b1d8c1157007d53d2fdd4e5638`
+- B.md · /root/next_d41_b · `fb5fdf1134412606e5047e20b3780b4352add4c6fa86eb488a5c73f86199dab8`
+- C.md · /root/next_d41_c · `6ccc7c931ce9a324812ca522b640dfcdfdacd5c198f466e4ebc4cfd01b222977`
+- D.md · /root/next_d41_d · `00d4fceb2d90786d2abd589fb48b4b25a184a31c55c67078c8b2bce127b5fcea`
